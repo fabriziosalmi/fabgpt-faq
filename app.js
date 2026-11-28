@@ -434,20 +434,61 @@
 
   /* ---------- chat UI ---------- */
 
+  const jumpBtn = document.getElementById('jump-bottom');
+  let userDetached = false;
+  let lastUserPrompt = '';
+
   function nearBottom() {
-    return chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 120;
+    return chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 72;
+  }
+
+  function syncJumpBtn() {
+    if (!jumpBtn) return;
+    jumpBtn.hidden = !userDetached;
+  }
+
+  chatEl.addEventListener('scroll', () => {
+    userDetached = !nearBottom();
+    syncJumpBtn();
+  }, { passive: true });
+
+  if (jumpBtn) {
+    jumpBtn.addEventListener('click', () => scrollToBottom(true));
   }
 
   function scrollToBottom(force) {
-    if (force || nearBottom()) chatEl.scrollTop = chatEl.scrollHeight;
+    if (force) {
+      userDetached = false;
+      syncJumpBtn();
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return;
+    }
+    if (!userDetached) chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function recallPrompt(text) {
+    inputEl.value = text;
+    autoGrow();
+    updateSendState();
+    inputEl.focus();
+    inputEl.setSelectionRange(text.length, text.length);
   }
 
   function addUserMessage(text) {
+    lastUserPrompt = text;
     const row = document.createElement('div');
     row.className = 'msg msg-user';
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'edit-prompt-btn';
+    editBtn.title = 'Modifica domanda';
+    editBtn.setAttribute('aria-label', 'Modifica questa domanda');
+    editBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    editBtn.addEventListener('click', () => recallPrompt(text));
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
     bubble.textContent = text;
+    row.appendChild(editBtn);
     row.appendChild(bubble);
     chatEl.appendChild(row);
     scrollToBottom(true);
@@ -465,13 +506,16 @@
     return '<svg class="face" viewBox="0 0 30 30" aria-hidden="true">' + eye(10.4) + eye(19.6) + '</svg>';
   }
 
-  function addBotRow() {
+  function addBotRow(layerLabel) {
     const row = document.createElement('div');
     row.className = 'msg msg-bot';
-    row.innerHTML = '<div class="avatar">' + faceSvg() + '</div><div class="content"></div>';
+    const pill = layerLabel
+      ? '<div class="layer-pill"><span class="layer-dot" aria-hidden="true"></span>' + escapeHtml(layerLabel) + '</div>'
+      : '';
+    row.innerHTML = '<div class="avatar">' + faceSvg() + '</div><div class="content">' + pill + '<div class="body"></div></div>';
     chatEl.appendChild(row);
     scrollToBottom(true);
-    return row.querySelector('.content');
+    return { wrap: row.querySelector('.content'), body: row.querySelector('.body') };
   }
 
   // Eye tracker: rAF-throttled, ellipse-clamped pupil offsets. A streaming
@@ -485,7 +529,7 @@
       raf = 0;
       document.querySelectorAll('.msg-bot .avatar .face').forEach(f => {
         const row = f.closest('.msg');
-        const typing = row && row.querySelector('.content.typing');
+        const typing = row && row.querySelector('.typing');
         let tx = mx, ty = my;
         if (typing) {
           const tr = typing.getBoundingClientRect();
@@ -526,7 +570,7 @@
     addEventListener('touchstart', onMove, { passive: true });
     chatEl.addEventListener('scroll', schedule, { passive: true });
     // the streaming face keeps glancing at its growing text even with a still mouse
-    setInterval(() => { if (document.querySelector('.content.typing')) schedule(); }, 350);
+    setInterval(() => { if (document.querySelector('.typing')) schedule(); }, 350);
   })();
 
   // Thread-aware suggested-question chips: resolve `suggest` slugs to entries,
@@ -679,13 +723,13 @@
     node.parentNode.appendChild(span);
   }
 
-  function streamAnswer(text, onDone, suggest, diagramId, questionText) {
+  function streamAnswer(text, onDone, suggest, diagramId, questionText, layerLabel) {
     // '{n}' in any bot text resolves to the live entry count: no hardcoded
     // numbers that drift stale as the knowledge base grows
     text = String(text).replace(/\{n\}/g, DB && DB.entries ? DB.entries.length : '');
     streaming = true;
     updateSendState();
-    const target = addBotRow();
+    const { wrap: contentEl, body: target } = addBotRow(layerLabel);
     target.classList.add('typing');
     const words = text.split(/(?<=\s)/); // keep whitespace attached
     const cfg = DB.config.typing || {};
@@ -724,14 +768,14 @@
         const svgContainer = document.createElement('div');
         svgContainer.innerHTML = svg;
         fig.appendChild(svgContainer.firstElementChild);
-        target.appendChild(fig);
+        contentEl.appendChild(fig);
       }
       if (questionText) {
         sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
         const snapshot = sessionTurns.slice();
-        target.appendChild(copyQaAction(questionText, text, snapshot));
+        contentEl.appendChild(copyQaAction(questionText, text, snapshot));
       }
-      renderChips(suggest, target);
+      renderChips(suggest, contentEl);
       scrollToBottom(false);
       if (onDone) onDone();
     }
@@ -812,6 +856,18 @@
     return hit || null;
   }
 
+  function layerLabelFor(entry) {
+    if (!entry) return '';
+    if (entry.kind === 'guard') return 'Policy di sicurezza';
+    if (entry.kind === 'command') return 'Command Card · verificata';
+    if (entry.kind === 'ground') return 'Ground Truth · verificato';
+    if (entry.slug) {
+      const v = ((DB.verticals || []).find(x => x.id === entry.vertical) || {}).label;
+      return v ? 'Runbook verificato · ' + v : 'Runbook verificato';
+    }
+    return '';
+  }
+
   function ask(text) {
     addUserMessage(text);
     const fp = tryFastPath(text);
@@ -819,7 +875,7 @@
       const pn = fp.kind === 'port' && fp.label.match(/\d+/);
       updateCrumb(fp.kind === 'port' ? 'port' : 'tool', fp.label,
         fp.kind === 'port' ? (pn ? 'porta/' + pn[0] + '/' : null) : TOOL_PAGES[fp.kind]);
-      streamAnswer(fp.answer, null, fp.suggest, null, text);
+      streamAnswer(fp.answer, null, fp.suggest, null, text, 'Calcolo deterministico · <1ms');
       return;
     }
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
@@ -828,7 +884,7 @@
       const hit = runAct(act);
       if (hit) {
         if (hit.entry.slug) crumbForEntry(hit.entry);
-        streamAnswer(hit.answer, null, hit.suggest, hit.entry.slug ? hit.entry.id : null, text);
+        streamAnswer(hit.answer, null, hit.suggest, hit.entry.slug ? hit.entry.id : null, text, 'Azione contesto · derivata');
         return;
       }
     }
@@ -843,7 +899,7 @@
       lastEntryId = entry.id;
       askedSlugs.add(entry.slug);
       crumbForEntry(entry);
-      streamAnswer(entry.answers[idx], null, entry.suggest, entry.id, entry.question);
+      streamAnswer(entry.answers[idx], null, entry.suggest, entry.id, entry.question, layerLabelFor(entry));
       return;
     }
     const answer = entry ? pickAnswer(entry) : pickFallback();
@@ -868,13 +924,29 @@
       ? ((entry.suggest && entry.suggest.length) ? entry.suggest
          : (entry.kind === 'ground' ? (DB.config.suggest || []) : entry.suggest))
       : fallbackChips;
-    streamAnswer(answer, null, chips, entry && entry.id, qLabel);
+    streamAnswer(answer, null, chips, entry && entry.id, qLabel, layerLabelFor(entry));
   }
 
   /* ---------- composer ---------- */
 
+  const SEND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>';
+  const STOP_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
+
   function updateSendState() {
-    sendEl.disabled = inputEl.value.trim() === '';
+    const empty = inputEl.value.trim() === '';
+    if (streaming && empty) {
+      sendEl.disabled = false;
+      sendEl.classList.add('is-stop');
+      sendEl.setAttribute('aria-label', 'Completa subito la risposta');
+      sendEl.title = 'Completa risposta (Esc)';
+      sendEl.innerHTML = STOP_SVG;
+    } else {
+      sendEl.classList.remove('is-stop');
+      sendEl.disabled = empty;
+      sendEl.setAttribute('aria-label', 'Invia');
+      sendEl.title = 'Invia';
+      sendEl.innerHTML = SEND_SVG;
+    }
   }
 
   function autoGrow() {
@@ -889,7 +961,11 @@
   formEl.addEventListener('submit', e => {
     e.preventDefault();
     const text = inputEl.value.trim();
-    if (!text || !DB) return;
+    if (!text) {
+      if (streaming && finishStream) finishStream();
+      return;
+    }
+    if (!DB) return;
     if (streaming && finishStream) finishStream(); // impatient user: fast-forward
     inputEl.value = '';
     autoGrow();
@@ -927,6 +1003,16 @@
   inputEl.addEventListener('input', () => { autoGrow(); updateSendState(); scheduleSuggest(); });
   inputEl.addEventListener('keydown', e => {
     if (suggestNav(e)) return;
+    if (e.key === 'Escape' && streaming && finishStream) {
+      e.preventDefault();
+      finishStream();
+      return;
+    }
+    if (e.key === 'ArrowUp' && inputEl.value === '' && lastUserPrompt) {
+      e.preventDefault();
+      recallPrompt(lastUserPrompt);
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       formEl.requestSubmit();
@@ -1127,7 +1213,7 @@
         document.head.appendChild(s);
       }
     } catch (err) {
-      const target = addBotRow();
+      const { body: target } = addBotRow();
       target.innerHTML = '<p>Non riesco a caricare <code>faq.json</code>. Se hai aperto il file in locale, servilo con un web server: <code>python3 -m http.server</code></p>';
       return;
     }
@@ -1149,6 +1235,11 @@
     if (heroCount) heroCount.textContent = DB.entries.length + ' risposte verificate';
     if (heroCard) {
       heroCard.addEventListener('click', e => {
+        const fillBtn = e.target.closest('button[data-fill]');
+        if (fillBtn) {
+          recallPrompt(fillBtn.getAttribute('data-fill'));
+          return;
+        }
         const btn = e.target.closest('button[data-q]');
         if (!btn) return;
         heroCard.classList.add('dismissed');
