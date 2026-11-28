@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="it" data-base="../../">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-C1XxiAB50WoFcpRIq2ffeBLrECSVD9P9+X76B0ow4EY=' 'sha256-MpSLsKg3DdtYtExXwlgZl8z9Yhg4PzqJ0z3vR4hmWZo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f8f7f4">
+<script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme"),m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(k==="obsidian"||k==="dark"){m.content="dark";document.documentElement.dataset.skin="obsidian";if(t)t.content="#0b0c0e";}else if(k==="eink"){m.content="light";document.documentElement.dataset.skin="eink";if(t)t.content="#f4f3ee";}else if(k==="paper"||k==="light"){m.content="light";document.documentElement.dataset.skin="paper";if(t)t.content="#f8f7f4";}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="fab-index-v" content="f9d20c54">
+<title>Container, Podman e Kubernetes in produzione | FabGPT-FAQ</title>
+<meta name="description" content="Da Dockerfile multi-stage e Podman Quadlet fino a Probes, Graceful Shutdown, PDB, KEDA, External Secrets, Kyverno ed etcd DR.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://chat.fabriziosalmi.com/percorsi/container-kubernetes-produzione/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Container, Podman e Kubernetes in produzione">
+<meta property="og:description" content="Da Dockerfile multi-stage e Podman Quadlet fino a Probes, Graceful Shutdown, PDB, KEDA, External Secrets, Kyverno ed etcd DR.">
+<meta property="og:url" content="https://chat.fabriziosalmi.com/percorsi/container-kubernetes-produzione/">
+<meta property="og:image" content="https://chat.fabriziosalmi.com/og/default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:site_name" content="FabGPT-FAQ">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
+<link rel="stylesheet" href="../../style.css?v=933cdf73">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Percorsi", "item": "https://chat.fabriziosalmi.com/percorsi/"}, {"@type": "ListItem", "position": 3, "name": "Container, Podman e Kubernetes in produzione", "item": "https://chat.fabriziosalmi.com/percorsi/container-kubernetes-produzione/"}]}, {"@context": "https://schema.org", "@type": "ItemList", "name": "Container, Podman e Kubernetes in produzione", "description": "Da Dockerfile multi-stage e Podman Quadlet fino a Probes, Graceful Shutdown, PDB, KEDA, External Secrets, Kyverno ed etcd DR.", "itemListOrder": "https://schema.org/ItemListOrderAscending", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Come si velocizzano e snelliscono le build Docker con multi-stage e BuildKit cache/secret mounts?", "url": "https://chat.fabriziosalmi.com/q/dockerfile-multi-stage-buildkit-cache-mount/"}, {"@type": "ListItem", "position": 2, "name": "Come si gestiscono `healthcheck`, `depends_on: service_healthy` e `profiles` in Docker Compose?", "url": "https://chat.fabriziosalmi.com/q/docker-compose-healthcheck-depends-on-service-healthy/"}, {"@type": "ListItem", "position": 3, "name": "Docker Rootless o `userns-remap`: quali differenze, vantaggi e limiti reali in produzione?", "url": "https://chat.fabriziosalmi.com/q/docker-rootless-vs-userns-remap-sicurezza/"}, {"@type": "ListItem", "position": 4, "name": "Cos'è Podman Quadlet e come gestisce container rootless come servizi systemd nativi?", "url": "https://chat.fabriziosalmi.com/q/podman-quadlet-systemd-container-nativi/"}, {"@type": "ListItem", "position": 5, "name": "Kubernetes Probes: che differenza c'è tra `startupProbe`, `readinessProbe` e `livenessProbe`?", "url": "https://chat.fabriziosalmi.com/q/kubernetes-probes-startup-readiness-liveness/"}, {"@type": "ListItem", "position": 6, "name": "Come si garantisce uno shutdown graceful a zero errori 502 durante i rollout su Kubernetes (`preStop`, `SIGTERM`)?", "url": "https://chat.fabriziosalmi.com/q/kubernetes-graceful-shutdown-prestop-zero-downtime/"}, {"@type": "ListItem", "position": 7, "name": "Come garantiscono alta disponibilità `PodDisruptionBudget` (PDB) e `topologySpreadConstraints` su Kubernetes?", "url": "https://chat.fabriziosalmi.com/q/kubernetes-poddisruptionbudget-topology-spread/"}, {"@type": "ListItem", "position": 8, "name": "Autoscaling su Kubernetes: differenze tra HPA, VPA e KEDA (event-driven e scale-to-zero)?", "url": "https://chat.fabriziosalmi.com/q/kubernetes-autoscaling-hpa-vs-vpa-vs-keda/"}, {"@type": "ListItem", "position": 9, "name": "Come si applica il principio del minimo privilegio in Kubernetes RBAC (`Role`, `ServiceAccount`, `automountServiceAccountToken`)?", "url": "https://chat.fabriziosalmi.com/q/kubernetes-rbac-least-privilege-serviceaccount/"}, {"@type": "ListItem", "position": 10, "name": "Come funziona Kyverno per applicare Policy-as-Code e admission control su Kubernetes?", "url": "https://chat.fabriziosalmi.com/q/kubernetes-kyverno-policy-admission-control/"}]}]</script>
+<style>
+  .page { max-width: 768px; margin: 0 auto; padding: 24px 16px 48px; }
+  .page h1 { font-size: clamp(22px, 4.5vw, 27px); line-height: 1.25; letter-spacing: -0.01em; margin: 6px 0 10px; }
+  .crumbs { font-size: 13px; color: var(--text-dim); margin-bottom: 6px; }
+  .crumbs a { color: var(--text-dim); text-decoration: none; }
+  .crumbs a:hover { color: var(--text); }
+  .page .intro { color: var(--text-dim); margin-bottom: 20px; }
+  .steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
+  .steps li { counter-increment: step; position: relative; padding: 14px 16px 14px 56px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); margin: 10px 0; }
+  .steps li::before { content: counter(step); position: absolute; left: 16px; top: 16px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .steps a { color: var(--link); text-decoration: none; font-weight: 600; }
+  .steps a:hover { text-decoration: underline; }
+  .steps p { margin: 4px 0 0; font-size: 14px; color: var(--text-dim); }
+  .step-check { position: absolute; right: 14px; top: 16px; width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .steps li { padding-right: 44px; }
+  .steps li.done { opacity: .55; }
+  .steps li.done a { text-decoration: line-through; }
+  .prog { display: flex; align-items: center; gap: 12px; margin: 4px 0 16px; }
+  .prog-track { flex: 1; height: 6px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border); overflow: hidden; }
+  .prog-fill { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .25s ease; }
+  .prog-txt { font-size: 13px; color: var(--text-dim); white-space: nowrap; }
+  .prog-reset { font-size: 12px; color: var(--text-dim); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 8px 6px; margin: -8px -6px; }
+  .path-prog { margin: 6px 0 0 !important; font-size: 12.5px !important; color: var(--accent) !important; font-weight: 600; }
+  .path-card { display: block; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); padding: 16px 18px; margin: 12px 0; text-decoration: none; color: inherit; transition: border-color var(--t); }
+  .path-card:hover { border-color: var(--accent); }
+  .path-card b { color: var(--link); font-size: 17px; }
+  .path-card p { margin: 6px 0 0; font-size: 14px; color: var(--text-dim); }
+  .path-card .n { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em; }
+  .page .ask { display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 999px; padding: 8px 16px; text-decoration: none; font-weight: 600; font-size: 13px; margin-top: 20px; transition: background var(--t); }
+  .page .ask:hover { background: var(--link); }
+</style>
+</head>
+<body>
+<header class="topbar topbar-unified">
+  <a class="brand" href="../../" style="text-decoration:none;color:inherit">
+    <span class="brand-dot">F</span>
+    <span class="brand-name">FabGPT</span>
+    <span class="brand-tag">FAQ</span>
+  </a>
+  <nav class="statnav topbar-links" aria-label="Sezioni"><a href="../../percorsi/" title="Percorsi" class="on" aria-current="page">Percorsi</a><a href="../../comandi/" title="Comandi">Comandi</a><a href="../../tools/" title="Tools">Tools</a><a href="../../porta/" title="Porte">Porte</a><a href="../../q/" title="Tutte le domande">Domande</a></nav>
+  <nav class="topnav" aria-label="Azioni rapide"><button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><kbd>⌘K</kbd></button><button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Cambia skin: Paper · Obsidian · E-Ink"><span class="skin-dot" aria-hidden="true"></span><span class="skin-lbl" id="skin-label">Paper</span></button><a href="../../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+</header>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Percorsi</a> › <span>Container, Podman e Kubernetes in produzione</span></nav>
+<h1>Container, Podman e Kubernetes in produzione</h1>
+<p class="intro">Tutto ciò che serve per portare container e cluster Kubernetes in produzione senza downtime, con sicurezza by-default e comandi verificati.</p>
+<div class="prog" hidden><div class="prog-track"><span class="prog-fill" id="prog-fill"></span></div><span class="prog-txt" id="prog-txt"></span><button type="button" id="prog-reset" class="prog-reset" aria-label="Azzera il progresso">azzera</button></div>
+<ol class="steps" id="steps">
+<li data-slug="dockerfile-multi-stage-buildkit-cache-mount"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/dockerfile-multi-stage-buildkit-cache-mount/">Come si velocizzano e snelliscono le build Docker con multi-stage e BuildKit cache/secret mounts?</a><p>Costruire immagini snelle, veloci e prive di secrets con BuildKit.</p></li>
+<li data-slug="docker-compose-healthcheck-depends-on-service-healthy"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/docker-compose-healthcheck-depends-on-service-healthy/">Come si gestiscono `healthcheck`, `depends_on: service_healthy` e `profiles` in Docker Compose?</a><p>Avviare stack multi-servizio in ordine deterministico con healthcheck reali.</p></li>
+<li data-slug="docker-rootless-vs-userns-remap-sicurezza"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/docker-rootless-vs-userns-remap-sicurezza/">Docker Rootless o `userns-remap`: quali differenze, vantaggi e limiti reali in produzione?</a><p>Ridurre il blast radius rimuovendo i privilegi root dal runtime.</p></li>
+<li data-slug="podman-quadlet-systemd-container-nativi"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/podman-quadlet-systemd-container-nativi/">Cos&#x27;è Podman Quadlet e come gestisce container rootless come servizi systemd nativi?</a><p>Gestire container rootless come servizi systemd nativi senza daemon.</p></li>
+<li data-slug="kubernetes-probes-startup-readiness-liveness"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/kubernetes-probes-startup-readiness-liveness/">Kubernetes Probes: che differenza c&#x27;è tra `startupProbe`, `readinessProbe` e `livenessProbe`?</a><p>Separare avvio, readiness al traffico e recovery da deadlock.</p></li>
+<li data-slug="kubernetes-graceful-shutdown-prestop-zero-downtime"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/kubernetes-graceful-shutdown-prestop-zero-downtime/">Come si garantisce uno shutdown graceful a zero errori 502 durante i rollout su Kubernetes (`preStop`, `SIGTERM`)?</a><p>Eliminare i 502 durante i rollout con preStop e gestione SIGTERM.</p></li>
+<li data-slug="kubernetes-poddisruptionbudget-topology-spread"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/kubernetes-poddisruptionbudget-topology-spread/">Come garantiscono alta disponibilità `PodDisruptionBudget` (PDB) e `topologySpreadConstraints` su Kubernetes?</a><p>Distribuire le repliche tra nodi/zone e proteggerle durante i drain.</p></li>
+<li data-slug="kubernetes-autoscaling-hpa-vs-vpa-vs-keda"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/kubernetes-autoscaling-hpa-vs-vpa-vs-keda/">Autoscaling su Kubernetes: differenze tra HPA, VPA e KEDA (event-driven e scale-to-zero)?</a><p>Scalare automaticamente su CPU, metriche custom o code fino a zero.</p></li>
+<li data-slug="kubernetes-rbac-least-privilege-serviceaccount"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/kubernetes-rbac-least-privilege-serviceaccount/">Come si applica il principio del minimo privilegio in Kubernetes RBAC (`Role`, `ServiceAccount`, `automountServiceAccountToken`)?</a><p>Disabilitare token automatici e applicare RBAC a minimo privilegio.</p></li>
+<li data-slug="kubernetes-kyverno-policy-admission-control"><input type="checkbox" class="step-check" aria-label="Segna tappa completata"><a href="../../q/kubernetes-kyverno-policy-admission-control/">Come funziona Kyverno per applicare Policy-as-Code e admission control su Kubernetes?</a><p>Imporre guardrail automatici in admission (niente :latest, firme Cosign).</p></li>
+</ol>
+<a class="ask" href="../../"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Chiedi in chat</a>
+<script>
+(function () {
+  var KEY = 'fabgpt-percorso-container-kubernetes-produzione';
+  var items = Array.prototype.slice.call(document.querySelectorAll('#steps li'));
+  var wrap = document.querySelector('.prog');
+  var done;
+  try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { return; }
+  wrap.hidden = false;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(Array.from(done))); } catch (e) {}
+  }
+  function render() {
+    items.forEach(function (li) {
+      var on = done.has(li.getAttribute('data-slug'));
+      li.querySelector('.step-check').checked = on;
+      li.classList.toggle('done', on);
+    });
+    var n = items.filter(function (li) { return done.has(li.getAttribute('data-slug')); }).length;
+    document.getElementById('prog-fill').style.width = (100 * n / items.length) + '%';
+    document.getElementById('prog-txt').textContent = n + '/' + items.length + ' tappe' + (n === items.length ? ': percorso completato!' : ' completate');
+  }
+  items.forEach(function (li) {
+    li.querySelector('.step-check').addEventListener('change', function () {
+      var slug = li.getAttribute('data-slug');
+      if (this.checked) done.add(slug); else done.delete(slug);
+      save(); render();
+    });
+  });
+  document.getElementById('prog-reset').addEventListener('click', function () {
+    if (!done.size) return;
+    done.clear(); save(); render();
+  });
+  render();
+})();
+</script>
+</main>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<script src="../../palette.js?v=21bf78b4" defer></script>
+</body>
+</html>

@@ -4326,6 +4326,161 @@
         "linux-psi-pressure-stall-information",
         "cgroups-v2-memory-qos-oomd"
       ]
+    },
+    {
+      "id": "docker_buildx_multiarch",
+      "group": "docker-immagini",
+      "q": "Come compilo e pusho un'immagine Docker multi-arch (`amd64` + `arm64`) con Buildx?",
+      "keywords": [
+        "docker buildx platform",
+        "buildx amd64 arm64 push",
+        "compilare immagine multiarch",
+        "comando buildx multiarch"
+      ],
+      "cmd": "docker buildx build --platform linux/amd64,linux/arm64 --push -t ghcr.io/org/app:1.0 .",
+      "note": "Crea una manifest list OCI unica; verifica le architetture pubblicate con `docker buildx imagetools inspect`.",
+      "related": [
+        "docker-buildx-multi-architettura-amd64-arm64",
+        "dockerfile-multi-stage-buildkit-cache-mount"
+      ]
+    },
+    {
+      "id": "docker_system_df",
+      "group": "docker-immagini",
+      "q": "Come vedo quanto spazio disco stanno occupando immagini, container, volumi e cache BuildKit?",
+      "keywords": [
+        "docker system df",
+        "spazio occupato docker",
+        "quanto occupa buildkit cache",
+        "docker disk usage"
+      ],
+      "cmd": "docker system df -v",
+      "note": "Mostra il dettaglio per immagini, container, volumi e build cache; pulisci solo cache vecchia con `docker builder prune --filter 'until=168h'`.",
+      "related": [
+        "dockerfile-multi-stage-buildkit-cache-mount",
+        "rotazione-log-docker-configurazione-max-size-max-file"
+      ]
+    },
+    {
+      "id": "docker_compose_up_wait",
+      "group": "docker-compose",
+      "q": "Come avvio Docker Compose aspettando che tutti gli healthcheck siano verdi prima di uscire?",
+      "keywords": [
+        "docker compose up wait",
+        "compose attendere healthy",
+        "compose up --wait",
+        "avviare compose healthy"
+      ],
+      "cmd": "docker compose up -d --wait --wait-timeout 60",
+      "note": "`--wait` blocca finché tutti i servizi con `healthcheck` risultano `healthy` (perfetto per script di deploy e CI).",
+      "related": [
+        "docker-compose-healthcheck-depends-on-service-healthy",
+        "cos-e-docker-compose"
+      ]
+    },
+    {
+      "id": "kubectl_auth_can_i",
+      "group": "docker-container",
+      "q": "Come verifico i permessi RBAC effettivi di un ServiceAccount su Kubernetes?",
+      "keywords": [
+        "kubectl auth can-i",
+        "verificare rbac serviceaccount",
+        "permessi serviceaccount k8s",
+        "testare rbac kubernetes"
+      ],
+      "cmd": "kubectl auth can-i --list --as=system:serviceaccount:prod:app-sa -n prod",
+      "note": "Simula esattamente cosa può leggere/scrivere quel ServiceAccount nel namespace senza dover entrare nel Pod.",
+      "related": [
+        "kubernetes-rbac-least-privilege-serviceaccount",
+        "sicurezza-di-kubernetes-pod-security"
+      ]
+    },
+    {
+      "id": "kubectl_events_sorted",
+      "group": "docker-container",
+      "q": "Come vedo gli eventi recenti di un namespace Kubernetes ordinati per timestamp?",
+      "keywords": [
+        "kubectl get events sort-by",
+        "eventi kubernetes ordinati",
+        "debug eventi pod k8s",
+        "ultimi eventi namespace"
+      ],
+      "cmd": "kubectl get events -n prod --sort-by='.lastTimestamp' | tail -n 25",
+      "note": "Mostra immediatamente errori di scheduling, OOMKilled, probe fallite e ImagePullBackOff in ordine cronologico.",
+      "related": [
+        "kubernetes-debug-crashloopbackoff-oomkilled-imagepull",
+        "kubernetes-probes-startup-readiness-liveness"
+      ]
+    },
+    {
+      "id": "kubectl_top_pods",
+      "group": "docker-container",
+      "q": "Come vedo i Pod Kubernetes che stanno consumando più RAM o CPU in tempo reale?",
+      "keywords": [
+        "kubectl top pods",
+        "consumo ram pod kubernetes",
+        "pod piu pesanti k8s",
+        "kubectl top sort-by memory"
+      ],
+      "cmd": "kubectl top pods -A --sort-by=memory | head -n 20",
+      "note": "Richiede `metrics-server`; cambia `memory` in `cpu` per ordinare per consumo CPU.",
+      "related": [
+        "kubernetes-resources-requests-limits-qos",
+        "kubernetes-autoscaling-hpa-vs-vpa-vs-keda"
+      ]
+    },
+    {
+      "id": "kubectl_rollout_undo",
+      "group": "docker-container",
+      "q": "Come faccio il rollback immediato di un Deployment Kubernetes alla revisione precedente?",
+      "keywords": [
+        "kubectl rollout undo",
+        "rollback deployment kubernetes",
+        "annullare deploy k8s",
+        "tornare versione precedente k8s"
+      ],
+      "cmd": "kubectl rollout undo deployment/api -n prod && kubectl rollout status deployment/api -n prod",
+      "note": "Ripristina il ReplicaSet precedente in pochi secondi; vedi lo storico con `kubectl rollout history deployment/api -n prod`.",
+      "related": [
+        "kubernetes-graceful-shutdown-prestop-zero-downtime",
+        "blue-green-vs-canary-vs-rolling-deployment"
+      ]
+    },
+    {
+      "id": "etcdctl_snapshot_save",
+      "group": "backup-sync",
+      "q": "Come salvo e verifico uno snapshot di backup di `etcd` su Kubernetes?",
+      "keywords": [
+        "etcdctl snapshot save",
+        "backup etcd kubernetes",
+        "snapshot etcd comando",
+        "etcdutl snapshot status"
+      ],
+      "cmd": "ETCDCTL_API=3 etcdctl snapshot save /backup/etcd.db --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key",
+      "note": "Verifica subito lo snapshot con `etcdutl snapshot status /backup/etcd.db -w table` prima di copiarlo offsite.",
+      "related": [
+        "kubernetes-etcd-quorum-raft-backup-restore",
+        "piano-di-disaster-recovery-minimo"
+      ]
+    },
+    {
+      "id": "podman_quadlet_reload",
+      "group": "systemd-journal",
+      "q": "Come applico e avvio un nuovo file `.container` di Podman Quadlet in modalità rootless?",
+      "keywords": [
+        "podman quadlet daemon-reload",
+        "avviare quadlet systemd",
+        "ricaricare quadlet podman",
+        "systemctl user quadlet",
+        "quadlet dryrun",
+        "quadlet --user"
+      ],
+      "cmd": "systemctl --user daemon-reload && systemctl --user start mio-servizio.service",
+      "note": "Se il servizio non parte, controlla gli errori del generatore con `/usr/libexec/podman/quadlet --user --dryrun`.",
+      "related": [
+        "podman-quadlet-systemd-container-nativi",
+        "podman-vs-docker-rootless"
+      ]
     }
   ]
 }
