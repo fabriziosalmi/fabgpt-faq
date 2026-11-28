@@ -1,30 +1,146 @@
 {
   "_doc": "Dialogue acts: short follow-ups that operate on the CURRENT thread (the last KB/card/ground entry served). A trigger matches only when the WHOLE normalized input equals it (optionally preceded by a filler like 'e', 'ok', 'ma'), so an act can never steal a real question. Every act answer is derived from verified content already in the KB: nothing is generated. Mirrored in traj.py (Runtime.ask); gated by dialogcheck.py (T10).",
-  "fillers": ["e", "ok", "ma", "allora", "quindi", "senti", "ora", "adesso", "dai"],
+  "fillers": [
+    "e",
+    "ok",
+    "ma",
+    "allora",
+    "quindi",
+    "senti",
+    "ora",
+    "adesso",
+    "dai"
+  ],
   "acts": [
     {
       "id": "breve",
-      "triggers": ["riassumi", "riassumimi", "riassunto", "in breve", "in sintesi", "sintetizza", "tldr", "tl dr", "in una riga", "in una frase", "fammela breve", "fammela corta", "versione breve", "versione corta", "riassumilo", "riassumila", "in poche parole", "detto in breve", "il succo", "qual e il succo"]
+      "triggers": [
+        "riassumi",
+        "riassumimi",
+        "riassunto",
+        "in breve",
+        "in sintesi",
+        "sintetizza",
+        "tldr",
+        "tl dr",
+        "in una riga",
+        "in una frase",
+        "fammela breve",
+        "fammela corta",
+        "versione breve",
+        "versione corta",
+        "riassumilo",
+        "riassumila",
+        "in poche parole",
+        "detto in breve",
+        "il succo",
+        "qual e il succo"
+      ]
     },
     {
       "id": "esempio",
-      "triggers": ["fammi un esempio", "un esempio", "esempio", "esempio pratico", "un esempio pratico", "in pratica", "in pratica come", "mostrami il comando", "il comando", "qual e il comando", "che comando uso", "fammi vedere", "fammi vedere come", "mostrami come", "come lo faccio in pratica", "codice", "fammi vedere il codice"]
+      "triggers": [
+        "fammi un esempio",
+        "un esempio",
+        "esempio",
+        "esempio pratico",
+        "un esempio pratico",
+        "in pratica",
+        "in pratica come",
+        "mostrami il comando",
+        "il comando",
+        "qual e il comando",
+        "che comando uso",
+        "fammi vedere",
+        "fammi vedere come",
+        "mostrami come",
+        "come lo faccio in pratica",
+        "codice",
+        "fammi vedere il codice"
+      ]
     },
     {
       "id": "dopo",
-      "triggers": ["e poi", "poi", "e dopo", "dopo", "prossimo passo", "passo successivo", "cosa viene dopo", "cosa leggo dopo", "cosa faccio dopo", "e adesso cosa faccio", "cosa mi consigli dopo", "next", "avanti il prossimo", "altro argomento collegato"]
+      "triggers": [
+        "e poi",
+        "poi",
+        "e dopo",
+        "dopo",
+        "prossimo passo",
+        "passo successivo",
+        "cosa viene dopo",
+        "cosa leggo dopo",
+        "cosa faccio dopo",
+        "e adesso cosa faccio",
+        "cosa mi consigli dopo",
+        "next",
+        "avanti il prossimo",
+        "altro argomento collegato"
+      ]
     },
     {
       "id": "fonte",
-      "triggers": ["fonte", "fonti", "la fonte", "le fonti", "qual e la fonte", "quali sono le fonti", "da dove lo sai", "come lo sai", "dove lo leggo", "hai un link", "link", "mandami il link", "dammi il link", "sei sicuro", "ne sei sicuro", "e vero", "verificato", "source", "sources"]
+      "triggers": [
+        "fonte",
+        "fonti",
+        "la fonte",
+        "le fonti",
+        "qual e la fonte",
+        "quali sono le fonti",
+        "da dove lo sai",
+        "come lo sai",
+        "dove lo leggo",
+        "hai un link",
+        "link",
+        "mandami il link",
+        "dammi il link",
+        "sei sicuro",
+        "ne sei sicuro",
+        "e vero",
+        "verificato",
+        "source",
+        "sources"
+      ]
     },
     {
       "id": "indietro",
-      "triggers": ["torna indietro", "indietro", "torniamo indietro", "torniamo a prima", "di cosa parlavamo", "di cosa stavamo parlando", "argomento precedente", "tema precedente", "riprendiamo il discorso", "dove eravamo", "dove eravamo rimasti", "back"]
+      "triggers": [
+        "torna indietro",
+        "indietro",
+        "torniamo indietro",
+        "torniamo a prima",
+        "di cosa parlavamo",
+        "di cosa stavamo parlando",
+        "argomento precedente",
+        "tema precedente",
+        "riprendiamo il discorso",
+        "dove eravamo",
+        "dove eravamo rimasti",
+        "back"
+      ]
     },
     {
       "id": "perche",
-      "triggers": ["perche", "e perche", "come mai", "per quale motivo", "motivo", "perche mai", "why"]
+      "triggers": [
+        "perche",
+        "e perche",
+        "come mai",
+        "per quale motivo",
+        "motivo",
+        "perche mai",
+        "why"
+      ]
+    },
+    {
+      "id": "comandi",
+      "triggers": [
+        "comandi",
+        "i comandi",
+        "comandi utili",
+        "mostrami i comandi",
+        "lista comandi",
+        "cheat sheet"
+      ]
     }
   ],
   "templates": {
@@ -42,6 +158,9 @@
     "fonteLinks": "\n\nRiferimenti esterni citati nella risposta:\n",
     "indietro": "Torniamo a *{q}*. Riprendi da qui, oppure chiedimi di riassumerlo o di farti un esempio.",
     "indietroNone": "Siamo ancora sul primo argomento della conversazione, *{q}*: non c'è un tema precedente a cui tornare.",
-    "perche": "*Il perché, visto da un'altra angolazione:*\n\n"
+    "perche": "*Il perché, visto da un'altra angolazione:*\n\n",
+    "comandiList": "**Comandi pronti collegati** a *{q}*:\n\n{cards}\n\n[Tutte le schede comandi →](comandi/)",
+    "comandiCode": "**Comando pronto** da *{q}*:\n\n{code}",
+    "comandiNone": "Su *{q}* non ho schede comando dedicate: puoi consultare l'[indice completo dei comandi](comandi/) oppure proseguire con uno di questi temi collegati."
   }
 }

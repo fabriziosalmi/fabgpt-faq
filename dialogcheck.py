@@ -36,6 +36,7 @@ TEMPLATES = {
     "fonte": ["fontePage", "fonteCard", "fonteGround", "fonteLinks"],
     "indietro": ["indietro", "indietroNone"],
     "perche": ["perche"],
+    "comandi": ["comandiList", "comandiCode", "comandiNone"],
 }
 
 SESSIONS = [
