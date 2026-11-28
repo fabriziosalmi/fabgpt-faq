@@ -4954,6 +4954,552 @@
       "related": [
         "grpc-deadline-health-checking-reflection"
       ]
+    },
+    {
+      "id": "jq_filter_extract_fields",
+      "group": "cron-bash",
+      "q": "Filtrare ed estrarre campi da un JSON con jq in formato tabellare",
+      "keywords": [
+        "comando jq filtro",
+        "jq -r tsv",
+        "estrarre campi json jq",
+        "jq select array"
+      ],
+      "cmd": "jq -r '.items[] | select(.status == \"error\") | [.id, .service, .msg] | @tsv' logs.json",
+      "note": "Filtra gli oggetti con status=error e li stampa in colonne pulite senza virgolette (-r) pronte per awk o cut.",
+      "related": [
+        "loki-logql-structured-metadata-pipeline"
+      ]
+    },
+    {
+      "id": "jq_group_count_top",
+      "group": "cron-bash",
+      "q": "Contare e raggruppare occorrenze per campo in un file JSON con jq",
+      "keywords": [
+        "comando jq group_by",
+        "jq contare occorrenze",
+        "jq sort_by length"
+      ],
+      "cmd": "jq -s 'group_by(.status) | map({status: .[0].status, count: length}) | sort_by(-.count)' events.jsonl",
+      "note": "Legge un file JSON Lines (-s slurp), raggruppa per campo status e ordina dal conteggio piu alto.",
+      "related": [
+        "duckdb-analytics-olap-parquet-s3-locale"
+      ]
+    },
+    {
+      "id": "awk_sum_column_csv",
+      "group": "cron-bash",
+      "q": "Sommare una colonna numerica o aggregare per chiave con awk",
+      "keywords": [
+        "comando awk somma colonna",
+        "awk -F aggregare",
+        "sommare colonna csv awk"
+      ],
+      "cmd": "awk -F',' 'NR>1 {sum[$2]+=$3} END {for (k in sum) printf \"%s\\t%.2f\\n\", k, sum[k]}' report.csv | sort -k2 -rn",
+      "note": "Salta l'intestazione (NR>1), somma la colonna 3 raggruppata per la colonna 2 e ordina in decrescente.",
+      "related": [
+        "duckdb-analytics-olap-parquet-s3-locale"
+      ]
+    },
+    {
+      "id": "awk_top_ips_nginx_log",
+      "group": "incident-response",
+      "q": "Trovare i 15 IP con piu richieste nei log access Nginx/Caddy con awk",
+      "keywords": [
+        "comando awk top ip log",
+        "ip piu richieste access.log",
+        "analizzare access log awk"
+      ],
+      "cmd": "awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -n 15",
+      "note": "Isola subito scraper, bot o sorgenti di flood dal primo campo dell'access log.",
+      "related": [
+        "errore-429-too-many-requests",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "sed_inplace_replace_safe",
+      "group": "cron-bash",
+      "q": "Sostituire testo in-place con sed creando un backup .bak di sicurezza",
+      "keywords": [
+        "comando sed -i.bak",
+        "sostituire testo sed inplace",
+        "sed regex delimitatore"
+      ],
+      "cmd": "sed -i.bak 's|http://old.esempio.it|https://new.esempio.it|g' config/*.yml",
+      "note": "Usa | come delimitatore per non fare escape degli slash negli URL e salva copia .bak prima di sovrascrivere.",
+      "related": [
+        "cos-e-un-reverse-proxy"
+      ]
+    },
+    {
+      "id": "find_large_old_files",
+      "group": "dischi-filesystem",
+      "q": "Trovare file piu grandi di 100 MB o piu vecchi di 30 giorni con find",
+      "keywords": [
+        "comando find -size +100m",
+        "trovare file grandi linux find",
+        "find -mtime +30"
+      ],
+      "cmd": "find /var/log -type f -size +100M -mtime +30 -exec ls -lh {} +",
+      "note": "Elenca i file oltre 100 MB non modificati da almeno 30 giorni prima di decidere se archiviarli o rimuoverli.",
+      "related": [
+        "cgroups-v2-memory-qos-oomd"
+      ]
+    },
+    {
+      "id": "find_xargs_parallel_safe",
+      "group": "cron-bash",
+      "q": "Eseguire comandi in parallelo sui file trovati da find gestendo gli spazi (print0 + xargs)",
+      "keywords": [
+        "comando find -print0 xargs",
+        "xargs -0 -P parallelo",
+        "xargs spazi nei nomi file"
+      ],
+      "cmd": "find ./logs -name '*.log' -print0 | xargs -0 -P 4 -n 1 zstd --rm",
+      "note": "-print0 e -0 gestiscono in sicurezza nomi file con spazi o newline; -P 4 comprime 4 file in parallelo.",
+      "related": []
+    },
+    {
+      "id": "tar_zstd_compress_extract",
+      "group": "backup-sync",
+      "q": "Creare ed estrarre archivi tar compressi con Zstandard (zstd) multi-thread",
+      "keywords": [
+        "comando tar --zstd",
+        "comprimere tar zstd",
+        "estrarre tar.zst linux"
+      ],
+      "cmd": "tar -I 'zstd -T0 -3' -cf backup.tar.zst /etc/caddy /etc/systemd/system && tar -I zstd -tf backup.tar.zst | head",
+      "note": "Zstd con -T0 usa tutti i core CPU ed e 3-5x piu veloce di gzip a parita di rapporto di compressione.",
+      "related": [
+        "disaster-recovery-restore-drill-test-backup"
+      ]
+    },
+    {
+      "id": "rsync_bwlimit_partial_resume",
+      "group": "backup-sync",
+      "q": "Copiare file grandi via rsync con limite banda e resume automatico su disconnessione",
+      "keywords": [
+        "comando rsync --bwlimit --partial",
+        "rsync limite banda resume",
+        "rsync --info=progress2"
+      ],
+      "cmd": "rsync -aH --partial --info=progress2 --bwlimit=20M /data/archive/ ops@backup.lan:/tank/archive/",
+      "note": "--bwlimit evita di saturare il link WAN in produzione; --partial riprende i trasferimenti interrotti.",
+      "related": [
+        "disaster-recovery-restore-drill-test-backup"
+      ]
+    },
+    {
+      "id": "tmux_new_attach_detach",
+      "group": "cron-bash",
+      "q": "Avviare e ricollegarsi a una sessione persistente tmux per lavori lunghi via SSH",
+      "keywords": [
+        "comando tmux new -As",
+        "sessione persistente tmux ssh",
+        "tmux ls attach"
+      ],
+      "cmd": "tmux new-session -As ops-deploy",
+      "note": "Crea la sessione ops-deploy o si ricollega se esiste gia (-A): il processo continua anche se cade la SSH.",
+      "related": [
+        "mettere-in-sicurezza-ssh"
+      ]
+    },
+    {
+      "id": "watch_timeout_command",
+      "group": "processi-performance",
+      "q": "Monitorare l'output di un comando ogni 2 secondi con diff evidenziato (watch -d)",
+      "keywords": [
+        "comando watch -n 2 -d",
+        "watch evidenziare differenze",
+        "monitorare comando ripetuto"
+      ],
+      "cmd": "watch -n 2 -d 'ss -s && free -h'",
+      "note": "Evidenzia (-d) i numeri che cambiano a ogni intervallo di 2 secondi senza sporcare il terminale.",
+      "related": [
+        "stack-di-monitoraggio-prometheus-grafana"
+      ]
+    },
+    {
+      "id": "timeout_kill_hanging_cmd",
+      "group": "cron-bash",
+      "q": "Imporre un timeout massimo a uno script o cronjob per evitare processi bloccati",
+      "keywords": [
+        "comando timeout -k",
+        "fermare script bloccato timeout",
+        "timeout cronjob linux"
+      ],
+      "cmd": "timeout -k 10s 5m /usr/local/bin/sync-job.sh",
+      "note": "Invia SIGTERM dopo 5 minuti e forza SIGKILL dopo altri 10 secondi (-k) se il job non termina.",
+      "related": [
+        "circuit-breaker-bulkhead-resilienza"
+      ]
+    },
+    {
+      "id": "openssl_verify_cert_key_match",
+      "group": "reverse-proxy-ssl",
+      "q": "Verificare che un certificato TLS e una chiave privata corrispondano (openssl)",
+      "keywords": [
+        "comando openssl pkey pubout",
+        "verificare match certificato chiave",
+        "certificato e chiave corrispondono"
+      ],
+      "cmd": "diff <(openssl x509 -in fullchain.pem -pubkey -noout) <(openssl pkey -in privkey.pem -pubout)",
+      "note": "Se diff non stampa nulla, chiave privata e certificato appartengono esattamente alla stessa coppia (funziona per RSA ed ECDSA).",
+      "related": [
+        "certificato-tls-scaduto-cosa-fare"
+      ]
+    },
+    {
+      "id": "openssl_check_san_expiry",
+      "group": "reverse-proxy-ssl",
+      "q": "Leggere tutti i domini SAN e la data di scadenza di un certificato TLS remoto",
+      "keywords": [
+        "comando openssl s_client san",
+        "vedere domini san certificato",
+        "openssl checkend"
+      ],
+      "cmd": "echo | openssl s_client -servername esempio.it -connect esempio.it:443 2>/dev/null | openssl x509 -noout -dates -ext subjectAltName",
+      "note": "Utile per verificare se un sottodominio manca dal certificato o quanti giorni mancano al rinnovo.",
+      "related": [
+        "certificato-tls-scaduto-cosa-fare"
+      ]
+    },
+    {
+      "id": "openssl_rand_secret_gen",
+      "group": "git-security",
+      "q": "Generare token o chiavi segrete crittograficamente sicure (CSPRNG) con openssl",
+      "keywords": [
+        "comando openssl rand -hex",
+        "generare secret sicuro openssl",
+        "token casuale 256 bit"
+      ],
+      "cmd": "openssl rand -hex 32 && openssl rand -base64 32 | tr '+/' '-_' | tr -d '='",
+      "note": "Genera 256 bit di entropia crittografica in esadecimale o Base64URL pronti per JWT secret o API key.",
+      "related": [
+        "jwt-sicurezza-alg-none-jwks-rotazione-revoca"
+      ]
+    },
+    {
+      "id": "sha256sum_verify_artifact",
+      "group": "git-security",
+      "q": "Verificare l'integrita SHA-256 di un binario o archivio scaricato prima di eseguirlo",
+      "keywords": [
+        "comando sha256sum -c",
+        "verificare checksum sha256",
+        "controllare integrita download"
+      ],
+      "cmd": "sha256sum -c --ignore-missing SHA256SUMS.txt",
+      "note": "Confronta il digest locale con il file ufficiale delle firme; fallisce subito se il file e corrotto o alterato.",
+      "related": [
+        "supply-chain-npm-pip-lockfile-hash-pinning"
+      ]
+    },
+    {
+      "id": "curl_timing_breakdown",
+      "group": "rete",
+      "q": "Misurare DNS, TCP, TLS e TTFB di una richiesta HTTPS con curl",
+      "keywords": [
+        "comando curl timing ttfb",
+        "curl -w time_starttransfer",
+        "misurare latenza dns tls curl"
+      ],
+      "cmd": "curl -o /dev/null -sS -w 'dns=%{time_namelookup}s tcp=%{time_connect}s tls=%{time_appconnect}s ttfb=%{time_starttransfer}s total=%{time_total}s code=%{http_code}\\n' https://chat.fabriziosalmi.com/",
+      "note": "Separa in un solo comando se la lentezza dipende dal DNS, dall'handshake TLS o dal tempo di risposta del backend.",
+      "related": [
+        "errore-502-bad-gateway"
+      ]
+    },
+    {
+      "id": "mtr_packet_loss_route",
+      "group": "rete",
+      "q": "Diagnosticare packet loss e latenza hop per hop con mtr in modalita report",
+      "keywords": [
+        "comando mtr -rwzbc",
+        "mtr packet loss traceroute",
+        "diagnostica rete mtr"
+      ],
+      "cmd": "mtr -rwzbc 20 1.1.1.1",
+      "note": "Invia 20 sonde con risoluzione ASN (-z) e stampa un report tabellare pulito da allegare ai ticket ISP.",
+      "related": [
+        "bgp-anycast-ecmp-load-balancing"
+      ]
+    },
+    {
+      "id": "ssh_local_port_forward",
+      "group": "firewall-ssh",
+      "q": "Accedere a un DB o pannello interno su localhost tramite SSH Local Port Forwarding",
+      "keywords": [
+        "comando ssh -L tunnel",
+        "ssh port forwarding database",
+        "tunnel ssh locale -N -L"
+      ],
+      "cmd": "ssh -N -L 15432:127.0.0.1:5432 ops@bastion.esempio.it",
+      "note": "Espone il Postgres remoto sulla tua porta locale 15432 cifrato via SSH senza aprire la 5432 su Internet.",
+      "related": [
+        "mettere-in-sicurezza-ssh",
+        "vincolare-i-database-a-localhost"
+      ]
+    },
+    {
+      "id": "ssh_proxyjump_bastion",
+      "group": "firewall-ssh",
+      "q": "Collegarsi a un server privato passando da un bastion host con SSH ProxyJump (-J)",
+      "keywords": [
+        "comando ssh -J proxyjump",
+        "ssh bastion host -J",
+        "saltare tramite bastion ssh",
+        "ssh -J proxyjump salto",
+        "comando ssh -J salto"
+      ],
+      "cmd": "ssh -J ops@bastion.esempio.it ops@10.20.0.14",
+      "note": "Usa la tua chiave locale end-to-end senza mai copiare chiavi private né inoltrare agent sul bastion.",
+      "related": [
+        "mettere-in-sicurezza-ssh",
+        "ssh-certificates-ca-vs-authorized-keys"
+      ]
+    },
+    {
+      "id": "lsof_open_files_deleted",
+      "group": "incident-response",
+      "q": "Trovare file cancellati ancora aperti da un processo che tengono il disco pieno (lsof)",
+      "keywords": [
+        "comando lsof +L1",
+        "disco pieno file cancellati lsof",
+        "spazio non liberato rm lsof"
+      ],
+      "cmd": "sudo lsof +L1 | awk 'NR==1 || $7 > 10485760'",
+      "note": "Mostra i file eliminati (link count 0) oltre 10 MB ancora trattenuti da demoni vivi: ricarica quel servizio per liberare spazio.",
+      "related": [
+        "cgroups-v2-memory-qos-oomd"
+      ]
+    },
+    {
+      "id": "lsof_port_owner",
+      "group": "rete",
+      "q": "Scoprire quale processo e PID stanno occupando una porta TCP con lsof",
+      "keywords": [
+        "comando lsof -i tcp",
+        "chi usa porta 8080 lsof",
+        "trovare pid su porta"
+      ],
+      "cmd": "sudo lsof -nP -iTCP:8080 -sTCP:LISTEN",
+      "note": "Funziona sia su Linux sia su macOS; -nP evita risoluzioni DNS/servizi lente.",
+      "related": [
+        "errore-502-bad-gateway"
+      ]
+    },
+    {
+      "id": "strace_failed_syscalls",
+      "group": "incident-response",
+      "q": "Tracciare solo file aperti e syscall fallite di un comando con strace",
+      "keywords": [
+        "comando strace -f -e trace=file",
+        "debug file mancante strace",
+        "strace errori permessi"
+      ],
+      "cmd": "strace -f -e trace=openat,connect -Z /usr/local/bin/myapp",
+      "note": "Con -Z stampa solo le syscall fallite (ENOENT, EACCES, ECONNREFUSED): ideale in dev/staging, evita su processi critici ad alto carico.",
+      "related": []
+    },
+    {
+      "id": "ip_route_get_source",
+      "group": "rete",
+      "q": "Verificare quale interfaccia, gateway e IP sorgente usa Linux verso una destinazione",
+      "keywords": [
+        "comando ip route get",
+        "quale interfaccia usa linux rotta",
+        "verificare gateway ip route"
+      ],
+      "cmd": "ip route get 1.1.1.1",
+      "note": "Mostra esattamente la rotta effettiva scelta dal kernel (utile con VPN WireGuard, Tailscale o multi-NIC).",
+      "related": [
+        "wireguard-persistentkeepalive-mtu-nat-traversal"
+      ]
+    },
+    {
+      "id": "git_reflog_recover_commit",
+      "group": "git-security",
+      "q": "Recuperare un commit o branch perso dopo reset o rebase con git reflog",
+      "keywords": [
+        "comando git reflog",
+        "recuperare commit perso git",
+        "annullare git reset hard"
+      ],
+      "cmd": "git reflog -n 15 && git branch rescue-branch HEAD@{2}",
+      "note": "Mostra gli ultimi 15 stati locali di HEAD e crea un branch di salvataggio senza riscrivere la storia.",
+      "related": [
+        "git-bisect-cherry-pick-reflog-debug"
+      ]
+    },
+    {
+      "id": "git_stash_push_named",
+      "group": "git-security",
+      "q": "Salvare temporaneamente modifiche locali (inclusi file untracked) con git stash",
+      "keywords": [
+        "comando git stash push -u",
+        "salvare modifiche git stash",
+        "git stash pop messaggio"
+      ],
+      "cmd": "git stash push -u -m 'wip: fix parser' && git stash list",
+      "note": "-u include anche i file nuovi non ancora tracciati e -m assegna un'etichetta chiara per ritrovarli.",
+      "related": [
+        "git-bisect-cherry-pick-reflog-debug"
+      ]
+    },
+    {
+      "id": "git_log_graph_compact",
+      "group": "git-security",
+      "q": "Visualizzare lo storico commit compatto con grafo branch e firme in git",
+      "keywords": [
+        "comando git log --graph --oneline",
+        "grafico commit git",
+        "storico compatto git"
+      ],
+      "cmd": "git log --graph --oneline --decorate -n 20",
+      "note": "Offre una vista leggibile degli ultimi 20 commit, merge e tag senza uscire dal terminale.",
+      "related": [
+        "git-bisect-cherry-pick-reflog-debug"
+      ]
+    },
+    {
+      "id": "git_diff_staged_stat",
+      "group": "git-security",
+      "q": "Controllare esattamente cosa sta per essere committato (git diff --staged)",
+      "keywords": [
+        "comando git diff --staged",
+        "vedere modifiche staged git",
+        "git diff --cached"
+      ],
+      "cmd": "git diff --staged --stat && git diff --staged",
+      "note": "Mostra prima il riepilogo dei file e poi il diff esatto dell'area di staging prima del commit.",
+      "related": [
+        "supply-chain-npm-pip-lockfile-hash-pinning"
+      ]
+    },
+    {
+      "id": "systemd_analyze_blame_boot",
+      "group": "systemd-journal",
+      "q": "Scoprire quali servizi rallentano il boot di Linux con systemd-analyze",
+      "keywords": [
+        "comando systemd-analyze blame",
+        "boot lento linux systemd",
+        "systemd-analyze critical-chain"
+      ],
+      "cmd": "systemd-analyze time && systemd-analyze blame | head -n 15",
+      "note": "Elenca i 15 servizi piu lenti all'avvio per individuare timeout di rete o mount bloccati.",
+      "related": [
+        "systemd-socket-activation-on-demand"
+      ]
+    },
+    {
+      "id": "lsblk_fs_uuid_mount",
+      "group": "dischi-filesystem",
+      "q": "Mostrare dischi, partizioni, filesystem, UUID e mountpoint in una tabella (lsblk)",
+      "keywords": [
+        "comando lsblk -f",
+        "vedere uuid dischi linux",
+        "partizioni filesystem lsblk"
+      ],
+      "cmd": "lsblk -o NAME,SIZE,FSTYPE,UUID,MOUNTPOINTS",
+      "note": "Fornisce gli UUID esatti da usare in /etc/fstab (mai usare /dev/sda1 che puo cambiare al riavvio).",
+      "related": [
+        "luks2-clevis-tang-decifratura-automatica-boot"
+      ]
+    },
+    {
+      "id": "ncdu_disk_usage_interactive",
+      "group": "dischi-filesystem",
+      "q": "Individuare subito le cartelle che occupano piu spazio su disco (du / ncdu)",
+      "keywords": [
+        "comando du -xhd1",
+        "cartelle piu pesanti disco linux",
+        "spazio disco sort -hr"
+      ],
+      "cmd": "sudo du -xhd1 /var | sort -hr | head -n 15",
+      "note": "-x resta sullo stesso filesystem senza scendere su mount NFS/proc; ordina le directory dalla piu grande.",
+      "related": [
+        "proxmox-pbs-sync-jobs-pruning-garbage-collection"
+      ]
+    },
+    {
+      "id": "acl_setfacl_getfacl_dir",
+      "group": "utenti-permessi",
+      "q": "Concedere permessi granulari a un singolo utente su una cartella con ACL (setfacl)",
+      "keywords": [
+        "comando setfacl -m",
+        "permessi acl linux getfacl",
+        "accesso cartella singolo utente"
+      ],
+      "cmd": "sudo setfacl -R -m u:deploy:rwX /srv/app && getfacl /srv/app",
+      "note": "Assegna lettura/scrittura ed esecuzione solo sulle directory (X maiuscola) senza cambiare proprietario o usare 777.",
+      "related": [
+        "utenti-gruppi-e-sudo-su-linux"
+      ]
+    },
+    {
+      "id": "date_utc_iso8601_epoch",
+      "group": "cron-bash",
+      "q": "Convertire timestamp Unix epoch e stampare date in formato ISO 8601 UTC",
+      "keywords": [
+        "comando date -u iso 8601",
+        "convertire unix timestamp date",
+        "date -d epoch"
+      ],
+      "cmd": "date -u +%Y-%m-%dT%H:%M:%SZ && date -u -d @1764336000 +%Y-%m-%dT%H:%M:%SZ",
+      "note": "Stampa l'ora UTC standard per log/API e converte qualsiasi Unix epoch in formato leggibile.",
+      "related": [
+        "ntp-chrony-nts-sincronizzazione-orologio"
+      ]
+    },
+    {
+      "id": "base64_decode_jwt_cli",
+      "group": "git-security",
+      "q": "Decodificare header e payload di un JWT da terminale con base64 e jq",
+      "keywords": [
+        "comando decodificare jwt bash",
+        "jwt base64 jq terminale",
+        "leggere payload jwt cli",
+        "payload jwt base64 -d jq",
+        "decodificare payload jwt terminale"
+      ],
+      "cmd": "printf '%s' \"$JWT\" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq .",
+      "note": "Decodifica localmente il payload senza incollare token di produzione su siti esterni (non verifica la firma).",
+      "related": [
+        "jwt-sicurezza-alg-none-jwks-rotazione-revoca"
+      ]
+    },
+    {
+      "id": "docker_compose_pull_recreate",
+      "group": "docker-compose",
+      "q": "Aggiornare le immagini di uno stack Docker Compose e rimuovere container orfani",
+      "keywords": [
+        "comando docker compose pull up",
+        "aggiornare stack docker compose",
+        "remove-orphans compose",
+        "compose pull --remove-orphans",
+        "aggiornare immagini remove-orphans"
+      ],
+      "cmd": "docker compose pull && docker compose up -d --remove-orphans",
+      "note": "Scarica le nuove immagini prima di ricreare i soli container cambiati, riducendo il downtime a pochi secondi.",
+      "related": [
+        "docker-compose-healthcheck-depends-on-service-healthy"
+      ]
+    },
+    {
+      "id": "apt_security_unattended_dryrun",
+      "group": "pacchetti",
+      "q": "Simulare gli aggiornamenti di sicurezza automatici su Debian/Ubuntu (unattended-upgrades)",
+      "keywords": [
+        "comando unattended-upgrade --dry-run",
+        "testare aggiornamenti sicurezza debian",
+        "unattended-upgrades debug"
+      ],
+      "cmd": "sudo unattended-upgrade --dry-run --debug",
+      "note": "Mostra quali pacchetti di sicurezza verrebbero installati automaticamente senza modificare il sistema.",
+      "related": [
+        "supply-chain-npm-pip-lockfile-hash-pinning"
+      ]
     }
   ]
 }
