@@ -187,7 +187,7 @@ OpenWrt è un firmware Linux open per router: sostituisce il software di fabbric
 ## Cos'è Unbound e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-unbound/
 
-Unbound è un resolver DNS ricorsivo open-source: invece di chiedere a Google o Cloudflare, risale dai root ai server autoritativi da solo, con validazione DNSSEC. L'accoppiata classica è dietro Pi-hole (Pi-hole filtra, Unbound risolve su 127.0.0.1#5335), così elimini il resolver di terzi dal percorso. Dettagli sul filtraggio in [Pi-hole](q/cos-e-pi-hole/).
+Unbound è un resolver DNS ricorsivo e validatore DNSSEC scritto in C da NLnet Labs, progettato per sicurezza, bassa latenza e impronta di memoria minima. Invece di inoltrare tutte le query a un resolver pubblico (Google, Cloudflare), interroga direttamente i root server e i server autoritativi mantenendo la cache in locale. È il compagno naturale di Pi-hole o AdGuard Home su 127.0.0.1:5335 per ottenere blocco pubblicità più privacy totale sulle risoluzioni. Dopo aver modificato /etc/unbound/unbound.conf.d/local.conf, valida sempre sintassi e risoluzione DNSSEC: sudo unbound-checkconf dig @127.0.0.1 -p 5335 example.com +dnssec Quando evitarlo: se ti serve un server DNS autoritativo per ospitare le tue zone pubbliche (usa NSD, Knot DNS o PowerDNS).
 
 ## Cos'è wg-easy e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-wg-easy/
@@ -202,7 +202,7 @@ strongSwan è la suite open-source per VPN IPsec con IKEv2: il demone moderno si
 ## Cos'è ZITADEL e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-zitadel/
 
-ZITADEL è una piattaforma di identità open-source: login con MFA, single sign-on via OIDC/SAML/OAuth2 e integrazione di directory esterne, con console di gestione web. Self-host con compose (serve PostgreSQL), login iniziale sulla 8080. Si posiziona tra [Authelia](q/cos-e-authelia/) (leggero, solo forward-auth) e [authentik/Keycloak](q/keycloak-o-authentik-sso-self-hosted/) (IAM completo): scegli in base a quanti protocolli ti servono davvero.
+ZITADEL è un Identity and Access Management (IAM) open source scritto in Go, nato cloud-native con architettura event-sourced (audit trail nativo di ogni modifica su utenti, ruoli e token). Supporta OpenID Connect (OIDC), OAuth 2.0, SAML 2.0, passkey/WebAuthn, MFA e multi-tenancy reale per applicazioni B2B SaaS. Rispetto a Keycloak consuma molta meno RAM (decine di MB contro centinaia di MB della JVM) e parte in pochi secondi con un singolo binario più PostgreSQL (o CockroachDB): docker compose up -d zitadel db Sceglilo per SaaS multi-tenant, microservizi moderni e homelab leggeri con OIDC; resta su Keycloak se dipendi da estensioni enterprise legacy, federazioni LDAP/Kerberos complesse o team già formati sullo stack Red Hat.
 
 ## Unbound, PowerDNS o Technitium come server DNS self-hosted?
 https://chat.fabriziosalmi.com/q/server-dns-unbound-powerdns-technitium/
@@ -1037,7 +1037,7 @@ Per monitorare la conformità alla Direttiva UE NIS2 (EU 2022/2555) e al D.Lgs 1
 ## Come si monitora un sito web usando solo GitHub Actions?
 https://chat.fabriziosalmi.com/q/monitorare-siti-web-con-github-actions/
 
-Con websites-monitor: monitoraggio di siti web fatto interamente con GitHub Actions, senza server da mantenere. Controlla: scadenza di domini e certificati security header e configurazione TLS performance privacy e SEO Il report vive nel repository stesso: costo zero, storia versionata in git, e nessuna dashboard esterna da pagare.
+Puoi monitorare uptime, scadenza certificati TLS e tempi di risposta dei tuoi siti gratuitamente usando GitHub Actions con un trigger schedule (cron), senza pagare server dedicati. Un workflow minimale controlla gli endpoint ogni 15 minuti con curl e apre automaticamente una GitHub Issue (o invia un webhook Telegram/Slack) quando un check fallisce: on: schedule: cron: '/15 ' jobs: check: runs-on: ubuntu-latest steps: run: curl -fsS --max-time 10 https://example.com/health Nel portfolio di Fabrizio trovi websites-monitor pronto all'uso. Limite da conoscere: i cron di GitHub Actions non garantiscono precisione al secondo (possono ritardare di qualche minuto) e non sostituiscono un monitoraggio interno con alerting SLA critico.
 
 ## Come si scopre se i propri dati sono finiti in un data breach?
 https://chat.fabriziosalmi.com/q/scoprire-dati-in-un-data-breach/
@@ -1547,142 +1547,162 @@ La lista dei presenti la tiene il router: entra nel pannello (l'indirizzo è sul
 ## Cos'è il record CAA RFC 8659 e come impedisce certificati non autorizzati?
 https://chat.fabriziosalmi.com/q/record-caa-tls-rfc8659/
 
-Il record CAA (Certification Authority Authorization, standardizzato in RFC 8659) permette al proprietario di un dominio di dichiarare nei nameserver DNS quali Certificate Authority (CA) sono autorizzate a emettere certificati X.509 per quel dominio e i suoi sottodomini.
+Il record CAA (Certification Authority Authorization, RFC 8659) è un record DNS che dichiara esplicitamente quali Certification Authority (CA) sono autorizzate a emettere certificati TLS per il tuo dominio. Tutte le CA pubbliche sono obbligate dal CA/Browser Forum a verificarlo prima dell'emissione: se la CA non è in lista, deve rifiutare la richiesta. Esempio di zona che autorizza solo Let's Encrypt (senza wildcard) e invia report di violazione via email: example.com. IN CAA 0 issue "letsencrypt.org" example.com. IN CAA 0 issuewild ";" example.com. IN CAA 0 iodef "mailto:security@example.com" Verifica rapida da terminale: dig CAA example.com +short Riduce il rischio di emissioni indebite o errori operativi; per controlli ancora più stretti si abbina a Certificate Transparency monitoring.
 
 ## Come si fa il debug di un errore DNSSEC bogus che causa SERVFAIL?
 https://chat.fabriziosalmi.com/q/dnssec-bogus-servfail-debug/
 
-Quando un resolver DNS con convalida DNSSEC attiva riscontra una firma digitale non valida o una catena di trust rotta, rifiuta i dati e restituisce al client il codice SERVFAIL. Questo stato viene definito BOGUS.
+Quando un dominio ha DNSSEC rotto (stato BOGUS: record DS al registrar che non corrisponde alla DNSKEY, firme RRSIG scadute o chiave ruotata male), i resolver validanti rispondono con SERVFAIL rendendo il sito irraggiungibile. Test diagnostico immediato in 2 comandi: se con +cd (Checking Disabled) il dominio risolve mentre senza +cd torna SERVFAIL, il problema è al 100% DNSSEC: dig @1.1.1.1 example.com A dig @1.1.1.1 example.com A +cd dig +dnssec +multiline example.com DS Per ispezionare l'intera catena di fiducia fino alla root usa delv example.com oppure DNSViz. Regola d'oro durante un cambio provider DNS: rimuovi o aggiorna il record DS presso il registrar prima di cambiare i nameserver, attendendo la scadenza del TTL.
 
 ## Cos'è DANE TLSA RFC 6698 e in cosa si differenzia da CAA e certificati Web PKI?
 https://chat.fabriziosalmi.com/q/dane-tlsa-rfc6698-differenze/
 
-DANE (DNS-based Authentication of Named Entities, RFC 6698) permette di ancorare la validazione TLS direttamente al DNS tramite record TLSA, protetti crittograficamente da DNSSEC.
+DANE (DNS-Based Authentication of Named Entities, RFC 6698) usa i record DNS TLSA protetti da DNSSEC per legare un certificato TLS (o la sua chiave pubblica/CA) direttamente al nome del servizio e alla porta (_443._tcp.example.com o _25._tcp.mail.example.com). Differenze chiave: Web PKI si fida di decine di CA pubbliche preinstallate nel sistema operativo. CAA limita quali CA possono emettere certificati, ma resta dipendente dal sistema delle CA. DANE TLSA permette di validare l'impronta esatta del certificato tramite DNSSEC, aggirando il rischio di CA compromesse. dig TLSA _25._tcp.mail.example.com +dnssec +short I browser web non usano DANE per HTTPS, ma su SMTP (server mail) DANE è uno standard fondamentale contro gli attacchi downgrade STARTTLS.
 
 ## Cos'è un'architettura split-horizon DNS e come previene DNS leak interni?
 https://chat.fabriziosalmi.com/q/split-horizon-dns-architettura/
 
-Il pattern split-horizon DNS (o split-brain DNS) consiste nel configurare i server DNS in modo che restituiscano risposte diverse per lo stesso nome a dominio a seconda dell'indirizzo IP di provenienza della query.
+Lo split-horizon DNS (o split-brain DNS) è un'architettura in cui lo stesso nome di dominio restituisce record diversi in base alla provenienza della query: un client interno alla LAN o alla VPN riceve l'IP privato (10.0.10.20), mentre un client su Internet riceve l'IP pubblico (o NXDOMAIN per servizi solo interni). Vantaggi pratici: evita il NAT hairpinning (traffico interno che esce e rientra dal router), mantiene gli stessi certificati TLS ovunque e previene il DNS leak dei nomi interni verso resolver pubblici. # Verifica da rete interna vs resolver pubblico dig app.azienda.it +short dig @1.1.1.1 app.azienda.it +short Implementazione tipica: view in BIND9, local-data in Unbound o rewrite locali in AdGuard/Pi-hole. Attenzione a mantenere allineati i record pubblici e interni per non introdurre bug difficili da diagnosticare.
 
 ## Come funziona un attacco DDoS DNS amplification e come si mitiga con RRL?
 https://chat.fabriziosalmi.com/q/dns-amplification-ddos-rrl/
 
-L'attacco DNS amplification sfrutta due debolezze: l'assenza di handshake in UDP (che consente di falsificare l'IP sorgente della vittima tramite IP spoofing) e la sproporzione di dimensione tra query e risposta.
+Un attacco DNS amplification è un DDoS riflessivo su UDP: l'attaccante invia piccole query (es. 60 byte con IP sorgente spoofato uguale a quello della vittima) verso open resolver o server autoritativi, generando risposte molto più grandi (fino a 30–50x) indirizzate alla vittima. Le difese concrete su un server DNS: Chiudere gli open resolver: la ricorsione (allow-recursion) deve essere permessa solo alle reti interne. Abilitare RRL (Response Rate Limiting) sui server autoritativi (BIND, PowerDNS, Knot, NSD): limita le risposte identiche verso lo stesso prefisso /24 e imposta il bit TC (truncated) per forzare il fallback su TCP (non spoofabile). Limitare EDNS0 a 1232 byte e applicare BCP38/uRPF a livello di rete. # BIND9 rate-limit minimale rate-limit { responses-per-second 10; slip 2; };
 
 ## Cos'è EDNS0 e perché la dimensione del buffer UDP è stata abbassata a 1232 byte?
 https://chat.fabriziosalmi.com/q/edns0-buffer-size-packet-drop/
 
-L'estensione EDNS0 (RFC 6891) ha superato il limite storico di 512 byte per i messaggi DNS su UDP, consentendo ai resolver di negoziare buffer piu capienti, originariamente impostati a 4096 byte per supportare le risposte voluminose introdotte da DNSSEC.
+EDNS0 (RFC 6891) estende il DNS classico (nato con pacchetti UDP massimi da 512 byte) permettendo risposte più grandi, necessarie soprattutto per le firme DNSSEC e record TXT/HTTPS corposi. Il problema storico era annunciare buffer UDP da 4096 byte: superando la MTU standard di Internet (1500 byte), i pacchetti venivano frammentati a livello IP, e moltissimi firewall o router scartano i frammenti UDP causando timeout silenziosi e vulnerabilità di spoofing. Dal DNS Flag Day 2020 lo standard operativo consiglia 1232 byte (sicuro sia su IPv4 che su IPv6 con MTU minima 1280 senza frammentazione), delegando a TCP le risposte più grandi. dig +bufsize=1232 +dnssec example.com Se vedi timeout casuali su query DNSSEC, controlla subito edns-udp-size sul resolver e verifica che la porta 53/TCP non sia bloccata dal firewall.
 
 ## Cos'è il trasferimento di zona AXFR e perché va protetto con TSIG?
 https://chat.fabriziosalmi.com/q/dns-zone-transfer-axfr-sicurezza/
 
-Il protocollo AXFR (Authoritative Transfer, RFC 5936) consente la sincronizzazione completa di una zona DNS tra server primario (primary/master) e server secondari (secondary/slave) attraverso una connessione TCP sulla porta 53.
+AXFR (e la variante incrementale IXFR) è il meccanismo su 53/TCP con cui un server DNS secondario replica l'intera zona dal server primario. Se lasciato aperto a any, chiunque su Internet può scaricare in un secondo l'elenco completo di tutti i sottodomini, IP interni, server di staging e record TXT della tua organizzazione. Test rapido di esposizione: dig @ns1.example.com example.com AXFR Hardening obbligatorio: Disabilitare allow-transfer globalmente (none) e consentirlo solo agli IP espliciti dei secondari. Autenticare ogni trasferimento con chiave simmetrica TSIG (RFC 8945, HMAC-SHA256) così che nemmeno lo spoofing IP possa autorizzare un AXFR. Su infrastrutture moderne, valutare XFR-over-TLS (XoT, RFC 9103) per cifrare il trasferimento in transito.
 
 ## Cos'è DNS-over-QUIC (DoQ) RFC 9250 e che vantaggi ha rispetto a DoH e DoT?
 https://chat.fabriziosalmi.com/q/dns-over-quic-doq-vs-doh-dot/
 
-DNS-over-QUIC (DoQ, standardizzato in RFC 9250) trasporta le query DNS crittografate su protocollo di trasporto QUIC (UDP sulla porta 853), superando i limiti storici di DoT (TCP/TLS) e DoH (HTTP/2 o HTTP/3).
+DNS-over-QUIC (DoQ, RFC 9250) cifra le query DNS trasportandole su QUIC (UDP porta 853) con TLS 1.3 integrato, combinando la privacy della cifratura con le prestazioni dei protocolli moderni. Confronto pratico: DoT (DNS-over-TLS, 853/TCP): semplice e facile da ispezionare/filtrare sui firewall aziendali, ma soffre di TCP + TLS handshake e head-of-line blocking. DoH (DNS-over-HTTPS, 443/TCP): si mescola al normale traffico HTTPS (difficile da bloccare su reti restrittive), ma aggiunge l'overhead HTTP. DoQ (853/UDP): handshake 0-RTT/1-RTT, multiplexing senza head-of-line blocking e migrazione trasparente della connessione (es. passaggio Wi-Fi -> 5G su mobile). Test da terminale con doggo o q: doggo example.com @quic://dns.adguard-dns.com Su reti aziendali che bloccano UDP/853, DoH resta il fallback più affidabile.
 
 ## Quali sono gli obblighi tecnici minimi dell'Articolo 21 NIS2 per l'infrastruttura IT?
 https://chat.fabriziosalmi.com/q/nis2-obblighi-tecnici-art21/
 
-L'Articolo 21 della Direttiva NIS2 (UE 2022/2555) impone ai soggetti essenziali e importanti l'adozione di misure tecniche, operative e organizzative proporzionate per gestire i rischi di sicurezza informatica.
+L'Articolo 21 della Direttiva NIS2 (recepita in Italia con il D.Lgs. 138/2024) impone a soggetti essenziali e importanti 10 misure tecniche e organizzative minime, proporzionate al rischio: Analisi del rischio e sicurezza dei sistemi informativi. Gestione degli incidenti (rilevazione, risposta, notifica CSIRT). Continuità operativa: backup immutabili, disaster recovery e gestione crisi. Sicurezza della supply chain (fornitori, dipendenze software, SBOM). Sicurezza nello sviluppo/manutenzione e gestione delle vulnerabilità. Igiene informatica di base, formazione e valutazione dell'efficacia delle misure. Crittografia (in transito e a riposo), MFA e controllo degli accessi. Vedi anche [chi deve adeguarsi alla NIS2 in Italia](q/nis2-chi-deve-adeguarsi-italia/) e il tracker open source nis2-public.
 
 ## Quali sono le tempistiche vincolanti di notifica degli incidenti secondo la NIS2?
 https://chat.fabriziosalmi.com/q/notifica-incidenti-nis2-tempistiche/
 
-La NIS2 introduce una procedura scaglionata e vincolante per la segnalazione di incidenti significativi al CSIRT nazionale o all'autorita competente.
+La NIS2 (Art. 23) e il D.Lgs. 138/2024 fissano una scaletta vincolante verso CSIRT Italia / ACN dal momento in cui l'organizzazione viene a conoscenza di un incidente significativo: Entro 24 ore (Preallarme / Early Warning): segnalazione iniziale che indica se l'incidente è sospettato di origine illecita/malevola e se può avere impatto transfrontaliero. Entro 72 ore (Notifica di incidente): aggiornamento con valutazione iniziale di gravità, impatto e Indicatori di Compromissione (IoC) disponibili. Entro 1 mese (Relazione finale): analisi dettagliata della root cause, gravità, misure di mitigazione applicate e impatto transfrontaliero (o relazione intermedia se l'incidente è ancora in corso). Errore fatale: aspettare l'analisi forense completa prima di inviare il preallarme delle 24 ore. Prepara prima runbook, contatti ACN e template di segnalazione.
 
 ## Come si implementa un'architettura di log immutabili con WORM e hashing crittografico?
 https://chat.fabriziosalmi.com/q/log-immutabili-forensi-crittografia/
 
-In caso di violazione perimetrale con privilegi di root, la prima azione degli attaccanti e cancellare o manomettere /var/log per impedire l'attribuzione forense. Un'architettura di log immutabili neutralizza questa minaccia rendendo i dati non modificabili.
+In un incidente reale, la prima cosa che un attaccante con privilegi elevati tenta di fare è cancellare o alterare /var/log/. Un'architettura di log immutabili garantisce che le prove restino integre e verificabili in sede forense o di audit NIS2/Garante: Trasporto immediato fuori dall'host: spedisci i log in tempo reale (TLS/mTLS) verso un collettore separato con credenziali solo append. Storage WORM (Write Once, Read Many): usa S3 Object Lock (modalità Compliance su S3/MinIO/R2) con retention bloccata non riducibile nemmeno da root. Hash chaining + firma: calcola lo SHA-256 concatenato dei batch di log (ogni blocco include l'hash del precedente) e firma/marca temporalmente il digest. sha256sum audit-2026-11-28.jsonl.zst > audit-2026-11-28.sha256 Per l'archiviazione conforme NIS2 vedi anche rainlogs.
 
 ## Quali sono i requisiti di conservazione dei log degli amministratori di sistema (Garante e NIS2)?
 https://chat.fabriziosalmi.com/q/log-retention-amministratori-sistema/
 
-Il Provvedimento del Garante per la Protezione dei Dati Personali del 27 novembre 2008 stabilisce che le registrazioni degli accessi (access log) dei soggetti con privilegi di amministratore di sistema devono essere conservate per almeno 6 mesi.
+Il provvedimento del Garante Privacy sugli Amministratori di Sistema (27 novembre 2008) impone che i log di accesso logico (login, logout, autenticazioni fallite) degli amministratori abbiano caratteristiche di completezza, inalterabilità e verificabilità dell'integrità, con conservazione minima di 6 mesi. Con NIS2 e DORA, molte organizzazioni estendono la retention a 12 mesi sui log di sicurezza e audit per coprire tempi medi di dwell time e indagini post-incidente, bilanciandola con il principio GDPR di limitazione della conservazione (niente retention infinita senza base giuridica). Checklist pratica: sincronizza tutti i server via NTP/Chrony (timestamp coerenti), registra sia SSH/PAM sia sudo e accessi DB/cloud, centralizza su storage WORM e documenta la durata esatta nel registro dei trattamenti.
 
 ## Come si progetta e si protegge un bastion host o jumpbox per l'accesso amministrativo?
 https://chat.fabriziosalmi.com/q/bastion-host-jumpbox-hardening/
 
-Un bastion host (o jumpbox) e l'unico punto di ingresso consentito per l'amministrazione dei server situati in reti private o DMZ, concentrando i controlli di sicurezza su una superficie ridotta.
+Un bastion host (jumpbox) è l'unico punto d'ingresso amministrativo verso una rete privata o server di produzione, riducendo drasticamente il numero di porte SSH esposte. Hardening minimo indispensabile: Solo autenticazione con chiavi Ed25519 o certificati SSH a breve durata (+ MFA/hardware key), PasswordAuthentication no e PermitRootLogin no. Usa ProxyJump (-J) invece di AgentForwarding (che espone l'agent SSH se il bastion viene compromesso): ssh -J admin@bastion.example.com ops@10.0.20.15 Restringi l'accesso con firewall/IP allowlist, registra tutte le sessioni verso un log server esterno e applica aggiornamenti automatici di sicurezza. Alternativa moderna: sostituire il bastion esposto con Tailscale SSH o WireGuard + certificati SSH effimeri (Smallstep/Vault), eliminando completamente la porta 22 da Internet.
 
 ## Come si configura il sottosistema auditd su Linux per tracciare chiamate di sistema sospette?
 https://chat.fabriziosalmi.com/q/auditd-linux-regole-forensi/
 
-Il demone auditd interagisce con il framework di auditing del kernel Linux per registrare in modo attendibile gli eventi di sicurezza a livello di sistema operativo, indipendentemente dai log applicativi.
+auditd è il sottosistema nativo del kernel Linux per tracciare a livello syscall eventi critici (esecuzioni di binari, modifiche a /etc/passwd o /etc/sudoers, cambio permessi, accessi a chiavi private), generando prove non aggirabili dalla shell utente. Esempio di regole essenziali in /etc/audit/rules.d/hardening.rules: -w /etc/sudoers -p wa -k sudoers_changes -w /etc/ssh/sshd_config -p wa -k sshd_config -a always,exit -F arch=b64 -S execve -k exec_log Carica le regole con sudo augenrules --load e interroga i log con: sudo ausearch -k sudoers_changes -i Attenzione operativa: loggare ogni execve su server molto trafficati genera alto volume I/O; dimensiona il buffer (-b 8192), configura rotazione e spedisci gli eventi verso un SIEM esterno.
 
 ## Come si organizza una PKI interna con Smallstep CLI o HashiCorp Vault?
 https://chat.fabriziosalmi.com/q/pki-interna-smallstep-vault/
 
-Una Public Key Infrastructure (PKI) privata consente di emettere certificati TLS per host interni, microservizi e VPN senza dipendere da CA pubbliche.
+Per servizi interni, API, database e mTLS non ha senso usare certificati self-signed di lunga durata né esporre tutto su Internet: serve una PKI interna con certificati a vita breve (ore o giorni) e rinnovo automatico. Smallstep (step-ca): leggerissimo, supporta protocollo ACME interno, OIDC e certificati SSH. Perfetto per homelab, PMI e team che vogliono automatizzare TLS interno in pochi minuti: step ca init --name "Internal PKI" --dns pki.internal --address :8443 HashiCorp Vault (PKI Secrets Engine): ideale su scala aziendale/Kubernetes quando gestisci già secrets dinamici, policy IAM e audit centralizzato. Best practice comune: tieni la Root CA offline, fai firmare i certificati foglia solo da una Intermediate CA e automatizza la rotazione (vedi anche [CertMate](q/cos-e-certmate-gestione-certificati-tls/)).
 
 ## Cos'è il mutual TLS (mTLS) e come realizza l'autenticazione crittografica bidirezionale?
 https://chat.fabriziosalmi.com/q/mtls-zero-trust-service-to-service/
 
-Nel TLS convenzionale solo il server presenta un certificato crittografico per dimostrare la propria identita al client. Nel Mutual TLS (mTLS), durante l'handshake crittografico sia il client che il server presentano e verificano reciprocamente i rispettivi certificati digitali X.509.
+Nel TLS classico solo il server presenta un certificato al client; nel mutual TLS (mTLS) entrambi gli estremi presentano e verificano reciprocamente un certificato firmato da una CA fidata durante l'handshake. È il mattone fondamentale del modello Zero Trust service-to-service: anche se un attaccante entra nella rete interna o nella VLAN, non può parlare con API o database protetti da mTLS senza possedere una chiave privata valida. Test rapido di una connessione mTLS con curl: curl --cacert ca.crt --cert client.crt --key client.key https://api.internal:8443/health Dove si applica in pratica: tra reverse proxy e origin, tra microservizi (via Envoy, Cilium o Caddy) e per proteggere pannelli admin senza esporre pagine di login.
 
 ## Come opera la runtime security basata su eBPF (Tetragon, Falco) rispetto ai moduli kernel tradizionali?
 https://chat.fabriziosalmi.com/q/ebpf-tetragon-runtime-security/
 
-La tecnologia eBPF (extended Berkeley Packet Filter) consente di eseguire bytecode verificato e sicuro all'interno del kernel Linux senza modificare il codice sorgente o compilare moduli kernel esterni (LKM).
+La runtime security basata su eBPF (es. Cilium Tetragon, Falco con driver modern eBPF) osserva syscall, connessioni di rete e aperture file direttamente dentro il kernel Linux tramite programmi verificati dal kernel verifier, senza compilare moduli kernel fuori albero che rischiano kernel panic. Vantaggi rispetto agli approcci tradizionali (kmod o agent userspace): Overhead bassissimo e sicurezza garantita dal verifier (niente loop infiniti né accessi memoria invalidi). Enforcement sincrono nel kernel: con Tetragon puoi bloccare (SIGKILL) un container che apre una shell o legge /etc/shadow prima ancora che la syscall completi. Contesto Kubernetes nativo: arricchisce ogni evento con pod, namespace e container image. tetra getevents -o compact Richiede kernel Linux recente (5.8+ per CO-RE/BTF); su kernel vecchi resta necessario il driver legacy.
 
 ## Come si configura PAM su Linux per imporre TOTP o YubiKey sull'accesso SSH?
 https://chat.fabriziosalmi.com/q/pam-totp-yubikey-ssh/
 
-Il framework PAM (Pluggable Authentication Modules) governa tutti i meccanismi di autenticazione interattiva su Linux, permettendo di combinare molteplici fattori indipendenti per le sessioni SSH.
+Aggiungere un secondo fattore hardware (YubiKey / FIDO2) o TOTP all'accesso SSH tramite PAM blocca l'accesso anche se una chiave privata viene sottratta. Opzione 1 (più moderna e senza PAM su OpenSSH 8.2+): chiavi SSH residenti FIDO2 hardware (ed25519-sk), che richiedono il tocco fisico sulla YubiKey: ssh-keygen -t ed25519-sk -O resident -C "fab@yubikey" Opzione 2 (TOTP via libpam-google-authenticator): aggiungi auth required pam_google_authenticator.so in /etc/pam.d/sshd e imposta in /etc/ssh/sshd_config: KbdInteractiveAuthentication yes AuthenticationMethods publickey,keyboard-interactive Regola di sopravvivenza: testa sempre il nuovo login in una seconda sessione SSH prima di chiudere quella attiva e conserva codici di emergenza offline.
 
 ## Quali sono le differenze tra gli standard SBOM CycloneDX e SPDX per la compliance NIS2?
 https://chat.fabriziosalmi.com/q/supply-chain-sbom-cyclonedx-spdx/
 
-La Software Bill of Materials (SBOM) e l'inventario formale di tutti i componenti, librerie e dipendenze transitive utilizzati in un'applicazione o firmware, prescritto dai requisiti di supply chain security della NIS2.
+Una SBOM (Software Bill of Materials) è l'inventario machine-readable di tutti i pacchetti, librerie e versioni contenuti in un'applicazione o immagine container, richiesto sia dal Cyber Resilience Act (CRA) sia dalla gestione supply chain NIS2. I due standard principali: CycloneDX (OWASP): nato per la sicurezza applicativa (VEX, vulnerabilità note, dipendenze transitive, servizi, AI-BOM). Più snello e preferito nelle pipeline AppSec/DevSecOps. SPDX (Linux Foundation, standard ISO/IEC 5962): nato per la compliance legale e delle licenze open source, molto diffuso in ambito enterprise e procurement. Generazione istantanea di una SBOM CycloneDX su un'immagine Docker con Syft: syft nginx:alpine -o cyclonedx-json > sbom.cdx.json Non limitarti a generarla: archiviala come artefatto di release e scansionala continuamente quando escono nuove CVE.
 
 ## Cosa sono gli honeytoken (canary tokens) e come rilevano intrusioni e credenziali violate?
 https://chat.fabriziosalmi.com/q/honeytoken-canary-tokens-trappole/
 
-Gli honeytoken (noti anche come canary tokens o chiavi esca) sono risorse digitali fittizie, prive di reale funzione operativa ma costantemente monitorate, inserite all'interno dell'infrastruttura come trappole per attaccanti.
+Gli honeytoken (o canary tokens) sono esche digitali prive di utilità reale (una chiave AWS falsa in un .env, un record DNS interno, un PDF fittizio su un file server, un utente admin esca) che generano un alert ad altissima fedeltà nel momento esatto in cui vengono toccate. Il loro punto di forza è zero falsi positivi: nessun utente o processo legittimo ha motivo di usare quella credenziale o aprire quel file, quindi un singolo trigger indica quasi certamente ricognizione interna, data exfiltration o credenziali rubate. Esempi pratici facili da mettere in campo: Chiave AWS IAM senza permessi con alert CloudTrail su sts:GetCallerIdentity. File passwords_backup.xlsx con webhook/DNS canary su una share SMB. Record DNS esca monitorato sui log del resolver interno. Regola operativa: documenta sempre dove piazzi i token per non far scattare falsi allarmi ai tuoi stessi colleghi o scanner automatici.
 
 ## Qual è la differenza tra git-crypt e SOPS con age per cifrare secrets nei repository Git?
 https://chat.fabriziosalmi.com/q/git-crypt-vs-sops-age/
 
-git-crypt e SOPS (Secrets OPerationS) sono due approcci distinti per custodire file contenenti credenziali all'interno di repository Git controllati (metodologia GitOps).
+Entrambi permettono di committare file di configurazione cifrati in un repository Git, ma con meccanismi e garanzie molto diversi: git-crypt: usa filtri Git trasparenti (cifra l'intero file al commit e lo decifra al checkout). Comodo, ma se un file resta in chiaro nella working tree è facile farlo trapelare, il diff in PR è illeggibile (binario) e revocare un utente richiede rigenerare la chiave. SOPS (Mozilla/CNCF) + age: cifra solo i valori dentro YAML, JSON o .env, lasciando in chiaro le chiavi! Così i git diff e le code review restano leggibili, non servono hook trasparenti e funziona nativamente con Flux, ArgoCD, KMS AWS/GCP e chiavi age (semplicissime rispetto a GPG). sops --encrypt --age age1... secrets.yaml > secrets.enc.yaml Per progetti nuovi scegli quasi sempre SOPS + age oppure un secrets manager dedicato come Infisical o Vault (vedi [come gestire i secrets](q/come-gestire-i-secrets/)).
 
 ## Cos'è il framework SLSA e come funzionano i livelli 1-3 per la supply chain?
 https://chat.fabriziosalmi.com/q/slsa-framework-livelli-sicurezza/
 
-Il framework SLSA (Supply-chain Levels for Software Artifacts, promosso dalla OpenSSF) definisce uno standard formale e verificabile a livelli incrementali per garantire l'integrita della filiera del software dai sorgenti al rilascio.
+SLSA (Supply-chain Levels for Software Artifacts) è un framework della OpenSSF che misura quanto è verificabile e resistente a manomissioni il processo di build di un artefatto software. I tre livelli principali del track Build: SLSA Level 1: il processo di build è automatizzato e genera una provenance (metadati che descrivono sorgente, commit e parametri di build), ma non ancora protetta da manomissioni. SLSA Level 2: la build gira su un servizio CI ospitato (es. GitHub Actions, GitLab CI) che firma crittograficamente la provenance, provando che l'artefatto non è stato alterato dopo la build. SLSA Level 3: ambiente di build effimero e isolato con chiavi di firma inaccessibili allo script utente (es. slsa-github-generator), bloccando anche compromissioni trasversali tra run. Obiettivo realistico per progetti open source e PMI: raggiungere SLSA Level 2/3 via GitHub Attestations (actions/attest-build-provenance) in pochi minuti.
 
 ## Come si usano Cosign e Sigstore per firmare e verificare immagini container in OCI registry?
 https://chat.fabriziosalmi.com/q/sigstore-cosign-firma-container/
 
-Il progetto open source Sigstore (fondazione Linux) fornisce uno standard aperto per firmare e verificare artefatti software senza l'onere della gestione manuale di chiavi crittografiche a lungo termine.
+Cosign (parte del progetto Sigstore) permette di firmare e verificare immagini container, SBOM e binari in registry OCI senza dover gestire e ruotare chiavi private a lunga scadenza (modalità keyless). In CI (es. GitHub Actions), Cosign usa il token OIDC del workflow per ottenere da Fulcio un certificato effimero (valido pochi minuti), firma il digest SHA-256 dell'immagine e registra la firma nel transparency log pubblico Rekor. cosign sign ghcr.io/org/app@sha256:<digest> cosign verify ghcr.io/org/app@sha256:<digest> \ --certificate-identity-regexp 'https://github.com/org/app/.' \ --certificate-oidc-issuer https://token.actions.githubusercontent.com Firma sempre per digest @sha256:..., mai solo per tag mutabile come :latest, e applica la verifica in admission controller (Kyverno/OPA) prima del deploy.
 
 ## Come prevenire attacchi di dependency confusion e typosquatting su registry privati?
 https://chat.fabriziosalmi.com/q/dependency-confusion-squatting-npm-pypi/
 
-La Dependency Confusion sfrutta la configurazione predefinita di gestori di pacchetti (npm, pip, Gradle) configurati sia con un repository interno privato che con il registry pubblico ufficiale.
+Nella dependency confusion, un attaccante scopre il nome di un pacchetto interno aziendale (es. acme-auth-utils) e pubblica un pacchetto omonimo con versione più alta (99.0.0) su PyPI o npm pubblici: se il package manager controlla prima il registry pubblico o fonde i due indici, scarica ed esegue il codice malevolo. Difese concrete: npm: usa sempre scoped packages (@azienda/pacchetto) mappati esplicitamente al registry privato in .npmrc. Python (pip/uv): evita --extra-index-url per pacchetti privati (fonde gli indici!); usa un registry proxy unico (Artifactory, Verdaccio, Devpi) con priorità locale oppure pinna gli hash nel lockfile (uv.lock / pip --require-hashes). Registra i namespace anche sui registry pubblici come placeholder vuoti quando possibile. Per intercettare anche pacchetti inventati dagli LLM (slopsquatting) vedi ai-dependency-guard.
 
 ## Qual è la differenza tra OPA (Open Policy Agent) e OpenFGA (Zanzibar) per l'autorizzazione?
 https://chat.fabriziosalmi.com/q/openfga-vs-opa-rego-autorizzazione/
 
-OPA (Open Policy Agent) e OpenFGA rappresentano due modelli architetturali distinti per disaccoppiare la logica di autorizzazione dal codice applicativo.
+OPA (Open Policy Agent) e OpenFGA risolvono due problemi diversi di autorizzazione e spesso si affiancano invece di escludersi: OPA (linguaggio Rego): è un motore di policy-as-code (ABAC/RBAC) stateless. Valuta regole su un documento JSON in input: perfetto per Kubernetes admission control (Gatekeeper), regole API gateway, Terraform/CI policy e controlli basati su attributi (ruolo, IP, orario, compliance). OpenFGA (basato sul paper Google Zanzibar): è un motore ReBAC (Relationship-Based Access Control) stateful. Risponde a domande su grafi di relazioni (utente X è editor della cartella Y che contiene il documento Z?), tipico di SaaS collaborativi stile Google Drive, Notion o GitHub. Scegli OPA per policy infrastrutturali e regole dichiarative; scegli OpenFGA per permessi gerarchici e condivisioni granulari tra utenti, team e risorse.
 
 ## Come si esegue l'hardening di GitHub Actions per prevenire token leak e pwn requests?
 https://chat.fabriziosalmi.com/q/github-actions-security-hardening/
 
-Le pipeline CI/CD eseguono codice arbitrario e gestiscono credenziali perimetrali: se non isolate, espongono l'infrastruttura ad attacchi di supply chain (come le cosiddette pwn request, in cui codice malevolo in una PR forgiata estrae i segreti).
+GitHub Actions è spesso l'anello più esposto della supply chain CI/CD. Hardening essenziale su ogni workflow: Pinning delle action per commit SHA completo (mai @v4 o @main, che sono tag mutabili): uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd. Permessi minimi sul GITHUB_TOKEN: imposta permissions: contents: read a livello workflow e concedi write solo al singolo job che lo richiede. Evita pull_request_target con checkout del codice della PR: è il vettore classico di pwn request che espone i secrets ai fork esterni. Niente interpolazione diretta di ${{ github.event.issue.title }} o head_ref dentro run: (usa variabili d'ambiente env: per evitare shell injection). Preferisci OIDC per autenticarti su AWS/GCP/Azure invece di salvare chiavi statiche nei secrets.
 
 ## Cosa sono le reproducible builds e perché sono decisive contro attacchi alla supply chain?
 https://chat.fabriziosalmi.com/q/reproducible-builds-verifica-binari/
 
-Il concetto di Reproducible Builds (compilazioni riproducibili) certifica che, partendo dallo stesso codice sorgente, dallo stesso toolchain di compilazione e dallo stesso ambiente dichiarativo, chiunque possa ottenere un file binario eseguibile identico bit per bit (con lo stesso hash crittografico esatto).
+Una build è riproducibile (reproducible build) quando, compilando lo stesso codice sorgente su macchine indipendenti, si ottiene un binario bit-for-bit identico (stesso hash SHA-256). Questo permette a chiunque di verificare che il binario distribuito corrisponda davvero al sorgente pubblico e non abbia subito compromissioni del server di build (stile SolarWinds). Per ottenerla bisogna eliminare tutte le fonti di non-determinismo: timestamp incorporati (usare SOURCE_DATE_EPOCH), path assoluti (-trimpath in Go, --remap-path-prefix in Rust), ordine casuale nei file tar e versioni non pinnate del compilatore. SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct) go build -trimpath -buildvcs=false ./... sha256sum app Strumenti come diffoscope aiutano a diagnosticare subito quale byte differisce tra due build.
 
 ## Cosa sono le immagini scratch e distroless e come riducono la superficie di attacco dei container?
 https://chat.fabriziosalmi.com/q/distroless-scratch-container-hardening/
 
-Le immagini container tradizionali basate su distribuzioni complete (Ubuntu, Debian o persino Alpine) contengono centinaia di binari e utility non necessarie all'esecuzione dell'applicazione: shell (/bin/sh, /bin/bash), gestori di pacchetti (apt, apk) e strumenti di rete (curl, wget).
+Un'immagine container basata su Debian o Ubuntu include shell (/bin/sh), curl, apt e centinaia di librerie: ogni pacchetto in più aggiunge CVE e strumenti pronti per un attaccante in caso di RCE. FROM scratch: immagine completamente vuota (0 byte). Ideale per binari compilati staticamente (Go con CGO_ENABLED=0, Rust con musl): dentro il container esistono solo il tuo eseguibile e i certificati CA. Distroless (Google / Chainguard): contiene solo il runtime minimo (glibc, ca-certificates, timezone, o runtime Python/Node/Java), senza shell né package manager. FROM golang:1.23 AS build RUN CGO_ENABLED=0 go build -o /app . FROM gcr.io/distroless/static-debian12:nonroot COPY --from=build /app /app ENTRYPOINT ["/app"] Per fare debug in emergenza senza shell nel container, usa kubectl debug con ephemeral containers.
+
+## Come funziona il Point-in-Time Recovery (PITR) su PostgreSQL con pgBackRest e WAL?
+https://chat.fabriziosalmi.com/q/postgresql-backup-pitr-pgbackrest-wal/
+
+pg_dump fa uno snapshot logico a un singolo istante: se fai dump ogni notte e alle 16:40 qualcuno lancia un DELETE senza WHERE, perdi quasi un giorno intero di dati. Il Point-in-Time Recovery (PITR) combina un backup fisico di base con l'archiviazione continua dei WAL (Write-Ahead Log) per ripristinare il database al secondo esatto prima dell'errore (16:39:55). pgBackRest (o WAL-G) è lo standard open source per gestirlo in produzione con backup full/differenziali/incrementali, compressione Zstd, cifratura e upload diretto su S3/MinIO: pgbackrest --stanza=prod --type=diff backup pgbackrest --stanza=prod --type=time --target="2026-11-28 16:39:55+01" restore Regola non negoziabile: un backup PITR non testato su un nodo di staging non è un backup (vedi anche [backup consistenti di database](q/backup-consistenti-di-database/)).
+
+## Cos'è la Row-Level Security (RLS) in PostgreSQL per isolare applicazioni multi-tenant?
+https://chat.fabriziosalmi.com/q/postgresql-row-level-security-rls-multitenant/
+
+La Row-Level Security (RLS) di PostgreSQL applica policy di accesso direttamente nel motore del database, riga per riga: anche se uno sviluppatore dimentica una clausola WHERE tenant_id = ... in una query API, il database non restituisce mai le righe di un altro cliente. Pattern standard con contesto per transazione (SET LOCAL, compatibile con [PgBouncer](q/pgbouncer-connection-pooling-postgresql/)): ALTER TABLE invoices ENABLE ROW LEVEL SECURITY; CREATE POLICY tenant_isolation ON invoices USING (tenant_id = current_setting('app.tenant_id')::int); Due trappole critiche da evitare: I ruoli SUPERUSER e il proprietario della tabella bypassano RLS di default: l'applicazione deve connettersi con un ruolo non privilegiato (e usare FORCE ROW LEVEL SECURITY se serve). Indicizza sempre la colonna tenant_id o le policy RLS rallenteranno tutte le query.
+
+## Come si configurano le NetworkPolicy di Kubernetes per isolare i Pod (default-deny)?
+https://chat.fabriziosalmi.com/q/kubernetes-networkpolicy-zero-trust/
+
+Di default in Kubernetes la rete è completamente piatta: qualsiasi Pod in qualsiasi namespace può parlare con qualsiasi altro Pod (inclusi database e servizi interni). Le NetworkPolicy applicano il principio del minimo privilegio a livello L3/L4 (o L7 con Cilium). Primo passo obbligatorio per ogni namespace sensibile: applicare una policy default-deny su ingress (e idealmente egress, lasciando aperta solo la porta 53 verso CoreDNS) e poi aprire solo le rotte esplicite: apiVersion: networking.k8s.io/v1 kind: NetworkPolicy metadata: { name: default-deny-ingress, namespace: prod } spec: podSelector: {} policyTypes: [Ingress] Attenzione: il CNI deve supportare le NetworkPolicy (Cilium, Calico, Antrea lo fanno; Flannel da solo le ignora silenziosamente!).
+
+## Cos'è Cilium CNI e perché sostituisce kube-proxy e iptables su Kubernetes con eBPF?
+https://chat.fabriziosalmi.com/q/cilium-cni-ebpf-kube-proxy-replacement/
+
+Cilium (progetto CNCF Graduated) è una CNI per Kubernetes basata su eBPF che gestisce networking, load balancing, sicurezza e observability direttamente nel kernel Linux senza generare migliaia di regole iptables sequenziali (che degradano al crescere dei Service). Vantaggi concreti in produzione: kube-proxy replacement: routing L4 in O(1) tramite mappe eBPF invece di catene iptables O(N). Sicurezza L3/L4/L7 + cifratura trasparente: NetworkPolicy identity-aware (anche su path HTTP/DNS) e crittografia nodo-a-nodo con WireGuard attivabile con un flag. Hubble: mappa live del traffico di rete tra Pod, DNS lookup e drop di policy. cilium status --wait hubble observe --namespace prod --verdict DROPPED Richiede kernel Linux recente (5.10+ consigliato) ed è ormai la scelta predefinita su cluster moderni (incluso Talos e GKE Dataplane V2).
 
 # AI e LLM
 
@@ -1784,7 +1804,7 @@ Shadow AI: l'uso di strumenti AI da parte dei dipendenti fuori da ogni policy e 
 ## Cos'è Khoj e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-khoj/
 
-Khoj è un assistente AI sui tuoi documenti: indicizza note, PDF e appunti e risponde con fonti, come un second brain interrogabile. Self-hosted con modelli locali oppure via cloud, integrazioni con Obsidian ed Emacs. Per le note in sé vedi [le alternative a Notion](q/alternative-notion-obsidian-selfhosted/).
+Khoj è un assistente AI personale open source e self-hostabile che indicizza i tuoi file locali (Markdown, PDF, Org-mode, Notion) e risponde combinando ricerca semantica (RAG), ricerca web e agenti schedulati. Puoi collegarlo sia a modelli locali via Ollama o endpoint OpenAI-compatible, sia a provider cloud come OpenAI e Anthropic, mantenendo l'indice dei documenti sul tuo server. Si integra con Obsidian, Emacs, browser e WhatsApp/web UI. docker compose up -d Quando sceglierlo: se cerchi un secondo cervello su note Obsidian/PDF con ricerca ibrida pronta all'uso. Quando evitarlo: se ti serve solo una chat multi-modello pulita per il team (Open WebUI è più semplice e diretto) o una pipeline RAG enterprise con ACL granulari.
 
 ## Cos'è l'inferenza (e perché costa)?
 https://chat.fabriziosalmi.com/q/cos-e-l-inferenza-e-perche-costa/
@@ -2436,6 +2456,11 @@ https://chat.fabriziosalmi.com/q/orchestrazione-agenti-supervisor-vs-messaggi-re
 
 La coordinazione tra piu agenti AI specializzati puo seguire due paradigmi architetturali principali: Supervisor centralizzato: un agente coordinatore riceve l'obiettivo dell'utente, suddivide il compito in sotto-task, delega il lavoro a singoli agenti specialisti (ricercatore, sviluppatore, revisore) e aggrega i risultati. E semplice da tracciare ma crea un collo di bottiglia ed e vulnerabile al blocco se il supervisor sbaglia la pianificazione iniziale. Architettura a messaggi reattivi: gli agenti operano in modo asincrono, inviandosi messaggi ed eventi attraverso una coda o un bus condiviso. L'agente genitore lancia task di background e viene risvegliato solo quando arriva un messaggio o il processo asincrono termina, senza costosi cicli di polling continuo. Nei flussi ad alta complessita, il modello reattivo e superiore perche isola i contesti e previene la saturazione dei token.
 
+## Come usare pgvector su PostgreSQL per embeddings e RAG senza un vector DB separato?
+https://chat.fabriziosalmi.com/q/pgvector-ricerca-semantica-postgresql-rag/
+
+pgvector è l'estensione open source che aggiunge a [PostgreSQL](q/postgresql-vs-mysql-mariadb/) il tipo di dato vector e gli indici HNSW e IVFFlat per ricerca di similarità (coseno, L2, inner product). Il vantaggio enorme rispetto a introdurre un [vector database](q/cos-e-un-vector-database/) dedicato (Pinecone, Qdrant, Milvus): zero sincronizzazione duplicata, transazioni ACID, filtri SQL tradizionali (tenant_id, permessi utente, date) e backup unificati. CREATE EXTENSION vector; CREATE INDEX ON docs USING hnsw (embedding vector_cosine_ops); SELECT id, title FROM docs WHERE tenant_id = 7 ORDER BY embedding <=> '[0.01, -0.04, ...]' LIMIT 5; Fino a qualche milione di vettori, pgvector (specie con halfvec 16-bit e HNSW) basta e avanza per la maggior parte dei sistemi RAG aziendali; un vector DB separato ha senso solo su decine/centinaia di milioni di vettori con scaling orizzontale dedicato.
+
 # Proxmox e self-hosting
 
 ## Cos'è Proxmox VE e perché è così usato?
@@ -2496,7 +2521,7 @@ Dopo la cura Broadcom ai listini VMware, è la migrazione del momento. Proxmox h
 ## Cos'è XCP-ng e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-xcp-ng/
 
-XCP-ng è una piattaforma di virtualizzazione enterprise open-source costruita sullo hypervisor Xen: type-1, installazione bare-metal da ISO, gestione centralizzata via Xen Orchestra (anche backup agentless via XAPI). È la strada di chi vuole VMware senza Broadcom o un'alternativa a Proxmox con radici Xen. La documentazione dedica una guida alla migrazione da VMware. Alternative: [Proxmox VE](q/cos-e-proxmox-ve/), VMware dove resta obbligatorio.
+XCP-ng è un hypervisor open source di tipo 1 basato su Xen (il fork comunitario nato da Citrix Hypervisor). Si gestisce tramite Xen Orchestra (XO), che offre web UI centralizzata, backup incrementali integrati, migrazione live e orchestrazione multi-host senza bisogno di un server separato per i backup. Confronto pratico con [Proxmox VE](q/cos-e-proxmox-ve/): XCP-ng eccelle in ambienti enterprise abituati a VMware o Citrix grazie a Xen Orchestra e all'isolamento architetturale di Xen, ma non ha container nativi leggeri come LXC e la sua integrazione ZFS è meno matura. Per verificare lo stato dell'host da shell si usa la CLI nativa: xe host-list xe vm-list power-state=running Sceglilo se vuoi un'alternativa a VMware centrata solo su VM con supporto commerciale diretto; resta su Proxmox se usi LXC, Ceph o PBS.
 
 ## Cos'è Incus e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-incus/
@@ -2506,7 +2531,7 @@ Incus è un gestore di system container e macchine virtuali con un'unica API RES
 ## Cos'è OpenMediaVault e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-openmediavault/
 
-OpenMediaVault è un NAS open su base Debian: installazione da ISO dedicata o sopra una Debian esistente, amministrazione da web UI, condivisioni SMB/NFS/FTP e plugin per tutto il resto (backup USB, antivirus, monitoraggio). Pensato per casa e piccoli uffici che vogliono un NAS senza comprare hardware dedicato. Alternative: [TrueNAS](q/cos-e-truenas/) per ZFS serio, [Unraid](q/cos-e-unraid-nas-os/) per dischi misti.
+OpenMediaVault (OMV) è una distribuzione NAS open source basata su Debian pensata per hardware modesto (mini PC, vecchi desktop, Raspberry Pi). Offre un'interfaccia web pulita per configurare condivisioni SMB/NFS, RAID software (mdadm), SMART monitoring, utenti e plugin comunitari (tramite omv-extras, inclusi Docker Compose, MergerFS e SnapRAID). A differenza di TrueNAS SCALE, non impone ZFS né grandi quantitativi di RAM: funziona bene anche con 2 o 4 GB di memoria e dischi di tagli diversi uniti con MergerFS. Da terminale, il comando di diagnostica e riconfigurazione rapida è: sudo omv-firstaid Scelta ideale per NAS domestici a basso consumo; passa a TrueNAS o [Proxmox con ZFS](q/perche-usare-zfs-su-proxmox/) se vuoi snapshot copy-on-write, bit-rot protection e replica ZFS nativa.
 
 ## Cos'è Coolify e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-coolify/
@@ -2516,7 +2541,7 @@ Coolify è una piattaforma open per deployare applicazioni e database sul tuo se
 ## Cos'è Dokploy e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-dokploy/
 
-Dokploy è un'alternativa open a Heroku, Vercel e Netlify da self-hostare: sopra Docker e Traefik (incluso nel setup) offre deploy da git, database one-click e UI sulla 3000, con installazione via script. Stesso spazio di [Coolify](q/cos-e-coolify/): Dokploy punta sull'integrazione Traefik nativa, Coolify sul catalogo servizi.
+Dokploy è una piattaforma PaaS open source self-hosted (alternativa a Vercel, Render, Heroku e Coolify) costruita sopra Docker, Docker Swarm e Traefik. Colleghi un repository GitHub o GitLab, scegli Nixpacks, Buildpacks o un Dockerfile e Dokploy gestisce build automatiche su push, certificati TLS Let's Encrypt, variabili d'ambiente, backup database (PostgreSQL, MySQL, Redis) e deploy multi-server. Installazione su un VPS Linux pulito: curl -sSL https://dokploy.com/install.sh | sh Rispetto a gestire [Docker Compose](q/cos-e-docker-compose/) a mano azzera il boilerplate per preview deploy e reverse proxy; rispetto a Kubernetes evita il sovraccarico operativo. Non usarlo se hai bisogno di orchestrazione multi-regione complessa o strict GitOps dichiarativo su cluster Kubernetes.
 
 ## Alternative a MinIO: SeaweedFS e RustFS?
 https://chat.fabriziosalmi.com/q/alternative-a-minio-seaweedfs-rustfs/
@@ -2531,7 +2556,7 @@ Oltre Tailscale (e Headscale self-hosted) ci sono tre mesh serie: ZeroTier: over
 ## Seafile, ownCloud Infinite Scale o Filebrowser invece di Nextcloud?
 https://chat.fabriziosalmi.com/q/seafile-ocis-filebrowser-vs-nextcloud/
 
-Quando Nextcloud è troppo: Seafile: sync e share veloci con client ovunque, senza l'ecosistema app; ownCloud Infinite Scale (oCIS): la riscrittura in Go di ownCloud, enterprise e più leggera del PHP storico; Filebrowser: un file manager web minimale per sfogliare e condividere, niente sync. E per la sincronizzazione pura resta [Syncthing](q/sincronizzare-cartelle-p2p-syncthing/); il riferimento completo è [Nextcloud](q/sostituire-google-drive-con-nextcloud/).
+Nextcloud è una suite completa (calendari, documenti, chat), ma spesso è pesante se ti serve solo sincronizzare o sfogliare file velocemente: Seafile: client-server velocissimo con sincronizzazione a blocchi (stile Git), deduplicazione e cifratura lato client per libreria. Ottimo per grandi archivi di file, ma salva i dati in chunk proprietari (non file grezzi sul disco). ownCloud Infinite Scale (oCIS): riscritto in Go senza PHP né database SQL obbligatorio, consuma pochissima RAM e scala bene in team, con web UI pulita e WebDAV nativo. Filebrowser: un singolo binario Go che espone una cartella locale via browser con upload, preview e utenti. Perfetto sopra un NAS o un volume Docker esistente senza duplicare i file. Se invece vuoi solo sincronizzazione peer-to-peer tra dispositivi senza server centrale, Syncthing resta imbattibile.
 
 ## Plex vs Jellyfin per il media server: quale scegliere?
 https://chat.fabriziosalmi.com/q/plex-vs-jellyfin-quale-media-server/
@@ -3081,12 +3106,12 @@ In ZFS il parametro ashift stabilisce la dimensione del blocco fisico del vdev (
 ## Cos'è lo SLOG in ZFS e quando serve per accelerare le scritture sincrone?
 https://chat.fabriziosalmi.com/q/zfs-slog-optane-sync-writes/
 
-Lo SLOG (Separate Intent Log) e un dispositivo di memorizzazione dedicato e separato dal pool principale, impiegato esclusivamente per registrare il ZIL (ZFS Intent Log) durante operazioni di scrittura sincrona (O_SYNC).
+Lo SLOG (Separate Intent Log) in [ZFS](q/perche-usare-zfs-su-proxmox/) è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra temporaneamente le scritture sincrone (O_SYNC, fsync) per confermarle subito all'applicazione prima che vengano accorpate nel pool principale (TXG ogni ~5 secondi). Falsi miti da sfatare: NON è una cache di scrittura generica: non accelera di una virgola le scritture asincrone (copie SMB, download, media). Serve davvero per NFS sincrono, database (PostgreSQL/MySQL) e VM su storage condiviso che emettono molti fsync. Hardware obbligatorio: serve bassissima latenza e PLP (Power Loss Protection) reale (es. Intel Optane o SSD enterprise U.2/SAS). Un SSD consumer senza PLP può addirittura rallentare il pool e corrompere dati al blackout. zpool add tank log /dev/disk/by-id/nvme-INTEL_OPTANE... Dimensione utile: bastano 16–32 GB (lo SLOG contiene solo pochi secondi di traffico).
 
 ## Come funziona uno Special VDEV per metadati in ZFS e quando conviene aggiungerlo?
 https://chat.fabriziosalmi.com/q/zfs-special-vdev-metadata-tuning/
 
-La funzionalita Special Allocation Class (introdotta in OpenZFS 0.8) permette di creare vdev speciali ('special') dedicati all'archiviazione di tutti i metadati del filesystem e, opzionalmente, dei file di piccole dimensioni.
+Uno Special VDEV in ZFS è un vdev separato (tipicamente un mirror di NVMe enterprise) dedicato ai metadati del pool, agli elenchi directory e opzionalmente ai blocchi piccoli (special_small_blocks) sotto una soglia scelta (es. 32K o 64K). Effetto pratico su un pool di HDD meccanici: ls, find, rsync, backup incrementali e accesso a milioni di file piccoli diventano velocissimi come su SSD, lasciando i file grandi sui dischi rotativi economici. zpool add tank special mirror /dev/disk/by-id/nvme-A /dev/disk/by-id/nvme-B zfs set special_small_blocks=32K tank/vmdata Attenzione critica: lo Special VDEV non è una cache rimovibile come L2ARC. Se perdi lo Special VDEV perdi l'intero pool! Deve avere sempre almeno la stessa ridondanza del pool principale (minimo mirror a 2 o 3 vie con SSD dotati di PLP).
 
 # Cloudflare
 
@@ -3313,17 +3338,17 @@ La direttiva stale-while-revalidate (RFC 5861) dell'intestazione HTTP Cache-Cont
 ## A cosa serve il record HTTPS RFC 9460 e come elimina il redirect HTTP iniziale?
 https://chat.fabriziosalmi.com/q/record-svcb-https-rfc9460/
 
-Il record DNS di tipo HTTPS (definito in RFC 9460 insieme al record generico SVCB, con codice RR 65) fornisce al browser i parametri operativi del server prima di aprire la connessione TCP/TLS.
+Il record HTTPS (tipo 65, variante del record SVCB definito in RFC 9460) permette a un browser di scoprire già durante la risoluzione DNS che il sito supporta HTTPS, quali protocolli applicativi offre (alpn=h3,h2), gli IP (ipv4hint/ipv6hint) e la chiave pubblica per ECH (Encrypted Client Hello). Questo elimina il round-trip iniziale HTTP -> redirect 301 HTTPS, permette di negoziare HTTP/3 (QUIC) al primo pacchetto e risolve anche il limite del CNAME sull'apex di dominio (via modalità alias). dig HTTPS cloudflare.com +short Esempio tipico di risposta: 1 . alpn="h3,h2" ipv4hint=.... I provider moderni (Cloudflare, DNS gestiti recenti) lo generano automaticamente; sui server autoritativi self-hosted serve BIND 9.16+, Knot DNS o PowerDNS recente.
 
 ## Perché l'apex di zona non può essere un CNAME e cos'è il CNAME flattening?
 https://chat.fabriziosalmi.com/q/cname-flattening-apex-dominio/
 
-La specifica RFC 1034 stabilisce una regola ferrea: un nodo DNS che possiede un record CNAME non puo contenere nessun altro tipo di record. Sull'apex (o root del dominio, es. example.com), sono obbligatori per definizione i record SOA e NS: inserire un CNAME romperebbe la risoluzione della zona.
+Secondo la RFC 1034, un record CNAME non può coesistere con nessun altro record sullo stesso nome. L'apex di zona (es. example.com, senza www) deve obbligatoriamente avere record SOA e NS (e spesso MX e TXT): per questo lo standard vieta un CNAME direttamente sulla root. Il CNAME flattening (chiamato anche ALIAS o ANAME su altri provider) risolve il problema lato server autoritativo: tu configuri un alias verso un hostname esterno (es. un load balancer cloud), e il DNS autoritativo risolve a monte gli IP finali servendo al client normali record A e AAAA conformi allo standard. dig +short example.com A Attenzione: il flattening può influire sulla geolocalizzazione Anycast/GeoDNS del target se il resolver autoritativo non supporta EDNS Client Subnet (ECS).
 
 ## Come funziona l'Anycast BGP nei resolver DNS e quali vantaggi offre?
 https://chat.fabriziosalmi.com/q/anycast-bgp-dns-routing/
 
-Nell'Anycast BGP, lo stesso identico indirizzo IP (ad esempio 1.1.1.1 di Cloudflare o 8.8.8.8 di Google) viene annunciato tramite il protocollo BGP da decine o centinaia di data center (Point of Presence, PoP) distribuiti in tutto il mondo.
+Con l'Anycast BGP, decine o centinaia di PoP (Point of Presence) sparsi nel mondo annunciano lo stesso prefisso IP via BGP (es. 1.1.1.1 o 8.8.8.8). I router Internet instradano automaticamente ogni query DNS verso il nodo topologicamente più vicino secondo le tabelle BGP. Vantaggi strutturali: Latenza minima: la risposta arriva dal PoP locale anziché attraversare l'oceano. Assorbimento DDoS: il traffico d'attacco viene distribuito localmente sui PoP vicini alle botnet invece di concentrarsi su un singolo data center. Failover automatico: se un PoP va giù e ritira l'annuncio BGP, il traffico converge sui PoP adiacenti in pochi secondi. Puoi verificare quale PoP sta rispondendo alle tue query con: dig @1.1.1.1 CH TXT id.server +short
 
 # Strumenti e app
 
@@ -3365,7 +3390,7 @@ frp (server frps + client frpc, config TOML; gli INI sono deprecati) e Rathole (
 ## Cos'è Nagios e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-nagios/
 
-Nagios è il nonno del monitoraggio infrastrutturale: controlla host e servizi con plugin (anche via agent NRPE), apre stati ok/warning/critical e notifica. Core open-source gratuito, interfacce commerciali a parte. Ha senso dove servono check esotici e decenni di plugin già pronti; per homelab moderni è verboso rispetto alle alternative. Confronti in [quale monitoraggio per l'homelab](q/quale-monitoraggio-homelab-zabbix-netdata/).
+Nagios Core è il sistema storico di monitoraggio infrastrutturale su Linux, basato su controlli periodici (host e service check) eseguiti tramite plugin standard che restituiscono un exit code (0 OK, 1 Warning, 2 Critical, 3 Unknown) e una riga di stato. Ha definito lo standard dei check di rete, ma oggi mostra limiti evidenti: configurazione testuale verbosa, nessuna serie temporale nativa ad alta risoluzione e scarsa integrazione con ambienti dinamici come container o Kubernetes. Prima di ricaricare una configurazione Nagios conviene sempre validarla: sudo nagios -v /etc/nagios/nagios.cfg Ha senso mantenerlo solo dove esiste già un parco plugin consolidato; per nuove installazioni preferisci Prometheus + Grafana, Zabbix, Icinga 2 o Uptime Kuma per check HTTP semplici.
 
 ## Cos'è SigNoz e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-signoz/
@@ -3375,12 +3400,12 @@ SigNoz è osservabilità open-source nativa OpenTelemetry: trace, metriche e log
 ## Cos'è OpenObserve e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-openobserve/
 
-OpenObserve unifica log, metriche e tracce in un unico backend scritto in Rust, interrogabile in SQL e PromQL, con object storage (S3 e compatibili) per i dati: l'idea è sostituire Elasticsearch/Loki/Tempo con un solo pezzo. Single-node gira con SQLite e disco locale, UI sulla 5080. Per flotte piccole resta più semplice [lo stack Prometheus](q/stack-di-monitoraggio-prometheus-grafana/).
+OpenObserve è una piattaforma di observability open source scritta in Rust che unifica log, metriche e trace in un singolo binario, salvando i dati in formato colonnare Apache Parquet direttamente su object storage S3/MinIO o disco locale. Il vantaggio operativo rispetto allo stack ELK (Elasticsearch + Logstash + Kibana) è drastico: niente cluster JVM da 16+ GB di RAM, costi di storage ridotti grazie alla compressione Parquet e compatibilità diretta con ingestion OpenTelemetry (OTLP), Fluent Bit e Vector. docker run -d -p 5080:5080 -e ZO_ROOT_USER_EMAIL=admin@example.com openobserve/openobserve:latest Ottimo per PMI, homelab e team lean che vogliono observability completa senza gestire Elasticsearch; se hai già Prometheus + Grafana Loki maturi e dashboard consolidate, la migrazione non è obbligatoria.
 
 ## Cos'è changedetection.io e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-changedetection-io/
 
-changedetection.io sorveglia pagine web e avvisa quando cambiano: prezzi, disponibilità, bandi, changelog. Si self-hosta in Docker (immagine dgtlmoon/changedetection.io, porta 5000) e notifica via email, Telegram, Discord, Slack o webhook. Perfetto per quelle pagine che controlli a mano ogni settimana. Niente a che vedere con il monitoraggio server: per quello vedi [quale monitoraggio per l'homelab](q/quale-monitoraggio-homelab-zabbix-netdata/).
+changedetection.io è un servizio open source self-hosted che monitora pagine web, API JSON e feed per notificarti appena cambia un prezzo, uno stato di disponibilità, un bando o una pagina di release. Supporta selettori CSS/XPath per isolare solo l'area che ti interessa (evitando falsi positivi da banner o timestamp), motori headless browser (Playwright/Selenium) per siti renderizzati in JavaScript e decine di canali di notifica via Apprise (Telegram, Discord, email, webhook). docker run -d --name changedetection -p 5000:5000 -v datastore:/datastore ghcr.io/dgtlmoon/changedetection.io Consiglio operativo: limita la frequenza di polling e usa selettori precisi per non farti bloccare dai WAF o saturare la RAM con troppe istanze Playwright parallele.
 
 ## Cos'è Cockpit e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-cockpit-server/
@@ -3390,17 +3415,17 @@ Cockpit è l'amministrazione web dei server Linux: servizi, log, storage, rete, 
 ## Cos'è Webmin e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-webmin/
 
-Webmin è il pannello storico di amministrazione Linux: moduli per utenti, Apache, DNS, firewall, backup e decine di servizi, tutto da web UI sulla 10000 editando i file di config veri. Potentissimo su server tradizionali, meno a suo agio con container e GitOps. Alternativa più moderna e leggera: [Cockpit](q/cos-e-cockpit-server/).
+Webmin è un pannello di amministrazione web storico per sistemi Unix/Linux scritto in Perl, che permette di gestire utenti, cron, pacchetti, firewall, DNS BIND e servizi direttamente dal browser (porta di default 10000/TCP). Il suo punto forte è che modifica direttamente i file di configurazione nativi in /etc/ senza imporre un database proprietario; il punto debole è la superficie d'attacco elevata (gira con privilegi di root e ha una storia di CVE critiche quando esposto su Internet). Se lo usi, vincolalo sempre a localhost o a una VPN come WireGuard/Tailscale e verifica lo stato del servizio: sudo systemctl status webmin ss -tlnp | grep 10000 Per server Linux moderni preferisci Cockpit (più leggero, PAM nativo, nessuna porta aperta in pubblico) o gestione dichiarativa via Ansible.
 
 ## Cos'è phpMyAdmin e come usarlo in sicurezza?
 https://chat.fabriziosalmi.com/q/cos-e-phpmyadmin-sicurezza/
 
-phpMyAdmin amministra MySQL/MariaDB dal browser: query, utenti, import/export senza client. Comodissimo e attaccatissimo: la regola è non esporlo mai su internet così com'è. Dietro VPN o IP allowlist, con auth aggiuntiva davanti (basic auth del web server o SSO), aggiornato sempre: le versioni vecchie sono tra i bersagli preferiti dei bot. Alternative senza web: client desktop via tunnel SSH.
+phpMyAdmin è un'interfaccia web PHP per amministrare database MySQL e MariaDB (tabelle, query SQL, utenti, export/import). È comodissimo in sviluppo, ma è anche uno degli obiettivi più scansionati in assoluto dai bot automatici su Internet (/phpmyadmin, /pma, /dbadmin). Regole minime per usarlo senza rischi in produzione: Non esporlo mai direttamente su IP pubblico: vincolalo a localhost e accedi via SSH tunnel o VPN: ssh -L 8081:127.0.0.1:8080 user@server Se deve stare dietro reverse proxy, proteggilo con IP allowlist o SSO (Authelia/Cloudflare Access) e disabilita il login diretto di root. In alternativa, usa client desktop locali (DBeaver, TablePlus, DataGrip) su tunnel SSH ed elimina completamente la superficie web.
 
 ## Cos'è Jenkins e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-jenkins/
 
-Jenkins è il server di automazione e CI più longevo: controller che orchestra e agent che eseguono, pipeline descritte in Jenkinsfile versionati, e un ecosistema di plugin per ogni tool esistente. Compila, testa e rilascia a ogni commit. UI sulla 8080 al primo avvio con wizard. Per automazioni senza pipeline di build vedi [Semaphore](q/cos-e-semaphore-ui/); per deploy semplici [Coolify](q/cos-e-coolify/).
+Jenkins è il server di automazione CI/CD open source storico scritto in Java, noto per l'ecosistema sterminato di plugin e per le pipeline dichiarative o scripted definite in un Jenkinsfile versionato nel repository. Pro: gira ovunque on-prem, supporta build agent eterogenei (Linux, macOS, Windows, bare-metal) e non ti lega a nessun provider cloud. Contro: richiede manutenzione costante dei plugin (spesso fonte di CVE), consuma molta RAM JVM e la gestione degli aggiornamenti è più onerosa rispetto a runner effimeri. pipeline { agent any stages { stage('Test') { steps { sh 'make test' } } } } Per progetti nuovi su GitHub o GitLab conviene quasi sempre partire da GitHub Actions o GitLab CI; Jenkins resta valido dove esistono già pipeline complesse on-prem o requisiti di build bare-metal.
 
 ## Puppet o Ansible per la gestione dei server?
 https://chat.fabriziosalmi.com/q/puppet-vs-ansible-confronto/
@@ -3415,27 +3440,27 @@ Semaphore UI è un'interfaccia web moderna (scritta in Go) per eseguire automazi
 ## K3s, MicroK8s, RKE2 o Talos per Kubernetes in homelab?
 https://chat.fabriziosalmi.com/q/kubernetes-homelab-k3s-rke2-talos/
 
-Quattro pesi diversi: K3s: binario unico leggero, il preferito su ARM e edge; MicroK8s: packaging Canonical con addon al volo, comodo su Ubuntu; RKE2: distribuzione Rancher hardened e conforme, per chi vuole il cluster serio; Talos Linux: sistema operativo minimale immutabile guidato via API, niente shell sui nodi. Dettagli in [K3s](q/cos-e-k3s/) e [MicroK8s](q/cos-e-microk8s/); il Kubernetes completo è [qui](q/cos-e-kubernetes/).
+Scegliere la distribuzione Kubernetes giusta per un homelab o un edge cluster dipende da quanta RAM hai e da quanto vuoi gestire il sistema operativo sottostante: K3s (Rancher): un singolo binario leggero (~500 MB RAM), SQLite o etcd embedded, Traefik integrato. È la scelta di default per homelab, mini PC e Raspberry Pi (curl -sfL https://get.k3s.io | sh -). Talos Linux: OS immutabile minimalista senza SSH né shell, gestito al 100% via API gRPC (talosctl). Il migliore per sicurezza, riproducibilità e cluster multi-nodo puliti. MicroK8s (Canonical): comodo su Ubuntu con addon abilitabili via CLI (microk8s enable dns ingress), legato a Snap. RKE2: versione hardened di K3s pensata per compliance enterprise (CIS Benchmark, FIPS), eccessiva per un laboratorio domestico. Regola pratica: parti con K3s per imparare in fretta; passa a Talos quando vuoi un cluster immutabile e riproducibile.
 
 ## Alternative self-hosted a Notion e Obsidian?
 https://chat.fabriziosalmi.com/q/alternative-notion-obsidian-selfhosted/
 
-Cinque strade diverse: AppFlowy: workspace open stile Notion; AFFiNE: documenti, whiteboard e database insieme; SiYuan: note Markdown offline con riferimenti a blocchi, per PKM serio; Memos: micro-note leggere tipo memo; Excalidraw: lavagna per diagrammi collaborativi. Per la ricerca AI sui propri documenti c'è [Khoj](q/cos-e-khoj/).
+Se vuoi uscire da Notion o sostituire il cloud proprietario con note self-hosted, la scelta dipende da come lavori: AppFlowy e AFFiNE: i cloni open source più vicini a Notion (blocchi, database relazionali, viste Kanban, whiteboard), utilizzabili sia in locale sia con backend self-hosted. Outline: wiki collaborativa aziendale velocissima (Markdown, ricerca full-text, SSO OIDC), ideale per documentazione tecnica di team. BookStack: strutturato a scaffali, libri e capitoli, semplicissimo da deployare con Docker + MariaDB per manualistica interna. SilverBullet o Obsidian + Syncthing/Git: se vuoi file .md puri leggibili per sempre senza lock-in di database. Consiglio: per note personali scegli Markdown su filesystem; per knowledge base di team scegli Outline o BookStack.
 
 ## NocoDB, Appsmith, ToolJet o Activepieces per il low-code?
 https://chat.fabriziosalmi.com/q/low-code-nocode-nocodb-appsmith/
 
-Tre famiglie: NocoDB trasforma un database in foglio collaborativo stile Airtable; Appsmith e ToolJet costruiscono pannelli admin e app interne sopra API e DB; Activepieces automatizza workflow come Zapier in salsa open. Per il CRM open c'è Twenty. Per automazioni complesse resta [n8n](q/cos-e-n8n/).
+Nel mondo self-hosted questi quattro strumenti coprono bisogni diversi, spesso complementari: NocoDB: trasforma un database esistente ([PostgreSQL](q/postgresql-vs-mysql-mariadb/), MySQL, SQLite) in un foglio stile Airtable con viste grid, Kanban, form e API REST automatiche. Zero lock-in: i dati restano nelle tue tabelle SQL. Appsmith e ToolJet: builder di internal tools (admin panel, dashboard operative, CRUD su DB e API REST/GraphQL) con drag-and-drop di widget e logica JavaScript. Activepieces (alternativa leggera a n8n): automazione di workflow event-driven tra webhook, API, email e LLM con codice TypeScript estendibile. Combinazione pratica ad alto rendimento: PostgreSQL come fonte di verità, NocoDB per editing tabellare del business e Activepieces/n8n per le automazioni.
 
 ## cPanel, CyberPanel o Webmin per gestire un server web?
 https://chat.fabriziosalmi.com/q/pannelli-hosting-cpanel-cyberpanel-webmin/
 
-cPanel è lo standard commerciale dell'hosting condiviso (a pagamento, con WHM per i reseller); CyberPanel è open con OpenLiteSpeed integrato, gratis per molti usi; Webmin amministra l'intero server Linux via moduli, non solo i siti. Dettagli su [Webmin](q/cos-e-webmin/). Per app moderne in container spesso basta [Coolify o Dokploy](q/cos-e-coolify/).
+Un pannello di hosting ha senso quando gestisci molti siti PHP/WordPress e caselle mail per clienti; su un server applicativo moderno spesso aggiunge solo complessità e costi: cPanel/WHM: lo standard commerciale storico per shared hosting, stabile e ricchissimo, ma chiuso e costoso (licenza per account). CyberPanel: gratuito (open source con addon a pagamento), basato su OpenLiteSpeed, velocissimo per WordPress, ma ha avuto diversi incidenti di sicurezza critici: richiede aggiornamenti immediati e firewall stretto. Webmin/Virtualmin: gratuito e vicino alla configurazione Linux nativa, interfaccia datata ma trasparente. Per app moderne (Python, Node, Go, container) evita i pannelli hosting classici e usa [Docker Compose](q/cos-e-docker-compose/), Dokploy o Coolify dietro un reverse proxy pulito.
 
 ## Mealie, Tandoor, Grocy o Homebox per gestire casa?
 https://chat.fabriziosalmi.com/q/app-casa-mealie-tandoor-grocy/
 
-Quattro app domestiche self-hosted: Mealie e Tandoor: ricettari con meal planner e lista della spesa; Grocy: gestionale di dispensa, scadenze e compiti (l'ERP di casa); Homebox: inventario di oggetti e scatoloni. Tutte in Docker con volumi per i dati. Per la casa smart vera vedi [Home Assistant](q/home-assistant-su-proxmox/).
+Questi quattro progetti self-hosted sono piccoli, veloci in Docker e risolvono bisogni domestici concreti senza cloud esterni: Mealie e Tandoor Recipes: gestori di ricette con importazione automatica da URL (JSON-LD), pianificazione pasti settimanale e lista della spesa condivisa. Mealie ha UI più snella e API pulite; Tandoor è più ricco per gestione dispensa e porzioni. Grocy: un mini ERP domestico (scadenze frigorifero, inventario dispensa con barcode, faccende ricorrenti, manutenzioni). Potentissimo, ma richiede disciplina nell'inserimento dati. Homebox: inventario oggetti di casa (fatture, garanzie, numeri di serie, posizione per stanza e contenitore con etichette QR), utilissimo anche per assicurazioni. Parti con Mealie o Homebox: danno valore dal primo giorno senza diventare un secondo lavoro.
 
 ## Cos'è Nginx e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-nginx/
@@ -3445,7 +3470,7 @@ Nginx è un web server open-source ad alte prestazioni: serve file statici, fa d
 ## Apache o Nginx: quale web server scegliere?
 https://chat.fabriziosalmi.com/q/apache-vs-nginx-quale-web-server/
 
-La differenza è nel modello: Apache assegna processi o thread alle connessioni e legge .htaccess per cartella, comodo su hosting condivisi e con app storiche; Nginx è event-driven e vince su statici, reverse proxy e container. Sito dinamico classico con pannello? Apache. Moderno, statici o proxy davanti alle app? Nginx. Dettagli su [Nginx](q/cos-e-nginx/) e [HTTPS su Nginx](q/configurare-https-su-nginx/).
+Nginx e Apache HTTP Server sono entrambi maturi e affidabili, ma nascono con architetture diverse: Nginx usa un modello asincrono event-driven: regge decine di migliaia di connessioni concorrenti con pochissima RAM. È la scelta di default come reverse proxy, load balancer, terminazione TLS e serving di file statici. Apache (con MPM event) regge bene il carico moderno, ma il suo vero vantaggio resta il supporto nativo a .htaccess per configurazioni per-directory (tipico di shared hosting e legacy PHP/WordPress). sudo nginx -t && sudo systemctl reload nginx sudo apachectl configtest && sudo systemctl reload apache2 Regola pratica: scegli Nginx (o Caddy se vuoi HTTPS automatico senza boilerplate) per reverse proxy e microservizi; scegli Apache solo se dipendi da .htaccess o moduli specifici.
 
 ## Cos'è HAProxy e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-haproxy/
@@ -3490,7 +3515,7 @@ Quell'Internal Error generico quasi sempre significa che la sfida ACME non arriv
 ## Docker: permission denied sul socket, come sistemare i permessi
 https://chat.fabriziosalmi.com/q/docker-permission-denied-socket-permessi/
 
-Quel permission denied sul socket significa solo che il tuo utente non è nel gruppo docker: sudo usermod -aG docker $USER e poi logout/login (o newgrp docker per la shell corrente). Niente chmod 777 sul socket e niente sudo davanti a ogni comando come abitudine. Verifica con docker run --rm hello-world. Contesto in [Cos'è Docker](q/cos-e-docker/).
+L'errore permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock significa che il tuo utente non ha i permessi di lettura/scrittura sul socket del demone Docker. Soluzione standard su Linux (aggiungere l'utente al gruppo docker e ricaricare la sessione): sudo usermod -aG docker "$USER" newgrp docker docker ps Se il gruppo docker non esiste, crealo prima con sudo groupadd docker. Attenzione di sicurezza: appartenere al gruppo docker equivale di fatto a essere root sull'host (chiunque può montare / in un container privilegiato). Su server multi-utente o ambienti esposti, valuta Docker Rootless oppure Podman, che esegue i container senza demone root.
 
 ## Cos'è Glances e a cosa serve?
 https://chat.fabriziosalmi.com/q/cos-e-glances/
@@ -3950,112 +3975,227 @@ Il server web Caddy permette di scrivere configurazioni di reverse proxy pulite 
 ## Quali sono le differenze tecniche tra i codici RCODE DNS (NOERROR, NXDOMAIN, SERVFAIL, REFUSED)?
 https://chat.fabriziosalmi.com/q/dns-rcode-differenze-tecniche/
 
-Ogni risposta DNS include nell'header un codice RCODE a 4 bit che comunica l'esito dell'interrogazione.
+Ogni risposta DNS contiene un codice di stato (RCODE) nell'header che dice esattamente dove si è fermata la risoluzione: NOERROR (0): la query ha avuto successo. Attenzione: NOERROR con ANSWER: 0 (chiamato NODATA) significa che il dominio esiste, ma non ha record del tipo richiesto (es. esiste A, ma non AAAA). NXDOMAIN (3): il nome di dominio non esiste proprio nella zona autoritativa. SERVFAIL (2): il resolver non è riuscito a completare la query (server autoritativo irraggiungibile, timeout o validazione DNSSEC bogus). REFUSED (5): il server ha rifiutato la query per policy (ACL, recursion disabilitata o zona non ospitata). dig example.com | grep status: Distinguere NXDOMAIN da SERVFAIL dimezza i tempi di incident response: il primo è un record mancante, il secondo è un guasto del resolver o di DNSSEC.
 
 ## Come si configura il reverse DNS (PTR) e perché è obbligatorio per i server mail?
 https://chat.fabriziosalmi.com/q/ptr-rdns-configurazione-mail/
 
-Il record PTR (Pointer Record) esegue la risoluzione inversa, mappando un indirizzo IP numerico nel rispettivo nome a dominio canonico, operando sotto le zone speciali in-addr.arpa (per IPv4) e ip6.arpa (per IPv6).
+Il record PTR (reverse DNS o rDNS) mappa un indirizzo IP nel suo hostname (es. 203.0.113.10 -> mail.example.com) tramite la zona inversa in-addr.arpa (IPv4) o ip6.arpa (IPv6). A differenza dei record A/MX, il PTR non si imposta dal registrar del dominio, ma dal pannello del provider che possiede l'IP (VPS, cloud o ISP). Per un server mail è obbligatorio rispettare il FCrDNS (Forward-Confirmed reverse DNS): il PTR dell'IP deve puntare all'hostname annunciato nel HELO/EHLO, e quel nome deve risolvere a sua volta nello stesso IP. Senza PTR coerente, Gmail, Outlook e i filtri antispam rifiutano o marcano i messaggi come spam. dig -x 203.0.113.10 +short dig mail.example.com A +short
 
 ## Perché i record TXT nel DNS hanno il limite di 255 caratteri per stringa e come si spezzano?
 https://chat.fabriziosalmi.com/q/dns-txt-record-chunk-255/
 
-La specifica originale RFC 1035 definisce i dati dei record TXT come una o piu stringhe di testo con lunghezza prefissata da un singolo byte (da 0 a 255). Di conseguenza, una singola sottostringa non puo mai eccedere i 255 byte.
+Nel protocollo DNS (RFC 1035), ogni singola <character-string> dentro un record TXT è preceduta da un byte di lunghezza (0–255): quindi una singola stringa non può superare i 255 caratteri. Questo scatta regolarmente con chiavi DKIM a 2048 bit (~400 caratteri) o policy SPF lunghe. La soluzione standard è spezzare il valore in più stringhe quotate dentro lo stesso record TXT: i resolver e i validatori DKIM/SPF le concatenano automaticamente senza aggiungere spazi: s1._domainkey.example.com. IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhki..." "...seconda_parte_chiave" Errore frequente: creare due record TXT separati invece di due stringhe nello stesso record, che rompe la validazione DKIM/SPF. Verifica sempre l'output concatenato con: dig TXT s1._domainkey.example.com +short
 
 ## Come si configurano i log strutturati con RFC 5424 e payload JSON su rsyslog o vector?
 https://chat.fabriziosalmi.com/q/syslog-rfc5424-strutturato-json/
 
-Lo standard RFC 5424 supera le ambiguita storiche del protocollo RFC 3164 (BSD syslog), definendo una struttura formale a campi obbligatori: PRI, VERSION, TIMESTAMP con precisione al millisecondo e timezone esplicita (ISO 8601), HOSTNAME, APP-NAME, PROCID e MSGID.
+Il vecchio syslog RFC 3164 ha timestamp senza anno né fuso orario e messaggi in testo libero fragili da parsare con regex. RFC 5424 risolve il formato di trasporto (timestamp ISO-8601 con millisecondi e timezone, APP-NAME, PROCID, STRUCTURED-DATA), e combinato con un payload JSON rende i log immediatamente indicizzabili in SIEM, Loki o OpenObserve. Esempio di pipeline pulita con Vector (vector.toml) che legge journald e inoltra JSON strutturato: [sources.journald] type = "journald" [sinks.out] type = "http" inputs = ["journald"] uri = "https://logs.internal/ingest" encoding.codec = "json" Regola chiave: normalizza sempre i nomi dei campi (timestamp, host, service, level, user, src_ip) prima dell'ingestion per evitare esplosioni di cardinalità nel SIEM.
 
 ## Come si usa osquery per interrogare lo stato di sicurezza di una flotta Linux con SQL?
 https://chat.fabriziosalmi.com/q/edr-osquery-flotta-linux/
 
-Lo strumento open source osquery espone il sistema operativo sottostante sotto forma di un database relazionale ad alte prestazioni interrogabile tramite sintassi SQL standard.
+osquery trasforma il sistema operativo Linux, macOS o Windows in un database relazionale interrogabile con SQL standard: processi in esecuzione, porte in ascolto, cronjob, estensioni browser, utenti, pacchetti e moduli kernel diventano tabelle virtuali. Esempio di query forense immediata per trovare processi che ascoltano su rete senza un binario su disco (tipico di malware fileless): SELECT p.pid, p.name, p.path, l.port, l.address FROM listening_ports l JOIN processes p ON l.pid = p.pid WHERE p.on_disk = 0; Puoi usarlo interattivamente (osqueryi) durante un triage, oppure distribuire il demone osqueryd su tutta la flotta gestendolo centralmente con FleetDM per query schedulate, compliance CIS e alert nel SIEM.
 
 ## Quali sono le differenze tra Tekton e Argo Workflows per pipeline CI/CD su Kubernetes?
 https://chat.fabriziosalmi.com/q/tekton-vs-argo-workflows-kubernetes/
 
-Tekton e Argo Workflows sono i due principali framework per eseguire pipeline CI/CD cloud-native dichiarative direttamente come risorse Custom Resource Definition (CRD) all'interno di Kubernetes.
+Entrambi sono motori cloud-native che eseguono pipeline come CRD e Pod su Kubernetes, ma con vocazioni diverse: Tekton Pipelines: progettato specificamente per CI/CD standardizzata (Task, Pipeline, PipelineRun), con un catalogo ricco di task riusabili, integrazione nativa con Sigstore/Tekton Chains per SLSA provenance e separazione netta tra definizione e runtime. Argo Workflows: è un orchestratore DAG (Directed Acyclic Graph) generico ad alte prestazioni, potentissimo per pipeline dati, ML training, ETL paralleli e fan-out di migliaia di container, oltre che per CI/CD. kubectl get pipelineruns -A # Tekton argo list -A # Argo Workflows Scegli Tekton per build CI/CD orientate alla supply chain security; scegli Argo Workflows se orchestri anche job ML/data complessi o usi già Argo CD.
 
 ## In cosa differiscono Flux v2 e Argo CD nell'implementazione di GitOps per Kubernetes?
 https://chat.fabriziosalmi.com/q/flux2-vs-argocd-gitops-confronto/
 
-Flux v2 e Argo CD sono i due motori di riferimento per implementare il paradigma GitOps, garantendo che lo stato effettivo del cluster Kubernetes coincida costantemente con i manifest dichiarati in Git.
+Argo CD e Flux v2 sono i due standard CNCF per GitOps su Kubernetes (riconciliano continuamente lo stato del cluster con un repository Git): Argo CD: offre una web UI eccellente con grafo live delle risorse, RBAC multi-tenant, SSO e ApplicationSet per gestire decine di cluster. Ideale quando i team sviluppatori vogliono visibilità immediata su sync, diff e rollback. Flux v2: architettura a micro-controller modulari, zero UI obbligatoria, consumo di RAM più basso, integrazione nativa di prima classe con SOPS (secrets cifrati in Git), Kustomize, Helm e image automation (aggiorna automaticamente i tag nel repo Git). Regola pratica: scegli Argo CD per team numerosi e governance visiva multi-cluster; scegli Flux v2 per cluster snelli, automazione headless e forte orientamento CLI/Git-native.
 
 ## Come si configurano le branch protection rules per blindare main e impedire force push?
 https://chat.fabriziosalmi.com/q/branch-protection-rules-github-gitlab/
 
-Le regole di protezione dei branch su GitHub e GitLab sono la prima linea di difesa per impedire la manomissione della codebase o il rilascio accidentale di codice vulnerabile in produzione.
+Senza branch protection (o Rulesets su GitHub), un singolo git push --force o un commit diretto su main può aggirare code review, test e firme crittografiche. Configurazione minima consigliata per blindare main (e i branch di release): Vietare push diretti e force-push, e impedire la cancellazione del branch. Richiedere Pull Request / Merge Request con almeno 1 approvazione e invalidare le approvazioni su nuovi push (dismiss stale reviews). Status check obbligatori verdi (test, linter, scanner secrets) e branch aggiornato con main. Require signed commits (SSH o GPG) e applicazione delle regole anche agli amministratori (enforce_admins). Verifica rapida via GitHub CLI: gh api repos/OWNER/REPO/branches/main/protection
 
 ## Come si configurano i commit firmati in Git con chiavi SSH invece di GPG?
 https://chat.fabriziosalmi.com/q/git-signed-commits-ssh-vs-gpg/
 
-A partire dalla versione 2.34, Git supporta nativamente la firma crittografica dei commit e dei tag utilizzando chiavi SSH (ED25519 o RSA), eliminando la complessita di configurazione e gestione del demone GnuPG.
+Da Git 2.34+ puoi firmare commit e tag direttamente con la tua chiave SSH Ed25519 (o chiave hardware FIDO2 ed25519-sk), evitando tutta la complessità di gestione, scadenza e subkey di GPG. Configurazione in 3 comandi: git config --global gpg.format ssh git config --global user.signingkey ~/.ssh/id_ed25519.pub git config --global commit.gpgsign true Poi carica la stessa chiave pubblica su GitHub/GitLab come Signing Key (distinta dalla Authentication Key) e, per la verifica in locale con git log --show-signature, registra le chiavi fidate in ~/.ssh/allowed_signers (git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers). GPG resta utile solo se ti serve una Web of Trust pubblica consolidata o integrazione con packaging Debian/RPM legacy.
 
 ## Quali sono le differenze tra Trivy e Grype per la scansione delle vulnerabilità nei container?
 https://chat.fabriziosalmi.com/q/trivy-vs-grype-vulnerability-scanner/
 
-Trivy (sviluppato da Aqua Security) e Grype (sviluppato da Anchore) sono due tra i piu diffusi scanner open source per identificare vulnerabilita note (CVE) in immagini container e filesystem.
+Trivy (Aqua Security) e Grype (Anchore) sono i due vulnerability scanner open source più diffusi in CI/CD per immagini container e dipendenze. Trivy: strumento all-in-one. Con un singolo binario scansiona CVE in immagini/OS/librerie, misconfigurazioni IaC (Terraform, Dockerfile, Kubernetes), secrets esposti, licenze e genera SBOM. Grype: specializzato esclusivamente sulla scansione di vulnerabilità (spesso in coppia con Syft per la SBOM), velocissimo e con ottimo supporto a VEX/matching granulare sui pacchetti. trivy image --severity HIGH,CRITICAL --ignore-unfixed nginx:alpine grype nginx:alpine --fail-on high Consiglio operativo: usa --ignore-unfixed nei gate bloccanti di CI per non fermare i deploy su CVE prive di patch, tenendo però il report completo visibile per triage.
 
 ## Come funziona Vault Agent Sidecar Injector per distribuire secrets dinamici nei Pod Kubernetes?
 https://chat.fabriziosalmi.com/q/vault-agent-sidecar-injector-kubernetes/
 
-Il Vault Agent Injector risolve il problema della gestione sicura delle credenziali su Kubernetes evitando di dover salvare secrets in formato statico all'interno dei manifest o in Secret etcd crittografati a riposo.
+Il Vault Agent Sidecar Injector è un mutating admission webhook su Kubernetes che legge le annotazioni di un Pod e inietta automaticamente un container init/sidecar di HashiCorp Vault Agent. Flusso operativo: il sidecar si autentica a Vault usando il ServiceAccount JWT del Pod (Kubernetes Auth Method), richiede credenziali dinamiche a breve scadenza (es. un utente PostgreSQL temporaneo) e le rende disponibili all'app come file su un volume in RAM (emptyDir in Memory), rinnovandole automaticamente prima della scadenza. metadata: annotations: vault.hashicorp.com/agent-inject: "true" vault.hashicorp.com/role: "webapp" vault.hashicorp.com/agent-inject-secret-db.env: "database/creds/webapp" Vantaggio: l'applicazione non deve conoscere le API di Vault e nessun secret statico finisce in etcd o nei manifest Git. Alternativa più leggera se non vuoi un sidecar per ogni Pod: Vault Secrets Operator (VSO) o External Secrets Operator.
 
 ## Cos'è NVMe-over-Fabrics (NVMe-oF) e quali sono le differenze tra NVMe/TCP e NVMe/RDMA?
 https://chat.fabriziosalmi.com/q/nvme-over-fabrics-tcp-rdma/
 
-NVMe-over-Fabrics (NVMe-oF) estende il protocollo di comando NVMe nativo attraverso reti fabric veloci (Ethernet, Fibre Channel, InfiniBand), consentendo a un server client di accedere a dischi NVMe remoti con prestazioni e latenze quasi identiche a un disco installato localmente sul bus PCIe.
+NVMe-over-Fabrics (NVMe-oF) estende il protocollo NVMe nativo (code parallele, bassissimo overhead CPU) attraverso la rete di data center, sostituendo i vecchi stack iSCSI/SCSI pensati per dischi meccanici. I due trasporti principali: NVMe/TCP: trasporta NVMe su normale TCP/IP ed Ethernet standard (10/25/100 GbE). Zero hardware speciale, facile da instradare e monitorare, con latenza leggermente superiore a RDMA ma molto più veloce di iSCSI. NVMe/RDMA (RoCEv2 o InfiniBand): bypassa lo stack TCP del kernel scrivendo direttamente in memoria remota. Offre latenze in microsecondi e CPU quasi a zero, ma richiede NIC compatibili e switch configurati per Ethernet lossless (PFC/ECN). nvme discover -t tcp -a 10.0.50.10 -s 4420 nvme connect -t tcp -n nqn.2026-01.org:vol1 -a 10.0.50.10 -s 4420 Per la maggior parte dei cluster Proxmox/Kubernetes, NVMe/TCP è il miglior equilibrio tra prestazioni e semplicità operativa.
 
 ## Quale I/O scheduler scegliere su Linux tra none, mq-deadline e kyber per NVMe ed SSD?
 https://chat.fabriziosalmi.com/q/io-scheduler-mq-deadline-kyber/
 
-Con l'architettura multi-queue block layer (blk-mq) del kernel Linux, la gestione delle code di I/O e stata rivoluzionata per sfruttare le migliaia di code hardware parallele offerte dai moderni dischi a stato solido.
+Su Linux moderno (block layer blk-mq), la scelta dello I/O scheduler per singolo dispositivo dipende dal tipo di disco e dal carico: none: ideale per NVMe locali e dischi virtuali VirtIO dentro VM (dove lo scheduler gira già sull'host). Evita overhead CPU inutile perché NVMe gestisce migliaia di code parallele in hardware. mq-deadline: scelta equilibrata per SSD SATA/SAS e HDD server, garantisce che nessuna richiesta resti affamata (starvation) grazie alle scadenze di lettura/scrittura. kyber: ottimizzato per storage veloce con latenza target configurabile (buono per carichi misti lettura/scrittura). bfq: pensato per desktop interattivi su HDD, troppo pesante su server ad alto IOPS. Controllo e modifica live (rendere persistente via regola udev): cat /sys/block/nvme0n1/queue/scheduler echo none | sudo tee /sys/block/nvme0n1/queue/scheduler
 
 ## Come funziona l'algoritmo di congestione TCP BBR e perché supera Cubic su connessioni ad alta latenza?
 https://chat.fabriziosalmi.com/q/tcp-bbr-vs-cubic-latenza/
 
-Cubic (l'algoritmo di congestione tradizionale di Linux) e un meccanismo loss-based: assume erroneamente che ogni pacchetto scartato sia sinonimo di saturazione della rete. Aumenta la finestra di invio finche i buffer dei router si riempiono (generando bufferbloat) e, al primo pacchetto perso, dimezza bruscamente la velocita di trasmissione.
+CUBIC (storico default Linux) controlla la congestione TCP reagendo alla perdita di pacchetti: quando un pacchetto si perde, dimezza drasticamente la finestra di trasmissione, crollando di throughput su link con latenza elevata o 0.5–1% di packet loss (reti mobili, tratte intercontinentali). TCP BBR (sviluppato da Google) stima invece in continuo la banda di collo di bottiglia e l'RTT minimo, mantenendo la coda sui router quasi vuota (zero bufferbloat) e ignorando perdite casuali non dovute a congestione reale. Attivazione su Linux (richiede kernel 4.9+ e qdisc fq): sudo sysctl -w net.core.default_qdisc=fq sudo sysctl -w net.ipv4.tcp_congestion_control=bbr sysctl net.ipv4.tcp_congestion_control Ottimo su reverse proxy, CDN, VPN e server web pubblici; su LAN da 10 GbE con RTT <1ms la differenza rispetto a CUBIC è trascurabile.
 
 ## Cosa sono le HugePages e perché disabilitare Transparent HugePages (THP) per i database?
 https://chat.fabriziosalmi.com/q/hugepages-transparent-hugepages-db/
 
-L'architettura della memoria virtuale su x86_64 mappa gli indirizzi tramite pagine fisiche standard da 4KB. Per processi che allocano decine di gigabyte di RAM (come PostgreSQL, Redis o JVM), la tabella delle pagine (Translation Lookaside Buffer, TLB) satura la cache della CPU generando continui TLB miss e overhead di memory walk.
+Normalmente Linux gestisce la RAM in pagine da 4 KB. Su database con decine di GB di memoria, la TLB (Translation Lookaside Buffer) della CPU va in continuo miss e la tabella delle pagine cresce a dismisura. Le Explicit HugePages (pagine statiche da 2 MB o 1 GB) riducono drasticamente i TLB miss e impediscono lo swap della memoria allocata. Le Transparent HugePages (THP) cercano invece di fare lo stesso automaticamente in background: su database (PostgreSQL, Redis, MongoDB) questo causa picchi di latenza imprevedibili durante la deframmentazione/compattazione e amplificazione della memoria sui fork() (es. snapshot RDB di Redis). Controllo rapido e disattivazione THP (impostare madvise o never): cat /sys/kernel/mm/transparent_hugepage/enabled echo never | sudo tee /sys/kernel/mm/transparent_hugepage/enabled Per PostgreSQL abilita huge_pages = try dopo aver riservato vm.nr_hugepages via sysctl.
 
 ## Come configurare vm.swappiness e vm.vfs_cache_pressure per carichi di lavoro server?
 https://chat.fabriziosalmi.com/q/vm-swappiness-vfs-cache-pressure/
 
-I parametri sysctl del sottosistema di memoria virtuale (vm) governano come il kernel Linux bilancia il recupero di RAM tra la page cache dei filesystem e le pagine di memoria anonima dei processi.
+Due parametri sysctl regolano come il kernel Linux bilancia memoria applicativa, swap e cache del filesystem: vm.swappiness (0–200, default 60): indica la propensione del kernel a spostare pagine anonime in swap invece di liberare la page cache. Su server applicativi e database conviene abbassarlo a 1 o 10 (non 0, che su alcuni kernel aumenta il rischio di [OOM killer](q/oom-killer-ha-ucciso-un-processo/) improvvisi). vm.vfs_cache_pressure (default 100): controlla l'aggressività nel reclamare la cache di inode e dentry rispetto alla page cache. Abbassandolo a 50 su file server o host con milioni di file piccoli si velocizzano enormemente ls, stat e backup. sudo sysctl -w vm.swappiness=10 sudo sysctl -w vm.vfs_cache_pressure=50 Rendi permanenti i valori in /etc/sysctl.d/99-server.conf e verifica sempre con vmstat 1 sotto carico reale.
 
 ## Come si gestisce l'architettura NUMA con CPU pinning e isolamento dei core su Linux?
 https://chat.fabriziosalmi.com/q/numa-pinning-core-isolation-linux/
 
-Nei server multi-socket (con due o piu processori fisici), l'architettura della memoria e di tipo NUMA (Non-Uniform Memory Access): ogni socket CPU possiede canali di memoria RAM locali ad accesso ultra-rapido, mentre l'accesso alla memoria del socket adiacente (cross-socket) attraversa interconnessioni hardware (UPI o Infinity Fabric) con latenza e contesa superiori.
+Sui server multi-socket (architettura NUMA), ogni CPU ha la propria RAM locale: accedere alla memoria collegata all'altro socket attraversa l'interconnect (UPI/Infinity Fabric), aumentando la latenza e riducendo la banda. Per carichi sensibili alla latenza (VM critiche, database ad alto IOPS, router DPDK/WAF) conviene vincolare processo/VM e memoria sullo stesso nodo NUMA: numactl --hardware numactl --cpunodebind=0 --membind=0 ./server Quando serve isolamento estremo dei core (es. trading o packet processing), si usano i parametri kernel isolcpus, nohz_full e rcu_nocbs insieme a taskset o CPUQuota/pinning di systemd/Proxmox (numa: 1 nella config VM). Non fare pinning alla cieca: su server single-socket o carichi misti lascia decidere allo scheduler Linux.
 
 ## Come si configura l'IRQ affinity per le schede di rete multi-coda su server ad alto traffico?
 https://chat.fabriziosalmi.com/q/irq-affinity-multiqueue-nic-tuning/
 
-Sotto carichi di traffico di rete intensi (da 10GbE a 100GbE), la generazione di interrupt hardware (IRQ) da parte della scheda di rete (NIC) puo saturare un singolo core della CPU (100% CPU in softirq), creando un collo di bottiglia che strozza il throughput complessivo dell'host.
+Le schede di rete moderne (10/25/100 GbE) supportano RSS (Receive Side Scaling): distribuiscono i pacchetti su più code RX/TX hardware, ciascuna con il proprio interrupt (IRQ). Se tutti gli interrupt finiscono su CPU 0, un solo core satura al 100% di softirq (si in top) mentre gli altri restano scarichi, causando packet drop. Diagnostica e verifica delle code attive: ethtool -l eth0 grep eth0 /proc/interrupts Best practice: abilita tutte le code utili con ethtool -L eth0 combined <N> (allineate ai core fisici dello stesso nodo NUMA della NIC), verifica che irqbalance sia attivo oppure assegna manualmente la bitmask in /proc/irq/<id>/smp_affinity se fai CPU pinning dedicato.
 
 ## Come si ottimizzano somaxconn e tcp_max_syn_backlog per server web e proxy ad alto carico?
 https://chat.fabriziosalmi.com/q/kernel-sysctl-somaxconn-backlog/
 
-I valori predefiniti del kernel Linux per le code di ascolto socket sono dimensionati per sistemi desktop o carichi modesti (es. net.core.somaxconn = 128 o 4096), causando il rifiuto silenzioso di connessioni TCP (SYN dropped) durante picchi improvvisi di traffico web.
+Quando un reverse proxy o web server riceve picchi improvvisi di nuove connessioni TCP, due code del kernel determinano quante connessioni possono attendere prima che l'applicazione chiami accept(): net.ipv4.tcp_max_syn_backlog: coda delle connessioni half-open (SYN ricevuto, SYN-ACK inviato). net.core.somaxconn: limite massimo della coda listen() di connessioni completate in attesa di accept(). net.core.netdev_max_backlog: pacchetti in ingresso accodati dalla NIC prima dell'elaborazione kernel. sudo sysctl -w net.core.somaxconn=4096 sudo sysctl -w net.ipv4.tcp_max_syn_backlog=8192 sudo sysctl -w net.core.netdev_max_backlog=16384 Dettaglio spesso dimenticato: alzare somaxconn nel kernel non basta se anche il server (es. listen 443 ssl backlog=4096; in Nginx) non aumenta il proprio parametro backlog. Controlla i drop reali con nstat -az TcpExtListenOverflows.
 
 ## Come funzionano i parametri di Memory QoS in cgroups v2 e come opera systemd-oomd?
 https://chat.fabriziosalmi.com/q/cgroups-v2-memory-qos-oomd/
 
-La transizione da cgroups v1 a cgroups v2 ha introdotto una gerarchia unificata e un controllo predittivo della memoria tramite quattro soglie distinte di Quality of Service (QoS):
+cgroups v2 introduce controlli gerarchici di memoria molto più fini del vecchio limite rigido, permettendo di degradare gradualmente un servizio prima che scatti l'[OOM killer](q/oom-killer-ha-ucciso-un-processo/) del kernel: MemoryMin / MemoryLow: soglie di protezione per garantire RAM ai servizi critici sotto pressione. MemoryHigh: limite morbido (throttling) che rallenta il processo e forza il reclaim della memoria prima del crash. MemoryMax: limite rigido oltre il quale il processo viene terminato. systemd-oomd monitora invece PSI (Pressure Stall Information) in /proc/pressure/memory e termina in modo proattivo il cgroup che sta congelando l'intero sistema per thrashing, prima che l'host diventi irraggiungibile via SSH. systemctl set-property myapp.service MemoryHigh=2G MemoryMax=3G
 
 ## Perché l'allineamento delle partizioni ai confini fisici di 4KB è vitale su dischi SSD e AF?
 https://chat.fabriziosalmi.com/q/block-size-align-4k-write-amplification/
 
-I moderni supporti di memorizzazione (dischi rigidi Advanced Format ed SSD basati su memorie flash NAND) organizzano i propri settori fisici interni in blocchi da 4096 byte (4KB) o multipli superiori (es. pagine da 8KB o 16KB).
+Gli SSD NVMe/SATA e gli HDD Advanced Format (AF) lavorano internamente su settori fisici da 4096 byte (4 KB) o pagine NAND da 8–16 KB, anche se molti emulano ancora settori logici da 512 byte (512e). Se una partizione non è allineata a un multiplo di 4 KB (o 1 MiB, standard moderno 2048 settori da 512B), ogni scrittura logica da 4 KB cade a cavallo di due blocchi fisici, obbligando il disco a eseguire un ciclo Read-Modify-Write: prestazioni dimezzate e write amplification doppia che usura prima le celle NAND. Verifica allineamento (deve essere divisibile per 8 settori da 512B, idealmente 2048): parted /dev/nvme0n1 align-check optimal 1 lsblk -t /dev/nvme0n1 Su ZFS il corrispettivo è impostare sempre ashift=12 (4K) alla creazione del pool.
 
 ## Come si usa FIO per misurare IOPS reali, banda e latenza dello storage?
 https://chat.fabriziosalmi.com/q/benchmark-dischi-fio/
 
-FIO (Flexible I/O Tester) e lo standard industriale de facto per il benchmarking e la convalida delle prestazioni dei sottosistemi di archiviazione su Linux, superando i test ingenui basati su dd che misurano unicamente la velocita della RAM cache del kernel.
+fio (Flexible I/O Tester) è lo standard reale per misurare prestazioni di storage su Linux: a differenza di dd (che misura solo scritture sequenziali spesso falsate dalla RAM cache), fio testa IOPS random 4K, latenza ai percentili (p95/p99) e queue depth realistiche. Test random read/write 4K diretto (bypassa la page cache con --direct=1, sicuro su un file temporaneo da 2 GB): fio --name=randrw --filename=/tmp/fio.test --size=2G --rw=randrw --rwmixread=70 \ --bs=4k --direct=1 --ioengine=io_uring --iodepth=32 --numjobs=4 --runtime=30 --group_reporting Attenzione: non passare mai --filename=/dev/sdX su un disco montato o con dati (lo sovrascrive!). Guarda sempre IOPS e clat p99 (latenza di coda): per database e VM la latenza p99 conta molto più della banda sequenziale di picco.
+
+## Come si fa il tuning di PostgreSQL (shared_buffers, work_mem, effective_cache_size)?
+https://chat.fabriziosalmi.com/q/postgresql-tuning-shared-buffers-work-mem/
+
+La configurazione di default di [PostgreSQL](q/postgresql-vs-mysql-mariadb/) è pensata per girare anche su un laptop con 512 MB di RAM: in produzione va sempre tarata sulla memoria reale del server. I quattro parametri con il massimo impatto: shared_buffers: ~25% della RAM totale (max 8–16 GB iniziali; il resto serve alla page cache Linux). effective_cache_size: 50–75% della RAM totale (non alloca memoria, ma indica al planner quanta cache OS è disponibile per preferire gli indici). work_mem: memoria per ogni singola operazione di sort o hash per connessione (parti da 8-32 MB; mai troppo alto o rischi l'[OOM killer](q/oom-killer-ha-ucciso-un-processo/) sotto concorrenza). random_page_cost: abbassalo da 4.0 a 1.1 su SSD/NVMe. SHOW shared_buffers; ALTER SYSTEM SET random_page_cost = 1.1; SELECT pg_reload_conf(); Misura sempre prima e dopo con pg_stat_statements invece di copiare configurazioni alla cieca.
+
+## Cos'è l'autovacuum in PostgreSQL e come si evita il bloat delle tabelle?
+https://chat.fabriziosalmi.com/q/postgresql-autovacuum-bloat-mvcc/
+
+PostgreSQL usa MVCC (Multi-Version Concurrency Control): quando fai un UPDATE o DELETE, la vecchia riga non viene cancellata subito ma marcata come dead tuple. Il demone autovacuum recupera quello spazio per riusarlo, aggiorna le statistiche del planner (ANALYZE) e previene il transaction ID wraparound (che può bloccare le scritture). Su tabelle grandi molto aggiornate, il default (autovacuum_vacuum_scale_factor = 0.2, cioè 20% della tabella) è troppo lento e causa table bloat (tabelle e indici che crescono all'infinito). Verifica le dead tuples e rendi l'autovacuum più aggressivo sulla singola tabella calda: SELECT relname, n_live_tup, n_dead_tup, last_autovacuum FROM pg_stat_user_tables ORDER BY n_dead_tup DESC LIMIT 10; ALTER TABLE events SET (autovacuum_vacuum_scale_factor = 0.02); Regola d'oro: non disabilitare mai autovacuum, e non usare VACUUM FULL in produzione (prende un lock esclusivo totale; usa pg_repack).
+
+## Cos'è PgBouncer e quando serve il connection pooling davanti a PostgreSQL?
+https://chat.fabriziosalmi.com/q/pgbouncer-connection-pooling-postgresql/
+
+Ogni connessione client in [PostgreSQL](q/postgresql-vs-mysql-mariadb/) avvia un processo backend OS dedicato (~5–10 MB di RAM ciascuno più overhead di context switch). Alzare max_connections a 1000+ degrada drasticamente le prestazioni e può saturare la RAM. PgBouncer è un connection pooler leggerissimo scritto in C che si mette davanti a PostgreSQL: accetta migliaia di connessioni applicative (microservizi, serverless, worker Celery/FastAPI) e le multiplexa su poche decine di connessioni reali verso il DB. Modalità chiave in pgbouncer.ini: transaction pooling (consigliata): assegna una connessione DB solo per la durata della transazione. Massima densità, ma evita SET di sessione e LISTEN/NOTIFY. session pooling: più compatibile, ma risparmia solo connessioni idle. [pgbouncer] pool_mode = transaction max_client_conn = 2000 default_pool_size = 40 Da PostgreSQL 14+ e PgBouncer 1.21+ sono supportati anche i prepared statements in transaction pooling.
+
+## Come si legge EXPLAIN (ANALYZE, BUFFERS) su PostgreSQL per trovare query lente?
+https://chat.fabriziosalmi.com/q/postgresql-explain-analyze-query-lente/
+
+EXPLAIN da solo mostra solo la stima del planner; per vedere cosa succede davvero in esecuzione e quanti blocchi I/O vengono letti si usa EXPLAIN (ANALYZE, BUFFERS): EXPLAIN (ANALYZE, BUFFERS) SELECT id, total FROM orders WHERE customer_id = 42 AND status = 'paid'; I 4 segnali da guardare subito nell'output: Seq Scan su tabelle grandi con poche righe restituite: manca un indice (o una funzione sulla colonna impedisce di usarlo). Differenza enorme tra rows stimati e actual rows: statistiche obsolete, esegui ANALYZE tabella;. Buffers: shared hit vs read: hit è RAM, read è disco (I/O lento). Rows Removed by Filter altissimo: l'indice copre solo una parte della WHERE. Attenzione: EXPLAIN ANALYZE esegue davvero la query; per UPDATE/DELETE racchiudilo sempre in BEGIN; EXPLAIN ANALYZE ...; ROLLBACK;. Per trovare le peggiori query in produzione abilita l'estensione pg_stat_statements.
+
+## Indici PostgreSQL: quando usare B-Tree, GIN, GiST, BRIN e indici parziali?
+https://chat.fabriziosalmi.com/q/postgresql-indici-btree-gin-gist-brin/
+
+Scegliere il tipo di indice giusto su PostgreSQL può ridurre una query da secondi a millisecondi, risparmiando gigabyte di disco: B-Tree (default): uguaglianze (=), range (<, >, BETWEEN), ORDER BY e chiavi primarie. Negli indici composti (a, b), l'ordine conta: metti prima le colonne di uguaglianza, poi quelle di range. GIN: perfetto per JSONB, array e ricerca full-text (tsvector). Più lento in scrittura, fulmineo nelle ricerche di contenimento (@>). GiST: dati geometrici/geografici (PostGIS), intervalli temporali (tstzrange) e ricerche di prossimità. BRIN: minuscolo (pochi KB!), ideale per tabelle append-only da centinaia di milioni di righe ordinate per created_at. Indici parziali (WHERE): indicizzano solo il sottoinsieme utile (es. WHERE status = 'pending'). CREATE INDEX CONCURRENTLY idx_orders_pending ON orders (created_at) WHERE status = 'pending'; In produzione usa sempre CONCURRENTLY per non bloccare le scritture.
+
+## Come si fanno migrazioni di schema su PostgreSQL senza bloccare la produzione (zero-downtime)?
+https://chat.fabriziosalmi.com/q/postgresql-migrazioni-schema-zero-downtime/
+
+Su una tabella trafficata, un ALTER TABLE incauto acquisisce un ACCESS EXCLUSIVE lock: anche se l'operazione dura 200ms, resta in coda dietro una query lenta e nel frattempo blocca tutte le SELECT e UPDATE successive, mandando giù l'app. Regole pratiche per migrazioni zero-downtime: Imposta sempre un lock_timeout basso prima di ogni DDL (fallire e ritentare è meglio che congelare il sito): SET lock_timeout = '2s'; ALTER TABLE users ADD COLUMN plan TEXT DEFAULT 'free'; Crea indici solo con CREATE INDEX CONCURRENTLY (fuori da blocchi transazionali). Aggiungi vincoli NOT NULL o foreign key con NOT VALID e poi esegui VALIDATE CONSTRAINT (che non blocca le scritture). Per rinominare o cambiare tipo a una colonna usa il pattern Expand and Contract su 2–3 deploy progressivi (aggiungi nuova colonna, scrivi su entrambe, backfill a batch, switch lettura, rimuovi la vecchia).
+
+## Come funziona la streaming replication di PostgreSQL (e quando usare Patroni)?
+https://chat.fabriziosalmi.com/q/postgresql-streaming-replication-alta-disponibilita/
+
+La streaming replication nativa di PostgreSQL trasmette in tempo reale i record WAL dal nodo primario a uno o più nodi standby (read replica). Di default è asincrona (zero impatto sulla latenza di scrittura, ma possibile perdita di pochi millisecondi di transazioni se il primario muore di colpo); con synchronous_commit = on diventa sincrona (RPO = 0, ma ogni commit attende l'ACK dello standby). Verifica dello stato e del lag di replica sul primario: SELECT client_addr, state, sync_state, pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS lag_bytes FROM pg_stat_replication; PostgreSQL da solo non fa failover automatico: per alta disponibilità reale senza split-brain usa Patroni (con etcd o Consul per il leader election) oppure CloudNativePG se giri su Kubernetes.
+
+## Cos'è TimescaleDB e quando conviene per serie temporali e analytics su PostgreSQL?
+https://chat.fabriziosalmi.com/q/timescaledb-hypertable-serie-temporali-postgresql/
+
+TimescaleDB è un'estensione di [PostgreSQL](q/postgresql-vs-mysql-mariadb/) progettata per serie temporali, metriche, IoT ed eventi finanziari/VOD, che mantiene il 100% della compatibilità SQL, JOIN con tabelle relazionali ed ecosistema Postgres. I tre meccanismi che lo rendono molto più veloce di una tabella Postgres piatta: Hypertable: partiziona automaticamente i dati in chunk temporali (es. per giorno o settimana), così le query su finestre recenti leggono solo i chunk interessati. Compressione colonnare nativa: comprime i chunk vecchi fino al 90% direttamente dentro Postgres. Continuous Aggregates & Retention Policies: viste materializzate incrementali e cancellazione automatica (drop_chunks) senza bloat né DELETE lenti. SELECT create_hypertable('metrics', by_range('ts')); SELECT add_retention_policy('metrics', INTERVAL '90 days'); Sceglilo quando vuoi time-series e JOIN relazionali sullo stesso DB; passa a [ClickHouse](q/clickhouse-database-colonnare/) se hai miliardi di eventi al giorno di puro OLAP analitico.
+
+## Come si diagnosticano lock e deadlock su PostgreSQL con pg_stat_activity e pg_locks?
+https://chat.fabriziosalmi.com/q/postgresql-lock-deadlock-diagnostica-pg-stat-activity/
+
+Quando le query restano appese in produzione, la causa più frequente è una transazione rimasta idle in transaction che trattiene un lock, oppure un DDL in attesa. Query immediata per vedere chi sta bloccando chi (pg_blocking_pids): SELECT pid, state, now() - query_start AS duration, pg_blocking_pids(pid) AS blocked_by, left(query, 80) AS q FROM pg_stat_activity WHERE state <> 'idle' ORDER BY duration DESC; Per sbloccare in emergenza: prima prova una cancellazione gentile della query (SELECT pg_cancel_backend(<pid>);), e solo se non risponde termina la connessione (SELECT pg_terminate_backend(<pid>);). Prevenzione strutturale in postgresql.conf: imposta sempre idle_in_transaction_session_timeout = '60s' e statement_timeout sul ruolo applicativo, così nessuna sessione dimenticata può paralizzare il database.
+
+## Redis e Valkey: differenza tra persistenza RDB, AOF e configurazione solo cache
+https://chat.fabriziosalmi.com/q/redis-valkey-persistenza-rdb-vs-aof/
+
+[Redis e Valkey](q/redis-cache-valkey/) tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save "" e appendonly no): nessuna scrittura su disco, prestazioni massime e zero picchi I/O. Perfetta se tutti i dati sono ricostruibili da PostgreSQL. RDB (snapshot periodici): salva un file binario compatto dump.rdb a intervalli tramite fork(). Ripartenza velocissima, ma se il server crasha perdi gli ultimi minuti di scritture (e il fork() può raddoppiare la RAM sotto scrittura intensa). AOF (Append-Only File): registra ogni comando di scrittura; con appendfsync everysec perdi al massimo ~1 secondo di dati. appendonly yes appendfsync everysec aof-use-rdb-preamble yes Per code job (Celery/BullMQ) o sessioni critiche usa AOF + RDB preamble; per pura cache HTTP/DB disabilita entrambi.
+
+## Come configurare maxmemory e le eviction policy (allkeys-lru, volatile-lru) su Redis e Valkey?
+https://chat.fabriziosalmi.com/q/redis-valkey-maxmemory-eviction-policy/
+
+Senza un limite maxmemory esplicito, [Redis/Valkey](q/redis-cache-valkey/) cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall'[OOM killer](q/oom-killer-ha-ucciso-un-processo/). Imposta sempre maxmemory lasciando almeno il 25–30% di margine libero sull'host (specie se usi RDB/AOF). Le eviction policy che contano davvero: noeviction (default): rifiuta le nuove scritture con errore OOM quando pieno. Corretta per code/broker (Celery, BullMQ) dove non devi mai perdere un task silenziosamente. allkeys-lru o allkeys-lfu: rimuove le chiavi meno usate di recente (o meno frequenti) tra tutte. Scelta standard per una cache pura. volatile-lru: rimuove solo chiavi che hanno un TTL impostato. redis-cli CONFIG SET maxmemory 2gb redis-cli CONFIG SET maxmemory-policy allkeys-lfu Regola d'oro: non mescolare mai cache volatile e code persistenti nella stessa istanza Redis.
+
+## Come usare SQLite in produzione in modo sicuro (WAL mode, busy_timeout e Litestream)?
+https://chat.fabriziosalmi.com/q/sqlite-produzione-wal-mode-litestream/
+
+[SQLite](q/sqlite-quando-basta/) con i default di fabbrica va facilmente in errore database is locked appena arrivano richieste concorrenti. Per usarlo bene in produzione su un singolo nodo (API, micro-SaaS, tool interni) bastano 4 pragma all'avvio della connessione: PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON; Per backup continui e disaster recovery senza fermare l'app, affianca Litestream: replica i frame WAL in streaming verso S3/R2/MinIO con RPO di pochi secondi e consumo RAM minimo. Quando passare a PostgreSQL: appena ti servono più nodi applicativi che scrivono contemporaneamente o alta concorrenza in scrittura (SQLite resta sempre a singolo writer alla volta).
+
+## Cos'è il problema delle query N+1 negli ORM e come si individua e risolve?
+https://chat.fabriziosalmi.com/q/problema-query-n-plus-1-orm-diagnostica/
+
+Il problema N+1 è il killer di prestazioni più comune nelle applicazioni web con ORM (SQLAlchemy, Django ORM, Prisma, Hibernate): esegui 1 query per caricare N record (es. 100 ordini), e poi dentro un ciclo l'ORM carica in modo lazy una relazione (order.customer), scatenando altre 100 query separate al database. Ogni singola query sembra velocissima (1–2 ms), quindi non appare nei slow query log, ma 101 round-trip di rete trasformano una pagina in 300–500 ms di latenza pura. Come individuarlo: guarda calls in pg_stat_statements o abilita il log SQL in staging. Come risolverlo con eager loading (1–2 query totali): # SQLAlchemy 2.0: 2 query totali invece di N+1 stmt = select(Order).options(selectinload(Order.customer)) In Django usa select_related() (JOIN per ForeignKey) e prefetch_related() (IN query per ManyToMany/reverse FK).
+
+## Cos'è OpenTelemetry (OTel) e come funziona l'OTel Collector per traces, metriche e log?
+https://chat.fabriziosalmi.com/q/opentelemetry-otel-collector-traces-metrics-logs/
+
+OpenTelemetry (OTel) è lo standard CNCF vendor-neutral per generare, raccogliere ed esportare metriche, log e distributed traces dalle applicazioni senza legarsi a un fornitore proprietario (Datadog, New Relic, Grafana, OpenObserve). Il cuore dell'architettura è l'OTel Collector: le app inviano telemetria su protocollo OTLP (gRPC 4317 o HTTP 4318) al Collector locale o centralizzato, che filtra PII, fa batching/sampling e smista i segnali verso più backend contemporaneamente. receivers: otlp: protocols: { grpc: {}, http: {} } exporters: otlphttp: { endpoint: "https://otel.internal" } service: pipelines: traces: { receivers: [otlp], exporters: [otlphttp] } Vantaggio decisivo: puoi cambiare backend di observability modificando 3 righe nel Collector senza toccare una riga di codice applicativo.
+
+## Prometheus vs VictoriaMetrics: quale scegliere per metriche e serie temporali?
+https://chat.fabriziosalmi.com/q/prometheus-vs-victoriametrics-metriche/
+
+Prometheus è lo standard de facto per il monitoraggio a serie temporali (pull-based su /metrics, linguaggio PromQL), ma su retention lunghe (mesi/anni) o alta cardinalità consuma molta RAM e disco. VictoriaMetrics è un drop-in replacement scritto in Go compatibile con PromQL (esteso con MetricsQL), remote_write, Grafana e scraping Prometheus, ma con: 3–5x meno RAM e disco grazie a compressione aggressiva e storage engine ottimizzato. Single binary che regge facilmente milioni di serie attive su una piccola VM, con retention di anni senza dover affiancare Thanos o Mimir. docker run -d -p 8428:8428 -v vmdata:/victoria-metrics-data victoriametrics/victoria-metrics Regola pratica: se Prometheus ti basta per 15–30 giorni di retention, resta semplice; appena soffri di OOM, alta cardinalità o vuoi 12+ mesi di storico su singolo nodo, passa a VictoriaMetrics.
+
+## Come funziona lo stack Grafana LGTM (Loki, Tempo, Mimir/Prometheus e Grafana Alloy)?
+https://chat.fabriziosalmi.com/q/grafana-alloy-loki-tempo-stack/
+
+Lo stack Grafana LGTM unifica i tre pilastri dell'observability su storage economico (object storage S3/MinIO) correlando tutto tramite trace_id: Grafana Alloy (successore di Promtail e Grafana Agent): collettore unico basato su OpenTelemetry che raccoglie log, metriche e tracce. Loki (Log): indicizza solo le label (host, servizio, ambiente) e non il full-text dei log, consumando una frazione della RAM di Elasticsearch. Tempo (Traces): archivia tracce distribuite OTLP direttamente su S3 senza database di indici pesante. Prometheus / Mimir (Metrics): serie temporali e alerting. Trappola classica con Loki: non mettere mai valori ad alta cardinalità (user_id, request_id, ip) dentro le label; tienili nel corpo JSON e filtrali con LogQL (| json | user_id="42").
+
+## Cosa sono SLI, SLO ed Error Budget e come eliminano l'alert fatigue?
+https://chat.fabriziosalmi.com/q/slo-sli-error-budget-alerting/
+
+Inviare un alert ogni volta che la CPU supera l'80% genera solo rumore e alert fatigue (nessun utente nota la CPU all'85% se le risposte restano veloci). L'approccio SRE sposta gli alert sui sintomi reali vissuti dagli utenti: SLI (Indicator): la metrica misurata (es. % richieste HTTP con status < 500 e latenza < 300ms). SLO (Objective): l'obiettivo interno su finestra mobile (es. 99.9% su 30 giorni = 43.2 minuti di downtime tollerabili). Error Budget: il margine di errore residuo (100% - SLO). Se il budget è sano, si rilascia velocemente; se si brucia troppo in fretta (burn rate alerting), si ferma lo sviluppo feature per stabilizzare. SLA: il contratto legale/economico esterno con il cliente (sempre più largo dello SLO). Regola d'oro: sveglia qualcuno di notte solo per multi-window burn rate sullo SLO o rischi di perdita dati imminenti.
+
+## Come si usa bpftrace (eBPF) per diagnosticare latenze e bug di produzione su Linux?
+https://chat.fabriziosalmi.com/q/bpftrace-ebpf-troubleshooting-linux-produzione/
+
+Quando top, iostat e i log applicativi non bastano, bpftrace e i tool BCC (execsnoop, opensnoop, biolatency, tcplife) permettono di ispezionare in tempo reale kernel, filesystem, rete e latenze su un server di produzione con overhead minimo e senza riavviare i processi. Esempi one-liner immediati: # Istogramma latenza delle read() in microsecondi per processo sudo bpftrace -e 'tracepoint:syscalls:sys_enter_read { @t[tid] = nsecs; } tracepoint:syscalls:sys_exit_read /@t[tid]/ { @us[comm] = hist((nsecs - @t[tid]) / 1000); delete(@t[tid]); }' # Nuovi processi avviati in tempo reale sudo execsnoop-bpfcc Sicuro perché il kernel verifier blocca cicli infiniti e accessi memoria non validi. Richiede CAP_BPF/root e kernel Linux recente con BTF abilitato (/sys/kernel/btf/vmlinux).
+
+## Cos'è il monitoraggio sintetico (blackbox) e come si configura con Blackbox Exporter?
+https://chat.fabriziosalmi.com/q/monitoraggio-sintetico-blackbox-exporter-uptime/
+
+Il monitoraggio whitebox osserva l'interno dei server (CPU, RAM, metriche app); il monitoraggio blackbox (sintetico) verifica il servizio dall'esterno come un utente reale: risoluzione DNS, handshake TCP/TLS, status HTTP, contenuto della risposta e giorni residui del certificato. Con Prometheus Blackbox Exporter puoi monitorare endpoint HTTPS, TCP e ICMP e ricevere alert automatici 14 giorni prima della scadenza di qualsiasi certificato TLS: # Regola di alert Prometheus su certificato in scadenza alert: CertificatoTlsInScadenza expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 14 for: 10m Combina sempre probe da almeno una rete esterna (per accorgerti di guasti BGP/DNS/Cloudflare invisibili dalla LAN interna) con le metriche interne.
+
+## Kubernetes Gateway API vs Ingress-NGINX: perché migrare e cosa cambia?
+https://chat.fabriziosalmi.com/q/kubernetes-gateway-api-vs-ingress-nginx/
+
+La risorsa Ingress di Kubernetes è ferma da anni e ha dovuto riempirsi di decine di annotazioni proprietarie fragili (come quelle di Ingress-NGINX, oggi in fase di dismissione a favore di soluzioni moderne). La Kubernetes Gateway API è lo standard ufficiale successore, nativamente espressivo e role-oriented: GatewayClass / Gateway: gestiti dal team infrastruttura (porte, TLS, load balancer). HTTPRoute / GRPCRoute / TLSRoute: gestiti dai team applicativi (path, header matching, canary traffic splitting con pesi percentuali, redirect) senza annotazioni hacky. apiVersion: gateway.networking.k8s.io/v1 kind: HTTPRoute metadata: { name: api-canary } spec: rules: backendRefs: { name: api-v1, port: 80, weight: 90 } { name: api-v2, port: 80, weight: 10 } Implementazioni mature e veloci: Envoy Gateway, Cilium Gateway API e Traefik v3.
+
+## Helm vs Kustomize su Kubernetes: differenze e quando usarli insieme
+https://chat.fabriziosalmi.com/q/helm-vs-kustomize-kubernetes/
+
+Helm e Kustomize gestiscono i manifest Kubernetes con filosofie opposte, ma lavorano benissimo insieme: Helm è un package manager con templating Go (values.yaml -> manifest YAML). Imbattibile per installare software di terze parti (cert-manager, Prometheus, Cilium, PostgreSQL operator) con versioni e rollback integrati. Kustomize (integrato nativamente in kubectl apply -k) usa overlay e patch YAML puri senza template {{ ... }}: definisci una base/ pulita e applichi patch per dev/, staging/ e prod/. kubectl kustomize overlays/prod/ | kubectl diff -f - helm upgrade --install app ./chart -f values-prod.yaml --atomic Pattern consigliato in produzione: usa Helm per i componenti terzi e Kustomize (eventualmente con helmCharts inflator dentro GitOps Argo CD/Flux) per le tue applicazioni interne.
+
+## Come si fa il debug di CrashLoopBackOff, OOMKilled e ImagePullBackOff su Kubernetes?
+https://chat.fabriziosalmi.com/q/kubernetes-debug-crashloopbackoff-oomkilled-imagepull/
+
+Questi tre stati coprono quasi tutti i blocchi quotidiani dei Pod Kubernetes. Sequenza diagnostica esatta in 3 comandi: kubectl describe pod <pod> -n <ns> # eventi, exit code, imagePullSecrets kubectl logs <pod> -n <ns> --previous # log del container appena crashato kubectl get events -n <ns> --sort-by=.lastTimestamp ImagePullBackOff: tag immagine inesistente, typo nel registry o imagePullSecrets mancante/scaduto. OOMKilled (Exit Code 137): il container ha superato resources.limits.memory. Verifica il profilo reale (heap JVM/Node/Python) e dimensiona requests e limits realistici. CrashLoopBackOff: l'app esce subito con errore (Exit Code 1/2: env var mancante, DB irraggiungibile, permessi file) oppure fallisce la livenessProbe troppo aggressiva prima del boot completo (aggiungi una startupProbe).
+
+## Come dimensionare CPU e memoria (requests, limits e QoS) sui Pod Kubernetes?
+https://chat.fabriziosalmi.com/q/kubernetes-resources-requests-limits-qos/
+
+Su Kubernetes requests serve allo scheduler per trovare un nodo con spazio libero, mentre limits impone il tetto runtime tramite cgroups: Memoria (incomprimibile): imposta sempre requests.memory == limits.memory per i servizi critici. Se un Pod supera il limit viene ucciso subito (OOMKilled); se manca il request, finisce in classe BestEffort (il primo a essere sfrattato sotto pressione). CPU (comprimibile): imposta sempre requests.cpu realistici (es. 200m), ma valuta bene se mettere limits.cpu troppo stretti: il CFS quota del kernel può causare CPU throttling pesante e picchi di latenza p99 anche quando il nodo ha core liberi. resources: requests: { cpu: "250m", memory: "512Mi" } limits: { memory: "512Mi" } Usa kubectl top pods o VPA (Vertical Pod Autoscaler) in modalità Off per leggere i consumi p95 reali prima di fissare i numeri.
 
 # Musica e creatività
 
@@ -4077,7 +4217,7 @@ Il DVS (Digital Vinyl System) permette di controllare musica digitale con veri g
 ## Navidrome, Komga o Lychee oltre Plex e Jellyfin?
 https://chat.fabriziosalmi.com/q/musica-libri-foto-navidrome-komga/
 
-Per le nicchie che Plex e Jellyfin coprono male: Navidrome: musica leggera compatibile Subsonic; Funkwhale: audio federato via ActivityPub; Komga e Kavita: fumetti, manga e libri con progressi di lettura; Lychee: galleria fotografica web semplice. Per film e serie restano [Plex](q/cos-e-plex/) e [Jellyfin](q/media-server-self-hosted-jellyfin/); per foto AI e backup [Immich](q/sostituire-google-foto-immich-photoprism/); per audiolibri ed ebook [la guida dedicata](q/audiolibri-ebook-podcast-self-hosted/).
+Plex e Jellyfin brillano su film e serie TV, ma per musica, fumetti e foto esistono server specializzati molto più leggeri e curati: Navidrome: server musicale open source in Go compatibile con API Subsonic/OpenSubsonic. Consuma pochissima RAM, gestisce decine di migliaia di FLAC/MP3 e funziona con client mobili eccellenti (Symfonium, Amperfy, Substreamer). Komga (o Kavita): pensato per fumetti (CBZ/CBR), manga ed ebook (EPUB/PDF), con tracking lettura, metadati e supporto OPDS. Lychee (o Immich): galleria fotografica self-hosted con album, metadati EXIF e condivisione pulita; scegli Immich se vuoi backup automatico da smartphone stile Google Foto. Separare i media per tipo mantiene i container piccoli, veloci e facili da fare in backup.
 
 ## Cos'è il BPM (e come si fa il beatmatching)?
 https://chat.fabriziosalmi.com/q/cos-e-il-bpm-e-il-beatmatching/

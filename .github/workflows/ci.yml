@@ -5,11 +5,15 @@ on:
     branches: [main, 'feat/**']
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  gates:
+  fast-gates:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -32,14 +36,16 @@ jobs:
             exit 1
           fi
 
-      - name: T6 deterministic tools (Node)
-        run: node tools_test.mjs
+      - name: JS syntax and T6 deterministic tools
+        run: |
+          node --check app.js
+          node --check page.js
+          node --check palette.js
+          node --check tools.js
+          node tools_test.mjs
 
       - name: Battery (qa.py)
         run: python3 qa.py
-
-      - name: G1-G5 single-turn bench (bench.py)
-        run: python3 bench.py
 
       - name: T1-T5 trajectories & graph (traj.py)
         run: python3 traj.py
@@ -66,3 +72,17 @@ jobs:
         run: |
           python3 build.py
           git diff --exit-code --stat
+
+  bench-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: G1-G5 single-turn bench (bench.py)
+        run: python3 bench.py

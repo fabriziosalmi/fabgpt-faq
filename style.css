@@ -304,7 +304,7 @@ h1, h2, h3 { text-wrap: balance; }
 }
 
 /* blinking cursor while streaming */
-.msg-bot .content.typing > *:last-child::after {
+.msg-bot .typing > *:last-child::after {
   content: "";
   display: inline-block;
   width: 2px;
@@ -1309,6 +1309,102 @@ dialog#cmdk::backdrop {
       animation-timeline: scroll();
     }
   }
+}
+
+/* ---------- SOTA UX: jump-to-bottom, Stop state, provenance pill, hover controls ---------- */
+.jump-bottom {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: var(--elev);
+  cursor: pointer;
+  z-index: 15;
+  transition: border-color var(--t), color var(--t);
+}
+.jump-bottom[hidden] { display: none; }
+.jump-bottom:hover { border-color: var(--accent); color: var(--accent); }
+
+#send.is-stop {
+  background: var(--text);
+  color: var(--bg);
+}
+#send.is-stop:hover { opacity: 0.85; }
+
+.layer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text-dim);
+  letter-spacing: 0.01em;
+}
+.layer-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.msg-user { align-items: center; }
+.edit-prompt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--t), border-color var(--t), color var(--t), background var(--t);
+}
+.msg-user:hover .edit-prompt-btn,
+.msg-user:focus-within .edit-prompt-btn,
+.edit-prompt-btn:focus-visible {
+  opacity: 1;
+}
+.edit-prompt-btn:hover {
+  border-color: var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+}
+@media (hover: none) {
+  .edit-prompt-btn { opacity: 0.7; }
+}
+
+@media (hover: hover) {
+  .msg-bot .content .qa-actions {
+    opacity: 0.42;
+    transition: opacity var(--t);
+  }
+  .msg-bot:hover .content .qa-actions,
+  .msg-bot:focus-within .content .qa-actions {
+    opacity: 1;
+  }
+}
+
+.composer-hint {
+  max-width: 768px;
+  margin: 6px auto 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  opacity: 0.75;
+}
+@media (hover: none), (max-width: 640px) {
+  .composer-hint { display: none; }
 }
 
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
