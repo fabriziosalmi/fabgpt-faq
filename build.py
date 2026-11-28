@@ -1760,13 +1760,13 @@ def stamp_assets(site: str) -> str:
     content hash, stamp JSON dataset hashes into index.html, stamp search-index
     hash everywhere, and keep index.html URLs synced with config.siteUrl."""
     import hashlib
-    asset_names = ("style.css", "app.js", "tools.js", "page.js", "palette.js", "scenes.js")
+    asset_names = ("style.css", "app.js", "tools.js", "page.js", "palette.js", "scenes.js", "ambient.js")
     ver = {}
     for name in asset_names:
         p = ROOT / name
         if p.exists():
             ver[name] = hashlib.md5(p.read_bytes()).hexdigest()[:8]
-    pat = re.compile(r"(style\.css|app\.js|tools\.js|page\.js|palette\.js|scenes\.js)(\?v=[0-9a-f]{8})?")
+    pat = re.compile(r"(style\.css|app\.js|tools\.js|page\.js|palette\.js|scenes\.js|ambient\.js)(\?v=[0-9a-f]{8})?")
     idx_p = ROOT / "search-index.json"
     idx_hash = hashlib.md5(idx_p.read_bytes()).hexdigest()[:8] if idx_p.exists() else ""
     idx_meta_re = re.compile(r'\n?\s*<meta name="fab-index-v"[^>]*>')

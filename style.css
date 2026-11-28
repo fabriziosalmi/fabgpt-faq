@@ -2852,8 +2852,32 @@ body.is-empty .composer-inner {
   }
 }
 
+/* ---------- Procedural Ambient Margin Topology Field (desktop >= 1120px) ---------- */
+#ambient-field {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  contain: strict;
+}
+@media (min-width: 1120px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #ambient-field {
+    display: block;
+  }
+}
+:root[data-skin="eink"] #ambient-field {
+  display: none !important;
+}
+.chat,
+.composer {
+  position: relative;
+  z-index: 1;
+}
+
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
 @media print {
+  #ambient-field,
   .topbar, .statbar, .sitefoot, .qa-actions, .ask, .ask-box, .page-nav,
   .toc, .composer, .chips, .crumbs, .tool-ex, .prog, .step-check { display: none !important; }
   body { background: #fff; color: #000; font-size: 12pt; }
