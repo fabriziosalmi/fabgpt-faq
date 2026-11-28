@@ -95,9 +95,6 @@ body {
   font-kerning: normal;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  /* R1 - risveglio organico: the page emerges with a soft diaphragm fade
-     (opacity only - scale would be motion) */
-  animation: page-in 0.35s var(--ease);
 }
 
 @keyframes page-in {
@@ -2632,6 +2629,59 @@ button.cmdk-item {
 .cmd-rel a:hover,
 .related a:hover {
   text-decoration-color: currentColor;
+}
+
+/* ---------- Zero Fake & Credibility (instant <1ms fade, disambig, Cmd+K mark) ---------- */
+@keyframes msg-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .msg-bot .body { animation: msg-in 120ms ease-out; }
+}
+body:not(.is-empty) .composer-note {
+  display: none;
+}
+.chip code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--code-bg);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.match-disambig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.match-disambig strong { color: var(--text); font-weight: 600; }
+.disambig-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  color: var(--link);
+  font: 500 12.5px/1.3 var(--font-sans);
+  cursor: pointer;
+}
+.disambig-btn:hover { border-color: var(--accent); color: var(--text); }
+.cmdk-count {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cmdk-title mark {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
 }
 
 /* ---------- Comfortable ~120% Editorial Reading Scale & Protagonist Composer ---------- */

@@ -63,6 +63,15 @@
         'data-step': stepIdx,
       });
       if (node.lines && Array.isArray(node.lines) && node.lines.length === 2 && onNodeHover) {
+        if (!node.ask) {
+          g.setAttribute('tabindex', '0');
+          g.setAttribute('role', 'button');
+          g.setAttribute('aria-label', (node.label || '') + ': evidenzia codice');
+          let pinned = false;
+          const toggle = () => { pinned = !pinned; onNodeHover(pinned ? node.lines : null); };
+          g.addEventListener('click', toggle);
+          g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+        }
         g.addEventListener('mouseenter', () => onNodeHover(node.lines));
         g.addEventListener('mouseleave', () => onNodeHover(null));
         g.addEventListener('focus', () => onNodeHover(node.lines));
