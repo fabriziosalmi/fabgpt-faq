@@ -391,19 +391,53 @@
     return s.replace(/@@@CODESPAN_(\d+)@@@/g, (_, i) => '<code>' + codes[+i] + '</code>');
   }
 
+  const HL_LANGS = new Set(['bash', 'sh', 'shell', 'zsh', 'yaml', 'yml', 'json', 'nginx', 'conf', 'ini', 'sql', 'caddy', 'dockerfile', 'toml', '']);
+  const HL_KW = /\b(sudo|apt|apt-get|systemctl|docker|compose|kubectl|helm|zfs|zpool|nft|iptables|ufw|dig|curl|openssl|ssh|git|SELECT|FROM|WHERE|CREATE|INDEX|ALTER|TABLE|server|location|proxy_pass|return|listen|ssl_certificate|upstream|services|volumes|ports|image|environment|restart|true|false|null)\b/g;
+  const HL_FLAG = /(\s-{1,2}[a-zA-Z0-9][\w-]*)/g;
+  const HL_STR = /(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g;
+
+  function highlightCode(code, lang) {
+    const esc = escapeHtml(code).replace(/'/g, '&#39;');
+    const l = (lang || '').toLowerCase();
+    const lines = esc.split('\n');
+    const doHl = HL_LANGS.has(l);
+    const out = lines.map(line => {
+      if (!doHl) return line;
+      const st = line.trimStart();
+      if (st.startsWith('#') || st.startsWith('-' + '- ')) return '<span class="hl-cm">' + line + '</span>';
+      const stashed = [];
+      let s = line.replace(HL_STR, m => { stashed.push('<span class="hl-str">' + m + '</span>'); return '@@HL' + (stashed.length - 1) + '@@'; });
+      s = s.replace(HL_FLAG, m => { stashed.push('<span class="hl-flg">' + m + '</span>'); return '@@HL' + (stashed.length - 1) + '@@'; });
+      s = s.replace(HL_KW, '<span class="hl-kw">$1</span>');
+      return s.replace(/@@HL(\d+)@@/g, (_, idx) => stashed[+idx]);
+    });
+    if (out.length > 1) return out.map(l => '<span class="cl">' + l + '</span>').join('\n');
+    return out[0] || '';
+  }
+
   function renderMd(text) {
     const codeBlocks = [];
+    const CODE_CAP = 16;
     const createBlock = (lang, code) => {
       const idx = codeBlocks.length;
-      const cleanLang = lang ? ` class="language-${escapeHtml(lang)}"` : '';
+      const lineCount = code.split('\n').length;
+      const clamped = lineCount > CODE_CAP;
+      const extra = lineCount - CODE_CAP;
+      const classes = [];
+      if (lang) classes.push('language-' + escapeHtml(lang));
+      if (lineCount > 1) classes.push('has-lines');
+      const cleanLang = classes.length ? ` class="${classes.join(' ')}"` : '';
       const headerLang = escapeHtml((lang || 'CODE').toUpperCase());
+      const expandBar = clamped
+        ? `<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="${extra}" aria-expanded="false">Espandi (+${extra} righe)</button></div>`
+        : '';
       codeBlocks.push(
-        `<div class="code-block">` +
-        `<div class="code-header"><span class="code-lang">${headerLang}</span>` +
+        `<div class="code-block${clamped ? ' is-clamped' : ''}">` +
+        `<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">${headerLang}</span></span>` +
         `<button type="button" class="copy-code-btn" aria-label="Copia codice">` +
         `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>` +
         `<span>Copia</span></button></div>` +
-        `<pre><code${cleanLang}>${escapeHtml(code)}</code></pre></div>`
+        `<pre><code${cleanLang}>${highlightCode(code, lang)}</code></pre>${expandBar}</div>`
       );
       return `\n\n@@@CODEBLOCK_${idx}@@@\n\n`;
     };
@@ -732,7 +766,22 @@
     updateSendState();
     const { wrap: contentEl, body: target } = addBotRow(layerLabel);
     target.classList.add('typing');
-    const words = text.split(/(?<=\s)/); // keep whitespace attached
+    // Two-Speed tokenization: fenced code blocks mount atomically in 1 tick
+    // (never streamed token-by-token); prose streams naturally word-by-word.
+    const tokensStream = [];
+    const fencedRe = /```[a-zA-Z0-9_-]*\n[\s\S]*?```/g;
+    let lastPos = 0, fm;
+    while ((fm = fencedRe.exec(text)) !== null) {
+      if (fm.index > lastPos) {
+        for (const w of text.slice(lastPos, fm.index).split(/(?<=\s)/)) if (w) tokensStream.push(w);
+      }
+      tokensStream.push(fm[0]);
+      lastPos = fm.index + fm[0].length;
+    }
+    if (lastPos < text.length) {
+      for (const w of text.slice(lastPos).split(/(?<=\s)/)) if (w) tokensStream.push(w);
+    }
+    const words = tokensStream;
     const cfg = DB.config.typing || {};
     const minD = cfg.minDelay ?? 18, maxD = cfg.maxDelay ?? 55, perTick = cfg.wordsPerTick ?? 2;
     let i = 0, buffer = '', timer = null, finished = false;
@@ -844,19 +893,31 @@
       // background tabs throttle timers to ~1/s: render everything at once
       // instead of crawling - the user returns to a finished answer.
       if (document.hidden) { i = words.length; buffer = text; }
-      const n = 1 + Math.floor(Math.random() * perTick);
-      const added = words.slice(i, i + n).join('');
-      buffer += added;
-      i += n;
+      const nextTok = words[i] || '';
+      const isCodeAtomic = nextTok.startsWith('```');
+      let added = '';
+      if (isCodeAtomic) {
+        added = nextTok;
+        buffer += added;
+        i += 1;
+      } else {
+        const n = 1 + Math.floor(Math.random() * perTick);
+        for (let k = 0; k < n && i < words.length; k++) {
+          if (words[i].startsWith('```')) break;
+          added += words[i];
+          i += 1;
+        }
+        buffer += added;
+      }
       target.innerHTML = renderMd(buffer);
-      if (!document.hidden) condense(target, added.length);
+      if (!document.hidden && !isCodeAtomic) condense(target, added.length);
       scrollToBottom(false);
       if (i < words.length) {
-        let delay = minD + Math.random() * (maxD - minD);
-        if (/[.!?:]\s*$/.test(buffer)) delay += 120 + Math.random() * 180; // breathe at sentence ends
+        let delay = isCodeAtomic ? 90 : (minD + Math.random() * (maxD - minD));
+        if (!isCodeAtomic && /[.!?:]\s*$/.test(buffer)) delay += 120 + Math.random() * 180; // breathe at sentence ends
         timer = setTimeout(tick, delay);
       } else {
-        done();
+        done(false);
       }
     }
     timer = setTimeout(tick, 140 + Math.random() * 260);
@@ -922,6 +983,22 @@
     return '';
   }
 
+  const CODE_OUT_OF_SCOPE_RE = /\b(scrivimi|genera|correggi|debugga|refactor|rifattorizza|fixa)\b.*\b(codice|script|funzione|app|programma|classe|componente|python|javascript|typescript|rust|go|bash)\b/i;
+
+  function isCodingOutOfScope(text) {
+    if (text.includes('```') || text.split('\n').length >= 6) return true;
+    if (text.length > 260 && /[{};()=>]/.test(text)) return true;
+    return CODE_OUT_OF_SCOPE_RE.test(text);
+  }
+
+  function codingBridgeReply() {
+    return (
+      '**Questo spazio è calibrato su risposte tecniche verificate e command card deterministiche.**\n\n' +
+      'Non eseguo generazione o debugging arbitrario di codice custom qui: per scrivere, rifattorizzare o analizzare codice sorgente è dedicato [FabGPT-coder su code.fabriziosalmi.com](https://code.fabriziosalmi.com/).\n\n' +
+      'Se invece ti serve un riferimento rapido pronto da copiare, guarda le [Command Card](comandi/) o i [Tool interattivi](tools/) qui sotto.'
+    );
+  }
+
   function ask(text) {
     addUserMessage(text);
     const fp = tryFastPath(text);
@@ -956,9 +1033,10 @@
       streamAnswer(entry.answers[idx], null, entry.suggest, entry.id, entry.question, layerLabelFor(entry));
       return;
     }
-    const answer = entry ? pickAnswer(entry) : pickFallback();
+    const codingBridge = !entry && isCodingOutOfScope(text);
+    const answer = entry ? pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback());
     // a fallback must never be a dead end: offer the starter hubs to restart
-    const fallbackChips = entry ? null : (DB.config.suggest || []);
+    const fallbackChips = entry ? null : (codingBridge ? ['bash-scripting-le-basi-che-servono', 'docker-compose', 'cos-e-mcp'] : (DB.config.suggest || []));
     const qLabel = entry ? (entry.question || text) : text;
     if (entry && (entry.slug || entry.kind === 'command' || entry.kind === 'ground')) {
       if (entry.slug) askedSlugs.add(entry.slug);
@@ -980,7 +1058,7 @@
       ? ((entry.suggest && entry.suggest.length) ? entry.suggest
          : (entry.kind === 'ground' ? (DB.config.suggest || []) : entry.suggest))
       : fallbackChips;
-    streamAnswer(answer, null, chips, entry && entry.id, qLabel, layerLabelFor(entry));
+    streamAnswer(answer, null, chips, entry && entry.id, qLabel, codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry));
   }
 
   /* ---------- composer ---------- */
@@ -1030,16 +1108,28 @@
     ask(text);
   });
 
-  // Click any inline `code` or `.copy-code-btn` to copy it.
+  // Click any inline `code`, `.copy-code-btn`, or `.code-expand-btn`.
   chatEl.addEventListener('click', e => {
+    const expBtn = e.target.closest('.code-expand-btn');
+    if (expBtn) {
+      const block = expBtn.closest('.code-block');
+      if (block) {
+        const clamped = block.classList.toggle('is-clamped');
+        const extra = expBtn.getAttribute('data-extra') || '';
+        expBtn.setAttribute('aria-expanded', clamped ? 'false' : 'true');
+        expBtn.textContent = clamped ? 'Espandi (+' + extra + ' righe)' : 'Comprimi';
+      }
+      return;
+    }
     const copyCodeBtn = e.target.closest('.copy-code-btn');
     if (copyCodeBtn) {
       const block = copyCodeBtn.closest('.code-block');
       const code = block ? block.querySelector('code')?.textContent : '';
       if (code && navigator.clipboard) {
         navigator.clipboard.writeText(code).then(() => {
+          if (navigator.vibrate) navigator.vibrate(12);
           copyCodeBtn.classList.add('copied');
-          copyCodeBtn.querySelector('span').textContent = 'Copiato!';
+          copyCodeBtn.querySelector('span').textContent = '✓ Copiato';
           setTimeout(() => {
             copyCodeBtn.classList.remove('copied');
             copyCodeBtn.querySelector('span').textContent = 'Copia';
