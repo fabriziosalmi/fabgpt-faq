@@ -25,7 +25,7 @@
     return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function buildSvg(scene, onNodeClick) {
+  function buildSvg(scene, onNodeClick, onNodeHover) {
     const arch = scene.archetype;
     const nodes = scene.nodes || [];
     const W = 680;
@@ -59,9 +59,15 @@
 
     function addNode(x, y, w, h, node, stepIdx) {
       const g = el('g', {
-        class: 'sc-node' + (node.highlight ? ' is-hi' : '') + (node.ask ? ' is-click' : ''),
+        class: 'sc-node' + (node.highlight ? ' is-hi' : '') + (node.ask ? ' is-click' : '') + (node.lines ? ' is-spot' : ''),
         'data-step': stepIdx,
       });
+      if (node.lines && Array.isArray(node.lines) && node.lines.length === 2 && onNodeHover) {
+        g.addEventListener('mouseenter', () => onNodeHover(node.lines));
+        g.addEventListener('mouseleave', () => onNodeHover(null));
+        g.addEventListener('focus', () => onNodeHover(node.lines));
+        g.addEventListener('blur', () => onNodeHover(null));
+      }
       if (node.ask) {
         g.setAttribute('tabindex', '0');
         g.setAttribute('role', 'button');
@@ -190,12 +196,12 @@
     return { svg, animEls };
   }
 
-  function mountScene(scene, onNodeClick, instantFinal) {
+  function mountScene(scene, onNodeClick, instantFinal, onNodeHover) {
     const fig = document.createElement('figure');
     fig.className = 'scene-card';
     fig.setAttribute('aria-label', 'Schema interattivo: ' + (scene.title || ''));
 
-    const { svg, animEls } = buildSvg(scene, onNodeClick);
+    const { svg, animEls } = buildSvg(scene, onNodeClick, onNodeHover);
     fig.appendChild(svg);
 
     const bar = document.createElement('div');
@@ -206,9 +212,12 @@
 
     const controls = document.createElement('div');
     controls.className = 'scene-ctrl';
-    const hint = (scene.nodes || []).some(n => n.ask)
-      ? '<span class="scene-hint">Clicca un nodo per approfondire</span>'
-      : '';
+    const hasAsk = (scene.nodes || []).some(n => n.ask);
+    const hasLines = (scene.nodes || []).some(n => n.lines);
+    const hintText = hasLines
+      ? 'Passa su un nodo per illuminare il codice · clicca per approfondire'
+      : (hasAsk ? 'Clicca un nodo per approfondire' : '');
+    const hint = hintText ? '<span class="scene-hint">' + hintText + '</span>' : '';
     controls.innerHTML = hint + '<button type="button" class="scene-replay" aria-label="Rivedi animazione">↺ Replay</button>';
     fig.appendChild(controls);
 

@@ -241,7 +241,8 @@ def icon(name: str, size: int = 14) -> str:
 
 THEME_HEAD = (
     '<meta name="color-scheme" content="light dark">\n'
-    '<script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(k==="obsidian"||k==="dark"){document.querySelector(\'meta[name="color-scheme"]\').content="dark";document.documentElement.dataset.skin="obsidian";}else if(k==="eink"){document.querySelector(\'meta[name="color-scheme"]\').content="light";document.documentElement.dataset.skin="eink";}else if(k==="paper"||k==="light"){document.querySelector(\'meta[name="color-scheme"]\').content="light";document.documentElement.dataset.skin="paper";}}catch(e){}</script>'
+    '<meta name="theme-color" content="#f8f7f4">\n'
+    '<script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme"),m=document.querySelector(\'meta[name="color-scheme"]\'),t=document.querySelector(\'meta[name="theme-color"]\');if(k==="obsidian"||k==="dark"){m.content="dark";document.documentElement.dataset.skin="obsidian";if(t)t.content="#0b0c0e";}else if(k==="eink"){m.content="light";document.documentElement.dataset.skin="eink";if(t)t.content="#f4f3ee";}else if(k==="paper"||k==="light"){m.content="light";document.documentElement.dataset.skin="paper";if(t)t.content="#f8f7f4";}}catch(e){}</script>'
 )
 
 TOPBAR_CONTROLS = (
@@ -256,18 +257,18 @@ TOPBAR_CONTROLS = (
 
 
 def section_bar(base: str, active: str = "") -> str:
-    items = [("percorsi/", "compass", "Percorsi", "Percorsi"),
-             ("comandi/", "terminal", "Comandi", "Comandi"),
-             ("tools/", "wrench", "Tools", "Tools"),
-             ("porta/", "plug", "Porte", "Porte"),
-             ("q/", "book", "Tutte le domande", "Domande")]
+    items = [("percorsi/", "Percorsi", "Percorsi"),
+             ("comandi/", "Comandi", "Comandi"),
+             ("tools/", "Tools", "Tools"),
+             ("porta/", "Porte", "Porte"),
+             ("q/", "Tutte le domande", "Domande")]
     links = "".join(
-        f'<a href="{base}{href}" title="{label}" aria-label="{label}"'
+        f'<a href="{base}{href}" title="{label}"'
         + (' class="on" aria-current="page"' if href == active else "")
-        + f'>{icon(name, 14)}<span class="nav-lbl">{short}</span></a>'
-        for href, name, label, short in items
+        + f'>{short}</a>'
+        for href, label, short in items
     )
-    return f'<div class="statbar"><nav class="statnav" aria-label="Sezioni">{links}</nav></div>'
+    return f'<nav class="statnav topbar-links" aria-label="Sezioni">{links}</nav>'
 
 
 def footer(base: str) -> str:
@@ -341,14 +342,15 @@ PAGE = """<!DOCTYPE html>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
-<header class="topbar">
+<header class="topbar topbar-unified">
   <a class="brand" href="{base}" style="text-decoration:none;color:inherit">
     <span class="brand-dot">F</span>
-    <span class="brand-name">FabGPT-FAQ</span>
+    <span class="brand-name">FabGPT</span>
+    <span class="brand-tag">FAQ</span>
   </a>
-  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+  {sbar}
+  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
 </header>
-{sbar}
 <main class="page">
   <article itemscope itemtype="https://schema.org/TechArticle">
     <nav class="crumbs" aria-label="Percorso"><a href="{base}">FabGPT-FAQ</a> › <a href="{base}q/">Tutte le domande</a> › <span itemprop="articleSection">{vertical}</span></nav>
@@ -448,14 +450,15 @@ INDEX = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-<header class="topbar">
+<header class="topbar topbar-unified">
   <a class="brand" href="../" style="text-decoration:none;color:inherit">
     <span class="brand-dot">F</span>
-    <span class="brand-name">FabGPT-FAQ</span>
+    <span class="brand-name">FabGPT</span>
+    <span class="brand-tag">FAQ</span>
   </a>
-  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a href="../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+  {sbar}
+  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a href="../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
 </header>
-{sbar}
 <main class="page">
   <h1>Tutte le domande</h1>
   <p class="intro">La knowledge base completa di FabGPT-FAQ: cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi. Cerca in tempo reale o <a href="../">chiedi in chat</a>.</p>
@@ -596,14 +599,15 @@ PATH_HEAD = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-<header class="topbar">
+<header class="topbar topbar-unified">
   <a class="brand" href="{base}" style="text-decoration:none;color:inherit">
     <span class="brand-dot">F</span>
-    <span class="brand-name">FabGPT-FAQ</span>
+    <span class="brand-name">FabGPT</span>
+    <span class="brand-tag">FAQ</span>
   </a>
-  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+  {sbar}
+  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
 </header>
-{sbar}
 <main class="page">
 """
 

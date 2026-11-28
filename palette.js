@@ -78,6 +78,52 @@
     if (e.target.closest('#theme-toggle')) cycleSkin(e);
   });
 
+  /* ---------- interactive 13-Gate Popover ---------- */
+  let gatePop = null;
+  const GATES_LIST = [
+    'G1 Integrità KB', 'G2 Canoniche 100%', 'G3 Typo >=90%', 'G4 Batteria 899',
+    'G5 Negativi 100%', 'T1-T5 Grafo', 'T6 Tools 58/58', 'T7 Comandi 230',
+    'T8 Maratone', 'T9 Ground Truth', 'T10 Dialogue Acts', 'T11 Refusal Guard',
+    'T12-T13 Dash+SVG'
+  ];
+
+  function closeGatePop() {
+    if (gatePop) { gatePop.remove(); gatePop = null; }
+  }
+
+  function openGatePop(anchor) {
+    closeGatePop();
+    const r = anchor.getBoundingClientRect();
+    gatePop = document.createElement('div');
+    gatePop.className = 'gate-popover';
+    gatePop.setAttribute('role', 'dialog');
+    gatePop.setAttribute('aria-label', '13 quality gate verificati');
+    gatePop.innerHTML =
+      '<div class="gate-pop-head"><span>13/13 Quality Gate verificati</span><span class="gate-meter" aria-hidden="true">' + '<i></i>'.repeat(13) + '</span></div>' +
+      '<ul class="gate-pop-list">' + GATES_LIST.map(g => '<li>' + g + '</li>').join('') + '</ul>' +
+      '<div class="gate-pop-foot"><span>Zero allucinazioni · CI attiva</span><a href="' + BASE + 'trasparenza/">Report completo →</a></div>';
+    document.body.appendChild(gatePop);
+    const pw = gatePop.offsetWidth;
+    const left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left));
+    const top = Math.min(window.innerHeight - gatePop.offsetHeight - 12, r.bottom + 8);
+    gatePop.style.left = left + 'px';
+    gatePop.style.top = Math.max(12, top) + 'px';
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('.hero-pill, .layer-pill');
+    if (trigger && trigger.querySelector('.gate-meter')) {
+      e.preventDefault();
+      if (gatePop) closeGatePop();
+      else openGatePop(trigger);
+      return;
+    }
+    if (gatePop && !e.target.closest('.gate-popover')) closeGatePop();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && gatePop) closeGatePop();
+  });
+
   /* ---------- zero-line header at rest -> frosted hairline on scroll ---------- */
   const topbarEl = document.querySelector('.topbar-unified');
   if (topbarEl) {
@@ -165,11 +211,36 @@
         if (items.length) setActive(activeIdx <= 0 ? items.length - 1 : activeIdx - 1);
       } else if (e.key === 'Enter' && activeIdx >= 0 && items[activeIdx]) {
         e.preventDefault();
-        window.location.href = BASE + items[activeIdx].u;
+        runItem(items[activeIdx]);
       }
     });
 
+    listEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (btn) runItem(items[+btn.getAttribute('data-act')]);
+    });
+
+    listEl.addEventListener('pointerenter', (e) => {
+      const a = e.target.closest('a.cmdk-item');
+      if (!a || !a.href) return;
+      let link = document.getElementById('fab-prefetch');
+      if (!link) {
+        link = document.createElement('link');
+        link.id = 'fab-prefetch';
+        link.rel = 'prefetch';
+        document.head.appendChild(link);
+      }
+      if (link.href !== a.href) link.href = a.href;
+    }, true);
+
     return dialogEl;
+  }
+
+  // Hover-intent prefetch for Cmd+K search index (0ms open)
+  const cmdkBtn = document.getElementById('cmdk-trigger');
+  if (cmdkBtn) {
+    cmdkBtn.addEventListener('pointerenter', () => { ensureIndex(); }, { once: true, passive: true });
+    cmdkBtn.addEventListener('focus', () => { ensureIndex(); }, { once: true, passive: true });
   }
 
   function setActive(idx) {
@@ -183,13 +254,31 @@
     });
   }
 
+  const CMDK_ACTIONS = [
+    { k: 'act', t: 'Skin: Paper (Carta tecnica)', g: 'Tema', act: () => applySkin('paper', true) },
+    { k: 'act', t: 'Skin: Obsidian (Grafite scura)', g: 'Tema', act: () => applySkin('obsidian', true) },
+    { k: 'act', t: 'Skin: E-Ink (Monocromatico)', g: 'Tema', act: () => applySkin('eink', true) },
+    { k: 'act', t: 'Nuova chat (torna alla Home)', g: 'Azione', act: () => { window.location.href = BASE || './'; } },
+    { k: 'act', t: 'Copia link di questa pagina', g: 'Azione', act: () => { if (navigator.clipboard) navigator.clipboard.writeText(window.location.href); } },
+  ];
+
+  function runItem(it) {
+    if (!it) return;
+    if (it.act) {
+      dialogEl.close();
+      it.act();
+      return;
+    }
+    window.location.href = BASE + it.u;
+  }
+
   function renderResults(raw) {
     const q = norm(raw.trim());
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
-    const pool = INDEX || [];
+    const pool = CMDK_ACTIONS.concat(INDEX || []);
     let matched = [];
     if (!terms.length) {
-      matched = pool.filter(x => x.k === 'tool' || x.k === 'path').slice(0, 10);
+      matched = CMDK_ACTIONS.slice(0, 3).concat((INDEX || []).filter(x => x.k === 'tool' || x.k === 'path').slice(0, 8));
     } else {
       for (const item of pool) {
         const hay = item._h || (item._h = norm(item.t + ' ' + item.g));
@@ -201,7 +290,7 @@
           score += pos === 0 ? 4 : (pos < 20 ? 2 : 1);
         }
         if (ok) {
-          if (item.k === 'tool' || item.k === 'path') score += 0.5;
+          if (item.k === 'act' || item.k === 'tool' || item.k === 'path') score += 0.5;
           matched.push([score, item]);
         }
       }
@@ -214,13 +303,19 @@
       listEl.innerHTML = '<div class="cmdk-empty">Nessun risultato per "' + esc(raw.trim()) + '"</div>';
       return;
     }
-    const kindLabel = { q: 'Q&A', cmd: 'Comando', tool: 'Tool', path: 'Percorso', port: 'Porta' };
+    const kindLabel = { q: 'Q&A', cmd: 'Comando', tool: 'Tool', path: 'Percorso', port: 'Porta', act: 'Azione' };
     listEl.innerHTML = items.map((it, i) =>
-      '<a class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" aria-selected="' + (i === 0 ? 'true' : 'false') + '" href="' + BASE + esc(it.u) + '">' +
-        '<span class="cmdk-badge cmdk-k-' + esc(it.k) + '">' + esc(kindLabel[it.k] || it.k) + '</span>' +
-        '<span class="cmdk-title">' + esc(it.t) + '</span>' +
-        '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
-      '</a>'
+      it.act
+        ? '<button type="button" class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" data-act="' + i + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
+            '<span class="cmdk-badge cmdk-k-tool">' + esc(kindLabel[it.k] || it.k) + '</span>' +
+            '<span class="cmdk-title">' + esc(it.t) + '</span>' +
+            '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
+          '</button>'
+        : '<a class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" aria-selected="' + (i === 0 ? 'true' : 'false') + '" href="' + BASE + esc(it.u) + '">' +
+            '<span class="cmdk-badge cmdk-k-' + esc(it.k) + '">' + esc(kindLabel[it.k] || it.k) + '</span>' +
+            '<span class="cmdk-title">' + esc(it.t) + '</span>' +
+            '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
+          '</a>'
     ).join('');
   }
 

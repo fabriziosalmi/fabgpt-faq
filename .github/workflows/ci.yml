@@ -44,28 +44,25 @@ jobs:
           node --check tools.js
           node tools_test.mjs
 
-      - name: Parallel Quality Gates (qa, traj, cmd, conv, ground, dialog, guard, dash, scene)
+      - name: "Parallel Quality Gates (4-slot pool)"
         run: |
           set -u
           tmpdir=$(mktemp -d)
-          gates=(qa.py traj.py cmdcheck.py convcheck.py groundcheck.py dialogcheck.py guardcheck.py dashcheck.py scenecheck.py)
-          pids=()
-          for g in "${gates[@]}"; do
-            python3 "$g" > "$tmpdir/$g.log" 2>&1 &
-            pids+=("$!")
-          done
-          failed=0
-          for i in "${!gates[@]}"; do
-            g="${gates[$i]}"
-            if wait "${pids[$i]}"; then
+          # Run heaviest gates first with max 4 concurrent processes (matches 4 vCPUs, avoids OOM)
+          gates=(cmdcheck.py dialogcheck.py guardcheck.py qa.py traj.py convcheck.py groundcheck.py dashcheck.py scenecheck.py)
+          printf '%s\n' "${gates[@]}" | xargs -P 4 -I {} bash -c '
+            g="$1"; tmp="$2"
+            if python3 "$g" > "$tmp/$g.log" 2>&1; then
               echo "=== PASS $g ==="
-              tail -n 10 "$tmpdir/$g.log"
+              tail -n 8 "$tmp/$g.log"
             else
               echo "=== FAIL $g ==="
-              cat "$tmpdir/$g.log"
-              failed=1
+              cat "$tmp/$g.log"
+              touch "$tmp/FAILED"
             fi
-          done
+          ' _ {} "$tmpdir"
+          failed=0
+          [ -f "$tmpdir/FAILED" ] && failed=1
           rm -rf "$tmpdir"
           exit "$failed"
 

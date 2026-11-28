@@ -741,10 +741,25 @@
       const scene = diagramId && SCENES[diagramId];
       const svg = diagramId && DIAGRAMS[diagramId];
       if (scene && window.FabScenes) {
+        const onHoverLines = (range) => {
+          const codeEl = contentEl.querySelector('.code-block pre code.has-lines');
+          if (!codeEl) return;
+          const lines = codeEl.querySelectorAll('.cl');
+          if (!range) {
+            codeEl.classList.remove('is-spotlit');
+            lines.forEach(l => l.classList.remove('is-hi-line'));
+            return;
+          }
+          codeEl.classList.add('is-spotlit');
+          lines.forEach((l, idx) => {
+            const n = idx + 1;
+            l.classList.toggle('is-hi-line', n >= range[0] && n <= range[1]);
+          });
+        };
         contentEl.appendChild(window.FabScenes.mount(scene, (q) => {
           if (streaming && finishStream) finishStream();
           ask(q);
-        }, false));
+        }, false, onHoverLines));
       } else if (svg) {
         const fig = document.createElement('figure');
         fig.className = 'diagram';
@@ -1418,7 +1433,29 @@
     if (deepEntry) {
       if (heroCard) heroCard.classList.add('dismissed');
       ask(deepEntry.question);
+    } else if (q && tryFastPath(q)) {
+      if (heroCard) heroCard.classList.add('dismissed');
+      ask(q);
     }
+
+    // Power-user keyboard ergonomics:
+    // 1) Type-anywhere autofocus on zero-state
+    // 2) Cmd/Ctrl+Shift+C copies latest answer as clean Markdown
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
+        if (sessionTurns.length && navigator.clipboard) {
+          e.preventDefault();
+          navigator.clipboard.writeText(sessionTurns[sessionTurns.length - 1].a);
+        }
+        return;
+      }
+      if (!document.body.classList.contains('is-empty')) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || e.key === '/') return;
+      if (document.querySelector('dialog[open]')) return;
+      const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable) return;
+      inputEl.focus();
+    });
   }
 
   boot();
