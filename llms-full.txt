@@ -1909,6 +1909,101 @@ https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/
 
 Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è prevedibile: osservando alcune centinaia di output un attaccante può ricostruire lo stato interno e predire i token futuri! Per password, session ID, token reset password, chiavi API, salt e nonce usa sempre un CSPRNG (Cryptographically Secure PRNG) alimentato dall'entropia del kernel (/dev/urandom / getrandom()): Python: modulo secrets (secrets.token_urlsafe(32)), mai random. JavaScript / Node: crypto.getRandomValues() o crypto.randomBytes(32), mai Math.random(). Go: crypto/rand, mai math/rand. import secrets reset_token = secrets.token_urlsafe(32) # 256 bit di entropia crittografica
 
+## Cosa contiene la blocklist DNS di blacklists, in quali formati esce e cosa blocca oltre a malware e ads?
+https://chat.fabriziosalmi.com/q/blacklists-domini-formati-pihole-unbound-rpz/
+
+blacklists aggrega e deduplica ogni giorno (mezzanotte UTC) 39 sorgenti upstream in oltre 5,6 milioni di domini (con ~2.000 domini in whitelist) e pubblica tre formati pronti all'uso nelle GitHub Releases latest: blacklist.txt (Pi-hole, AdGuard, uBlock Origin, Squid), unbound_blacklist.txt (Unbound) e rpz_blacklist.txt (BIND9, PowerDNS RPZ).
+
+## Perché la blocklist generata da blacklists ha licenza GPL-3.0-only e cosa implica ridistribuirla?
+https://chat.fabriziosalmi.com/q/blacklists-licenza-gpl3-only-e-attribuzione/
+
+Sia gli script di aggregazione sia i file generati (blacklist.txt, unbound_blacklist.txt, rpz_blacklist.txt) sono distribuiti sotto GPL-3.0-only. Poiché le 39 sorgenti vengono fuse e deduplicate in un file unico indivisibile (combined work) e dodici sorgenti upstream sono GPL-3.0-only, la licenza risultante è strettamente only e non or later.
+
+## Come funziona caddy-mib per bannare automaticamente gli IP che generano errori 404/401/500 su Caddy?
+https://chat.fabriziosalmi.com/q/caddy-mib-ban-ip-errori-http-caddy/
+
+Caddy MIB (Middleware IP Ban) è un modulo HTTP custom in Go per Caddy v2.9+ (compilabile via xcaddy) che conta gli errori HTTP specifici generati da ogni IP client (error_codes 404 500 401). Superata la soglia max_error_count, banna temporaneamente l'IP rispondendo 403 o 429 con corpo e header personalizzabili.
+
+## A cosa serve error_count_timeout in caddy-mib e come si compila e configura con xcaddy?
+https://chat.fabriziosalmi.com/q/caddy-mib-error-count-timeout-sliding-window/
+
+error_count_timeout (introdotto in v1.1.0, es. 1h o 30m) attiva una finestra scorrevole: se tra un errore e il successivo passa più tempo del timeout impostato, il contatore dell'IP si azzera a 1. Senza timeout (default 0), gli errori si accumulano per sempre e, scaduto il ban, basta 1 solo errore per far scattare subito un nuovo ban. I blocchi per_path ereditano il valore globale se non lo sovrascrivono. # Richiede Go 1.20+ e Caddy v2.9.0+ xcaddy build --with github.com/fabriziosalmi/caddy-mib=./ ./caddy version
+
+## Come ispeziona le richieste caddy-waf e come funziona l'anomaly scoring?
+https://chat.fabriziosalmi.com/q/caddy-waf-fasi-ispezione-anomaly-scoring/
+
+caddy-waf (http.handlers.waf) ispeziona il traffico HTTP in 4 fasi: Fase 1 (allowlist IP, blacklist IP/DNS, rate limit, GeoIP/ASN/Tor, URL e header richiesta), Fase 2 (body richiesta), Fase 3 (header risposta) e Fase 4 (body risposta). Ogni regola in match somma il proprio score al totale della richiesta: al raggiungimento di anomaly_threshold la richiesta viene bloccata con 403 prima di toccare l'app.
+
+## Come si installa caddy-waf in produzione: xcaddy, Docker, binario precompilato o caddy add-package?
+https://chat.fabriziosalmi.com/q/caddy-waf-installazione-xcaddy-o-docker/
+
+Per ambienti riproducibili e automatizzati le scelte consigliate sono tre: build con xcaddy (richiede Go 1.26.0+ e Caddy v2.11+), immagine Docker multi-arch su GHCR (linux/amd64 e linux/arm64, tag senza prefisso v, es. 0.4.18), oppure il binario precompilato allegato alle release da v0.4.18 (Linux, macOS e Windows) con SHA256SUMS e build provenance attestation. # Opzione 1: xcaddy (consigliata per build custom con altri plugin) xcaddy build --with github.com/fabriziosalmi/caddy-waf ./caddy list-modules | grep waf # atteso: http.handlers.waf # Opzione 2: Docker GHCR (pinna sempre la versione esatta, senza prefisso v) docker pull ghcr.io/fabriziosalmi/caddy-waf:0.4.18 docker run --rm -p 8080:8080 ghcr.io/fabriziosalmi/caddy-waf:0.4.18
+
+## Come evita caddy-waf di saturare la RAM su upload o risposte grandi?
+https://chat.fabriziosalmi.com/q/caddy-waf-limiti-memoria-body-e-geoip/
+
+I body delle richieste sono letti tramite io.LimitReader con limite max_request_body_size (default 10 MiB) e poi ricostruiti con io.MultiReader così l'upstream riceve il payload integro senza doppie copie inutili. Il body di risposta viene bufferizzato solo se esistono regole di Fase 4, mai oltre max_response_body_size (10 MiB).
+
+## caddy-waf supporta hot reload delle regole e un endpoint di metriche?
+https://chat.fabriziosalmi.com/q/caddy-waf-hot-reload-regole-e-metriche/
+
+Sì: caddy-waf usa watcher fsnotify sui file delle regole (rules.json), della IP blacklist (ip_blacklist.txt, memorizzata in una prefix trie IPv4/IPv6) e della DNS blacklist (dns_blacklist.txt), ricaricandoli a caldo senza riavviare Caddy.
+
+## Come gestisce CertMate i certificati a 47 giorni e ACME ARI?
+https://chat.fabriziosalmi.com/q/certmate-certificati-47-giorni-e-ari/
+
+CertMate è progettato fin dall'origine per la riduzione della durata dei certificati pubblici (CA/Browser Forum SC-081: 200 giorni dal 2026, 100 dal 2027, 47 giorni dal 2029). Ogni certificato mantiene la propria data renews_at e rispetta ACME ARI (Renewal Information), così è la CA stessa a segnalare quando anticipare il rinnovo. Supporta già oggi i profili brevi di Let's Encrypt (45 giorni e 160 ore, inclusi i certificati per indirizzi IPv4 pubblici).
+
+## Come si avvia CertMate con Docker Compose in produzione?
+https://chat.fabriziosalmi.com/q/certmate-avvio-rapido-docker/
+
+Bastano il docker-compose.yml ufficiale e un file .env con permessi 600 contenente i tre segreti obbligatori (API_BEARER_TOKEN, SECRET_KEY, CERTMATE_BACKUP_PASSPHRASE). Il servizio ascolta di default su 127.0.0.1:8000. # Genera i tre segreti obbligatori e avvia CertMate su 127.0.0.1:8000 printf 'API_BEARER_TOKEN=%s\nSECRET_KEY=%s\nCERTMATE_BACKUP_PASSPHRASE=%s\n' \ "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env chmod 600 .env && docker compose up -d
+
+## Perché CertMate gira come istanza singola e come si gestisce l'alta disponibilità?
+https://chat.fabriziosalmi.com/q/certmate-istanza-singola-alta-disponibilita/
+
+CertMate gira intenzionalmente come istanza singola: lo scheduler dei rinnovi vive dentro il processo web, quindi una seconda replica attiva in parallelo lancerebbe rinnovi duplicati contro le stesse CA. Anche il chart Helm (oci://ghcr.io/fabriziosalmi/charts/certmate) rifiuta per design di renderizzare più di una replica.
+
+## CertMate può fare da server ACME interno per nomi privati e indirizzi IPv4?
+https://chat.fabriziosalmi.com/q/certmate-server-acme-interno-mtls/
+
+Sì: CertMate integra una CA privata e un server ACME dedicato ai nomi interni e agli indirizzi IPv4 privati. Client standard come certbot, lego, acme.sh e cert-manager possono richiedere certificati (default 45 giorni con supporto ARI) via http-01, dns-01 o tls-alpn-01.
+
+## Quali limiti di sicurezza ha lws su SSH e come va protetto config.yaml?
+https://chat.fabriziosalmi.com/q/lws-modello-sicurezza-credenziali-ssh/
+
+Come dichiarato esplicitamente nella documentazione, lws oggi supporta solo autenticazione SSH via password (sshpass) letta in chiaro da config.yaml, senza supporto chiavi SSH né vault/env indirection. Tratta quindi config.yaml come file di credenziali: fuori da git (e già in .gitignore), permessi 600 e password non riutilizzate.
+
+## Cosa blocca davvero Patterns rispetto a ModSecurity e quali sono i suoi limiti misurati?
+https://chat.fabriziosalmi.com/q/patterns-copertura-reale-owasp-crs/
+
+Patterns compila le regole OWASP Core Rule Set (CRS) e le liste bad-bot nella sintassi nativa di Nginx, Apache, Traefik, HAProxy ed Envoy, testando ogni target contro il server reale su un corpus di 164 richieste ordinarie e 21 attacchi. Su Nginx blocca 0/164 richieste legittime, 17/21 attacchi in chiaro e 6/21 attacchi percent-encoded.
+
+## Come si scaricano e si compilano le regole WAF di Patterns?
+https://chat.fabriziosalmi.com/q/patterns-installazione-archivi-firmati/
+
+La via più veloce è scaricare l'archivio pre-compilato e firmato dalla release GitHub (aggiornata ogni notte solo se tutti i test sui server reali passano): nginx_waf.zip, apache_waf.zip, traefik_waf.zip, haproxy_waf.zip o envoy_waf.zip. curl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/nginx_waf.zip unzip nginx_waf.zip -d /etc/nginx/waf_patterns
+
+## Come gestisce Patterns i bad bot su Traefik e perché copre solo lo User-Agent rispetto a Nginx o HAProxy?
+https://chat.fabriziosalmi.com/q/patterns-bad-bot-e-traefik/
+
+Su Traefik, Patterns genera una configurazione middleware TOML per il plugin traefik-plugin-blockuseragent (testato in CI contro Traefik reale con il plugin non modificato). Poiché quel plugin ispeziona solo lo header User-Agent, delle 748 regole OWASP CRS solo 3 risultano traducibili per Traefik (1 piena + 2 approssimate, mentre 562 vengono scartate perché lavorano su URI/args/body): il grosso della protezione su Traefik arriva dalle liste bad-bot. curl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/traefik_waf.zip unzip traefik_waf.zip -d /etc/traefik/waf_patterns
+
+## Come verifica l'integrità operativa proxxx con audit log HMAC e proxxx doctor?
+https://chat.fabriziosalmi.com/q/proxxx-audit-log-hmac-e-doctor/
+
+Ogni mutazione PVE/SSH in proxxx viene scritta write-ahead in un database SQLite append-only concatenato con HMAC-SHA256 (con redazione automatica dei parametri segreti). Il comportamento è fail-closed: se il log non è scrivibile o verificabile, la mutazione viene rifiutata con exit code 8 prima ancora di inviare la richiesta. # Diagnostica completa di cluster, SSH, PBS e integrità della catena HMAC proxxx doctor && proxxx audit verify
+
+## Come è architettata Wildbox e quali servizi di sicurezza integra in self-hosting?
+https://chat.fabriziosalmi.com/q/wildbox-architettura-piattaforma-sicurezza/
+
+Wildbox è una piattaforma self-hosted di security operations (pre-1.0, licenza MIT) composta da 10 servizi dietro un unico gateway HTTPS OpenResty (open-security-gateway): Identity (RBAC, API key con scope, revoca JWT lato server), 52 security tool via API, Threat Intelligence (7 feed pubblici, default abuse.ch Feodo Tracker senza API key), 22 check CSPM su AWS (GCP e Azure non sono supportati e vengono rifiutati), vulnerability management (guardian), playbook YAML (responder), telemetria osquery (sensor) e report AI con Claude (agents).
+
+## Come si avvia Wildbox con Docker Compose e come si verificano backup e restore?
+https://chat.fabriziosalmi.com/q/wildbox-deploy-docker-backup-restore/
+
+Servono Docker 23+ (Compose 2.24.4+), 8 GB RAM minimo (16 GB consigliati) e 20 GB liberi. I target make generano e validano i segreti prima di alzare lo stack: make generate-secrets && make validate-secrets docker compose up -d --wait curl --cacert open-security-gateway/ssl/wildbox.crt https://localhost/health
+
 # AI e LLM
 
 ## Cos'è la prompt injection e come ci si difende?
@@ -2736,6 +2831,26 @@ https://chat.fabriziosalmi.com/q/statistica-p-value-ab-testing-errori/
 
 Il p-value non è la probabilità che la tua variante funzioni: è la probabilità di osservare una differenza almeno così grande assumendo che non esista alcun effetto reale (ipotesi nulla H0). Un p < 0.05 significa solo che il risultato sarebbe improbabile per puro caso, non che sia grande o utile al business. I 3 errori più frequenti negli A/B test: 1. Peeking problem: guardare il p-value ogni giorno e fermare il test appena scende sotto 0.05 gonfia i falsi positivi dal 5% al 25-30%. Fissa prima la dimensione campione (o usa test sequenziali). 2. Ignorare l'effect size: con 10 milioni di visite anche un +0,01% è "statisticamente significativo" ma economicamente irrilevante. 3. Multiple testing: testare 20 metriche insieme garantisce quasi 1 falso positivo per puro caso (applica correzione Bonferroni/BH).
 
+## Come funziona la pipeline di UglyFeed per aggregare e riscrivere feed RSS con LLM?
+https://chat.fabriziosalmi.com/q/uglyfeed-pipeline-rss-riscrittura-llm/
+
+UglyFeed esegue una pipeline in tre fasi sequenziali (main.py -> llm_processor.py -> json2rss.py): scarica i feed RSS da feeds.txt, aggrega gli articoli per similarità, li riscrive tramite API LLM, applica una moderazione post-filtro e genera uglyfeed.xml servibile via HTTP (porta 8001) o pubblicabile su GitHub/GitLab.
+
+## Come si avvia UglyFeed in Docker con i propri feed e config.yaml?
+https://chat.fabriziosalmi.com/q/uglyfeed-avvio-docker-e-configurazione/
+
+Monta i tuoi feeds.txt e config.yaml nel container ufficiale esponendo 8501 (UI Streamlit) e 8001 (server HTTP per uglyfeed.xml): docker run -p 8001:8001 -p 8501:8501 \ -v /path/to/local/feeds.txt:/app/input/feeds.txt \ -v /path/to/local/config.yaml:/app/config.yaml \ fabriziosalmi/uglyfeed:latest
+
+## Come funziona il server MCP di CertMate per gli agenti AI?
+https://chat.fabriziosalmi.com/q/certmate-server-mcp-agenti-ai/
+
+CertMate include un server MCP nativo con 16 tool (inventario, emissione, rinnovo, deploy) che passa esattamente attraverso le stesse API REST, gli stessi ruoli RBAC e la stessa audit chain tamper-evident dell'interfaccia web.
+
+## Come espone proxxx il server MCP agli agenti AI in modo sicuro?
+https://chat.fabriziosalmi.com/q/proxxx-server-mcp-e-sicurezza-default/
+
+Lo stesso binario proxxx integra un server MCP (sia stdio JSON-RPC sia Streamable HTTP/SSE) con un registro di 25 tool fissato a compile-time e pinnato via SHA-256 per l'audit della supply chain.
+
 # Proxmox e self-hosting
 
 ## Cos'è Proxmox VE e perché è così usato?
@@ -3448,6 +3563,46 @@ https://chat.fabriziosalmi.com/q/proxmox-api-token-terraform-backup-automazione/
 
 Usare root@pam dentro Terraform, Ansible o script di monitoraggio espone l'intero hypervisor al primo leak. Su Proxmox crea sempre un utente @pve dedicato con API Token e Privilege Separation attiva (--privsep 1), così il token ottiene solo i permessi esplicitamente assegnati al token stesso. # Creare ruolo minimo per monitoraggio / inventario e token dedicato pveum role add MetricsReadOnly -privs "Sys.Audit VM.Audit Datastore.Audit" pveum user add metrics@pve pveum user token add metrics@pve prom --privsep 1 pveum aclmod / -token 'metrics@pve!prom' -role MetricsReadOnly Per Terraform (provider bpg/proxmox), limita il ruolo a un singolo pool (/pool/prod) con VM.Allocate, VM.Clone, VM.Config., VM.PowerMgmt e Datastore.AllocateSpace, ruotando il token con scadenza (--expire).
 
+## Cosa gestisce lws e come unifica Proxmox, LXC e Docker da riga di comando?
+https://chat.fabriziosalmi.com/q/lws-cli-unificata-proxmox-lxc-docker/
+
+lws (Linux Web Services CLI) è uno strumento Python (3.10+) con sintassi ispirata ad aws-cli per gestire da un unico comando host Proxmox (lws px), container LXC (lws lxc: creazione, start/stop, snapshot, backup, scaling, scale-check), app Docker dentro i container (lws app) e controlli di sicurezza (lws sec).
+
+## Come misura la CPU proxmox-lxc-autoscale e quali limiti reali ha in produzione?
+https://chat.fabriziosalmi.com/q/proxmox-lxc-autoscale-cgroup-e-sicurezza/
+
+proxmox-lxc-autoscale (v2.0, asyncio + config Pydantic) legge il consumo CPU e RAM dei container direttamente dai cgroup lato host (v2/v1), senza eseguire pct exec dentro i container e senza dipendere da LXCFS, allineandosi ai valori della UI Proxmox. Richiede Proxmox VE 8.x/9.x e Python 3.10+ (PVE 7 con Python 3.9 non e più supportato).
+
+## Come funziona il CPU pinning per tier in proxmox-lxc-autoscale e perché disabilita lo scaling CPU?
+https://chat.fabriziosalmi.com/q/proxmox-lxc-autoscale-cpu-pinning-tier/
+
+Nei tier YAML puoi impostare cpu_pinning con target auto-rilevati dal kernel senza hardcodare gli indici core: l3:N (un singolo CCD/CCX su AMD, ideale per isolare un database dai job in background), numa:N, p-cores/e-cores su Intel ibridi, oppure range espliciti (0-11).
+
+## Come funziona proxmox-vm-autoscale e quali prerequisiti servono per scalare VM a caldo?
+https://chat.fabriziosalmi.com/q/proxmox-vm-autoscale-numa-hotplug/
+
+proxmox-vm-autoscale è un servizio systemd Python che si collega ai nodi Proxmox VE via SSH (usando qm e pvesh, senza agenti dentro i guest e senza token API). Ogni check_interval verifica prima che l'host abbia margine (host_limits), poi confronta CPU e RAM della VM con le soglie e aggiunge/rimuove 1 core o 512 MB nel rispetto dei limiti e di scale_cooldown.
+
+## Come si testa proxmox-vm-autoscale in dry-run e come si espongono le metriche Prometheus?
+https://chat.fabriziosalmi.com/q/proxmox-vm-autoscale-dry-run-prometheus/
+
+Imposta dry_run: true in /usr/local/bin/vm_autoscale/config.yaml: il servizio valuta ogni ciclo e registra nei log (journalctl -u vm_autoscale.service -f) il comando qm set che avrebbe eseguito senza toccare le VM. L'intero YAML viene validato all'avvio e rifiuta di partire su errori di tipo, range o chiavi rotte.
+
+## Cos'è proxxx e come si configura al primo avvio su Proxmox VE e PBS?
+https://chat.fabriziosalmi.com/q/proxxx-cockpit-proxmox-quickstart/
+
+proxxx è un cockpit terminale (TUI + CLI + MCP server) scritto in Rust per Proxmox VE e Proxmox Backup Server: un singolo binario statico, nessun agente da installare sul cluster, parla direttamente con le API REST di PVE/PBS e SSH. # Installazione via Homebrew e configurazione guidata con validazione live brew install fabriziosalmi/proxxx/proxxx proxxx init --interactive && proxxx ls nodes
+
+## Come funziona la modalità GitOps (state export/diff/apply e reconcile) in proxxx?
+https://chat.fabriziosalmi.com/q/proxxx-gitops-state-export-diff-apply/
+
+Con proxxx state export, diff e apply gestisci la configurazione del cluster Proxmox come codice in TOML ordinato e deterministico su 10 famiglie di stato: pool, ACL, storage, backup job, firewall di cluster, notification matcher, regole e risorse HA, e mapping PCI/USB (passthrough-as-code).
+
+## Come funzionano il gate HITL via Telegram e l'incident freeze in proxxx?
+https://chat.fabriziosalmi.com/q/proxxx-hitl-telegram-e-incident-freeze/
+
+Per operazioni rischiose definite da policy (per tag, vmid o wildcard), proxxx blocca l'esecuzione dietro un gate HITL (Human-in-the-Loop) su Telegram con deny-on-timeout a 120 secondi: se nessuno approva o manca il canale configurato, il comando non parte. Durante un incidente, proxxx incident freeze --reason "..." --ttl 4h blocca tutte le mutazioni (POST/PUT/DELETE, exit code 8) lasciando attive le letture diagnostiche fino a thaw.
+
 # Cloudflare
 
 ## Cos'è GitOps e perché conviene?
@@ -3714,6 +3869,16 @@ Ogni primitiva di storage di Cloudflare Workers ha un modello di consistenza e l
 https://chat.fabriziosalmi.com/q/cloudflare-cache-rules-tiered-cache-reserve/
 
 Di default Cloudflare mette in cache solo asset statici (.js, .css, immagini), lasciando le pagine HTML su cf-cache-status: DYNAMIC. Con Cache Rules puoi mettere in cache anche HTML o risposte API pubbliche, evitando però di servire pagine autenticate ad altri utenti. Tre leve ad alto ROI: Tiered Cache (gratis su tutti i piani): invece di far interrogare l'origine da 300 PoP separati, un PoP upper-tier fa da scudo e taglia del 60-80% il carico sull'origine. Bypass su cookie di sessione: metti in cache solo se not http.cookie contains "session_id". Header Cache-Control chiari: usa s-maxage + stale-while-revalidate per l'edge e max-age più corto per il browser. # Verificare lo stato reale della cache edge e l'age in secondi curl -sI https://esempio.it/catalogo/ | grep -iE 'cf-cache-status|cache-control|age' Controlla sempre cf-cache-status: HIT vs MISS/BYPASS prima di dichiarare una regola funzionante.
+
+## Cosa fa cf-box per gestire più account Cloudflare e perché esistono due generazioni di script nel repo?
+https://chat.fabriziosalmi.com/q/cf-box-toolkit-multi-account-cloudflare/
+
+cf-box è una suite Python asincrona (aiohttp, Pydantic, SQLAlchemy, structlog) con tre strumenti principali per gestire più account Cloudflare tramite CLOUDFLARE_API_TOKEN e config.yaml: cf-ip-manager (IP access rules centralizzate via YAML), cf-data-export (export zone, DNS e impostazioni in JSON, CSV, Excel e PDF via WeasyPrint) e cf-analytics (analytics aggregate via GraphQL).
+
+## Come automatizza ZoneControl le impostazioni di più zone Cloudflare con un solo file YAML?
+https://chat.fabriziosalmi.com/q/zonecontrol-yaml-multi-dominio-cloudflare/
+
+ZoneControl (precedentemente Flared, licenza AGPL-3.0) gestisce in modo dichiarativo le impostazioni di più domini Cloudflare tramite un unico config/cloudflare.yaml. La sezione cloudflare.default definisce i parametri comuni (es. ssl: full, min_tls_version: 1.2, http3: true, brotli: on, TTL cache) mentre ogni voce in cloudflare.zones eredita tutto e applica solo gli override specifici (es. ssl: strict, min_tls_version: 1.3).
 
 # Strumenti e app
 
