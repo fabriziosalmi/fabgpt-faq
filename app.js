@@ -1756,9 +1756,12 @@
     // R4bis - invito mutevole: rotate honest placeholders deterministically
     // by day ({n} = live entry count); config.placeholder stays the fallback.
     const phs = DB.config.placeholders;
-    inputEl.placeholder = (phs && phs.length)
-      ? phs[Math.floor(Date.now() / 86400000) % phs.length].replace('{n}', DB.entries.length)
-      : (DB.config.placeholder || '');
+    const isNarrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    inputEl.placeholder = isNarrow
+      ? 'Chiedi o prova: 8006, 10.0.0.0/22...'
+      : ((phs && phs.length)
+          ? phs[Math.floor(Date.now() / 86400000) % phs.length].replace('{n}', DB.entries.length)
+          : (DB.config.placeholder || ''));
     noteEl.innerHTML = inlineMd(escapeHtml(DB.config.footerNote || ''));
     // Desktop-only autofocus: zero clicks to start typing on desktop, zero keyboard jitter on mobile
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();

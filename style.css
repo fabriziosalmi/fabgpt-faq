@@ -23,7 +23,7 @@
   --sem-infra: oklch(0.54 0.10 245);
   --sem-ai: oklch(0.54 0.10 290);
   --sem-gate: oklch(0.64 0.12 78);
-  --hl-cm: light-dark(#767570, #6c7078);
+  --hl-cm: light-dark(#595854, #9ba1ac);
   --hl-str: light-dark(oklch(0.51 0.13 158), oklch(0.75 0.14 160));
   --hl-kw: light-dark(oklch(0.54 0.10 290), oklch(0.76 0.11 290));
   --hl-flg: light-dark(oklch(0.58 0.13 32), oklch(0.78 0.12 68));
@@ -458,7 +458,7 @@ table, td, th, kbd, code, .layer-pill, .hero-pill, .page-meta, .scene-svg, .scen
   font-weight: 600;
   cursor: pointer;
   opacity: 0.85;
-  transition: all .15s ease;
+  transition: color .15s ease, background-color .15s ease, border-color .15s ease;
   z-index: 2;
 }
 .diagram:hover .copy-diagram-btn { opacity: 1; }
@@ -634,7 +634,7 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   font-family: inherit;
   font-weight: 500;
   cursor: pointer;
-  transition: all .15s ease;
+  transition: color .15s ease, background-color .15s ease, border-color .15s ease;
 }
 .copy-qa-btn:hover, .copy-session-btn:hover {
   background: var(--border);
@@ -1062,7 +1062,7 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   border-radius: 8px;
   padding: 8px 14px;
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--text);
   outline: none;
 }
@@ -1120,7 +1120,7 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   border: none;
   outline: none;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--text);
 }
 .search-box .filter-count {
@@ -1188,7 +1188,7 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
 .sol-links { display: flex; gap: 16px; flex-wrap: wrap; }
 .sol-links a { color: var(--link); text-decoration: none; font-weight: 600; font-size: 13.5px; }
 .sol-links a:hover { text-decoration: underline; }
-.copy-qa-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-soft); color: var(--text-dim); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 13px; font-family: inherit; font-weight: 500; cursor: pointer; transition: all .15s ease; }
+.copy-qa-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-soft); color: var(--text-dim); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 13px; font-family: inherit; font-weight: 500; cursor: pointer; transition: color .15s ease, background-color .15s ease, border-color .15s ease; }
 .copy-qa-btn:hover { background: var(--border); color: var(--text); }
 .copy-qa-btn.copied { background: rgba(16, 163, 127, 0.15); color: var(--accent); border-color: var(--accent); }
 .page .ask { display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 999px; padding: 8px 16px; text-decoration: none; font-weight: 600; font-size: 13px; transition: background var(--t); }
@@ -1325,7 +1325,7 @@ dialog#cmdk::backdrop {
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 .cmdk-close {
   font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1417,7 +1417,7 @@ dialog#cmdk::backdrop {
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: all .15s ease;
+  transition: color .15s ease, background-color .15s ease, border-color .15s ease;
 }
 .share-btn:hover { background: var(--border); color: var(--text); text-decoration: none; }
 .share-btn.copied { background: rgba(16, 163, 127, .15); color: var(--accent); border-color: var(--accent); }
@@ -1950,7 +1950,7 @@ body.is-empty .composer-inner {
   --link: #141412;
   --bubble-user: #e6e4dc;
   --code-bg: #eeede6;
-  --hl-cm: #63625e;
+  --hl-cm: #4a4945;
   --hl-str: #141412;
   --hl-kw: #141412;
   --hl-flg: #33322f;
@@ -2629,6 +2629,53 @@ button.cmdk-item {
 .cmd-rel a:hover,
 .related a:hover {
   text-decoration-color: currentColor;
+}
+
+/* ---------- Mobile Precision (<= 640px & touch targets >= 44px) ---------- */
+@media (max-width: 640px) {
+  body.is-empty .hero-card .hero-sub,
+  .composer-note {
+    display: none;
+  }
+  .hero-pill {
+    white-space: nowrap;
+    max-width: 100%;
+    font-size: 11.5px;
+    gap: 6px;
+    padding: 5px 10px;
+  }
+  .hero-pill .pill-track {
+    display: none;
+  }
+  .topbar-links a {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+  }
+  .cmdk-btn,
+  .skin-btn,
+  .topnav a.topnav-chat {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .brand-wrap .brand {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .brand-switch > summary {
+    min-height: 36px;
+    padding: 0 8px;
+  }
+  .crumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
