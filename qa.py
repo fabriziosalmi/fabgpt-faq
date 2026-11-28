@@ -14,8 +14,12 @@ import sys
 import unicodedata
 import re
 from collections import defaultdict
+from functools import lru_cache
 
 ROOT = __file__.rsplit("/", 1)[0]
+
+_RE_NONALNUM = re.compile(r"[^a-z0-9\s-]")
+_RE_SP = re.compile(r"[-\s]+")
 
 STOPWORDS = set(("il lo la i gli le un uno una di a da in con su per tra fra e o ma se che chi cosa come dove quando quanto "
     "perche non mi ti si ci vi ne del della dei delle dello degli al allo alla ai agli alle sul sullo sulla sui sugli sulle nel nella nei "
@@ -24,11 +28,12 @@ STOPWORDS = set(("il lo la i gli le un uno una di a da in con su per tra fra e o
     "the a an of to is are was were be been what who how why when where and or me my your tell about does do can could would please").split())
 
 
+@lru_cache(maxsize=65536)
 def norm(s):
     s = s.lower()
     s = "".join(c for c in unicodedata.normalize("NFD", s) if not ("̀" <= c <= "ͯ"))
-    s = re.sub(r"[^a-z0-9\s-]", " ", s)
-    s = re.sub(r"[-\s]+", " ", s)
+    s = _RE_NONALNUM.sub(" ", s)
+    s = _RE_SP.sub(" ", s)
     return s.strip()
 
 
@@ -40,22 +45,26 @@ def bigrams(w):
     return [w[i:i + 2] for i in range(len(w) - 1)]
 
 
+@lru_cache(maxsize=131072)
 def dice(a, b):
     if a == b:
         return 1.0
-    if len(a) < 2 or len(b) < 2:
+    la, lb = len(a), len(b)
+    if la < 2 or lb < 2:
         return 0.0
     B = defaultdict(int)
-    for g in bigrams(b):
-        B[g] += 1
+    for i in range(lb - 1):
+        B[b[i:i + 2]] += 1
     hits = 0
-    for g in bigrams(a):
+    for i in range(la - 1):
+        g = a[i:i + 2]
         if B[g] > 0:
             hits += 1
             B[g] -= 1
-    return 2 * hits / (len(a) - 1 + len(b) - 1)
+    return 2 * hits / (la - 1 + lb - 1)
 
 
+@lru_cache(maxsize=131072)
 def damerau1(a, b):
     """True if a and b are within one edit (incl. adjacent transposition)."""
     if a == b:
@@ -77,30 +86,60 @@ def damerau1(a, b):
     return a[i:] == b[i + 1:]
 
 
-def word_best(w, input_tokens):
-    """Best fuzzy match of one keyword word against the input tokens."""
-    best = 0.0
-    for t in input_tokens:
-        if t == w:
-            return 1.0
-        if len(t) > 3 and len(w) > 3 and abs(len(t) - len(w)) <= 3:
-            sim = dice(t, w)
-            if sim >= 0.7:
-                best = max(best, sim * 0.95)
-        # short-word typos that bigram similarity misses (toen -> token);
-        # first char must match: bash!=hash are different words, not typos
-        if best < 0.8 and len(t) >= 4 and len(w) >= 4 and abs(len(t) - len(w)) <= 1 and t[0] == w[0] and damerau1(t, w):
-            best = 0.8
+@lru_cache(maxsize=131072)
+def _pair_score(w, t):
+    sim = dice(t, w)
+    best = sim * 0.95 if sim >= 0.7 else 0.0
+    # short-word typos that bigram similarity misses (toen -> token);
+    # first char must match: bash!=hash are different words, not typos
+    if best < 0.8 and abs(len(t) - len(w)) <= 1 and t[0] == w[0] and damerau1(t, w):
+        best = 0.8
     return best
 
 
+@lru_cache(maxsize=65536)
+def _word_best_t(w, input_tokens_t):
+    """Best fuzzy match of one keyword word against immutable input_tokens tuple."""
+    if w in input_tokens_t:
+        return 1.0
+    lw = len(w)
+    if lw <= 3:
+        return 0.0
+    best = 0.0
+    for t in input_tokens_t:
+        lt = len(t)
+        if lt > 3 and -3 <= (lt - lw) <= 3:
+            s = _pair_score(w, t)
+            if s > best:
+                best = s
+    return best
+
+
+def word_best(w, input_tokens):
+    """Best fuzzy match of one keyword word against the input tokens."""
+    return _word_best_t(w, input_tokens if type(input_tokens) is tuple else tuple(input_tokens))
+
+
+@lru_cache(maxsize=16384)
+def _prep_kw(raw):
+    kw = norm(raw)
+    if not kw:
+        return None
+    if " " in kw:
+        words = tuple(dict.fromkeys(w for w in kw.split(" ") if len(w) > 1 and w not in STOPWORDS))
+        return (kw, True, words)
+    return (kw, False, ())
+
+
 def score_entry(entry, input_norm, input_tokens, explain=None):
+    it = input_tokens if type(input_tokens) is tuple else tuple(input_tokens)
     score = 0.0
     for raw in entry["keywords"]:
-        kw = norm(raw)
-        if not kw:
+        prep = _prep_kw(raw)
+        if prep is None:
             continue
-        if " " in kw:
+        kw, is_multi, words = prep
+        if is_multi:
             # Multi-word keyword: exact substring wins (but only for phrases of
             # at least 5 chars: "up d" must not match inside "backup di");
             # otherwise every unique content word must be present.
@@ -109,12 +148,11 @@ def score_entry(entry, input_norm, input_tokens, explain=None):
                 if explain is not None:
                     explain.append(f"  +2.00 phrase '{kw}'")
                 continue
-            words = list(dict.fromkeys(w for w in kw.split(" ") if len(w) > 1 and w not in STOPWORDS))
             if len(words) < 2:
                 continue
             total, all_found = 0.0, True
             for w in words:
-                b = word_best(w, input_tokens)
+                b = _word_best_t(w, it)
                 if not b:
                     all_found = False
                     break
@@ -125,7 +163,7 @@ def score_entry(entry, input_norm, input_tokens, explain=None):
                 if explain is not None:
                     explain.append(f"  +{gain:.2f} fuzzy-phrase '{kw}'")
             continue
-        best = word_best(kw, input_tokens)
+        best = _word_best_t(kw, it)
         if best:
             score += best
             if explain is not None:
