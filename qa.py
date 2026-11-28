@@ -133,6 +133,7 @@ def _prep_kw(raw):
 
 def score_entry(entry, input_norm, input_tokens, explain=None):
     it = input_tokens if type(input_tokens) is tuple else tuple(input_tokens)
+    input_nosp = input_norm.replace(" ", "") if input_norm else ""
     score = 0.0
     for raw in entry["keywords"]:
         prep = _prep_kw(raw)
@@ -140,13 +141,18 @@ def score_entry(entry, input_norm, input_tokens, explain=None):
             continue
         kw, is_multi, words = prep
         if is_multi:
-            # Multi-word keyword: exact substring wins (but only for phrases of
-            # at least 5 chars: "up d" must not match inside "backup di");
+            # Multi-word keyword: exact substring or spaceless match wins (handles fused words like "come tichiami");
             # otherwise every unique content word must be present.
             if len(kw) >= 5 and kw in input_norm:
                 score += 2
                 if explain is not None:
                     explain.append(f"  +2.00 phrase '{kw}'")
+                continue
+            kw_nosp = kw.replace(" ", "")
+            if len(kw_nosp) >= 6 and kw_nosp in input_nosp:
+                score += 2
+                if explain is not None:
+                    explain.append(f"  +2.00 spaceless-phrase '{kw}'")
                 continue
             if len(words) < 2:
                 continue
