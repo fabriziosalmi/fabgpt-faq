@@ -733,5 +733,260 @@
       "chiusura"
     ],
     "footnote": "Non attendere la forensics completa prima del preallarme a 24 ore"
+  },
+  "opentofu-remote-state-locking": {
+    "archetype": "PipelineFlow",
+    "title": "OpenTofu Remote State & Locking",
+    "caption": "Stato cifrato e lock atomico per evitare corruzione tra apply simultanei",
+    "nodes": [
+      {
+        "label": "Dev / CI",
+        "sub": "tofu apply",
+        "badge": "Trigger",
+        "lines": [
+          1,
+          2
+        ]
+      },
+      {
+        "label": "State Lock",
+        "sub": "use_lockfile = true",
+        "badge": "Mutex",
+        "highlight": true,
+        "lines": [
+          7,
+          7
+        ]
+      },
+      {
+        "label": "S3 / GCS",
+        "sub": "Versioning + KMS",
+        "badge": "Backend",
+        "lines": [
+          3,
+          6
+        ]
+      },
+      {
+        "label": "Infra Cloud",
+        "sub": "Diff applicato",
+        "badge": "Target",
+        "ask": "Come funziona la drift detection e come si importano risorse esistenti in OpenTofu/Terraform?"
+      }
+    ],
+    "edges": [
+      "acquisisce lock",
+      "legge/scrive",
+      "riconcilia"
+    ],
+    "footnote": "Un solo writer alla volta: zero state corrotti"
+  },
+  "github-actions-oidc-keyless": {
+    "archetype": "TimelineSequence",
+    "title": "GitHub Actions OIDC Keyless Auth",
+    "caption": "Zero chiavi statiche nei secrets: credenziali STS temporanee legate al repo",
+    "nodes": [
+      {
+        "label": "Job CI",
+        "sub": "id-token: write",
+        "badge": "1. Request",
+        "lines": [
+          1,
+          3
+        ]
+      },
+      {
+        "label": "JWT Firmato",
+        "sub": "sub: repo + branch",
+        "badge": "2. OIDC",
+        "highlight": true,
+        "lines": [
+          4,
+          5
+        ]
+      },
+      {
+        "label": "STS / WIF",
+        "sub": "Verifica trust policy",
+        "badge": "3. Exchange",
+        "lines": [
+          6,
+          8
+        ]
+      },
+      {
+        "label": "Token 15m",
+        "sub": "Scade a fine job",
+        "badge": "4. Deploy",
+        "ask": "Come si esegue l'hardening di GitHub Actions per prevenire token leak e pwn requests?"
+      }
+    ],
+    "edges": [
+      "emette JWT",
+      "verifica claim",
+      "rilascia STS"
+    ],
+    "footnote": "Nessun secret statico da ruotare o esfiltrare"
+  },
+  "blue-green-vs-canary-deployment": {
+    "archetype": "CompareSplit",
+    "title": "Blue-Green vs Canary Deployment",
+    "caption": "Switch istantaneo 100% vs esposizione controllata 10% -> 100%",
+    "nodes": [
+      {
+        "label": "Blue-Green",
+        "sub": "2 stack completi · switch 100% · rollback 1s",
+        "badge": "Instant Switch",
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "Canary",
+        "sub": "90% v1 / 10% v2 · misura SLO p99 -> scala",
+        "badge": "Risk Control",
+        "highlight": true,
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "label": "Entrambi richiedono migrazioni DB retrocompatibili (Expand-and-Contract)",
+        "sub": "Zero downtime reale su app + schema",
+        "badge": "Regola DB",
+        "ask": "Come si fanno migrazioni di schema su PostgreSQL senza bloccare la produzione (zero-downtime)?"
+      }
+    ]
+  },
+  "cosign-sigstore-container-signing": {
+    "archetype": "PipelineFlow",
+    "title": "Sigstore Cosign Keyless Signing",
+    "caption": "Firma del digest SHA-256 in CI e verifica crittografica prima del deploy",
+    "nodes": [
+      {
+        "label": "CI OIDC",
+        "sub": "Identita workflow",
+        "badge": "Auth",
+        "lines": [
+          1,
+          2
+        ]
+      },
+      {
+        "label": "Fulcio CA",
+        "sub": "Cert X.509 (10m)",
+        "badge": "Cert",
+        "highlight": true,
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "Rekor Log",
+        "sub": "Transparency proof",
+        "badge": "Audit",
+        "lines": [
+          5,
+          7
+        ]
+      },
+      {
+        "label": "K8s Policy",
+        "sub": "cosign verify OK",
+        "badge": "Gate",
+        "ask": "Cos'è SLSA Provenance e come si generano attestazioni di build verificabili in CI/CD?"
+      }
+    ],
+    "edges": [
+      "cert effimero",
+      "firma + log",
+      "ammette Pod"
+    ],
+    "footnote": "Firma sempre il digest @sha256, mai il tag mutabile"
+  },
+  "gitlab-ci-templates-rules-dag": {
+    "archetype": "ArchitectureStack",
+    "title": "GitLab CI DAG Pipeline",
+    "caption": "Con needs: i job partono appena le dipendenze dirette sono verdi",
+    "nodes": [
+      {
+        "label": "Rules (MR / main / tag)",
+        "sub": "Filtra i job pertinenti al contesto",
+        "badge": "Trigger",
+        "lines": [
+          9,
+          11
+        ]
+      },
+      {
+        "label": "DAG needs: [build_wheel]",
+        "sub": "Salta l'attesa di stage non correlati",
+        "badge": "Graph",
+        "highlight": true,
+        "lines": [
+          1,
+          4
+        ]
+      },
+      {
+        "label": "Artifacts con expire_in: 7d",
+        "sub": "Report JUnit + pulizia disco automatica",
+        "badge": "Output",
+        "lines": [
+          5,
+          8
+        ]
+      }
+    ]
+  },
+  "packer-golden-images-immutable": {
+    "archetype": "PipelineFlow",
+    "title": "Packer Golden Image Pipeline",
+    "caption": "Immagini immutabili compilate in CI, zero drift post-boot",
+    "nodes": [
+      {
+        "label": "ISO / Cloud Img",
+        "sub": "Checksum SHA-256",
+        "badge": "Base",
+        "lines": [
+          1,
+          4
+        ]
+      },
+      {
+        "label": "Hardening",
+        "sub": "CIS + Ansible",
+        "badge": "Provision",
+        "lines": [
+          5,
+          6
+        ]
+      },
+      {
+        "label": "Template 9000",
+        "sub": "cloud-init + agent",
+        "badge": "Freeze",
+        "highlight": true,
+        "lines": [
+          4,
+          7
+        ]
+      },
+      {
+        "label": "OpenTofu Clone",
+        "sub": "VM identiche in 15s",
+        "badge": "Deploy",
+        "ask": "Come si gestisce il remote state di OpenTofu/Terraform con state locking e cifratura?"
+      }
+    ],
+    "edges": [
+      "verifica",
+      "sigilla",
+      "clona"
+    ],
+    "footnote": "Aggiorni ricompilando il template, mai patchando a mano"
   }
 }
