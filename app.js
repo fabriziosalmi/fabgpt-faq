@@ -741,10 +741,25 @@
       const scene = diagramId && SCENES[diagramId];
       const svg = diagramId && DIAGRAMS[diagramId];
       if (scene && window.FabScenes) {
+        const onHoverLines = (range) => {
+          const codeEl = contentEl.querySelector('.code-block pre code.has-lines');
+          if (!codeEl) return;
+          const lines = codeEl.querySelectorAll('.cl');
+          if (!range) {
+            codeEl.classList.remove('is-spotlit');
+            lines.forEach(l => l.classList.remove('is-hi-line'));
+            return;
+          }
+          codeEl.classList.add('is-spotlit');
+          lines.forEach((l, idx) => {
+            const n = idx + 1;
+            l.classList.toggle('is-hi-line', n >= range[0] && n <= range[1]);
+          });
+        };
         contentEl.appendChild(window.FabScenes.mount(scene, (q) => {
           if (streaming && finishStream) finishStream();
           ask(q);
-        }, false));
+        }, false, onHoverLines));
       } else if (svg) {
         const fig = document.createElement('figure');
         fig.className = 'diagram';

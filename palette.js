@@ -78,6 +78,52 @@
     if (e.target.closest('#theme-toggle')) cycleSkin(e);
   });
 
+  /* ---------- interactive 13-Gate Popover ---------- */
+  let gatePop = null;
+  const GATES_LIST = [
+    'G1 Integrità KB', 'G2 Canoniche 100%', 'G3 Typo >=90%', 'G4 Batteria 899',
+    'G5 Negativi 100%', 'T1-T5 Grafo', 'T6 Tools 58/58', 'T7 Comandi 230',
+    'T8 Maratone', 'T9 Ground Truth', 'T10 Dialogue Acts', 'T11 Refusal Guard',
+    'T12-T13 Dash+SVG'
+  ];
+
+  function closeGatePop() {
+    if (gatePop) { gatePop.remove(); gatePop = null; }
+  }
+
+  function openGatePop(anchor) {
+    closeGatePop();
+    const r = anchor.getBoundingClientRect();
+    gatePop = document.createElement('div');
+    gatePop.className = 'gate-popover';
+    gatePop.setAttribute('role', 'dialog');
+    gatePop.setAttribute('aria-label', '13 quality gate verificati');
+    gatePop.innerHTML =
+      '<div class="gate-pop-head"><span>13/13 Quality Gate verificati</span><span class="gate-meter" aria-hidden="true">' + '<i></i>'.repeat(13) + '</span></div>' +
+      '<ul class="gate-pop-list">' + GATES_LIST.map(g => '<li>' + g + '</li>').join('') + '</ul>' +
+      '<div class="gate-pop-foot"><span>Zero allucinazioni · CI attiva</span><a href="' + BASE + 'trasparenza/">Report completo →</a></div>';
+    document.body.appendChild(gatePop);
+    const pw = gatePop.offsetWidth;
+    const left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left));
+    const top = Math.min(window.innerHeight - gatePop.offsetHeight - 12, r.bottom + 8);
+    gatePop.style.left = left + 'px';
+    gatePop.style.top = Math.max(12, top) + 'px';
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('.hero-pill, .layer-pill');
+    if (trigger && trigger.querySelector('.gate-meter')) {
+      e.preventDefault();
+      if (gatePop) closeGatePop();
+      else openGatePop(trigger);
+      return;
+    }
+    if (gatePop && !e.target.closest('.gate-popover')) closeGatePop();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && gatePop) closeGatePop();
+  });
+
   /* ---------- zero-line header at rest -> frosted hairline on scroll ---------- */
   const topbarEl = document.querySelector('.topbar-unified');
   if (topbarEl) {

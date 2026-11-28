@@ -2812,7 +2812,8 @@
       "keywords": [
         "nginx",
         "nginx reverse proxy",
-        "configurare nginx"
+        "configurare nginx",
+        "nginx a cosa serve"
       ],
       "answers": [
         "Nginx è un web server open-source ad alte prestazioni: serve file statici, fa da reverse proxy e bilancia il carico, con un'architettura event-driven che regge moltissime connessioni con poca RAM. Lo trovi davanti a quasi tutto: siti statici, app, API, e si configura in `nginx.conf` a blocchi (`server`, `location`). Per HTTPS vedi [come configurarlo](q/configurare-https-su-nginx/); il confronto con Apache è [qui](q/apache-vs-nginx-quale-web-server/).",
@@ -2833,7 +2834,9 @@
         "apache o nginx quale web server scegliere",
         "apache vs nginx",
         "meglio apache o nginx",
-        "differenza apache nginx"
+        "differenza apache nginx",
+        "apache o nginx",
+        "quale web server"
       ],
       "answers": [
         "**Nginx** e **Apache HTTP Server** sono entrambi maturi e affidabili, ma nascono con architetture diverse:\n\n- **Nginx** usa un modello asincrono event-driven: regge decine di migliaia di connessioni concorrenti con pochissima RAM. È la scelta di default come reverse proxy, load balancer, terminazione TLS e serving di file statici.\n- **Apache** (con MPM `event`) regge bene il carico moderno, ma il suo vero vantaggio resta il supporto nativo a `.htaccess` per configurazioni per-directory (tipico di shared hosting e legacy PHP/WordPress).\n\n```bash\nsudo nginx -t && sudo systemctl reload nginx\nsudo apachectl configtest && sudo systemctl reload apache2\n```\n\nRegola pratica: scegli **Nginx** (o Caddy se vuoi HTTPS automatico senza boilerplate) per reverse proxy e microservizi; scegli **Apache** solo se dipendi da `.htaccess` o moduli specifici.",
@@ -3623,7 +3626,8 @@
         "docker",
         "container docker",
         "immagine docker",
-        "volumi e reti docker"
+        "volumi e reti docker",
+        "docker a cosa serve"
       ],
       "answers": [
         "Docker impacchetta un'app con tutto ciò che le serve e la fa girare uguale ovunque: l'**immagine** è lo stampo immutabile a layer, il **container** è l'istanza in esecuzione isolata, i **volumi** tengono i dati fuori dal ciclo di vita del container (sotto `/var/lib/docker/volumes/`), la **rete** collega i container tra loro con DNS per nome sulle bridge dedicate. Installazione ufficiale su Ubuntu dal repo Docker (pacchetti `docker-ce`, `docker-ce-cli`, `containerd.io` più i plugin compose e buildx), verifica con `docker run --rm hello-world`. Alternative: [Podman](q/podman-vs-docker-rootless/) per il rootless senza demone.",
@@ -9708,7 +9712,9 @@
         "npm interno",
         "substitution attack",
         "dipendenza sostituita",
-        "dependency confusion e typosquatting"
+        "dependency confusion e typosquatting",
+        "dependency confusion attacco",
+        "pacchetti privati pubblici"
       ],
       "answers": [
         "La **Dependency Confusion** sfrutta come i gestori di pacchetti scelgono *da dove* scaricare una dipendenza. Molte aziende usano pacchetti **interni** (`azienda-utils`) ospitati su un registry privato. Se un attaccante pubblica un pacchetto con lo **stesso nome** e una **versione più alta** sul registry *pubblico* (npm, PyPI), il gestore (configurato male) può preferirlo: scarica ed esegue il pacchetto dell'attaccante credendolo l'aggiornamento interno. Alex Birsan lo dimostrò nel 2021 bucando decine di grandi aziende con questa sola idea.\n\nÈ imparentato con il [typosquatting](q/cos-e-il-typosquatting/) e con lo **slopsquatting** ([i nomi di pacchetti che gli LLM inventano](q/allucinazioni-llm-dipendenze-inventate/)): tutte varianti dell'attacco alla [supply chain](q/cos-e-la-supply-chain-security/) via nome.\n\nLe difese: **scoping/namespace** dei pacchetti interni (npm scopes, prefissi riservati), **pinning** con lockfile e hash verificati, configurare il gestore perché i pacchetti interni vengano *solo* dal registry privato (mai fallback al pubblico per quei nomi), e proxy/mirror controllati. Sul fronte automatico, uno strumento in [pipeline](q/sicurezza-nella-pipeline-cicd/) come [ai-dependency-guard](https://github.com/fabriziosalmi/ai-dependency-guard) valida le dipendenze contro i registry ufficiali; la stessa logica applicata a un problema imparentato."
@@ -20356,7 +20362,9 @@
         "alter table lock postgresql",
         "lock_timeout postgresql",
         "expand and contract database",
-        "migrazioni sicure postgres"
+        "migrazioni sicure postgres",
+        "migrazioni di schema postgresql",
+        "migrazioni senza bloccare produzione"
       ],
       "answers": [
         "Su una tabella trafficata, un `ALTER TABLE` incauto acquisisce un **`ACCESS EXCLUSIVE` lock**: anche se l'operazione dura 200ms, resta in coda dietro una query lenta e nel frattempo **blocca tutte le `SELECT` e `UPDATE` successive**, mandando giù l'app.\n\nRegole pratiche per migrazioni zero-downtime:\n- Imposta sempre un **`lock_timeout`** basso prima di ogni DDL (fallire e ritentare è meglio che congelare il sito):\n\n```sql\nSET lock_timeout = '2s';\nALTER TABLE users ADD COLUMN plan TEXT DEFAULT 'free';\n```\n\n- Crea indici solo con **`CREATE INDEX CONCURRENTLY`** (fuori da blocchi transazionali).\n- Aggiungi vincoli `NOT NULL` o foreign key con **`NOT VALID`** e poi esegui **`VALIDATE CONSTRAINT`** (che non blocca le scritture).\n- Per rinominare o cambiare tipo a una colonna usa il pattern **Expand and Contract** su 2–3 deploy progressivi (aggiungi nuova colonna, scrivi su entrambe, backfill a batch, switch lettura, rimuovi la vecchia)."

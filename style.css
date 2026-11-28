@@ -2055,8 +2055,86 @@ kbd, .cmdk-btn kbd {
   .topbar-unified .topbar-links a { font-size: 12px; width: auto; }
 }
 @media (max-width: 540px) {
-  .topbar-unified .topbar-links { display: none; }
+  .topbar-unified { height: auto; flex-wrap: wrap; padding: 8px 14px 6px; row-gap: 6px; }
+  .topbar-unified .topbar-links {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .topbar-unified .topbar-links a { font-size: 12px; padding: 2px 0; }
 }
+
+/* Interactive Spotlight: Scene SVG node hover -> Code Card lines highlight */
+.code-block pre code.is-spotlit .cl {
+  opacity: 0.3;
+  transition: opacity 0.14s var(--ease), background 0.14s var(--ease);
+}
+.code-block pre code.is-spotlit .cl.is-hi-line {
+  opacity: 1;
+  background: oklch(0.65 0.13 158 / 0.12);
+  box-shadow: inset 2px 0 0 var(--accent);
+  border-radius: 2px;
+}
+
+/* Interactive 13-Gate Popover */
+.layer-pill { cursor: pointer; }
+.gate-popover {
+  position: fixed;
+  z-index: 80;
+  width: min(320px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--bg-raised);
+  color: var(--text);
+  box-shadow: var(--elev);
+  font-size: 12px;
+  line-height: 1.45;
+  animation: code-card-in 0.14s var(--ease) both;
+}
+.gate-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.gate-pop-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+.gate-pop-list li::before {
+  content: "✓ ";
+  color: var(--accent);
+  font-weight: 700;
+}
+.gate-pop-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+}
+.gate-pop-foot a {
+  color: var(--link);
+  text-decoration: none;
+  font-weight: 600;
+}
+.gate-pop-foot a:hover { text-decoration: underline; }
 .ctxcrumb-bar {
   display: flex;
   align-items: center;
