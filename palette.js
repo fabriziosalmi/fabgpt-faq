@@ -40,6 +40,8 @@
     updateThemeColor(valid);
     const lbl = document.getElementById('skin-label');
     if (lbl) lbl.textContent = SKIN_LABELS[valid];
+    const toggleBtn = document.getElementById('theme-toggle');
+    if (toggleBtn) toggleBtn.setAttribute('aria-label', 'Cambia tema visivo (attuale: ' + SKIN_LABELS[valid] + ')');
     if (persist) {
       try {
         localStorage.setItem(STORAGE_KEY, valid);
@@ -331,9 +333,47 @@
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('#cmdk-trigger')) openPalette();
+    document.querySelectorAll('details.brand-switch[open]').forEach(d => {
+      if (!d.contains(e.target)) d.removeAttribute('open');
+    });
+    const preCopy = e.target.closest('.pre-copy-btn');
+    if (preCopy) {
+      e.stopPropagation();
+      const pre = preCopy.closest('pre');
+      const code = pre && (pre.querySelector('code')?.textContent || pre.innerText || '').trim();
+      if (code && navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(() => {
+          if (navigator.vibrate) navigator.vibrate(12);
+          preCopy.classList.add('copied');
+          preCopy.textContent = '✓ Copiato';
+          setTimeout(() => { preCopy.classList.remove('copied'); preCopy.textContent = 'Copia'; }, 1400);
+        });
+      }
+      return;
+    }
+    const toolCopy = e.target.closest('.tool-copy-btn');
+    if (toolCopy) {
+      const out = document.getElementById('tool-out');
+      if (out && navigator.clipboard) {
+        const clone = out.cloneNode(true);
+        clone.querySelectorAll('.tool-out-actions').forEach(el => el.remove());
+        const txt = (clone.innerText || clone.textContent || '').trim();
+        if (txt) {
+          navigator.clipboard.writeText(txt).then(() => {
+            if (navigator.vibrate) navigator.vibrate(12);
+            toolCopy.classList.add('copied');
+            toolCopy.textContent = '✓ Copiato';
+            setTimeout(() => { toolCopy.classList.remove('copied'); toolCopy.textContent = 'Copia risultato'; }, 1400);
+          });
+        }
+      }
+    }
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('details.brand-switch[open]').forEach(d => d.removeAttribute('open'));
+    }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if (dialogEl && dialogEl.open) dialogEl.close();
@@ -345,5 +385,16 @@
         openPalette();
       }
     }
+  });
+
+  /* ---------- 1-click Copy button on static <pre> blocks (/comandi/, /porta/) ---------- */
+  document.querySelectorAll('.cmd-card pre, .page pre').forEach((pre) => {
+    if (pre.closest('.code-block') || pre.querySelector('.pre-copy-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pre-copy-btn';
+    btn.setAttribute('aria-label', 'Copia comando');
+    btn.textContent = 'Copia';
+    pre.appendChild(btn);
   });
 })();

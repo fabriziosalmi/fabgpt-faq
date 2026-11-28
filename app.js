@@ -678,7 +678,7 @@
         + "<path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'></path>"
         + "<polyline points='14 2 14 8 20 8'></polyline><line x1='16' y1='13' x2='8' y2='13'></line>"
         + "<line x1='16' y1='17' x2='8' y2='17'></line><polyline points='10 9 9 9 8 9'></polyline></svg>"
-        + `<span>Copia sessione (${historySnapshot.length})</span>`;
+        + `<span>Copia sessione (${historySnapshot.length} turni)</span>`;
       btnSess.addEventListener('click', () => {
         const mdTurns = historySnapshot.map((t, idx) => `### ${idx + 1}. ${t.q}\n\n${t.a}`).join('\n\n---\n\n');
         const exportText = `# Sessione FabGPT-FAQ (${historySnapshot.length} turni)\n\n${mdTurns}`;
@@ -688,7 +688,7 @@
             btnSess.querySelector('span').textContent = 'Sessione copiata!';
             setTimeout(() => {
               btnSess.classList.remove('copied');
-              btnSess.querySelector('span').textContent = `Copia sessione (${historySnapshot.length})`;
+              btnSess.querySelector('span').textContent = `Copia sessione (${historySnapshot.length} turni)`;
             }, 1500);
           });
         }
@@ -1462,7 +1462,32 @@
 
     const heroCard = document.getElementById('hero-card');
     const heroCount = document.getElementById('hero-count');
-    if (heroCount) heroCount.textContent = DB.entries.length + ' risposte verificate';
+    if (heroCount) heroCount.textContent = new Intl.NumberFormat('it-IT').format(DB.entries.length) + ' risposte verificate';
+    const brandHome = document.getElementById('brand-home');
+    if (brandHome) {
+      brandHome.addEventListener('click', (e) => {
+        if (document.body.classList.contains('is-empty')) {
+          e.preventDefault();
+          inputEl.focus();
+          return;
+        }
+        e.preventDefault();
+        if (streaming && finishStream) finishStream();
+        chatEl.querySelectorAll('.msg').forEach(el => el.remove());
+        if (heroCard) heroCard.classList.remove('dismissed');
+        document.body.classList.add('is-empty');
+        if (ctxCrumb) ctxCrumb.hidden = true;
+        if (jumpBtn) jumpBtn.hidden = true;
+        sessionTurns.length = 0;
+        lastEntry = null;
+        if (window.location.search) history.replaceState(null, '', window.location.pathname);
+        inputEl.value = '';
+        inputEl.style.height = 'auto';
+        sendBtn.disabled = true;
+        hideOmnibar();
+        inputEl.focus();
+      });
+    }
     const starterGrid = document.getElementById('starter-grid');
     if (starterGrid) {
       starterGrid.addEventListener('click', e => {
