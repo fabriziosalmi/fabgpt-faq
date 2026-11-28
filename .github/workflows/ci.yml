@@ -1,0 +1,68 @@
+name: Quality Gates & Build Check
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Repo hygiene check
+        run: |
+          if git ls-files --error-unmatch .triage400.json >/dev/null 2>&1; then
+            echo "ERROR: .triage400.json must not be tracked in git"
+            exit 1
+          fi
+
+      - name: T6 deterministic tools (Node)
+        run: node tools_test.mjs
+
+      - name: Battery (qa.py)
+        run: python3 qa.py
+
+      - name: G1-G5 single-turn bench (bench.py)
+        run: python3 bench.py
+
+      - name: T1-T5 trajectories & graph (traj.py)
+        run: python3 traj.py
+
+      - name: T7 command cards (cmdcheck.py)
+        run: python3 cmdcheck.py
+
+      - name: T8 conversation marathons (convcheck.py)
+        run: python3 convcheck.py
+
+      - name: T9 ground-truth layer (groundcheck.py)
+        run: python3 groundcheck.py
+
+      - name: T10 dialogue acts (dialogcheck.py)
+        run: python3 dialogcheck.py
+
+      - name: T11 refusal guard (guardcheck.py)
+        run: python3 guardcheck.py
+
+      - name: T12 no long dashes (dashcheck.py)
+        run: python3 dashcheck.py
+
+      - name: Build freshness check
+        run: |
+          python3 build.py
+          git diff --exit-code --stat

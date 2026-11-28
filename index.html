@@ -1,24 +1,35 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-base="">
 <head>
   <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qKOSqlQG6FhYddlaB9jvO91UOnsHCJ/+bYkt2NOtm7o='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+  <meta name="color-scheme" content="light dark">
+  <script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
+  <meta name="fab-data-v" content="faq=f0eca65c&diagrams=0e13b16c&ports=7b7f8891&commands=eac979c2&ground=61ebb49e&dialog=b73fea8c&guard=006c2da0">
+<meta name="fab-index-v" content="c1b0da7b">
   <meta name="description" content="FabGPT-FAQ: chiedimi qualsiasi cosa su cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi. Risposte verificate, zero allucinazioni.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://chat.fabriziosalmi.com/">
   <title>FabGPT-FAQ</title>
   <meta property="og:type" content="website">
   <meta property="og:title" content="FabGPT-FAQ">
   <meta property="og:description" content="FAQ interattiva su cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi. Risposte verificate, zero allucinazioni.">
-  <meta property="og:image" content="https://fabriziosalmi.github.io/fabgpt-faq/og.svg">
+  <meta property="og:url" content="https://chat.fabriziosalmi.com/">
+  <meta property="og:image" content="https://chat.fabriziosalmi.com/og/default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:site_name" content="FabGPT-FAQ">
   <meta property="og:locale" content="it_IT">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://fabriziosalmi.github.io/fabgpt-faq/og.svg">
-  <link rel="stylesheet" href="style.css?v=3956f8ff">
+  <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","name":"FabGPT-FAQ","url":"https://chat.fabriziosalmi.com/","inLanguage":"it","description":"FAQ interattiva su cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi. Risposte verificate, zero allucinazioni.","potentialAction":{"@type":"SearchAction","target":"https://chat.fabriziosalmi.com/?q={search_term_string}","query-input":"required name=search_term_string"}},{"@context":"https://schema.org","@type":"Person","name":"Fabrizio Salmi","url":"https://github.com/fabriziosalmi","sameAs":["https://github.com/fabriziosalmi","https://www.linkedin.com/in/fabriziosalmi","https://fabriziosalmi.github.io/identity/"]}]</script>
+  <link rel="stylesheet" href="style.css?v=d82c9c05">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 </head>
 <body>
   <header class="topbar">
@@ -26,15 +37,43 @@
       <span class="brand-dot">F</span>
       <span class="brand-name">FabGPT-FAQ</span>
     </div>
-    <nav class="topnav"><a href="q/" title="Tutte le domande" aria-label="Tutte le domande"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a></nav>
+    <nav class="topnav" aria-label="Azioni rapide">
+      <button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Cerca</span>
+        <kbd>⌘K</kbd>
+      </button>
+      <button type="button" class="theme-btn" id="theme-toggle" aria-label="Cambia tema">
+        <span class="ic-moon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span class="sr-only">Passa al tema scuro</span></span>
+        <span class="ic-sun"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span class="sr-only">Passa al tema chiaro</span></span>
+      </button>
+    </nav>
   </header>
 
   <div class="statbar" id="statbar" aria-label="Sezioni del sito">
-    <nav class="statnav" aria-label="Sezioni"><a href="percorsi/" title="Percorsi" aria-label="Percorsi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></a><a href="comandi/" title="Comandi" aria-label="Comandi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></a><a href="tools/" title="Tools" aria-label="Tools"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></a><a href="porta/" title="Porte" aria-label="Porte"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></a><a href="q/" title="Tutte le domande" aria-label="Tutte le domande"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a></nav>
+    <nav class="statnav" aria-label="Sezioni">
+      <a href="percorsi/" title="Percorsi" aria-label="Percorsi"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span class="nav-lbl">Percorsi</span></a>
+      <a href="comandi/" title="Comandi" aria-label="Comandi"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><span class="nav-lbl">Comandi</span></a>
+      <a href="tools/" title="Tools" aria-label="Tools"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span class="nav-lbl">Tools</span></a>
+      <a href="porta/" title="Porte" aria-label="Porte"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><span class="nav-lbl">Porte</span></a>
+      <a href="q/" title="Tutte le domande" aria-label="Tutte le domande"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span class="nav-lbl">Domande</span></a>
+    </nav>
     <a class="ctxcrumb" id="ctxcrumb" hidden title="Apri questa risposta come pagina"><span class="ctxcrumb-ic" id="ctxcrumb-ic" aria-hidden="true"></span><span id="ctxcrumb-tx"></span></a>
   </div>
 
-  <main id="chat" class="chat" aria-live="polite"></main>
+  <main id="chat" class="chat" aria-live="polite">
+    <section class="hero-card" id="hero-card" aria-label="Panoramica">
+      <div class="hero-pill"><span class="hero-dot" aria-hidden="true"></span><span id="hero-count">835 risposte verificate</span> · 0 allucinazioni · 0 tracking</div>
+      <h1>Il motore di risposte tecniche <em>che non inventa mai.</em></h1>
+      <p class="hero-sub">Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare e infrastruttura. Deterministico, open source, verificato da 12 quality gate.</p>
+      <div class="hero-try" aria-label="Esempi rapidi">
+        <button type="button" data-q="10.0.0.0/22"><code>10.0.0.0/22</code> Calcolo CIDR</button>
+        <button type="button" data-q="*/15 * * * *"><code>*/15 * * * *</code> Spiega cron</button>
+        <button type="button" data-q="Cos'è un WAF?">Schema WAF</button>
+        <button type="button" data-q="porta 443"><code>443</code> Porta HTTPS</button>
+      </div>
+    </section>
+  </main>
 
   <footer class="composer">
     <div id="suggestbox" class="suggestbox" role="listbox" aria-label="Domande corrispondenti" hidden></div>
@@ -48,6 +87,7 @@
   </footer>
 
   <script src="tools.js?v=1fefa07c"></script>
-  <script src="app.js?v=08e01f91"></script>
+  <script src="app.js?v=864bca18"></script>
+  <script src="palette.js?v=92846cc7" defer></script>
 </body>
 </html>

@@ -1,7 +1,6 @@
-# Content plan – the 10x knowledge base
+# Content plan (archive: Pass 1)
 
-**PASS 1 COMPLETE (2026-08-29): every backlog line below is shipped ([B1]-[B6]) or
-explicitly merged. KB at 303 entries, 305 URLs, bench green. Next: Fase 2.**
+**Historical note:** Pass 1 below was completed in 2026-08-29. The live entry count is derived dynamically at build/runtime (`{n}` in `faq.json`) and is no longer tracked manually here. For current content rules see `README.md` (notably T12 `dashcheck.py`: no em dash or spaced en dash in user-visible text).
 
 Target: ~600-700 entries, grown in deliberate batches. Each entry: Aranzulla-style
 question title, accurate 80-140 word answer, funnel link to a fabriziosalmi tool
@@ -63,7 +62,7 @@ Working rules (learned so far):
 
 - Concept entries own bare nouns; repo entries own names + phrases. Earliest entry
   wins ties, so order = broad before narrow.
-- En dash (–) for asides, never em dash.
+- No em dash or spaced en dash in user-visible text (enforced by T12 `dashcheck.py`).
 - Answers may admit limits (alpha status, honest trade-offs): credibility is the moat.
 - Every batch ends with: `python3 qa.py` + `python3 bench.py` green → `python3 build.py` → commit.
 - Phrase keywords match exact-substring first, then all-content-words fuzzy (any
