@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "q"
@@ -36,6 +37,41 @@ def inline_md(s: str) -> str:
     return s
 
 
+_HL_KW = re.compile(
+    r"\b(sudo|apt|apt-get|systemctl|docker|compose|kubectl|helm|zfs|zpool|nft|iptables|ufw|dig|curl|openssl|ssh|git|SELECT|FROM|WHERE|CREATE|INDEX|ALTER|TABLE|server|location|proxy_pass|return|listen|ssl_certificate|upstream|services|volumes|ports|image|environment|restart|true|false|null)\b"
+)
+_HL_FLAG = re.compile(r"(\s-{1,2}[a-zA-Z0-9][\w-]*)")
+_HL_STR = re.compile(r'(&quot;[^&]*?&quot;|&#x27;[^&]*?&#x27;)')
+
+
+def highlight_code(code: str, lang: str) -> str:
+    """Lightweight build-time syntax highlighter (zero runtime JS)."""
+    esc = html.escape(code)
+    l = (lang or "").lower()
+    if l not in ("bash", "sh", "shell", "zsh", "yaml", "yml", "json", "nginx", "conf", "ini", "sql", "caddy", "dockerfile", "toml", ""):
+        return esc
+    out_lines = []
+    for line in esc.split("\n"):
+        stripped = line.lstrip()
+        if stripped.startswith("#") or stripped.startswith("-" * 2 + " "):
+            out_lines.append(f'<span class="hl-cm">{line}</span>')
+            continue
+        # Preserve inline strings and CLI flags before keyword highlighting
+        stashed = []
+        def _st_str(m):
+            stashed.append(f'<span class="hl-str">{m.group(0)}</span>')
+            return f"@@HLTOK{len(stashed) - 1}@@"
+        def _st_flg(m):
+            stashed.append(f'<span class="hl-flg">{m.group(0)}</span>')
+            return f"@@HLTOK{len(stashed) - 1}@@"
+        s = _HL_STR.sub(_st_str, line)
+        s = _HL_FLAG.sub(_st_flg, s)
+        s = _HL_KW.sub(r'<span class="hl-kw">\1</span>', s)
+        s = re.sub(r"@@HLTOK(\d+)@@", lambda m: stashed[int(m.group(1))], s)
+        out_lines.append(s)
+    return "\n".join(out_lines)
+
+
 def render_md(text: str) -> str:
     code_blocks = []
 
@@ -51,7 +87,7 @@ def render_md(text: str) -> str:
             f'<button type="button" class="copy-code-btn" aria-label="Copia codice">'
             f'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>'
             f'<span>Copia</span></button></div>'
-            f'<pre><code{clang}>{html.escape(code)}</code></pre>'
+            f'<pre><code{clang}>{highlight_code(code, lang)}</code></pre>'
             f'</div>'
         )
         code_blocks.append(block_html)
@@ -184,14 +220,33 @@ def icon(name: str, size: int = 14) -> str:
             f'style="vertical-align:-2px">{_ICON_PATHS[name]}</svg>')
 
 
+THEME_HEAD = (
+    '<meta name="color-scheme" content="light dark">\n'
+    '<script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector(\'meta[name="color-scheme"]\').content=s;}catch(e){}</script>'
+)
+
+TOPBAR_CONTROLS = (
+    '<button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito">'
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+    '<span>Cerca</span><kbd>⌘K</kbd></button>'
+    '<button type="button" class="theme-btn" id="theme-toggle" aria-label="Cambia tema">'
+    '<span class="ic-moon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span class="sr-only">Passa al tema scuro</span></span>'
+    '<span class="ic-sun"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span class="sr-only">Passa al tema chiaro</span></span>'
+    '</button>'
+)
+
+
 def section_bar(base: str, active: str = "") -> str:
-    items = [("percorsi/", "compass", "Percorsi"), ("comandi/", "terminal", "Comandi"),
-             ("tools/", "wrench", "Tools"), ("porta/", "plug", "Porte"), ("q/", "book", "Tutte le domande")]
+    items = [("percorsi/", "compass", "Percorsi", "Percorsi"),
+             ("comandi/", "terminal", "Comandi", "Comandi"),
+             ("tools/", "wrench", "Tools", "Tools"),
+             ("porta/", "plug", "Porte", "Porte"),
+             ("q/", "book", "Tutte le domande", "Domande")]
     links = "".join(
         f'<a href="{base}{href}" title="{label}" aria-label="{label}"'
         + (' class="on" aria-current="page"' if href == active else "")
-        + f'>{icon(name, 16)}</a>'
-        for href, name, label in items
+        + f'>{icon(name, 14)}<span class="nav-lbl">{short}</span></a>'
+        for href, name, label, short in items
     )
     return f'<div class="statbar"><nav class="statnav" aria-label="Sezioni">{links}</nav></div>'
 
@@ -214,7 +269,7 @@ def footer(base: str) -> str:
 
 
 def close_page(base: str) -> str:
-    return "</main>\n" + footer(base) + "\n</body>\n</html>\n"
+    return f'</main>\n{footer(base)}\n<script src="{base}palette.js" defer></script>\n</body>\n</html>\n'
 
 
 def path_head(**kw):
@@ -225,16 +280,19 @@ def path_head(**kw):
         known = {"percorsi", "comandi", "tools", "porta", "q"}
         active = next((p + "/" for p in parts if p in known), "")
         kw["sbar"] = section_bar(kw["base"], active)
+    kw.setdefault("theme_head", THEME_HEAD)
+    kw.setdefault("top_controls", TOPBAR_CONTROLS)
     return PATH_HEAD.format(**kw)
 
 
-THEME_META = ('<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">\n'
-              '<meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">')
+THEME_META = ('<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">\n'
+              '<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">')
 
 PAGE = """<!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-base="{base}">
 <head>
 <meta charset="UTF-8">
+{theme_head}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <title>{title}</title>
@@ -246,6 +304,9 @@ PAGE = """<!DOCTYPE html>
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{canonical}">
 <meta property="og:image" content="{ogimg}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
@@ -254,50 +315,18 @@ PAGE = """<!DOCTYPE html>
 <meta name="twitter:image" content="{ogimg}">
 <link rel="stylesheet" href="{base}style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">{jsonld}</script>
-<style>
-  .page {{ max-width: 768px; margin: 0 auto; padding: 24px 16px 48px; }}
-  .page h1 {{ font-size: clamp(22px, 4.5vw, 27px); line-height: 1.25; letter-spacing: -0.01em; margin: 6px 0 10px; }}
-  .crumbs {{ font-size: 13px; color: var(--text-dim); margin-bottom: 6px; }}
-  .crumbs a {{ color: var(--text-dim); text-decoration: none; }}
-  .crumbs a:hover {{ color: var(--text); }}
-  .page .answer a {{ color: var(--link); }}
-  .page .answer ul {{ padding-left: 22px; }}
-  .page .answer code {{ background: var(--code-bg); border-radius: 5px; padding: 1px 5px; font-size: 0.9em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
-  .qa-actions {{ display: flex; align-items: center; gap: 12px; margin-top: 24px; flex-wrap: wrap; }}
-  .sol-box {{ display: block; margin-top: 22px; padding: 14px 16px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); }}
-  .sol-kicker {{ display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }}
-  .sol-box p {{ margin: 2px 0 10px; font-size: 14px; color: var(--text-dim); }}
-  .sol-box strong {{ font-size: 15px; }}
-  .sol-links {{ display: flex; gap: 16px; flex-wrap: wrap; }}
-  .sol-links a {{ color: var(--link); text-decoration: none; font-weight: 600; font-size: 13.5px; }}
-  .sol-links a:hover {{ text-decoration: underline; }}
-  .copy-qa-btn {{ display: inline-flex; align-items: center; gap: 6px; background: var(--bg-soft); color: var(--text-dim); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 13px; font-family: inherit; font-weight: 500; cursor: pointer; transition: all .15s ease; }}
-  .copy-qa-btn:hover {{ background: var(--border); color: var(--text); }}
-  .copy-qa-btn.copied {{ background: rgba(16, 163, 127, 0.15); color: var(--accent); border-color: var(--accent); }}
-  .page .ask {{ display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 999px; padding: 8px 16px; text-decoration: none; font-weight: 600; font-size: 13px; transition: background var(--t); }}
-  .page .ask:hover {{ background: var(--link); }}
-  .page .related {{ margin-top: 36px; border-top: 1px solid var(--border); padding-top: 20px; }}
-  .page .related h2 {{ font-size: 16px; margin-bottom: 12px; }}
-  .page .related a {{ color: var(--link); text-decoration: none; }}
-  .page .related a:hover {{ text-decoration: underline; }}
-  .page .related li {{ margin: 8px 0; }}
-  .diagram {{ margin: 24px 0 8px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); }}
-  .diagram svg {{ display: block; max-width: 100%; height: auto; }}
-  .answer code {{ cursor: pointer; }}
-  .answer code:hover {{ outline: 1px solid var(--border); }}
-  .answer code.copied {{ outline: 1px solid var(--accent); color: var(--accent); }}
-</style>
 </head>
 <body>
+<div class="read-progress" aria-hidden="true"></div>
 <header class="topbar">
   <a class="brand" href="{base}" style="text-decoration:none;color:inherit">
     <span class="brand-dot">F</span>
     <span class="brand-name">FabGPT-FAQ</span>
   </a>
-  <nav class="topnav"><a href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
 </header>
 {sbar}
 <main class="page">
@@ -316,6 +345,9 @@ PAGE = """<!DOCTYPE html>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
         <span>Copia Q&A</span>
       </button>
+      <button type="button" class="share-btn" id="copy-link-btn" aria-label="Copia link della scheda"><span>Copia link</span></button>
+      <a class="share-btn" href="{share_li}" target="_blank" rel="noopener" aria-label="Condividi su LinkedIn">LinkedIn ↗</a>
+      <a class="share-btn" href="{share_x}" target="_blank" rel="noopener" aria-label="Condividi su X">X ↗</a>
       <a class="ask" href="{base}?q={id}">{ic_chat} Apri nella chat interattiva</a>
     </div>
     {solution}
@@ -340,72 +372,17 @@ PAGE = """<!DOCTYPE html>
   </article>
 </main>
 {foot}
-<script>
-document.addEventListener('click',function(e){{
-  var copyCodeBtn = e.target.closest('.copy-code-btn');
-  if (copyCodeBtn) {{
-    var block = copyCodeBtn.closest('.code-block');
-    var code = block ? block.querySelector('code')?.textContent : '';
-    if (code && navigator.clipboard) {{
-      navigator.clipboard.writeText(code).then(function(){{
-        copyCodeBtn.classList.add('copied');
-        copyCodeBtn.querySelector('span').textContent = 'Copiato!';
-        setTimeout(function(){{
-          copyCodeBtn.classList.remove('copied');
-          copyCodeBtn.querySelector('span').textContent = 'Copia';
-        }}, 1500);
-      }});
-    }}
-    return;
-  }}
-  var c=e.target.closest('code:not(pre code)'); if(!c)return;
-  navigator.clipboard&&navigator.clipboard.writeText(c.textContent).then(function(){{
-    c.classList.add('copied'); setTimeout(function(){{c.classList.remove('copied')}},900);
-  }});
-}});
-document.getElementById('copy-page-btn')?.addEventListener('click', function(){{
-  var btn = this;
-  var q = document.getElementById('page-question')?.innerText.trim() || '';
-  var a = document.getElementById('page-answer')?.innerText.trim() || '';
-  var formatted = "Q: " + q + "\\n\\nA:\\n" + a;
-  if(navigator.clipboard){{
-    navigator.clipboard.writeText(formatted).then(function(){{
-      btn.classList.add('copied');
-      btn.querySelector('span').textContent = 'Copiato!';
-      setTimeout(function(){{
-        btn.classList.remove('copied');
-        btn.querySelector('span').textContent = 'Copia Q&A';
-      }}, 1500);
-    }});
-  }}
-}});
-document.querySelectorAll('.copy-diagram-btn').forEach(function(btn){{
-  btn.addEventListener('click', function(e){{
-    e.stopPropagation();
-    var fig = btn.closest('.diagram');
-    var svg = fig ? fig.querySelector('svg:not(.copy-diagram-btn svg)') : null;
-    if(!svg) return;
-    if(navigator.clipboard){{
-      navigator.clipboard.writeText(svg.outerHTML).then(function(){{
-        btn.classList.add('copied');
-        btn.querySelector('span').textContent = 'Copiato!';
-        setTimeout(function(){{
-          btn.classList.remove('copied');
-          btn.querySelector('span').textContent = 'SVG';
-        }}, 1500);
-      }});
-    }}
-  }});
-}});
-</script>
+<script src="{base}page.js" defer></script>
+<script src="{base}palette.js" defer></script>
 </body>
 </html>
 """
 
 INDEX = """<!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-base="../">
 <head>
 <meta charset="UTF-8">
+{theme_head}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <title>Tutte le domande | FabGPT-FAQ</title>
@@ -416,15 +393,18 @@ INDEX = """<!DOCTYPE html>
 <meta property="og:title" content="Tutte le domande | FabGPT-FAQ">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{site}/og.svg">
+<meta property="og:image" content="{site}/og/default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="{site}/og.svg">
+<meta name="twitter:image" content="{site}/og/default.png">
 <link rel="stylesheet" href="../style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">{jsonld}</script>
 <style>
   .page {{ max-width: 768px; margin: 0 auto; padding: 24px 16px 48px; }}
@@ -453,7 +433,7 @@ INDEX = """<!DOCTYPE html>
     <span class="brand-dot">F</span>
     <span class="brand-name">FabGPT-FAQ</span>
   </a>
-  <nav class="topnav"><a href="../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a href="../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
 </header>
 {sbar}
 <main class="page">
@@ -529,15 +509,17 @@ INDEX = """<!DOCTYPE html>
   }});
 }})();
 </script>
+<script src="../palette.js" defer></script>
 </body>
 </html>
 """
 
 
 PATH_HEAD = """<!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-base="{base}">
 <head>
 <meta charset="UTF-8">
+{theme_head}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <title>{title} | FabGPT-FAQ</title>
@@ -548,15 +530,18 @@ PATH_HEAD = """<!DOCTYPE html>
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{site}/og.svg">
+<meta property="og:image" content="{site}/og/default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="{site}/og.svg">
+<meta name="twitter:image" content="{site}/og/default.png">
 <link rel="stylesheet" href="{base}style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">{jsonld}</script>
 <style>
   .page {{ max-width: 768px; margin: 0 auto; padding: 24px 16px 48px; }}
@@ -596,7 +581,7 @@ PATH_HEAD = """<!DOCTYPE html>
     <span class="brand-dot">F</span>
     <span class="brand-name">FabGPT-FAQ</span>
   </a>
-  <nav class="topnav"><a href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
 </header>
 {sbar}
 <main class="page">
@@ -1540,25 +1525,67 @@ def inject_csp() -> None:
         f.write_text(html_text, encoding="utf-8")
 
 
-def stamp_assets() -> str:
-    """Version every style.css/app.js/tools.js reference with a content hash,
-    so a deploy can never serve fresh HTML with a stale cached asset."""
+def stamp_assets(site: str) -> str:
+    """Version every style.css/app.js/tools.js/page.js/palette.js reference with a
+    content hash, stamp JSON dataset hashes into index.html, stamp search-index
+    hash everywhere, and keep index.html URLs synced with config.siteUrl."""
     import hashlib
+    asset_names = ("style.css", "app.js", "tools.js", "page.js", "palette.js")
     ver = {}
-    for name in ("style.css", "app.js", "tools.js"):
-        ver[name] = hashlib.md5((ROOT / name).read_bytes()).hexdigest()[:8]
-    pat = re.compile(r"(style\.css|app\.js|tools\.js)(\?v=[0-9a-f]{8})?")
+    for name in asset_names:
+        p = ROOT / name
+        if p.exists():
+            ver[name] = hashlib.md5(p.read_bytes()).hexdigest()[:8]
+    pat = re.compile(r"(style\.css|app\.js|tools\.js|page\.js|palette\.js)(\?v=[0-9a-f]{8})?")
+    idx_p = ROOT / "search-index.json"
+    idx_hash = hashlib.md5(idx_p.read_bytes()).hexdigest()[:8] if idx_p.exists() else ""
+    idx_meta_re = re.compile(r'\n?\s*<meta name="fab-index-v"[^>]*>')
     targets = [ROOT / "index.html", ROOT / "404.html"]
-    for sub in ("q", "percorsi", "tools", "porta", "comandi"):
+    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza"):
         targets += sorted((ROOT / sub).rglob("index.html"))
     for f in targets:
         if not f.exists():
             continue
         html_text = f.read_text(encoding="utf-8")
-        new = pat.sub(lambda m: f"{m.group(1)}?v={ver[m.group(1)]}", html_text)
+        new = pat.sub(lambda m: f"{m.group(1)}?v={ver[m.group(1)]}" if m.group(1) in ver else m.group(0), html_text)
+        if idx_hash:
+            new = idx_meta_re.sub("", new)
+            new = new.replace(
+                '<meta name="referrer" content="no-referrer">',
+                f'<meta name="referrer" content="no-referrer">\n<meta name="fab-index-v" content="{idx_hash}">',
+                1,
+            )
         if new != html_text:
             f.write_text(new, encoding="utf-8")
-    return "/".join(ver[n] for n in ("style.css", "app.js", "tools.js"))
+
+    # Stamp JSON data hashes + sync canonical/OG/JSON-LD siteUrl into index.html
+    data_files = ("faq", "diagrams", "ports", "commands", "ground", "dialog", "guard")
+    dvers = []
+    for key in data_files:
+        p = ROOT / f"{key}.json"
+        if p.exists():
+            dvers.append(f"{key}={hashlib.md5(p.read_bytes()).hexdigest()[:8]}")
+    idx = ROOT / "index.html"
+    if idx.exists():
+        txt = idx.read_text(encoding="utf-8")
+        txt = re.sub(r'(<link rel="canonical" href=")[^"]+(">)', rf'\g<1>{site}/\g<2>', txt)
+        txt = re.sub(r'(<meta property="og:url" content=")[^"]+(">)', rf'\g<1>{site}/\g<2>', txt)
+        txt = re.sub(r'(<meta property="og:image" content=")[^"]+(">)', rf'\g<1>{site}/og/default.png\g<2>', txt)
+        txt = re.sub(r'(<meta name="twitter:image" content=")[^"]+(">)', rf'\g<1>{site}/og/default.png\g<2>', txt)
+        # Stamp live entry count into #hero-count at build time for 0ms zero-CLS first paint
+        n_entries = len(json.loads((ROOT / "faq.json").read_text(encoding="utf-8"))["entries"])
+        txt = re.sub(r'(<span id="hero-count">)[^<]*(</span>)', rf'\g<1>{n_entries} risposte verificate\g<2>', txt)
+        if dvers:
+            meta_tag = f'<meta name="fab-data-v" content="{"&".join(dvers)}">'
+            txt = re.sub(r'\n?\s*<meta name="fab-data-v"[^>]*>', "", txt)
+            txt = txt.replace(
+                '<meta name="referrer" content="no-referrer">',
+                f'<meta name="referrer" content="no-referrer">\n  {meta_tag}',
+                1,
+            )
+        idx.write_text(txt, encoding="utf-8")
+
+    return "/".join(ver[n] for n in asset_names if n in ver)
 
 
 REPO_LINK = re.compile(r"github\.com/fabriziosalmi/([A-Za-z0-9_.-]+)")
@@ -1721,20 +1748,30 @@ def build() -> None:
             if dg
             else ""
         )
-        # entries with a diagram get a tailored OG card (the diagram on a branded canvas)
+        # PNG OG card priority: tailored diagram PNG -> vertical PNG -> default PNG
         if dg:
             (d / "og.svg").write_text(og_card(e["question"], dg), encoding="utf-8")
-            ogimg = f"{site}/q/{e['slug']}/og.svg"
+        if (ROOT / "og" / "q" / f"{e['slug']}.png").exists():
+            ogimg = f"{site}/og/q/{e['slug']}.png"
+        elif (ROOT / "og" / f"v-{e['vertical']}.png").exists():
+            ogimg = f"{site}/og/v-{e['vertical']}.png"
         else:
-            ogimg = f"{site}/og.svg"
+            ogimg = f"{site}/og/default.png"
+        canon = f"{site}/q/{e['slug']}/"
+        share_x = f"https://x.com/intent/tweet?text={quote(e['question'] + ' | FabGPT-FAQ')}&url={quote(canon)}"
+        share_li = f"https://www.linkedin.com/sharing/share-offsite/?url={quote(canon)}"
         page = PAGE.format(
             title=html.escape(e["question"]) + " | FabGPT-FAQ",
             ogtitle=html.escape(e["question"]),
             description=html.escape(meta_description(answer_md)),
-            canonical=f"{site}/q/{e['slug']}/",
+            canonical=canon,
             base="../../",
             site=site,
             ogimg=ogimg,
+            theme_head=THEME_HEAD,
+            top_controls=TOPBAR_CONTROLS,
+            share_x=share_x,
+            share_li=share_li,
             jsonld=json.dumps(jsonld, ensure_ascii=False),
             vertical=html.escape(vlabel),
             glyph_svg=glyph(e["vertical"]),
@@ -1836,6 +1873,8 @@ def build() -> None:
             canonical=f"{site}/q/",
             site=site,
             total=len(entries),
+            theme_head=THEME_HEAD,
+            top_controls=TOPBAR_CONTROLS,
             sbar=section_bar("../", "q/"),
             foot=footer("../"),
             percorsi=percorsi_strip,
@@ -1846,12 +1885,39 @@ def build() -> None:
         encoding="utf-8",
     )
 
+    # --- search-index.json: lightweight unified index for global Cmd+K palette ---
+    sidx = []
+    for t in TOOLS:
+        sidx.append({"k": "tool", "t": t["title"], "g": "Tool", "u": f"tools/{t['slug']}/"})
+    for p in paths_meta:
+        sidx.append({"k": "path", "t": p["title"], "g": f"{len(p['steps'])} tappe", "u": f"percorsi/{p['slug']}/"})
+    for e in entries:
+        sidx.append({"k": "q", "t": e["question"], "g": verticals.get(e["vertical"], ""), "u": f"q/{e['slug']}/"})
+    if (ROOT / "commands.json").exists():
+        _cd2 = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))
+        _gmap = {g["slug"]: g["title"] for g in _cd2["groups"]}
+        for c in _cd2["cards"]:
+            sidx.append({"k": "cmd", "t": c["q"], "g": _gmap.get(c["group"], c["group"]), "u": f"comandi/{c['group']}/#{c['id']}"})
+    if (ROOT / "ports.json").exists():
+        _p2 = json.loads((ROOT / "ports.json").read_text(encoding="utf-8"))["ports"]
+        for p in sorted(_p2.values(), key=lambda x: x["port"]):
+            sidx.append({"k": "port", "t": f"Porta {p['port']}: {p['service']}", "g": p.get("proto", "TCP"), "u": f"porta/{p['port']}/"})
+    (ROOT / "search-index.json").write_text(json.dumps(sidx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
     # --- sitemap.xml + robots.txt ---
+    import subprocess
+    try:
+        lastmod = subprocess.check_output(
+            ["git", "log", "-1", "--format=%cs"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except Exception:
+        lastmod = ""
+    lm_tag = f"<lastmod>{lastmod}</lastmod>" if lastmod else ""
     urls = [f"{site}/", f"{site}/q/"] + path_urls + [f"{site}/q/{e['slug']}/" for e in entries]
     sitemap = (
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     )
-    sitemap += "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls)
+    sitemap += "".join(f"  <url><loc>{u}</loc>{lm_tag}</url>\n" for u in urls)
     sitemap += "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
     (ROOT / "robots.txt").write_text(
@@ -1864,7 +1930,7 @@ def build() -> None:
         "> FAQ interattiva su cybersecurity, AI, Proxmox, Cloudflare e i progetti "
         "open source di Fabrizio Salmi. Risposte pre-scritte e verificate, ogni "
         "domanda anche come pagina statica citabile.\n",
-        f"Chat: {site}/  ·  Indice: {site}/q/  ·  Trasparenza: {site}/trasparenza/\n",
+        f"Chat: {site}/  ·  Indice: {site}/q/  ·  Corpus completo: {site}/llms-full.txt  ·  Trasparenza: {site}/trasparenza/\n",
     ]
     for vid, label in verticals.items():
         ventries = [e for e in entries if e["vertical"] == vid]
@@ -1872,9 +1938,7 @@ def build() -> None:
             continue
         lt.append(f"\n## {label}\n")
         for e in ventries:
-            lt.append(
-                f"- [{e['question']}]({site}/q/{e['slug']}/): {meta_description(e['answers'][0], 120)}"
-            )
+            lt.append(f"- [{e['question']}]({site}/q/{e['slug']}/)")
     if paths_meta:
         lt.append("\n## Percorsi guidati\n")
         for p in paths_meta:
@@ -1947,8 +2011,8 @@ def build() -> None:
     (ROOT / "404.html").write_text(notfound, encoding="utf-8")
 
     inject_csp()
-    stamped = stamp_assets()
-    print(f"Built {len(entries)} pages + {len(paths_meta)} percorsi + index + sitemap ({len(urls)} URLs) + llms.txt + llms-full.txt + 404 + CSP. Assets v: {stamped}")
+    stamped = stamp_assets(site)
+    print(f"Built {len(entries)} pages + {len(paths_meta)} percorsi + index + search-index ({len(sidx)} items) + sitemap ({len(urls)} URLs) + llms.txt + llms-full.txt + 404 + CSP. Assets v: {stamped}")
 
 
 if __name__ == "__main__":

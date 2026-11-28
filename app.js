@@ -1074,25 +1074,52 @@
 
   /* ---------- boot ---------- */
 
+  function dataVersions() {
+    const map = Object.create(null);
+    const meta = document.querySelector('meta[name="fab-data-v"]');
+    if (!meta) return map;
+    for (const pair of (meta.getAttribute('content') || '').split('&')) {
+      const idx = pair.indexOf('=');
+      if (idx > 0) map[pair.slice(0, idx)] = pair.slice(idx + 1);
+    }
+    return map;
+  }
+
   async function boot() {
     try {
-      const res = await fetch('faq.json', { cache: 'no-cache' });
-      DB = await res.json();
-      try { DIAGRAMS = await (await fetch('diagrams.json', { cache: 'no-cache' })).json(); }
-      catch (_) { DIAGRAMS = {}; } // diagrams are optional
-      try { PORTS = (await (await fetch('ports.json', { cache: 'no-cache' })).json()).ports; }
-      catch (_) { PORTS = {}; } // port dataset is optional
-      try { COMMANDS = (await (await fetch('commands.json', { cache: 'no-cache' })).json()).cards; }
-      catch (_) { COMMANDS = []; } // command cards are optional
-      try { GROUND = (await (await fetch('ground.json', { cache: 'no-cache' })).json()).entries; }
-      catch (_) { GROUND = []; } // ground-truth layer is optional
-      try { DIALOG = await (await fetch('dialog.json', { cache: 'no-cache' })).json(); }
-      catch (_) { DIALOG = null; } // dialogue acts are optional
-      try {
-        const g = await (await fetch('guard.json', { cache: 'no-cache' })).json();
-        GUARD = { id: 'guard/rifiuto', question: 'rifiuto', keywords: g.phrases,
-                  answers: [g.refusal], suggest: [], kind: 'guard' };
-      } catch (_) { GUARD = null; } // refusal layer is optional
+      const vers = dataVersions();
+      const fetchJson = (file, required) => {
+        const key = file.replace(/\.json$/, '');
+        const v = vers[key];
+        const url = v ? file + '?v=' + v : file;
+        const opts = v ? {} : { cache: 'no-cache' };
+        return fetch(url, opts).then(r => {
+          if (!r.ok) throw new Error(file + ' HTTP ' + r.status);
+          return r.json();
+        }).catch(err => {
+          if (required) throw err;
+          return null;
+        });
+      };
+      const [faq, diagrams, ports, commands, ground, dialog, guard] = await Promise.all([
+        fetchJson('faq.json', true),
+        fetchJson('diagrams.json', false),
+        fetchJson('ports.json', false),
+        fetchJson('commands.json', false),
+        fetchJson('ground.json', false),
+        fetchJson('dialog.json', false),
+        fetchJson('guard.json', false),
+      ]);
+      DB = faq;
+      DIAGRAMS = diagrams || {};
+      PORTS = (ports && ports.ports) || {};
+      COMMANDS = (commands && commands.cards) || [];
+      GROUND = (ground && ground.entries) || [];
+      DIALOG = dialog || null;
+      GUARD = (guard && guard.phrases)
+        ? { id: 'guard/rifiuto', question: 'rifiuto', keywords: guard.phrases,
+            answers: [guard.refusal], suggest: [], kind: 'guard' }
+        : null;
       // Self-heal a stale cached index.html that predates the tools.js tag.
       if (typeof FabTools === 'undefined') {
         const s = document.createElement('script');
@@ -1112,12 +1139,28 @@
       ? phs[Math.floor(Date.now() / 86400000) % phs.length].replace('{n}', DB.entries.length)
       : (DB.config.placeholder || '');
     noteEl.innerHTML = inlineMd(escapeHtml(DB.config.footerNote || ''));
-    inputEl.focus();
+    // Desktop-only autofocus: zero clicks to start typing on desktop, zero keyboard jitter on mobile
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();
     bySlug = Object.create(null);
     for (const e of DB.entries) bySlug[e.slug] = e;
 
+    const heroCard = document.getElementById('hero-card');
+    const heroCount = document.getElementById('hero-count');
+    if (heroCount) heroCount.textContent = DB.entries.length + ' risposte verificate';
+    if (heroCard) {
+      heroCard.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-q]');
+        if (!btn) return;
+        heroCard.classList.add('dismissed');
+        if (streaming && finishStream) finishStream();
+        ask(btn.getAttribute('data-q'));
+      });
+      formEl.addEventListener('submit', () => heroCard.classList.add('dismissed'));
+    }
+
     const q = new URLSearchParams(location.search).get('q');
     const deepEntry = q && DB.entries.find(e => e.id === q || e.slug === q);
+    if (deepEntry && heroCard) heroCard.classList.add('dismissed');
     // Starter chips after the welcome, unless a deep link will drive the first ask.
     streamAnswer(DB.config.welcome, () => {
       if (deepEntry) setTimeout(() => ask(deepEntry.question), 400);
