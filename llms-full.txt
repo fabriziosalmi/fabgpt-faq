@@ -1864,6 +1864,51 @@ https://chat.fabriziosalmi.com/q/tailscale-acl-tags-grants-zero-trust/
 
 Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (:). Per applicare davvero Zero Trust modifica il policy file HuJSON seguendo tre regole: 1. Assegna Tag (tag:prod-db, tag:ci, tag:bastion) ai server e rimuovi l'ownership utente personale (così i server non ereditano i permessi del laptop). 2. Usa grants (sostituto moderno di acls) per autorizzare solo group:ops -> tag:prod-db:5432. 3. Aggiungi test automatici (tests) direttamente dentro il file policy: Tailscale blocca il salvataggio se una modifica apre accidentalmente una porta vietata. { "grants": [ { "src": ["group:ops"], "dst": ["tag:prod-web"], "ip": ["tcp:22", "tcp:443"] }, { "src": ["tag:prod-web"], "dst": ["tag:prod-db"], "ip": ["tcp:5432"] } ] } Gestisci il policy file su Git con gitops-pusher così ogni cambio di rete passa da Pull Request e review.
 
+## macOS e Linux sono davvero immuni a virus e malware rispetto a Windows?
+https://chat.fabriziosalmi.com/q/mito-mac-linux-immuni-virus/
+
+No, è un mito pericoloso. Per anni Windows ha attirato la maggior parte del malware solo per quota di mercato desktop, non per invincibilità altrui. Oggi gli attaccanti colpiscono regolarmente entrambi: macOS: infostealer distribuiti via falsi installer DMG/Homebrew o annunci sponsorizzati (es. Atomic Stealer) rubano cookie di sessione, portachiavi, chiavi SSH e wallet crypto. Linux: bersaglio primario di ransomware su server/ESXi, cryptominer, rootkit e pacchetti supply chain compromessi su PyPI/npm. Difese reali su qualsiasi OS: aggiornamenti rapidi, zero esecuzione di script curl | bash da fonti sconosciute, utente non-admin/privilegi minimi, estensioni browser al minimo e autenticazione MFA/Passkey.
+
+## Il lucchetto HTTPS nel browser garantisce che un sito web sia legittimo e sicuro?
+https://chat.fabriziosalmi.com/q/mito-lucchetto-https-sito-sicuro/
+
+No: HTTPS garantisce solo che il traffico tra il tuo browser e quel server è cifrato in transito (nessuno sul Wi-Fi può leggerlo o modificarlo), non certifica l'onestà del proprietario del sito. Oggi oltre il 90% dei siti di phishing usa un certificato HTTPS valido (ottenuto gratis in 30 secondi via ACME/Let's Encrypt) su domini ingannevoli come poste-verifica-account.com: proprio per questo Chrome e altri browser hanno sostituito l'icona del lucchetto con un'icona neutra di impostazioni. Prima di inserire credenziali controlla sempre il dominio registrabile esatto nella barra indirizzi e usa Passkey / password manager (che non autocompilano su domini fasulli).
+
+## Cosa dice davvero il NIST sulle password: meglio una passphrase lunga o cambiare password ogni 90 giorni?
+https://chat.fabriziosalmi.com/q/mito-password-lunga-passphrase-nist/
+
+Le linee guida NIST SP 800-63B hanno ribaltato le vecchie regole aziendali degli anni '90: La lunghezza batte la complessità artificiale: una passphrase casuale di 4-5 parole (cavallo-batteria-graffetta-marte, ~32 caratteri) è molto più resistente al brute-force e più facile da ricordare di P@ssw0rd! (8 caratteri). Niente scadenza periodica obbligatoria (ogni 60/90 giorni): costringere gli utenti a cambiare password spesso li porta solo a fare Estate2026! -> Autunno2026!. Cambia la password solo in caso di compromissione o breach noto. Controllo contro liste di breach (es. Have I Been Pwned) + Password Manager + MFA/Passkey. L'unica password davvero sicura è quella lunga, unica per ogni servizio e generata casualmente.
+
+## Su un Wi-Fi pubblico (hotel, bar, aeroporto) oggi serve ancora una VPN se quasi tutto è in HTTPS?
+https://chat.fabriziosalmi.com/q/mito-wifi-pubblico-vpn-https/
+
+Con HTTPS (TLS 1.3) attivo sulla quasi totalità del web, il gestore del Wi-Fi pubblico non può leggere password, contenuti delle pagine, email web o dati bancari. Cosa può ancora vedere o fare senza VPN: Metadati DNS / SNI: i nomi di dominio che visiti (a meno di usare DNS-over-HTTPS + ECH). Attacchi sulla LAN locale: scansione delle porte aperte sul tuo laptop (tieni il firewall host attivo in modalità public) o captive portal malevoli. Quando una VPN personale (es. WireGuard verso casa/ufficio o Tailscale exit node) ha davvero senso: per accedere a risorse interne aziendali, cifrare anche DNS/metadati su reti ostili o bypassare filtri di rete locali: non per "renderti invisibile su Internet" come promettono le pubblicità.
+
+## Che differenza c'è tra Encoding (Base64), Hashing (SHA-256) e Cifratura (AES)?
+https://chat.fabriziosalmi.com/q/mito-base64-encoding-non-cifratura/
+
+Confondere questi tre concetti è una delle fonti più comuni di bug di sicurezza: Encoding (Base64, URL-encode, Hex): trasforma dati binari in testo ASCII per trasmetterli in sicurezza su HTTP/JSON/email. Zero segretezza: chiunque lo decodifica in 1 millisecondo senza chiave. Hashing (SHA-256, Argon2id): funzione unidirezionale (irreversibile) che produce un'impronta di lunghezza fissa per verificare integrità file o salvare password. Encryption / Cifratura (AES-256-GCM, ChaCha20-Poly1305): trasforma dati in formato illeggibile reversibile solo con una chiave segreta. # Base64 e reversibile da chiunque senza chiave printf 'segreto' | base64 # c2VncmV0bw== printf 'c2VncmV0bw==' | base64 -d # segreto Mai usare Base64 per "nascondere" password, token o PII in database o log.
+
+## Cos'è un attacco ReDoS (catastrophic backtracking nelle regex) e come renderle sicure in produzione?
+https://chat.fabriziosalmi.com/q/regex-redos-backtracking-catastrofico/
+
+I motori regex più diffusi (Python re, JavaScript, Java, PCRE) usano backtracking: su pattern con quantificatori annidati ambigui come (a+)+$ o ([a-zA-Z]+)$, una stringa di appena 30 caratteri che non matcha (aaaaaaaaaaaaaaaaaaaaaaaaaaaaX) esplode in tempo esponenziale O(2^n), bloccando il thread/CPU al 100% con una singola richiesta HTTP (ReDoS). Tre difese pratiche: 1. Evita quantificatori annidati e alternative sovrapposte; testa sempre le regex su input lunghi non-matching. 2. Imponi limiti di lunghezza sull'input prima di eseguire la regex. 3. Usa motori a tempo lineare O(n) basati su automi finiti: RE2 (Go regexp, Rust regex, Google re2 in Python) sono immuni per costruzione al backtracking catastrofico. # In Python 3.11+ puoi usare atomic grouping (?>...) o google-re2 per garanzie O(n) import re SAFE_SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)$")
+
+## Firma digitale in Italia: che differenza c'è tra PAdES (`.pdf`), CAdES (`.p7m`) e XAdES (`.xml`)?
+https://chat.fabriziosalmi.com/q/firma-digitale-pades-cades-xades-italia/
+
+In Italia e nell'UE (regolamento eIDAS) tutti e tre i formati di firma elettronica qualificata hanno identico valore legale, ma cambiano contenitore ed ergonomia: PAdES (.pdf): firma incorporata direttamente nel PDF. Si apre con qualsiasi lettore PDF senza software speciali ed è la scelta migliore per contratti, verbali e documenti umani. CAdES (.p7m): avvolge qualsiasi tipo di file (PDF, ZIP, DOCX, immagini) in una busta crittografica PKCS#7/CMS. Richiede un software di verifica (es. Dike, ArubaSign, openssl) per estrarre o leggere il contenuto; molto usato nella PA e nei depositi telematici. XAdES (.xml): firma specifica per documenti strutturati XML (es. fatturazione elettronica PA, flussi bancari). # Estrarre il documento originale da una busta CAdES .p7m (verifica base CMS su Linux/macOS) openssl cms -verify -noverify -in documento.pdf.p7m -inform DER -out documento.pdf Se la controparte non impone .p7m, preferisci sempre PAdES per evitare attriti di apertura.
+
+## Diritti GDPR in pratica (art. 15 accesso, art. 17 cancellazione, art. 20 portabilità): tempi di risposta ed eccezioni?
+https://chat.fabriziosalmi.com/q/gdpr-diritti-interessato-art-15-17-20/
+
+Ogni azienda che tratta dati personali nell'UE deve avere un processo tecnico pronto per gestire le richieste DSAR (Data Subject Access Request) degli utenti entro 1 mese (prorogabile di altri 2 mesi solo per richieste complesse, motivando): Accesso (art. 15): consegnare copia dei dati trattati, finalità, destinatari e tempi di conservazione. Rettifica (art. 16) e Portabilità (art. 20): export in formato strutturato leggibile da macchina (JSON/CSV). Cancellazione / Oblio (art. 17): cancellare i dati quando non più necessari o revocato il consenso: ma non è assoluto: non cancella dati soggetti a obblighi di legge (es. fatture fiscali per 10 anni, audit di sicurezza obbligatori). Lato architettura: separa le tabelle di fatturazione/legale dal profilo utente e gestisci i backup immutabili documentando il ciclo di scadenza (e ri-applicazione della cancellazione in caso di restore).
+
+## Che differenza c'è tra PRNG (`random`, `Math.random`) e CSPRNG (`secrets`, `crypto.getRandomValues`) nella sicurezza?
+https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/
+
+Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è prevedibile: osservando alcune centinaia di output un attaccante può ricostruire lo stato interno e predire i token futuri! Per password, session ID, token reset password, chiavi API, salt e nonce usa sempre un CSPRNG (Cryptographically Secure PRNG) alimentato dall'entropia del kernel (/dev/urandom / getrandom()): Python: modulo secrets (secrets.token_urlsafe(32)), mai random. JavaScript / Node: crypto.getRandomValues() o crypto.randomBytes(32), mai Math.random(). Go: crypto/rand, mai math/rand. import secrets reset_token = secrets.token_urlsafe(32) # 256 bit di entropia crittografica
+
 # AI e LLM
 
 ## Cos'è la prompt injection e come ci si difende?
@@ -2665,6 +2710,31 @@ Molti sviluppatori usano MCP solo per esporre Tools, ma il protocollo definisce 
 https://chat.fabriziosalmi.com/q/a2a-agent2agent-protocollo-interoperabilita/
 
 MCP e A2A (Agent2Agent) non sono in competizione, ma complementari su due assi diversi: MCP è l'interfaccia verticale (agente -> tool/dati): connette un singolo agente a database, API, file e strumenti strutturati. A2A (aperto sotto Linux Foundation) è l'interfaccia orizzontale (agente -> agente): permette ad agenti autonomi sviluppati con framework o vendor diversi di scoprirsi tramite un Agent Card (/.well-known/agent.json), delegare Task asincroni (anche lunghi), scambiare Artifact e fare streaming dello stato via JSON-RPC/SSE senza esporre i rispettivi prompt interni o tool privati. { "name": "SecurityAuditAgent", "url": "https://audit.esempio.it/a2a", "capabilities": { "streaming": true, "pushNotifications": false }, "skills": [{ "id": "sbom-vex-triage", "name": "SBOM & VEX Triage" }] } Usa MCP per integrare strumenti dentro il tuo agente; valuta A2A solo quando devi coordinare agenti indipendenti tra team o confini organizzativi diversi.
+
+## Perché correlazione non implica causazione e cos'è il Paradosso di Simpson nell'analisi dati?
+https://chat.fabriziosalmi.com/q/correlazione-causazione-paradosso-simpson/
+
+Due variabili possono muoversi insieme senza che una causi l'altra a causa di una variabile confondente (confounder): vendite di gelati e annegamenti crescono entrambi in estate, ma la causa comune è la temperatura. Il Paradosso di Simpson è ancora più insidioso nei report aziendali: una tendenza che appare positiva (o negativa) in ogni singolo segmento (es. mobile e desktop separati) si inverte completamente quando aggreghi i dati insieme, perché le dimensioni dei gruppi sono sbilanciate. Regola operativa prima di prendere decisioni su un KPI: 1. Stratifica sempre per i confounder ovvi (canale, paese, piano, dispositivo) prima di guardare la media globale. 2. Per provare causazione servono esperimenti controllati (A/B test randomizzati) o metodi quasi-sperimentali, mai un solo grafico di correlazione.
+
+## Cos'è il Survivorship Bias (bias di sopravvivenza) e come distorce analisi di business, investimenti e benchmark?
+https://chat.fabriziosalmi.com/q/survivorship-bias-esempi-dati/
+
+Il Survivorship Bias avviene quando traggiamo conclusioni guardando solo gli elementi sopravvissuti a un processo di selezione, ignorando completamente quelli scomparsi o falliti. L'esempio storico più celebre è quello dello statistico Abraham Wald (Seconda Guerra Mondiale): gli ingegneri volevano rinforzare le ali degli aerei tornati alla base pieni di fori di proiettile; Wald fece notare che bisognava rinforzare motori e cabina, proprio dove gli aerei tornati non avevano fori (quelli colpiti lì non erano mai tornati). Dove colpisce ogni giorno nel tech e business: Churn & Customer Feedback: i sondaggi compilati dai clienti attivi ignorano i motivi per cui gli altri hanno già disdetto. Fondi e startup: i backtest che escludono aziende fallite sovrastimano enormemente i rendimenti storici. Domanda salvavita davanti a qualsiasi dataset: quali record non sono finiti in questa tabella?
+
+## Che differenza c'è tra Overfitting e Underfitting nel Machine Learning (Bias-Variance tradeoff e Data Leakage)?
+https://chat.fabriziosalmi.com/q/ml-overfitting-underfitting-bias-variance/
+
+Un modello ML è utile solo per quanto generalizza su dati mai visti: Underfitting (alto bias): modello troppo semplice; va male sia sul training set sia sul test set. Overfitting (alta varianza): modello troppo complesso rispetto ai dati; memorizza il rumore del training set (99% in train, 65% in test). Data Leakage (la causa #1 di falsi successi): far filtrare informazioni del test set nel training (es. calcolare StandardScaler sull'intero dataset prima dello split, o usare feature future in una serie temporale). from sklearn.pipeline import make_pipeline from sklearn.preprocessing import StandardScaler from sklearn.linear_model import LogisticRegression # Lo scaler viene fittato SOLO sul fold di training dentro la Pipeline pipe = make_pipeline(StandardScaler(), LogisticRegression(C=1.0)) Usa sempre split temporali (non random) per serie storiche e tieni un hold-out test set intoccato fino alla valutazione finale.
+
+## Precision, Recall, F1-Score e PR-AUC: perché l'Accuracy mente sui dataset sbilanciati (frodi, spam, anomalie)?
+https://chat.fabriziosalmi.com/q/ml-precision-recall-f1-roc-auc/
+
+Se solo lo 0,5% delle transazioni è una frode, un modello stupido che risponde sempre "nessuna frode" ottiene 99,5% di Accuracy ma non blocca una singola truffa. Le metriche che contano davvero: Precision (TP / (TP + FP)): tra tutti gli allarmi scattati, quanti erano veri? (alta Precision = pochi falsi positivi). Recall (TP / (TP + FN)): tra tutte le frodi reali, quante ne abbiamo catturate? (alto Recall = pochi falsi negativi). F1-Score: media armonica di Precision e Recall. PR-AUC (Precision-Recall AUC): su classi molto sbilanciate è molto più onesta della ROC-AUC. from sklearn.metrics import classification_report, average_precision_score print(classification_report(y_true, y_pred, digits=3)) print("PR-AUC:", round(average_precision_score(y_true, y_prob), 4)) Scegli la soglia decisionale in base al costo di business reale di un falso positivo rispetto a un falso negativo, mai al 0.5 di default.
+
+## Cos'è davvero il p-value nell'A/B testing e quali sono i 3 errori che invalidano quasi tutti gli esperimenti?
+https://chat.fabriziosalmi.com/q/statistica-p-value-ab-testing-errori/
+
+Il p-value non è la probabilità che la tua variante funzioni: è la probabilità di osservare una differenza almeno così grande assumendo che non esista alcun effetto reale (ipotesi nulla H0). Un p < 0.05 significa solo che il risultato sarebbe improbabile per puro caso, non che sia grande o utile al business. I 3 errori più frequenti negli A/B test: 1. Peeking problem: guardare il p-value ogni giorno e fermare il test appena scende sotto 0.05 gonfia i falsi positivi dal 5% al 25-30%. Fissa prima la dimensione campione (o usa test sequenziali). 2. Ignorare l'effect size: con 10 milioni di visite anche un +0,01% è "statisticamente significativo" ma economicamente irrilevante. 3. Multiple testing: testare 20 metriche insieme garantisce quasi 1 falso positivo per puro caso (applica correzione Bonferroni/BH).
 
 # Proxmox e self-hosting
 
@@ -4892,6 +4962,86 @@ https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/
 
 Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un channel senza lettore o una chiamata di rete senza timeout (goroutine leak). Tre regole d'oro: 1. Propaga sempre ctx context.Context come primo parametro e chiama sempre defer cancel() subito dopo WithTimeout/WithCancel. 2. Ogni goroutine deve avere una condizione di uscita su <-ctx.Done(). 3. Usa golang.org/x/sync/errgroup (WithContext) per lanciare lavori paralleli con cancellazione automatica al primo errore e limite concorrenza (g.SetLimit(8)). ctx, cancel := context.WithTimeout(parentCtx, 5time.Second) defer cancel() g, gctx := errgroup.WithContext(ctx) g.SetLimit(8) Esponi /debug/pprof/goroutine solo su rete interna/localhost e aggiungi un alert se go_goroutines cresce monotonicamente nel tempo.
 
+## Lasciare lo smartphone o il laptop in carica tutta la notte rovina la batteria al litio?
+https://chat.fabriziosalmi.com/q/mito-batteria-litio-ricarica-notte-20-80/
+
+I dispositivi moderni (iOS, Android, macOS, Windows) interrompono la carica al 100% grazie al controller BMS integrato, quindi non esiste alcun rischio di "sovraccarico". Tuttavia restare per ore al 100% di tensione elevata (4,2-4,4V) unito al calore accelera lentamente l'invecchiamento chimico della cella agli ioni di litio. Tre regole reali basate sull'elettrochimica: Il nemico numero 1 è il calore (>35-40 °C durante ricarica rapida o in auto al sole), molto più dei cicli. Limita la carica all'80% (Caricamento Ottimizzato / AlDente su Mac) se il dispositivo resta spesso collegato alla corrente. Evita lo 0% frequente: scariche profonde stressano gli elettrodi quanto il 100% prolungato.
+
+## Le onde 5G danneggiano il DNA? Differenza fisica tra radiazioni ionizzanti e non-ionizzanti?
+https://chat.fabriziosalmi.com/q/mito-5g-radiazioni-non-ionizzanti-salute/
+
+No: le frequenze 5G (700 MHz, 3,5 GHz, fino a 26-28 GHz mmWave) sono radiazioni elettromagnetiche non-ionizzanti, con energia per fotone milioni di volte inferiore a quella necessaria per rompere legami chimici o danneggiare il DNA (soglia che inizia nell'ultravioletto estremo, raggi X e raggi gamma). L'unico effetto fisico noto delle radiofrequenze sui tessuti biologici è il riscaldamento termico ad alte potenze, regolato dai limiti internazionali ICNIRP e misurato dal parametro SAR (con margini di sicurezza di 50x rispetto alla soglia termica). Curiosità pratica: paradossalmente un telefono lontano dall'antenna (scarso segnale) trasmette a potenza molto più alta vicino alla testa rispetto a un telefono sotto copertura 5G piena.
+
+## Chiudere a mano tutte le app in background su iOS e Android fa risparmiare batteria?
+https://chat.fabriziosalmi.com/q/mito-chiudere-app-background-batteria/
+
+No, di solito la peggiora: sia iOS sia Android congelano automaticamente le app in background nella RAM (stato suspended), dove consumano quasi zero CPU ed energia. Quando fai swipe up per chiuderle a mano, costringi il sistema operativo a ricaricare da zero l'intera app dalla memoria flash al prossimo avvio, sprecando più CPU, più tempo e più batteria. Chiudi forzatamente un'app solo se è bloccata, in crash o drena batteria in modo anomalo (es. GPS o audio incastrato). La RAM vuota su uno smartphone non è un vantaggio: è memoria sprecata.
+
+## Perché la media mente su latenze, ricavi e tempi di risposta, e quando usare mediana (`p50`), `p95` e `p99`?
+https://chat.fabriziosalmi.com/q/media-vs-mediana-percentili-p95-p99/
+
+La media aritmetica funziona bene solo su distribuzioni simmetriche (campana di Gauss). Su latenze web, durate query, fatturati o stipendi le distribuzioni sono fortemente asimmetriche (long-tail): un solo outlier estremo trascina la media lontano dall'esperienza reale. Cosa misurare invece: Mediana (p50): metà degli utenti vede un tempo inferiore, metà superiore. p95 e p99 (tail latency): il 5% o 1% peggiore delle richieste. Se una pagina carica 10 chiamate API, la probabilità di colpire almeno un p99 è quasi del 10%! SELECT percentile_cont(0.50) WITHIN GROUP (ORDER BY latency_ms) AS p50, percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95, percentile_cont(0.99) WITHIN GROUP (ORDER BY latency_ms) AS p99 FROM request_logs WHERE created_at >= now() - interval '1 hour'; Non fare mai "la media delle medie" o "la media dei p95" tra server diversi: è matematicamente sbagliato; usa istogrammi (Prometheus histogram_quantile / HDR Histogram).
+
+## Cos'è la Legge di Goodhart e perché ottimizzare una singola metrica (LOC, ticket chiusi, benchmark) rompe i sistemi?
+https://chat.fabriziosalmi.com/q/legge-di-goodhart-metriche-kpi/
+
+Legge di Goodhart: "Quando una misura diventa un obiettivo, cessa di essere una buona misura." Appena colleghi premi, giudizi o algoritmi a un singolo numero proxy, le persone (o i modelli AI) ottimizzano il numero invece del risultato reale. Esempi classici: Misurare gli sviluppatori per righe di codice (LOC) o numero di PR -> codice prolisso e micro-PR inutili. Misurare il supporto solo sul tempo medio di chiusura ticket -> ticket chiusi frettolosamente e riaperti tre volte. Addestrare LLM sui benchmark pubblici -> punteggi record sul test set, prestazioni mediocri in produzione. Contromisura: usa sempre coppie di metriche bilanciate (counter-metrics), ad esempio velocità di rilascio abbinata a tasso di rollback/incidenti, oppure Precision abbinata a Recall.
+
+## Cos'è la Legge di Amdahl e perché aggiungere più core CPU o server spesso non accelera proporzionalmente un programma?
+https://chat.fabriziosalmi.com/q/legge-di-amdahl-parallelismo-limiti/
+
+La Legge di Amdahl quantifica il limite massimo di accelerazione (speedup) ottenibile parallelizzando un programma su N core: Speedup(N) = 1 / ((1 - p) + p / N), dove p è la frazione parallelizzabile e (1 - p) la parte strettamente seriale (lock, I/O singolo, avvio, merge finale). Esempio concreto: se il 20% del tuo job è seriale (p = 0.80), anche usando 1.000 core CPU non andrai mai oltre 5x di speedup (1 / 0.20)! def amdahl_speedup(parallel_frac: float, cores: int) -> float: return 1.0 / ((1.0 - parallel_frac) + parallel_frac / cores) # amdahl_speedup(0.80, 16) -> 4.0x | amdahl_speedup(0.80, 1000) -> 4.98x Lezione ingegneristica: prima di comprare una macchina da 64 core, profila e riduci la frazione seriale (lock DB, single-threaded parsing, sincronizzazioni).
+
+## Cos'è il Teorema CAP (e PACELC) nei database distribuiti e cosa scegliere davvero tra CP e AP?
+https://chat.fabriziosalmi.com/q/teorema-cap-consistenza-disponibilita/
+
+Il Teorema CAP afferma che in un sistema distribuito, quando avviene una partizione di rete (P) (e in rete reale prima o poi avviene sempre), devi scegliere un solo lato: CP (Consistency + Partition Tolerance): rifiuta o blocca scritture sul lato minoritario pur di non restituire dati stantii o divergenti (es. etcd, PostgreSQL con replica sincrona, ZooKeeper, Spanner). AP (Availability + Partition Tolerance): continua a rispondere su entrambi i lati accettando consistenza eventuale e possibili conflitti da risolvere dopo (es. DNS, Cassandra, DynamoDB multi-region, Cloudflare KV). Il modello PACELC aggiunge la scelta a rete sana (Else): anche senza guasti c'è sempre un tradeoff tra Latenza (L) e Consistenza (C). Regola pratica: scegli CP per saldi, inventario, auth e coordinamento cluster; AP per cache, feed, analytics e telemetria.
+
+## Differenza tra `INNER JOIN`, `LEFT JOIN`, `RIGHT JOIN`, `FULL JOIN` e `CROSS JOIN` in SQL (e trappola del `WHERE`)?
+https://chat.fabriziosalmi.com/q/sql-join-inner-left-right-full-cross/
+
+Le 5 JOIN SQL decidono quali righe mantenere quando combini due tabelle A e B: INNER JOIN: solo le righe che hanno corrispondenza in entrambe le tabelle. LEFT JOIN: tutte le righe di A, con NULL per le colonne di B se non c'è match. RIGHT JOIN: simmetrica alla LEFT (di solito si riscrive come LEFT JOIN per leggibilità). FULL OUTER JOIN: tutte le righe di A e di B, con NULL dove manca il match. CROSS JOIN: prodotto cartesiano (ogni riga di A × ogni riga di B). Trappola classica: mettere un filtro su B nella clausola WHERE (es. WHERE b.status = 'paid') trasforma silenziosamente un LEFT JOIN in un INNER JOIN perché scarta i NULL! Metti il filtro nella clausola ON: SELECT u.id, count(o.id) AS paid_orders FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id;
+
+## Come funzionano le SQL Window Functions (`ROW_NUMBER`, `RANK`, `LAG`, `LEAD`, `OVER PARTITION BY`)?
+https://chat.fabriziosalmi.com/q/sql-window-functions-row-number-lag-lead/
+
+A differenza di GROUP BY (che collassa più righe in una sola), le Window Functions (OVER (...)) calcolano ranking, totali cumulativi o confronti con la riga precedente/successiva mantenendo ogni singola riga del risultato. Le 4 più usate ogni giorno in analytics e deduplica: ROW_NUMBER(): numera 1, 2, 3 dentro ogni partizione (perfetto per prendere l'ultimo evento per utente). RANK() / DENSE_RANK(): gestiscono i pareggi. LAG() / LEAD(): leggono il valore della riga precedente o successiva (es. delta giorno su giorno). SUM() OVER (ORDER BY ...): totale progressivo (running total). SELECT user_id, event_date, revenue, revenue - LAG(revenue) OVER (PARTITION BY user_id ORDER BY event_date) AS delta_prev FROM daily_revenue; Per filtrare sul risultato di una Window Function (es. rn = 1), avvolgila in una CTE (WITH ranked AS (...)) o usa QUALIFY su DuckDB/BigQuery.
+
+## Che differenza c'è tra MB e MiB (base 10 vs base 2) e tra Mbps e MB/s, e perché un disco da 1 TB mostra 931 GiB?
+https://chat.fabriziosalmi.com/q/mb-vs-mib-megabyte-mebibyte/
+
+Due convenzioni diverse creano confusione costante in storage e networking: Decimale SI (base 10, usato dai produttori di dischi): 1 KB = 1.000 byte, 1 TB = 10^12 byte. Binario IEC (base 2, usato da Windows/RAM/kernel): 1 KiB = 1.024 byte, 1 TiB = 2^40 byte (~1,0995 × 10^12 byte). Ecco perché un disco da 1 TB (10^12 / 2^30) mostra esattamente 931,3 GiB. Bit vs Byte in rete: le linee internet si vendono in Mbps (megabit al secondo), i download si mostrano in MB/s (megabyte/s). Dividi per 8: una fibra da 1.000 Mbps (1 Gbps) scarica al massimo a ~125 MB/s teorici (~115 MB/s netti dopo overhead TCP/IP). print(f"1 TB in GiB: {1012 / 10243:.1f} GiB") # 931.3 GiB print(f"1000 Mbps in MB/s: {1000 / 8:.1f} MB/s") # 125.0 MB/s
+
+## Perché usare sempre ISO 8601 / RFC 3339 in UTC nei database e API (ed evitare bug di cambio ora legale DST)?
+https://chat.fabriziosalmi.com/q/iso-8601-utc-timezone-rfc3339/
+
+Salvare date in formato locale (28/11/2026 15:30 o TIMESTAMP senza timezone) provoca bug subdoli al cambio d'ora legale (un'ora che esiste due volte a ottobre e un'ora che non esiste a marzo) e rompe l'ordinamento alfabetico. Lo standard universale è ISO 8601 / RFC 3339 in UTC (2026-11-28T14:30:00Z): Ordinabile lessicograficamente: ordinare le stringhe equivale a ordinare cronologicamente. Zero ambiguità: salva istanti passati sempre in UTC (TIMESTAMPTZ su PostgreSQL) e converti nel fuso dell'utente (Europe/Rome, nome IANA) solo in fase di visualizzazione. Eccezione importante: per eventi futuri ricorrenti (es. sveglia alle 08:00 a Roma), salva l'ora locale + il nome IANA Europe/Rome, perché le regole governative sul DST possono cambiare. from datetime import datetime, timezone now_utc = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+## Che differenza c'è tra Unicode e UTF-8, perché compare il mojibake (`Ã¨`) e quanti byte occupa un'emoji?
+https://chat.fabriziosalmi.com/q/utf8-unicode-emoji-mojibake/
+
+Unicode è la tabella universale che assegna un numero (code point) a ogni carattere del mondo (es. è = U+00E8, 🚀 = U+1F680). UTF-8 è la codifica a lunghezza variabile (1-4 byte) con cui quei numeri vengono salvati in memoria o su rete, 100% retrocompatibile con ASCII (1 byte). Perché nasce il mojibake (perchÃ©): un file salvato in UTF-8 (é = 2 byte C3 A9) viene letto per errore come Latin-1 / Windows-1252 (che interpreta ogni byte come carattere singolo: Ã + ©). Emoji e utf8mb4: su MySQL/MariaDB il vecchio utf8 (alias utf8mb3) supporta solo 3 byte e tronca o fa crashare le emoji (4 byte); usa sempre utf8mb4. "perché".encode("utf-8").decode("latin-1") # -> 'perchÃ©' (esempio mojibake) Imposta UTF-8 ovunque: sorgenti, DB (UTF8 / utf8mb4), header HTTP (charset=utf-8) e open(..., encoding="utf-8") in Python.
+
+## Perché `0.1 + 0.2` fa `0.30000000000000004` nei computer (IEEE 754) e come gestire importi monetari senza errori?
+https://chat.fabriziosalmi.com/q/floating-point-ieee754-01-02/
+
+Non è un bug di Python o JavaScript: in binario (IEEE 754 float64), 0.1 (1/10) è un numero periodico infinito esattamente come 1/3 (0.3333...) lo è in base 10. Arrotondato a 53 bit di mantissa, 0.1 + 0.2 vale 0.30000000000000004. Regola assoluta per denaro, fatture, IVA e saldi: non usare MAI float / DOUBLE. Usa una delle due alternative esatte: 1. Interi in centesimi (amount_cents: int, es. 1999 per 19,99 EUR) in API e codice. 2. NUMERIC(12, 2) su PostgreSQL + Decimal in Python. from decimal import Decimal assert Decimal("0.1") + Decimal("0.2") == Decimal("0.3") # True! Per confronti scientifici su float, non usare mai a == b: usa math.isclose(a, b, rel_tol=1e-9).
+
+## Come funziona Semantic Versioning (`MAJOR.MINOR.PATCH`), cosa cambiano `^` e `~` e perché `0.x` è speciale?
+https://chat.fabriziosalmi.com/q/semver-semantic-versioning-major-minor-patch/
+
+SemVer (MAJOR.MINOR.PATCH, es. 2.4.1) comunica in modo prevedibile l'impatto di un aggiornamento: MAJOR (2 -> 3): breaking changes incompatibili con la versione precedente. MINOR (4 -> 5): nuove funzionalità retrocompatibili. PATCH (1 -> 2): solo bugfix o patch di sicurezza retrocompatibili. Attenzione a due dettagli operativi: ^1.2.3 (caret): permette fino a <2.0.0 (aggiorna minor e patch); ~1.2.3 (tilde): permette solo <1.3.0 (solo patch). Versioni 0.y.z: per specifica SemVer l'API è instabile, quindi 0.4 -> 0.5 può rompere tutto (e ^0.4.1 blocca già su <0.5.0). v1.4.2 -> v1.4.3 (patch: bugfix sicuro) v1.4.3 -> v1.5.0 (minor: nuova feature compatibile) v1.5.0 -> v2.0.0 (major: breaking change -> leggi CHANGELOG) In produzione non affidarti mai ai range aperti: usa sempre un lockfile committato (uv.lock, package-lock.json, Cargo.lock).
+
+## Guida pratica ai codici di stato HTTP (`2xx`, `3xx`, `4xx`, `5xx`): quali usare nelle API e cosa indicano nel debug?
+https://chat.fabriziosalmi.com/q/codici-stato-http-2xx-3xx-4xx-5xx/
+
+Scegliere (e leggere) il codice HTTP giusto dimezza i tempi di debug: 2xx (Successo): 200 OK, 201 Created (nuova risorsa creata), 204 No Content (DELETE/aggiornamento senza body). 3xx (Redirect): 301/308 permanenti (308 preserva metodo POST), 302/307 temporanei, 304 Not Modified (cache valida). 4xx (Errore client): 400 sintassi invalida, 401 Unauthorized (non autenticato: manca/scaduto token), 403 Forbidden (autenticato ma senza permessi), 404 non trovato, 409 conflitto stato, 422 validazione semantica fallita, 429 rate limit. 5xx (Errore server): 500 crash applicativo, 502 Bad Gateway (proxy non raggiunge il backend), 503 sovraccarico/manutenzione, 504 Gateway Timeout (backend troppo lento). # Controllare codice HTTP e catena redirect senza scaricare il body curl -sIL -o /dev/null -w '%{http_code} -> %{url_effective}\n' https://esempio.it
+
+## MIT, Apache 2.0, GPLv3, AGPLv3 e BSL: differenze pratiche tra licenze Open Source e Source-Available?
+https://chat.fabriziosalmi.com/q/licenze-open-source-mit-apache-gpl-agpl-bsl/
+
+Prima di includere una libreria in un prodotto commerciale (o scegliere la licenza del tuo repo), distingui 3 famiglie: 1. Permissive (MIT, BSD, Apache 2.0): uso commerciale libero anche in software chiuso, basta mantenere copyright e licenza. Apache 2.0 aggiunge una clausola esplicita di concessione brevetti (preferita dalle aziende). 2. Copyleft (GPLv3, AGPLv3): se distribuisci software derivato, devi rilasciarlo sotto la stessa licenza. AGPLv3 chiude la "scappatoia SaaS": vale anche se offri il software modificato come servizio web senza distribuire il binario. 3. Source-Available (BSL / SSPL, non OSI Open Source): codice visibile, ma vieta l'uso come servizio concorrente gestito (spesso con conversione automatica a licenza open dopo 3-4 anni). Regola rapida: usa Apache 2.0 o MIT per massima adozione; AGPLv3 se vuoi reciprocità forte anche sul SaaS; BSL per proteggere un'edizione enterprise.
+
 # Musica e creatività
 
 ## Cos'è una DAW (Digital Audio Workstation)?
@@ -4983,6 +5133,16 @@ La coda creativa del portfolio è una piccola cassetta degli attrezzi per produc
 https://chat.fabriziosalmi.com/q/free-underground-tekno-radio/
 
 Free Underground Tekno Radio (radio.free-tekno.com) è una web radio italiana dedicata alla free tekno, fondata a fine 2008 dai membri del collettivo Space Invaders Tekno Sound. Streaming 24/7 con musica dai free party e dai sound system: l'archivio conta oltre 200 registrazioni di centinaia di artisti free tekno di tutto il mondo, raccolte in decenni di scena. Se ti chiedi da dove arrivi quella musica, [la storia della free tekno](q/storia-della-free-tekno/) parte dai soundsystem UK dei primi anni '90; se invece vuoi capire il lato tecnico di una radio del genere, c'è [come si organizza uno streaming musicale live](q/streaming-musicale-live/). Qui i due mondi del sito (infrastruttura e musica) sono la stessa storia.
+
+## Piu megapixel significano sempre foto migliori? Quali fattori contano davvero in una fotocamera?
+https://chat.fabriziosalmi.com/q/mito-megapixel-fotocamera-sensore-qualita/
+
+No: il numero di megapixel misura solo la risoluzione dell'immagine, non la qualità. Una mirrorless da 24 MP con sensore Full Frame surclassa uno smartphone da 200 MP appena cala la luce. Cosa conta davvero in ordine di impatto: 1. Dimensione fisica del sensore (più grande = pixel più ampi = più fotoni raccolti, meno rumore ad alti ISO e gamma dinamica superiore). 2. Qualità dell'ottica (nitidezza, apertura f/, aberrazioni). 3. Elaborazione del segnale / RAW (HDR computazionale, demosaicizzazione). I megapixel extra servono solo per stampe molto grandi o crop spinti; su schermo o social (2-4 MP effettivi) un sensore piccolo sovraffollato di megapixel produce spesso più rumore e file inutilmente pesanti.
+
+## Cos'è la Trasformata di Fourier (FFT) e come permette di analizzare audio, immagini e segnali in frequenza?
+https://chat.fabriziosalmi.com/q/trasformata-fourier-fft-segnali-audio/
+
+L'idea della Trasformata di Fourier è sorprendentemente intuitiva: qualsiasi segnale complesso nel tempo (un brano musicale, una vibrazione, un segnale radio) può essere scomposto nella somma di onde sinusoidali pure di diversa frequenza e ampiezza. L'algoritmo FFT (Fast Fourier Transform) esegue questa scomposizione in O(N log N) invece di O(N^2), rendendo possibili in tempo reale: Audio & Musica: equalizzatori, spettrogrammi, rilevamento BPM/pitch, compressione MP3/AAC/Opus. Immagini & Video: JPEG/HEVC usano la DCT (parente stretta della FFT) per scartare frequenze invisibili all'occhio. Telecomunicazioni: Wi-Fi, 4G/5G (OFDM) e analisi interferenze RF. import numpy as np # Estrarre lo spettro di frequenze (Hz) da un segnale audio mono a 44.1 kHz freqs = np.fft.rfftfreq(len(samples), d=1/44100) magnitude = np.abs(np.fft.rfft(samples np.hanning(len(samples))))
 
 # FabGPT-FAQ
 
