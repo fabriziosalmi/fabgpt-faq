@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>FabGPT-FAQ (chat.fabriziosalmi.com)</title>
+  <link>https://chat.fabriziosalmi.com/</link>
+  <atom:link href="https://chat.fabriziosalmi.com/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>Risposte tecniche verificate su Cybersecurity, AI, Proxmox, Cloudflare, PostgreSQL, Kubernetes e Observability. Zero allucinazioni.</description>
+  <language>it-IT</language>
+  <lastBuildDate>Sat, 28 Nov 2026 12:00:00 +0000</lastBuildDate>
+  <item>
+    <title>Come ottimizzare il throughput di un LLM locale con continuous batching e quantizzazione KV cache?</title>
+    <link>https://chat.fabriziosalmi.com/q/continuous-batching-kv-cache-quantization-vllm/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/continuous-batching-kv-cache-quantization-vllm/</guid>
+    <description>Quando un LLM locale serve più utenti contemporaneamente, il collo di bottiglia non è la potenza di calcolo della GPU ma la banda di memoria e lo spazio occupato dalla KV cache di ogni sessione. Le tre leve reali per moltiplicare il throughput (token/s aggregati): Continuous Batching + PagedAttention (vLLM, SGLang, TGI</description>
+  </item>
+  <item>
+    <title>LLM via API vs self-hosted su GPU o Mac: come calcolare il break-even reale?</title>
+    <link>https://chat.fabriziosalmi.com/q/costi-llm-api-vs-self-hosted-tco/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/costi-llm-api-vs-self-hosted-tco/</guid>
+    <description>Self-hostare un LLM sembra gratis finché non conti GPU/hardware, elettricità, failover, ore di manutenzione e qualità del modello. Il break-even reale dipende dal volume costante (utilization) e dai vincoli di privacy: Vince API (con prompt caching e batch API) se il traffico è a picchi o medio-basso: paghi solo i toke</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è MLX su Apple Silicon e perché batte PyTorch MPS per inferenza e fine-tuning locale?</title>
+    <link>https://chat.fabriziosalmi.com/q/mlx-apple-silicon-inferenza-fine-tuning-locale/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mlx-apple-silicon-inferenza-fine-tuning-locale/</guid>
+    <description>MLX è il framework open source di Apple progettato nativamente per la memoria unificata di Apple Silicon (M1-M4). A differenza di PyTorch MPS (che deve copiare tensori tra CPU e GPU e soffre di operatori non supportati), in MLX CPU e GPU condividono gli stessi array senza copie inutili e con lazy evaluation. In pratica</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è Cilium CNI e perché sostituisce kube-proxy e iptables su Kubernetes con eBPF?</title>
+    <link>https://chat.fabriziosalmi.com/q/cilium-cni-ebpf-kube-proxy-replacement/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cilium-cni-ebpf-kube-proxy-replacement/</guid>
+    <description>Cilium (progetto CNCF Graduated) è una CNI per Kubernetes basata su eBPF che gestisce networking, load balancing, sicurezza e observability direttamente nel kernel Linux senza generare migliaia di regole iptables sequenziali (che degradano al crescere dei Service). Vantaggi concreti in produzione: kube-proxy replacemen</description>
+  </item>
+  <item>
+    <title>Come dimensionare CPU e memoria (requests, limits e QoS) sui Pod Kubernetes?</title>
+    <link>https://chat.fabriziosalmi.com/q/kubernetes-resources-requests-limits-qos/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/kubernetes-resources-requests-limits-qos/</guid>
+    <description>Su Kubernetes requests serve allo scheduler per trovare un nodo con spazio libero, mentre limits impone il tetto runtime tramite cgroups: Memoria (incomprimibile): imposta sempre requests.memory == limits.memory per i servizi critici. Se un Pod supera il limit viene ucciso subito (OOMKilled); se manca il request, finis</description>
+  </item>
+  <item>
+    <title>Come si configurano le NetworkPolicy di Kubernetes per isolare i Pod (default-deny)?</title>
+    <link>https://chat.fabriziosalmi.com/q/kubernetes-networkpolicy-zero-trust/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/kubernetes-networkpolicy-zero-trust/</guid>
+    <description>Di default in Kubernetes la rete è completamente piatta: qualsiasi Pod in qualsiasi namespace può parlare con qualsiasi altro Pod (inclusi database e servizi interni). Le NetworkPolicy applicano il principio del minimo privilegio a livello L3/L4 (o L7 con Cilium). Primo passo obbligatorio per ogni namespace sensibile: </description>
+  </item>
+  <item>
+    <title>Come si fa il debug di CrashLoopBackOff, OOMKilled e ImagePullBackOff su Kubernetes?</title>
+    <link>https://chat.fabriziosalmi.com/q/kubernetes-debug-crashloopbackoff-oomkilled-imagepull/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/kubernetes-debug-crashloopbackoff-oomkilled-imagepull/</guid>
+    <description>Questi tre stati coprono quasi tutti i blocchi quotidiani dei Pod Kubernetes. Sequenza diagnostica esatta in 3 comandi: kubectl describe pod &lt;pod&gt; -n &lt;ns&gt; # eventi, exit code, imagePullSecrets kubectl logs &lt;pod&gt; -n &lt;ns&gt; --previous # log del container appena crashato kubectl get events -n &lt;ns&gt; --sort-by=.lastTimestamp I</description>
+  </item>
+  <item>
+    <title>Helm vs Kustomize su Kubernetes: differenze e quando usarli insieme</title>
+    <link>https://chat.fabriziosalmi.com/q/helm-vs-kustomize-kubernetes/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/helm-vs-kustomize-kubernetes/</guid>
+    <description>Helm e Kustomize gestiscono i manifest Kubernetes con filosofie opposte, ma lavorano benissimo insieme: Helm è un package manager con templating Go (values.yaml -&gt; manifest YAML). Imbattibile per installare software di terze parti (cert-manager, Prometheus, Cilium, PostgreSQL operator) con versioni e rollback integrati</description>
+  </item>
+  <item>
+    <title>Kubernetes Gateway API vs Ingress-NGINX: perché migrare e cosa cambia?</title>
+    <link>https://chat.fabriziosalmi.com/q/kubernetes-gateway-api-vs-ingress-nginx/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/kubernetes-gateway-api-vs-ingress-nginx/</guid>
+    <description>La risorsa Ingress di Kubernetes è ferma da anni e ha dovuto riempirsi di decine di annotazioni proprietarie fragili (come quelle di Ingress-NGINX, oggi in fase di dismissione a favore di soluzioni moderne). La Kubernetes Gateway API è lo standard ufficiale successore, nativamente espressivo e role-oriented: GatewayCla</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è il monitoraggio sintetico (blackbox) e come si configura con Blackbox Exporter?</title>
+    <link>https://chat.fabriziosalmi.com/q/monitoraggio-sintetico-blackbox-exporter-uptime/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/monitoraggio-sintetico-blackbox-exporter-uptime/</guid>
+    <description>Il monitoraggio whitebox osserva l&#x27;interno dei server (CPU, RAM, metriche app); il monitoraggio blackbox (sintetico) verifica il servizio dall&#x27;esterno come un utente reale: risoluzione DNS, handshake TCP/TLS, status HTTP, contenuto della risposta e giorni residui del certificato. Con Prometheus Blackbox Exporter puoi m</description>
+  </item>
+  <item>
+    <title>Come si usa bpftrace (eBPF) per diagnosticare latenze e bug di produzione su Linux?</title>
+    <link>https://chat.fabriziosalmi.com/q/bpftrace-ebpf-troubleshooting-linux-produzione/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/bpftrace-ebpf-troubleshooting-linux-produzione/</guid>
+    <description>Quando top, iostat e i log applicativi non bastano, bpftrace e i tool BCC (execsnoop, opensnoop, biolatency, tcplife) permettono di ispezionare in tempo reale kernel, filesystem, rete e latenze su un server di produzione con overhead minimo e senza riavviare i processi. Esempi one-liner immediati: # Istogramma latenza </description>
+  </item>
+  <item>
+    <title>Cosa sono SLI, SLO ed Error Budget e come eliminano l&#x27;alert fatigue?</title>
+    <link>https://chat.fabriziosalmi.com/q/slo-sli-error-budget-alerting/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/slo-sli-error-budget-alerting/</guid>
+    <description>Inviare un alert ogni volta che la CPU supera l&#x27;80% genera solo rumore e alert fatigue (nessun utente nota la CPU all&#x27;85% se le risposte restano veloci). L&#x27;approccio SRE sposta gli alert sui sintomi reali vissuti dagli utenti: SLI (Indicator): la metrica misurata (es. % richieste HTTP con status &lt; 500 e latenza &lt; 300ms</description>
+  </item>
+  <item>
+    <title>Come funziona lo stack Grafana LGTM (Loki, Tempo, Mimir/Prometheus e Grafana Alloy)?</title>
+    <link>https://chat.fabriziosalmi.com/q/grafana-alloy-loki-tempo-stack/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/grafana-alloy-loki-tempo-stack/</guid>
+    <description>Lo stack Grafana LGTM unifica i tre pilastri dell&#x27;observability su storage economico (object storage S3/MinIO) correlando tutto tramite trace_id: Grafana Alloy (successore di Promtail e Grafana Agent): collettore unico basato su OpenTelemetry che raccoglie log, metriche e tracce. Loki (Log): indicizza solo le label (ho</description>
+  </item>
+  <item>
+    <title>Prometheus vs VictoriaMetrics: quale scegliere per metriche e serie temporali?</title>
+    <link>https://chat.fabriziosalmi.com/q/prometheus-vs-victoriametrics-metriche/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/prometheus-vs-victoriametrics-metriche/</guid>
+    <description>Prometheus è lo standard de facto per il monitoraggio a serie temporali (pull-based su /metrics, linguaggio PromQL), ma su retention lunghe (mesi/anni) o alta cardinalità consuma molta RAM e disco. VictoriaMetrics è un drop-in replacement scritto in Go compatibile con PromQL (esteso con MetricsQL), remote_write, Grafan</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è OpenTelemetry (OTel) e come funziona l&#x27;OTel Collector per traces, metriche e log?</title>
+    <link>https://chat.fabriziosalmi.com/q/opentelemetry-otel-collector-traces-metrics-logs/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/opentelemetry-otel-collector-traces-metrics-logs/</guid>
+    <description>OpenTelemetry (OTel) è lo standard CNCF vendor-neutral per generare, raccogliere ed esportare metriche, log e distributed traces dalle applicazioni senza legarsi a un fornitore proprietario (Datadog, New Relic, Grafana, OpenObserve). Il cuore dell&#x27;architettura è l&#x27;OTel Collector: le app inviano telemetria su protocollo</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è il problema delle query N+1 negli ORM e come si individua e risolve?</title>
+    <link>https://chat.fabriziosalmi.com/q/problema-query-n-plus-1-orm-diagnostica/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/problema-query-n-plus-1-orm-diagnostica/</guid>
+    <description>Il problema N+1 è il killer di prestazioni più comune nelle applicazioni web con ORM (SQLAlchemy, Django ORM, Prisma, Hibernate): esegui 1 query per caricare N record (es. 100 ordini), e poi dentro un ciclo l&#x27;ORM carica in modo lazy una relazione (order.customer), scatenando altre 100 query separate al database. Ogni s</description>
+  </item>
+  <item>
+    <title>Come usare SQLite in produzione in modo sicuro (WAL mode, busy_timeout e Litestream)?</title>
+    <link>https://chat.fabriziosalmi.com/q/sqlite-produzione-wal-mode-litestream/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/sqlite-produzione-wal-mode-litestream/</guid>
+    <description>[SQLite](q/sqlite-quando-basta/) con i default di fabbrica va facilmente in errore database is locked appena arrivano richieste concorrenti. Per usarlo bene in produzione su un singolo nodo (API, micro-SaaS, tool interni) bastano 4 pragma all&#x27;avvio della connessione: PRAGMA journal_mode = WAL; PRAGMA synchronous = NORM</description>
+  </item>
+  <item>
+    <title>Come configurare maxmemory e le eviction policy (allkeys-lru, volatile-lru) su Redis e Valkey?</title>
+    <link>https://chat.fabriziosalmi.com/q/redis-valkey-maxmemory-eviction-policy/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/redis-valkey-maxmemory-eviction-policy/</guid>
+    <description>Senza un limite maxmemory esplicito, [Redis/Valkey](q/redis-cache-valkey/) cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall&#x27;[OOM killer](q/oom-killer-ha-ucciso-un-processo/). Imposta sempre maxmemory lasciando almeno il 25–30% di margine libero sull&#x27;host (specie se usi RDB/AOF). Le eviction policy ch</description>
+  </item>
+  <item>
+    <title>Redis e Valkey: differenza tra persistenza RDB, AOF e configurazione solo cache</title>
+    <link>https://chat.fabriziosalmi.com/q/redis-valkey-persistenza-rdb-vs-aof/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/redis-valkey-persistenza-rdb-vs-aof/</guid>
+    <description>[Redis e Valkey](q/redis-cache-valkey/) tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save &quot;&quot; e appendonly no): nessuna scrittura su disco, prestazioni massime e zero picchi I/O. Perfetta se tutti i dati sono ricostruibili da PostgreSQL. RDB (snapshot periodic</description>
+  </item>
+  <item>
+    <title>Come si diagnosticano lock e deadlock su PostgreSQL con pg_stat_activity e pg_locks?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-lock-deadlock-diagnostica-pg-stat-activity/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-lock-deadlock-diagnostica-pg-stat-activity/</guid>
+    <description>Quando le query restano appese in produzione, la causa più frequente è una transazione rimasta idle in transaction che trattiene un lock, oppure un DDL in attesa. Query immediata per vedere chi sta bloccando chi (pg_blocking_pids): SELECT pid, state, now() - query_start AS duration, pg_blocking_pids(pid) AS blocked_by,</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è la Row-Level Security (RLS) in PostgreSQL per isolare applicazioni multi-tenant?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-row-level-security-rls-multitenant/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-row-level-security-rls-multitenant/</guid>
+    <description>La Row-Level Security (RLS) di PostgreSQL applica policy di accesso direttamente nel motore del database, riga per riga: anche se uno sviluppatore dimentica una clausola WHERE tenant_id = ... in una query API, il database non restituisce mai le righe di un altro cliente. Pattern standard con contesto per transazione (S</description>
+  </item>
+  <item>
+    <title>Come usare pgvector su PostgreSQL per embeddings e RAG senza un vector DB separato?</title>
+    <link>https://chat.fabriziosalmi.com/q/pgvector-ricerca-semantica-postgresql-rag/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/pgvector-ricerca-semantica-postgresql-rag/</guid>
+    <description>pgvector è l&#x27;estensione open source che aggiunge a [PostgreSQL](q/postgresql-vs-mysql-mariadb/) il tipo di dato vector e gli indici HNSW e IVFFlat per ricerca di similarità (coseno, L2, inner product). Il vantaggio enorme rispetto a introdurre un [vector database](q/cos-e-un-vector-database/) dedicato (Pinecone, Qdrant</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è TimescaleDB e quando conviene per serie temporali e analytics su PostgreSQL?</title>
+    <link>https://chat.fabriziosalmi.com/q/timescaledb-hypertable-serie-temporali-postgresql/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/timescaledb-hypertable-serie-temporali-postgresql/</guid>
+    <description>TimescaleDB è un&#x27;estensione di [PostgreSQL](q/postgresql-vs-mysql-mariadb/) progettata per serie temporali, metriche, IoT ed eventi finanziari/VOD, che mantiene il 100% della compatibilità SQL, JOIN con tabelle relazionali ed ecosistema Postgres. I tre meccanismi che lo rendono molto più veloce di una tabella Postgres </description>
+  </item>
+  <item>
+    <title>Come funziona la streaming replication di PostgreSQL (e quando usare Patroni)?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-streaming-replication-alta-disponibilita/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-streaming-replication-alta-disponibilita/</guid>
+    <description>La streaming replication nativa di PostgreSQL trasmette in tempo reale i record WAL dal nodo primario a uno o più nodi standby (read replica). Di default è asincrona (zero impatto sulla latenza di scrittura, ma possibile perdita di pochi millisecondi di transazioni se il primario muore di colpo); con synchronous_commit</description>
+  </item>
+  <item>
+    <title>Come si fanno migrazioni di schema su PostgreSQL senza bloccare la produzione (zero-downtime)?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-migrazioni-schema-zero-downtime/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-migrazioni-schema-zero-downtime/</guid>
+    <description>Su una tabella trafficata, un ALTER TABLE incauto acquisisce un ACCESS EXCLUSIVE lock: anche se l&#x27;operazione dura 200ms, resta in coda dietro una query lenta e nel frattempo blocca tutte le SELECT e UPDATE successive, mandando giù l&#x27;app. Regole pratiche per migrazioni zero-downtime: Imposta sempre un lock_timeout basso</description>
+  </item>
+  <item>
+    <title>Come funziona il Point-in-Time Recovery (PITR) su PostgreSQL con pgBackRest e WAL?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-backup-pitr-pgbackrest-wal/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-backup-pitr-pgbackrest-wal/</guid>
+    <description>pg_dump fa uno snapshot logico a un singolo istante: se fai dump ogni notte e alle 16:40 qualcuno lancia un DELETE senza WHERE, perdi quasi un giorno intero di dati. Il Point-in-Time Recovery (PITR) combina un backup fisico di base con l&#x27;archiviazione continua dei WAL (Write-Ahead Log) per ripristinare il database al s</description>
+  </item>
+  <item>
+    <title>Indici PostgreSQL: quando usare B-Tree, GIN, GiST, BRIN e indici parziali?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-indici-btree-gin-gist-brin/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-indici-btree-gin-gist-brin/</guid>
+    <description>Scegliere il tipo di indice giusto su PostgreSQL può ridurre una query da secondi a millisecondi, risparmiando gigabyte di disco: B-Tree (default): uguaglianze (=), range (&lt;, &gt;, BETWEEN), ORDER BY e chiavi primarie. Negli indici composti (a, b), l&#x27;ordine conta: metti prima le colonne di uguaglianza, poi quelle di range</description>
+  </item>
+  <item>
+    <title>Come si legge EXPLAIN (ANALYZE, BUFFERS) su PostgreSQL per trovare query lente?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-explain-analyze-query-lente/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-explain-analyze-query-lente/</guid>
+    <description>EXPLAIN da solo mostra solo la stima del planner; per vedere cosa succede davvero in esecuzione e quanti blocchi I/O vengono letti si usa EXPLAIN (ANALYZE, BUFFERS): EXPLAIN (ANALYZE, BUFFERS) SELECT id, total FROM orders WHERE customer_id = 42 AND status = &#x27;paid&#x27;; I 4 segnali da guardare subito nell&#x27;output: Seq Scan s</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è PgBouncer e quando serve il connection pooling davanti a PostgreSQL?</title>
+    <link>https://chat.fabriziosalmi.com/q/pgbouncer-connection-pooling-postgresql/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/pgbouncer-connection-pooling-postgresql/</guid>
+    <description>Ogni connessione client in [PostgreSQL](q/postgresql-vs-mysql-mariadb/) avvia un processo backend OS dedicato (~5–10 MB di RAM ciascuno più overhead di context switch). Alzare max_connections a 1000+ degrada drasticamente le prestazioni e può saturare la RAM. PgBouncer è un connection pooler leggerissimo scritto in C c</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è l&#x27;autovacuum in PostgreSQL e come si evita il bloat delle tabelle?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-autovacuum-bloat-mvcc/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-autovacuum-bloat-mvcc/</guid>
+    <description>PostgreSQL usa MVCC (Multi-Version Concurrency Control): quando fai un UPDATE o DELETE, la vecchia riga non viene cancellata subito ma marcata come dead tuple. Il demone autovacuum recupera quello spazio per riusarlo, aggiorna le statistiche del planner (ANALYZE) e previene il transaction ID wraparound (che può bloccar</description>
+  </item>
+  <item>
+    <title>Come si fa il tuning di PostgreSQL (shared_buffers, work_mem, effective_cache_size)?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-tuning-shared-buffers-work-mem/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-tuning-shared-buffers-work-mem/</guid>
+    <description>La configurazione di default di [PostgreSQL](q/postgresql-vs-mysql-mariadb/) è pensata per girare anche su un laptop con 512 MB di RAM: in produzione va sempre tarata sulla memoria reale del server. I quattro parametri con il massimo impatto: shared_buffers: ~25% della RAM totale (max 8–16 GB iniziali; il resto serve a</description>
+  </item>
+  <item>
+    <title>Come si usa FIO per misurare IOPS reali, banda e latenza dello storage?</title>
+    <link>https://chat.fabriziosalmi.com/q/benchmark-dischi-fio/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/benchmark-dischi-fio/</guid>
+    <description>fio (Flexible I/O Tester) è lo standard reale per misurare prestazioni di storage su Linux: a differenza di dd (che misura solo scritture sequenziali spesso falsate dalla RAM cache), fio testa IOPS random 4K, latenza ai percentili (p95/p99) e queue depth realistiche. Test random read/write 4K diretto (bypassa la page c</description>
+  </item>
+  <item>
+    <title>Perché l&#x27;allineamento delle partizioni ai confini fisici di 4KB è vitale su dischi SSD e AF?</title>
+    <link>https://chat.fabriziosalmi.com/q/block-size-align-4k-write-amplification/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/block-size-align-4k-write-amplification/</guid>
+    <description>Gli SSD NVMe/SATA e gli HDD Advanced Format (AF) lavorano internamente su settori fisici da 4096 byte (4 KB) o pagine NAND da 8–16 KB, anche se molti emulano ancora settori logici da 512 byte (512e). Se una partizione non è allineata a un multiplo di 4 KB (o 1 MiB, standard moderno 2048 settori da 512B), ogni scrittura</description>
+  </item>
+  <item>
+    <title>Come funzionano i parametri di Memory QoS in cgroups v2 e come opera systemd-oomd?</title>
+    <link>https://chat.fabriziosalmi.com/q/cgroups-v2-memory-qos-oomd/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cgroups-v2-memory-qos-oomd/</guid>
+    <description>cgroups v2 introduce controlli gerarchici di memoria molto più fini del vecchio limite rigido, permettendo di degradare gradualmente un servizio prima che scatti l&#x27;[OOM killer](q/oom-killer-ha-ucciso-un-processo/) del kernel: MemoryMin / MemoryLow: soglie di protezione per garantire RAM ai servizi critici sotto pressio</description>
+  </item>
+  <item>
+    <title>Come si ottimizzano somaxconn e tcp_max_syn_backlog per server web e proxy ad alto carico?</title>
+    <link>https://chat.fabriziosalmi.com/q/kernel-sysctl-somaxconn-backlog/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/kernel-sysctl-somaxconn-backlog/</guid>
+    <description>Quando un reverse proxy o web server riceve picchi improvvisi di nuove connessioni TCP, due code del kernel determinano quante connessioni possono attendere prima che l&#x27;applicazione chiami accept(): net.ipv4.tcp_max_syn_backlog: coda delle connessioni half-open (SYN ricevuto, SYN-ACK inviato). net.core.somaxconn: limit</description>
+  </item>
+  <item>
+    <title>Come si configura l&#x27;IRQ affinity per le schede di rete multi-coda su server ad alto traffico?</title>
+    <link>https://chat.fabriziosalmi.com/q/irq-affinity-multiqueue-nic-tuning/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/irq-affinity-multiqueue-nic-tuning/</guid>
+    <description>Le schede di rete moderne (10/25/100 GbE) supportano RSS (Receive Side Scaling): distribuiscono i pacchetti su più code RX/TX hardware, ciascuna con il proprio interrupt (IRQ). Se tutti gli interrupt finiscono su CPU 0, un solo core satura al 100% di softirq (si in top) mentre gli altri restano scarichi, causando packe</description>
+  </item>
+  <item>
+    <title>Come si gestisce l&#x27;architettura NUMA con CPU pinning e isolamento dei core su Linux?</title>
+    <link>https://chat.fabriziosalmi.com/q/numa-pinning-core-isolation-linux/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/numa-pinning-core-isolation-linux/</guid>
+    <description>Sui server multi-socket (architettura NUMA), ogni CPU ha la propria RAM locale: accedere alla memoria collegata all&#x27;altro socket attraversa l&#x27;interconnect (UPI/Infinity Fabric), aumentando la latenza e riducendo la banda. Per carichi sensibili alla latenza (VM critiche, database ad alto IOPS, router DPDK/WAF) conviene </description>
+  </item>
+  <item>
+    <title>Come configurare vm.swappiness e vm.vfs_cache_pressure per carichi di lavoro server?</title>
+    <link>https://chat.fabriziosalmi.com/q/vm-swappiness-vfs-cache-pressure/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/vm-swappiness-vfs-cache-pressure/</guid>
+    <description>Due parametri sysctl regolano come il kernel Linux bilancia memoria applicativa, swap e cache del filesystem: vm.swappiness (0–200, default 60): indica la propensione del kernel a spostare pagine anonime in swap invece di liberare la page cache. Su server applicativi e database conviene abbassarlo a 1 o 10 (non 0, che </description>
+  </item>
+  <item>
+    <title>Cosa sono le HugePages e perché disabilitare Transparent HugePages (THP) per i database?</title>
+    <link>https://chat.fabriziosalmi.com/q/hugepages-transparent-hugepages-db/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/hugepages-transparent-hugepages-db/</guid>
+    <description>Normalmente Linux gestisce la RAM in pagine da 4 KB. Su database con decine di GB di memoria, la TLB (Translation Lookaside Buffer) della CPU va in continuo miss e la tabella delle pagine cresce a dismisura. Le Explicit HugePages (pagine statiche da 2 MB o 1 GB) riducono drasticamente i TLB miss e impediscono lo swap d</description>
+  </item>
+  <item>
+    <title>Come funziona l&#x27;algoritmo di congestione TCP BBR e perché supera Cubic su connessioni ad alta latenza?</title>
+    <link>https://chat.fabriziosalmi.com/q/tcp-bbr-vs-cubic-latenza/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/tcp-bbr-vs-cubic-latenza/</guid>
+    <description>CUBIC (storico default Linux) controlla la congestione TCP reagendo alla perdita di pacchetti: quando un pacchetto si perde, dimezza drasticamente la finestra di trasmissione, crollando di throughput su link con latenza elevata o 0.5–1% di packet loss (reti mobili, tratte intercontinentali). TCP BBR (sviluppato da Goog</description>
+  </item>
+</channel>
+</rss>

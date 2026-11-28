@@ -2,7 +2,11 @@
 
 A FAQ disguised as an AI chat – and an answer-engine-optimization play.
 
-**Live:** https://fabriziosalmi.github.io/fabgpt-faq/
+**Live:** https://chat.fabriziosalmi.com/ *(canonical home of FabGPT-FAQ, transitioned from `fabriziosalmi.github.io/fabgpt-faq`)*
+
+Part of Fabrizio Salmi's **FabGPT** family (unrelated to the academic semiconductor wafer paper *FabGPT*):
+- **FabGPT-FAQ** (`chat.fabriziosalmi.com`): deterministic technical Q&A and tools, zero hallucinations.
+- **FabGPT-coder** (`code.fabriziosalmi.com`): AI coding assistant by the same author.
 
 The interface looks like ChatGPT: free-text input, streaming typewriter answers,
 the familiar layout. But there is no model behind it. Every answer is

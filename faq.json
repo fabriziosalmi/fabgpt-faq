@@ -12891,7 +12891,7 @@
         "source"
       ],
       "answers": [
-        "**FabGPT-FAQ** è una FAQ travestita da chat AI: l'interfaccia è quella di un chatbot, ma le risposte sono **pre-scritte e verificate**, organizzate in una knowledge base JSON e selezionate da un motore di matching a parole chiave con tolleranza ai refusi.\n\nÈ anche un **motore generico riutilizzabile**: cambi il file `faq.json` e diventa la FAQ di qualsiasi altra cosa. Tutto statico: HTML, CSS e JavaScript puri, zero backend, zero dipendenze, e ogni domanda esiste anche come pagina statica indicizzabile."
+        "**FabGPT-FAQ** è una FAQ travestita da chat AI: l'interfaccia è quella di un chatbot, ma le risposte sono **pre-scritte e verificate**, organizzate in una knowledge base JSON e selezionate da un motore di matching a parole chiave con tolleranza ai refusi.\n\nÈ anche un **motore generico riutilizzabile**: cambi il file `faq.json` e diventa la FAQ di qualsiasi altra cosa. Tutto statico: HTML, CSS e JavaScript puri, zero backend, zero dipendenze, e ogni domanda esiste anche come pagina statica indicizzabile.\n\n**Transizione e famiglia FabGPT:** `chat.fabriziosalmi.com` è la nuova sede canonica e versione evoluta di **FabGPT-FAQ** (in precedenza ospitato su `fabriziosalmi.github.io/fabgpt-faq`). Fa parte degli strumenti AI open source di Fabrizio Salmi (distinti dal modello accademico *FabGPT* dedicato ai semiconduttori/wafer), insieme a **FabGPT-coder** che avrà sede dedicata su `code.fabriziosalmi.com`."
       ],
       "suggest": [
         "fabgpt-e-una-vera-ai",
@@ -18604,7 +18604,8 @@
       "suggest": [
         "mcp-architettura-host-client-server-stdio-sse",
         "context-degradation-llm-compaction-lost-in-the-middle",
-        "evals-deterministici-vs-llm-as-a-judge"
+        "evals-deterministici-vs-llm-as-a-judge",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -18624,7 +18625,8 @@
       "suggest": [
         "protezione-package-hallucination-supply-chain-ai",
         "context-degradation-llm-compaction-lost-in-the-middle",
-        "evals-deterministici-vs-llm-as-a-judge"
+        "evals-deterministici-vs-llm-as-a-judge",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -18645,7 +18647,8 @@
       "suggest": [
         "mcp-architettura-host-client-server-stdio-sse",
         "evals-deterministici-vs-llm-as-a-judge",
-        "protezione-package-hallucination-supply-chain-ai"
+        "protezione-package-hallucination-supply-chain-ai",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -18668,7 +18671,8 @@
       "suggest": [
         "context-degradation-llm-compaction-lost-in-the-middle",
         "function-calling-error-recovery-retry-deterministici",
-        "mcp-architettura-host-client-server-stdio-sse"
+        "mcp-architettura-host-client-server-stdio-sse",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -18690,7 +18694,8 @@
       "suggest": [
         "evals-deterministici-vs-llm-as-a-judge",
         "orchestrazione-agenti-supervisor-vs-messaggi-reattivi",
-        "context-degradation-llm-compaction-lost-in-the-middle"
+        "context-degradation-llm-compaction-lost-in-the-middle",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -18710,8 +18715,8 @@
       "suggest": [
         "function-calling-error-recovery-retry-deterministici",
         "evals-deterministici-vs-llm-as-a-judge",
-        "pgvector-ricerca-semantica-postgresql-rag",
-        "context-degradation-llm-compaction-lost-in-the-middle"
+        "context-degradation-llm-compaction-lost-in-the-middle",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -20423,7 +20428,7 @@
       "suggest": [
         "postgresql-vs-mysql-mariadb",
         "cos-e-un-vector-database",
-        "orchestrazione-agenti-supervisor-vs-messaggi-reattivi"
+        "mlx-apple-silicon-inferenza-fine-tuning-locale"
       ]
     },
     {
@@ -20808,6 +20813,71 @@
         "kubernetes-networkpolicy-zero-trust",
         "postgresql-row-level-security-rls-multitenant",
         "postgresql-backup-pitr-pgbackrest-wal"
+      ]
+    },
+    {
+      "id": "ai-mlx-apple-silicon",
+      "slug": "mlx-apple-silicon-inferenza-fine-tuning-locale",
+      "question": "Cos'è MLX su Apple Silicon e perché batte PyTorch MPS per inferenza e fine-tuning locale?",
+      "vertical": "ai",
+      "keywords": [
+        "mlx",
+        "mlx-lm",
+        "mlx apple silicon",
+        "mlx pytorch",
+        "pytorch mps",
+        "fine tuning mlx"
+      ],
+      "answers": [
+        "**MLX** è il framework open source di Apple progettato nativamente per la **memoria unificata** di Apple Silicon (M1-M4). A differenza di PyTorch MPS (che deve copiare tensori tra CPU e GPU e soffre di operatori non supportati), in MLX CPU e GPU condividono gli stessi array senza copie inutili e con lazy evaluation.\n\nIn pratica su Mac con 16–64 GB di memoria unificata, **`mlx-lm`** offre velocità di generazione token al secondo ai vertici (specie con pesi **MLX 4-bit e 8-bit**) e permette di fare **LoRA / QLoRA fine-tuning** in locale senza errori CUDA.\n\n```bash\nuv run mlx_lm.generate --model mlx-community/Qwen2.5-7B-Instruct-4bit --prompt \"Spiega mTLS\"\n```\n\nLimite reale da considerare: su un Mac da 16 GB lascia almeno 4–5 GB liberi al sistema operativo per evitare swap su SSD e cali drastici di tok/s (vedi il [calcolatore VRAM/RAM LLM](tools/calcolatore-vram-llm/))."
+      ],
+      "suggest": [
+        "costi-llm-api-vs-self-hosted-tco",
+        "continuous-batching-kv-cache-quantization-vllm",
+        "pgvector-ricerca-semantica-postgresql-rag"
+      ]
+    },
+    {
+      "id": "ai-costi-api-vs-selfhosted",
+      "slug": "costi-llm-api-vs-self-hosted-tco",
+      "question": "LLM via API vs self-hosted su GPU o Mac: come calcolare il break-even reale?",
+      "vertical": "ai",
+      "keywords": [
+        "break even llm",
+        "tco llm",
+        "api vs self hosted",
+        "costi api vs self hosted llm",
+        "tco gpu inferenza",
+        "prezzo token api vs gpu"
+      ],
+      "answers": [
+        "Self-hostare un LLM sembra gratis finché non conti **GPU/hardware, elettricità, failover, ore di manutenzione e qualità del modello**. Il break-even reale dipende dal **volume costante (utilization)** e dai vincoli di privacy:\n\n- **Vince API (con prompt caching e batch API)** se il traffico è a picchi o medio-basso: paghi solo i token usati, accedi subito ai modelli frontier e hai zero ops GPU.\n- **Vince self-hosted (vLLM / llama.cpp / MLX)** quando hai **volumi alti e continui 24/7** su task ripetitivi (classificazione, OCR, estrazione JSON, embeddings) dove un modello 7B-32B fine-tuned basta, oppure quando **dati sensibili / GDPR / air-gap** vietano l'uscita verso terzi.\n\nFormula rapida: calcola la spesa mensile API con caching attivo; se è inferiore al costo mensile di una GPU dedicata (es. 400–1200 EUR/mese in cloud o ammortamento hardware + corrente), **non self-hostare per risparmiare**: fallo solo per sovranità dati o latenza locale."
+      ],
+      "suggest": [
+        "mlx-apple-silicon-inferenza-fine-tuning-locale",
+        "continuous-batching-kv-cache-quantization-vllm",
+        "pgvector-ricerca-semantica-postgresql-rag"
+      ]
+    },
+    {
+      "id": "ai-kv-cache-quantization-batching",
+      "slug": "continuous-batching-kv-cache-quantization-vllm",
+      "question": "Come ottimizzare il throughput di un LLM locale con continuous batching e quantizzazione KV cache?",
+      "vertical": "ai",
+      "keywords": [
+        "continuous batching",
+        "kv cache quantization",
+        "pagedattention vllm",
+        "ottimizzare throughput llm",
+        "vllm vs ollama produzione"
+      ],
+      "answers": [
+        "Quando un LLM locale serve più utenti contemporaneamente, il collo di bottiglia non è la potenza di calcolo della GPU ma la **banda di memoria** e lo spazio occupato dalla **KV cache** di ogni sessione.\n\nLe tre leve reali per moltiplicare il throughput (token/s aggregati):\n- **Continuous Batching + PagedAttention** (**vLLM**, **SGLang**, **TGI**): invece di aspettare che la richiesta più lunga del batch finisca, inserisce nuove richieste appena una completa e alloca la KV cache a blocchi non contigui senza sprechi di VRAM.\n- **Quantizzazione della KV cache (`FP8` / `Q8_0`)**: dimezza la memoria per contesto lungo con perdita di qualità quasi impercettibile.\n- **Prefix Caching (Automatic Prefix Caching)**: riusa la KV cache del system prompt condiviso tra tutte le richieste.\n\n```bash\nvllm serve Qwen/Qwen2.5-14B-Instruct --enable-prefix-caching --kv-cache-dtype fp8\n```\n\nOllama è perfetto per uso singolo in locale; per servire un team o un'API concorrente passa a **vLLM** o **SGLang**."
+      ],
+      "suggest": [
+        "costi-llm-api-vs-self-hosted-tco",
+        "mlx-apple-silicon-inferenza-fine-tuning-locale",
+        "pgvector-ricerca-semantica-postgresql-rag"
       ]
     }
   ],

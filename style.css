@@ -1407,6 +1407,80 @@ dialog#cmdk::backdrop {
   .composer-hint { display: none; }
 }
 
+/* ---------- diegetic animated SVG scenes (scenes.js) ---------- */
+.scene-card {
+  position: relative;
+  margin: 14px 0 4px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+.scene-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.sc-node.is-click { cursor: pointer; }
+.sc-node.is-click rect { transition: stroke var(--t), fill var(--t); }
+.sc-node.is-click:hover rect, .sc-node.is-click:focus-visible rect {
+  stroke: var(--accent);
+  stroke-width: 2;
+  fill: var(--bg-soft);
+}
+.scene-prog {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+}
+.scene-prog span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.scene-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+  opacity: 0.65;
+  transition: opacity var(--t);
+}
+.scene-card:hover .scene-ctrl, .scene-card:focus-within .scene-ctrl { opacity: 1; }
+.scene-replay {
+  margin-left: auto;
+  background: var(--bg-raised);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scene-replay:hover { border-color: var(--accent); color: var(--accent); }
+.sol-ask-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--link);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sol-ask-btn:hover { text-decoration: underline; }
+
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
 @media print {
   .topbar, .statbar, .sitefoot, .qa-actions, .ask, .ask-box, .page-nav,
