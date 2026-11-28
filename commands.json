@@ -4790,6 +4790,170 @@
         "sbom-vex-exploitability-falsi-positivi",
         "trivy-vs-grype-vulnerability-scanner"
       ]
+    },
+    {
+      "id": "git_bisect_run_auto",
+      "group": "git-security",
+      "q": "Trovare automaticamente un commit di regressione con git bisect run",
+      "keywords": [
+        "comando git bisect run",
+        "git bisect run pytest",
+        "ricerca binaria commit git",
+        "comando bisect pytest",
+        "bisect pytest isolare"
+      ],
+      "cmd": "git bisect start HEAD v2.4.0 && git bisect run pytest tests/test_core.py",
+      "note": "Esegue una ricerca binaria automatica tra HEAD e un tag sano fino a isolare lo SHA esatto che rompe il test.",
+      "related": [
+        "git-bisect-cherry-pick-reflog-debug"
+      ]
+    },
+    {
+      "id": "ssh_keygen_ca_sign_cert",
+      "group": "firewall-ssh",
+      "q": "Firmare un certificato SSH utente a scadenza 8h con SSH CA",
+      "keywords": [
+        "comando ssh-keygen -s",
+        "firmare certificato ssh ca",
+        "ssh-keygen -L cert",
+        "comando ssh-keygen ca",
+        "ssh-keygen -s -V +8h"
+      ],
+      "cmd": "ssh-keygen -s ca_user_key -I 'ops-session' -n ops -V +8h id_ed25519.pub && ssh-keygen -L -f id_ed25519-cert.pub",
+      "note": "Emette un certificato SSH temporaneo valido 8 ore per il principal ops e ne verifica subito i campi.",
+      "related": [
+        "ssh-certificates-ca-vs-authorized-keys",
+        "mettere-in-sicurezza-ssh"
+      ]
+    },
+    {
+      "id": "ssh_keygen_fido2_sk",
+      "group": "firewall-ssh",
+      "q": "Generare chiave SSH hardware FIDO2 (ed25519-sk) resident su YubiKey",
+      "keywords": [
+        "comando ssh-keygen ed25519-sk",
+        "generare chiave yubikey ssh",
+        "ed25519-sk resident",
+        "comando ssh-keygen -t ed25519-sk",
+        "verify-required resident"
+      ],
+      "cmd": "ssh-keygen -t ed25519-sk -O resident -O verify-required -C 'yubikey-primary'",
+      "note": "Crea una chiave SSH hardware legata a FIDO2 che richiede PIN e tocco fisico a ogni connessione.",
+      "related": [
+        "yubikey-fido2-resident-ssh-sk-ed25519",
+        "webauthn-passkey-registrazione-autenticazione-flussi"
+      ]
+    },
+    {
+      "id": "aws_ebs_orphan_volumes",
+      "group": "monitoraggio-notifiche",
+      "q": "Trovare volumi AWS EBS orfani non montati ma fatturati",
+      "keywords": [
+        "comando aws describe-volumes available",
+        "volumi ebs orfani aws",
+        "finops ebs unused"
+      ],
+      "cmd": "aws ec2 describe-volumes --filters Name=status,Values=available --query 'Volumes[*].[VolumeId,Size,VolumeType]' --output table",
+      "note": "Elenca tutti i volumi EBS staccati che continuano a generare costi mensili senza essere collegati a nessuna EC2.",
+      "related": [
+        "finops-cloud-egress-nat-gateway-costi"
+      ]
+    },
+    {
+      "id": "sysctl_tcp_keepalive_tune",
+      "group": "linux-performance-storage",
+      "q": "Impostare TCP Keepalive Linux rapido (60s) contro connessioni half-open",
+      "keywords": [
+        "comando sysctl tcp_keepalive_time",
+        "tcp_keepalive_time 60",
+        "tuning tcp keepalive linux",
+        "comando sysctl tcp_keepalive",
+        "sysctl -w tcp_keepalive_intvl",
+        "sysctl -w net.ipv4.tcp_keepalive_probes",
+        "comando sysctl tcp_keepalive_probes"
+      ],
+      "cmd": "sudo sysctl -w net.ipv4.tcp_keepalive_time=60 net.ipv4.tcp_keepalive_intvl=10 net.ipv4.tcp_keepalive_probes=6",
+      "note": "Riduce il rilevamento di peer morti o NAT drop da 2 ore (default Linux) a circa 2 minuti.",
+      "related": [
+        "linux-tcp-keepalive-vs-application-heartbeat"
+      ]
+    },
+    {
+      "id": "systemctl_list_sockets_all",
+      "group": "systemd-journal",
+      "q": "Elencare tutti i socket gestiti da systemd Socket Activation",
+      "keywords": [
+        "comando systemctl list-sockets",
+        "systemctl list-sockets --all",
+        "vedere socket systemd"
+      ],
+      "cmd": "systemctl list-sockets --all --no-pager",
+      "note": "Mostra porta/path in ascolto, unit .socket attiva e relativo servizio .service attivato on-demand.",
+      "related": [
+        "systemd-socket-activation-on-demand"
+      ]
+    },
+    {
+      "id": "visudo_validate_dropin",
+      "group": "utenti-permessi",
+      "q": "Validare sintassi di un file drop-in in /etc/sudoers.d/ con visudo",
+      "keywords": [
+        "comando visudo -cf",
+        "visudo -cf sudoers.d",
+        "controllare sintassi sudoers"
+      ],
+      "cmd": "sudo visudo -cf /etc/sudoers.d/10-deploy && sudo faillock --user ops",
+      "note": "Verifica la sintassi del file sudoers senza rischiare lockout e mostra eventuali blocchi pam_faillock.",
+      "related": [
+        "pam-faillock-sudoers-visudo-hardening",
+        "utenti-gruppi-e-sudo-su-linux"
+      ]
+    },
+    {
+      "id": "clevis_luks_bind_tang",
+      "group": "dischi-filesystem",
+      "q": "Associare un volume LUKS2 a un server Tang con Clevis (NBDE)",
+      "keywords": [
+        "comando clevis luks bind",
+        "clevis luks bind tang",
+        "nbde luks2 comando",
+        "clevis luks bind update-initramfs"
+      ],
+      "cmd": "sudo clevis luks bind -d /dev/nvme0n1p3 tang '{\"url\":\"http://tang.lan:7500\"}' && sudo update-initramfs -u -k all",
+      "note": "Abilita lo sblocco automatico del disco cifrato al boot solo quando il server Tang in LAN risponde.",
+      "related": [
+        "luks2-clevis-tang-decifratura-automatica-boot"
+      ]
+    },
+    {
+      "id": "oasdiff_breaking_ci",
+      "group": "git-security",
+      "q": "Rilevare breaking changes tra due specifiche OpenAPI con oasdiff",
+      "keywords": [
+        "comando oasdiff breaking",
+        "oasdiff breaking openapi",
+        "verificare breaking change api"
+      ],
+      "cmd": "oasdiff breaking main-openapi.json pr-openapi.json --fail-on ERR",
+      "note": "Confronta due file OpenAPI 3.x e restituisce exit code non-zero se la PR rompe la retrocompatibilità.",
+      "related": [
+        "openapi-swagger-schema-first-contract-testing"
+      ]
+    },
+    {
+      "id": "grpcurl_health_check",
+      "group": "rete",
+      "q": "Elencare servizi e verificare health check gRPC con grpcurl",
+      "keywords": [
+        "comando grpcurl list",
+        "grpcurl health check",
+        "testare grpc terminale"
+      ],
+      "cmd": "grpcurl -plaintext 127.0.0.1:50051 list && grpcurl -plaintext 127.0.0.1:50051 grpc.health.v1.Health/Check",
+      "note": "Interroga la Server Reflection gRPC e verifica lo stato SERVING del protocollo standard grpc.health.v1.",
+      "related": [
+        "grpc-deadline-health-checking-reflection"
+      ]
     }
   ]
 }

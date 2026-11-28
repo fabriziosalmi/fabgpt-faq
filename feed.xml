@@ -8,6 +8,234 @@
   <language>it-IT</language>
   <lastBuildDate>Sat, 28 Nov 2026 12:00:00 +0000</lastBuildDate>
   <item>
+    <title>Cos&#x27;è il protocollo A2A (Agent2Agent) e come si affianca a MCP nei sistemi multi-agente?</title>
+    <link>https://chat.fabriziosalmi.com/q/a2a-agent2agent-protocollo-interoperabilita/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/a2a-agent2agent-protocollo-interoperabilita/</guid>
+    <description>MCP e A2A (Agent2Agent) non sono in competizione, ma complementari su due assi diversi: MCP è l&#x27;interfaccia verticale (agente -&gt; tool/dati): connette un singolo agente a database, API, file e strumenti strutturati. A2A (aperto sotto Linux Foundation) è l&#x27;interfaccia orizzontale (agente -&gt; agente): permette ad agenti au</description>
+  </item>
+  <item>
+    <title>Oltre ai `Tools`, a cosa servono `Resources`, `Prompts` e `Sampling` nel Model Context Protocol (MCP)?</title>
+    <link>https://chat.fabriziosalmi.com/q/mcp-resources-prompts-sampling-protocollo/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mcp-resources-prompts-sampling-protocollo/</guid>
+    <description>Molti sviluppatori usano MCP solo per esporre Tools, ma il protocollo definisce 3 primitive lato server + 1 lato client con ruoli distinti: Tools (controllati dal modello): azioni eseguibili con effetti o query dinamiche (run_sql, create_issue). Resources (controllati dall&#x27;app/utente): dati read-only indirizzabili via </description>
+  </item>
+  <item>
+    <title>Cosa sono gli Embeddings Matryoshka (MRL), come scegliere dimensioni e metrica (Cosine vs Dot Product) su `pgvector`?</title>
+    <link>https://chat.fabriziosalmi.com/q/llm-embeddings-matryoshka-dimensioni-cosine/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/llm-embeddings-matryoshka-dimensioni-cosine/</guid>
+    <description>Gli embeddings standard a 1536 o 3072 float32 occupano molta RAM negli indici HNSW. I modelli addestrati con Matryoshka Representation Learning (MRL) concentrano l&#x27;informazione semantica più importante nelle prime dimensioni: puoi troncare un vettore da 1536 a 512 o 256 dimensioni (e ri-normalizzarlo L2) tagliando memo</description>
+  </item>
+  <item>
+    <title>Come prevenire goroutine leak in Go con `context.WithTimeout`, `defer cancel()` e `errgroup`?</title>
+    <link>https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/</guid>
+    <description>Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un channel senza lettore o una chiamata di rete senza timeout (goroutine leak). Tre regole d&#x27;oro: 1. Propaga sempre ctx context.Context come primo parametro e chiama sempre defer </description>
+  </item>
+  <item>
+    <title>Come evitare di bloccare i worker thread di Rust `tokio` (`spawn_blocking`, `Mutex` async vs std, `select!`)?</title>
+    <link>https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/</guid>
+    <description>Il runtime Tokio in Rust esegue migliaia di task cooperativi su pochi thread OS (uno per core). Se un task esegue I/O sincrono (std::fs), compressione o crittografia pesante per &gt;1ms senza cedere il controllo (.await), affama tutti gli altri task su quel worker. Regole pratiche: Sposta codice CPU-bound o I/O sincrono i</description>
+  </item>
+  <item>
+    <title>Come strutturare un&#x27;API FastAPI solida con `lifespan`, Dependency Injection (`Depends`) e graceful shutdown?</title>
+    <link>https://chat.fabriziosalmi.com/q/fastapi-dependency-injection-lifespan/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/fastapi-dependency-injection-lifespan/</guid>
+    <description>In FastAPI gli eventi @app.on_event(&quot;startup&quot;) sono deprecati: usa sempre il context manager lifespan per creare una sola volta i pool condivisi (asyncpg, httpx.AsyncClient, Redis) e chiuderli pulitamente allo shutdown senza leak. Usa Depends per iniettare sessioni DB, auth utente e permessi: rende banale sostituire le</description>
+  </item>
+  <item>
+    <title>Perché una chiamata sincrona blocca l&#x27;intero event loop di Python `asyncio` (e come evitarlo con `to_thread` / `uvloop`)?</title>
+    <link>https://chat.fabriziosalmi.com/q/python-asyncio-uvloop-event-loop-blocking/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/python-asyncio-uvloop-event-loop-blocking/</guid>
+    <description>In Python asyncio (FastAPI, aiohttp, Litestar) tutte le coroutine girano su un singolo thread: se dentro una async def chiami requests.get(), time.sleep(), psycopg2 sincrono o parsing PDF pesante, congeli l&#x27;intero worker bloccando tutte le altre richieste concorrenti. Tre regole d&#x27;oro: 1. Usa solo client nativi asincro</description>
+  </item>
+  <item>
+    <title>Best practice gRPC in produzione: Deadlines propagate, Health Checking (`grpc.health.v1`) e Server Reflection?</title>
+    <link>https://chat.fabriziosalmi.com/q/grpc-deadline-health-checking-reflection/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/grpc-deadline-health-checking-reflection/</guid>
+    <description>Un servizio gRPC lasciato ai default di base rischia connessioni appese e bilanciamento squilibrato (perché gRPC usa connessioni HTTP/2 persistenti: un normale load balancer L4 manda tutto a un solo pod!). Quattro elementi da mettere subito: 1. Deadline esplicita su ogni chiamata client (si propaga automaticamente tra </description>
+  </item>
+  <item>
+    <title>Come prevenire il problema N+1 e gli attacchi DoS con query annidate su GraphQL (DataLoader, Depth Limit, Persisted Queries)?</title>
+    <link>https://chat.fabriziosalmi.com/q/graphql-n-plus-1-dataloader-depth-limit/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/graphql-n-plus-1-dataloader-depth-limit/</guid>
+    <description>La flessibilità di GraphQL espone due trappole critiche in produzione: 1. Problema N+1: una query che carica 50 ordini e per ognuno il cliente lancia 1 + 50 query SQL. DataLoader raccoglie tutti gli ID richiesti nello stesso tick dell&#x27;event loop e li fonde in un&#x27;unica SELECT ... WHERE id = ANY($1). 2. Query DoS ricorsi</description>
+  </item>
+  <item>
+    <title>OpenAPI 3.1 (schema-first vs code-first) e Contract Testing: come impedire breaking change silenziosi sulle API?</title>
+    <link>https://chat.fabriziosalmi.com/q/openapi-swagger-schema-first-contract-testing/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/openapi-swagger-schema-first-contract-testing/</guid>
+    <description>Documentare le API a mano dopo aver scritto il codice garantisce che la documentazione diventi obsoleta in due settimane. Con OpenAPI 3.1 (generato automaticamente da FastAPI/Pydantic in code-first, oppure scritto prima in YAML in schema-first) lo schema diventa la single source of truth per SDK TypeScript/Python, mock</description>
+  </item>
+  <item>
+    <title>Come progettare Tailscale ACL, `tag:` per server e `grants` Zero Trust invece del permesso `allow all` di default?</title>
+    <link>https://chat.fabriziosalmi.com/q/tailscale-acl-tags-grants-zero-trust/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/tailscale-acl-tags-grants-zero-trust/</guid>
+    <description>Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (:). Per applicare davvero Zero Trust modifica il policy file HuJSON seguendo tre regole: 1. Assegna Tag (tag:prod-db, tag:ci, tag:bastion) ai server e rimuovi l&#x27;ownership utente personale (così i server </description>
+  </item>
+  <item>
+    <title>WireGuard dietro NAT/CGNAT: come impostare `PersistentKeepalive`, `MTU` (1420/1280) ed evitare pacchetti bloccati?</title>
+    <link>https://chat.fabriziosalmi.com/q/wireguard-persistentkeepalive-mtu-nat-traversal/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/wireguard-persistentkeepalive-mtu-nat-traversal/</guid>
+    <description>Due configurazioni risolvono il 90% dei problemi reali di WireGuard su connessioni domestiche, 4G/5G o PPPoE: 1. PersistentKeepalive = 25: WireGuard è completamente silenzioso a riposo; senza keepalive ogni 25 secondi il router NAT/CGNAT chiude la mappatura UDP dopo ~30-60s e il server non riesce più a raggiungere il c</description>
+  </item>
+  <item>
+    <title>Come usare chiavi SSH hardware FIDO2 (`ed25519-sk`) su YubiKey con presenza fisica (`touch`) e resident keys?</title>
+    <link>https://chat.fabriziosalmi.com/q/yubikey-fido2-resident-ssh-sk-ed25519/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/yubikey-fido2-resident-ssh-sk-ed25519/</guid>
+    <description>Da OpenSSH 8.2+ non serve più configurare GPG/PIV per usare una YubiKey / Nitrokey con SSH: il tipo nativo ed25519-sk usa direttamente FIDO2/WebAuthn. La chiave privata non lascia mai il chip hardware e ogni login richiede il tocco fisico (e opzionalmente il PIN con -O verify-required). Con -O resident, il puntatore ch</description>
+  </item>
+  <item>
+    <title>Come decifrare automaticamente dischi LUKS2 al boot in datacenter con Clevis e Tang (NBDE) senza password a mano?</title>
+    <link>https://chat.fabriziosalmi.com/q/luks2-clevis-tang-decifratura-automatica-boot/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/luks2-clevis-tang-decifratura-automatica-boot/</guid>
+    <description>Cifrare i dischi di un server con LUKS2 protegge dal furto fisico dei dischi dismessi, ma blocca il riavvio finché qualcuno non digita la passphrase in console IPMI. NBDE (Network-Bound Disk Encryption) con Clevis (client nel server) e Tang (server leggero nella LAN interna) risolve il problema in modo elegante: Al boo</description>
+  </item>
+  <item>
+    <title>Come proteggere login Linux e `sudo` con `pam_faillock`, `visudo` drop-in e logging comandi privilegiati?</title>
+    <link>https://chat.fabriziosalmi.com/q/pam-faillock-sudoers-visudo-hardening/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/pam-faillock-sudoers-visudo-hardening/</guid>
+    <description>Non modificare mai direttamente /etc/sudoers a mano (un errore di sintassi può chiuderti fuori da root): crea file modulari in /etc/sudoers.d/ validati sempre con visudo -cf, limita i comandi eseguibili invece di dare ALL=(ALL) NOPASSWD: ALL e abilita il logging delle sessioni. Sul fronte brute-force locale/PAM, pam_fa</description>
+  </item>
+  <item>
+    <title>Come scrivere query LogQL veloci su Grafana Loki usando stream selector, line filter e Structured Metadata?</title>
+    <link>https://chat.fabriziosalmi.com/q/loki-logql-structured-metadata-pipeline/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/loki-logql-structured-metadata-pipeline/</guid>
+    <description>Su Grafana Loki, l&#x27;ordine delle operazioni in LogQL fa la differenza tra una query da 200ms e un timeout: 1. Stream Selector ({app=&quot;api&quot;, env=&quot;prod&quot;}): usa poche label statiche (bassa cardinalità). 2. Line Filter (|=, !=) PRIMA del parser JSON: scarta il 99% delle righe grezze prima di fare parsing costoso. 3. Structur</description>
+  </item>
+  <item>
+    <title>Come strutturare routing, grouping, inhibition e silences in Grafana Alerting / Alertmanager senza alert storm?</title>
+    <link>https://chat.fabriziosalmi.com/q/grafana-alerting-contact-points-inhibition/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/grafana-alerting-contact-points-inhibition/</guid>
+    <description>Se un nodo cade e ricevi 47 notifiche separate (CPU, disco, 20 container, 25 endpoint), il problema è la mancanza di grouping e inhibition in Alertmanager / Grafana Alerting: Grouping (group_by: [cluster, service]) + group_wait: 30s: accorpa tutti gli alert correlati in un&#x27;unica notifica leggibile. Inhibition Rules: se</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è la Cardinality Explosion in Prometheus/VictoriaMetrics e quali label non vanno mai messe nelle metriche?</title>
+    <link>https://chat.fabriziosalmi.com/q/prometheus-cardinality-explosion-label/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/prometheus-cardinality-explosion-label/</guid>
+    <description>In Prometheus / VictoriaMetrics, ogni combinazione unica di nome metrica + valori delle label crea una nuova time series in memoria (TSDB). Se metti una label non limitata (user_id, request_id, ip, email, URL grezzo /users/48291 invece del template /users/{id}), poche migliaia di richieste generano milioni di serie e m</description>
+  </item>
+  <item>
+    <title>Come configurare correttamente `HEALTHCHECK` (`start_period`, `interval`, `retries`) in Docker e Compose?</title>
+    <link>https://chat.fabriziosalmi.com/q/docker-healthcheck-start-period-retries/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/docker-healthcheck-start-period-retries/</guid>
+    <description>Senza HEALTHCHECK, Docker vede solo se il PID 1 è vivo (Up), ma non sa se l&#x27;app è in deadlock, sta ancora caricando il modello o non risponde sulla porta HTTP. Parametri chiave per evitare falsi unhealthy durante l&#x27;avvio: start_period: finestra di grazia iniziale (es. 40s per JVM/DB/LLM) in cui eventuali probe falliti </description>
+  </item>
+  <item>
+    <title>Come fare refactoring sicuro dello state Terraform/OpenTofu con i blocchi `import`, `moved` e `removed`?</title>
+    <link>https://chat.fabriziosalmi.com/q/terraform-import-moved-removed-state/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/terraform-import-moved-removed-state/</guid>
+    <description>Rinominare un modulo o spostare una risorsa in Terraform / OpenTofu senza aggiornare lo state provoca un catastrofico destroy + create in produzione. Dalle versioni 1.5/1.7+ non servono più comandi imperativi rischiosi (terraform state mv/rm): usi blocchi dichiarativi revisionabili in PR: moved: rinomina o sposta una r</description>
+  </item>
+  <item>
+    <title>Come funziona S3 Multipart Upload (checksum SHA-256, resume e pulizia parti abortite) per file grandi?</title>
+    <link>https://chat.fabriziosalmi.com/q/s3-multipart-upload-etag-checksum/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/s3-multipart-upload-etag-checksum/</guid>
+    <description>Per file sopra i 100 MB (e obbligatoriamente sopra 5 GB, limite di un singolo PUT), S3 Multipart Upload divide il file in parti da 8-64 MB caricate in parallelo: se cade la rete ritrasmetti solo la singola parte fallita, non l&#x27;intero file. Due dettagli che fregano quasi tutti: ETag ≠ MD5 su oggetti multipart (è l&#x27;hash </description>
+  </item>
+  <item>
+    <title>Come usare S3/R2 Presigned URL per upload e download diretti dal browser senza intasare il backend?</title>
+    <link>https://chat.fabriziosalmi.com/q/s3-presigned-url-upload-diretto-client/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/s3-presigned-url-upload-diretto-client/</guid>
+    <description>Far passare upload di video, PDF o backup da 500 MB attraverso FastAPI/Node satura RAM, worker e banda del tuo backend. Con una Presigned URL (su AWS S3, Cloudflare R2, MinIO o GCS): 1. Il client autenticato chiede al backend il permesso di caricare un file. 2. Il backend valida autorizzazione, tipo MIME e dimensione m</description>
+  </item>
+  <item>
+    <title>Quali sono i 4 parametri InnoDB essenziali su MySQL/MariaDB in produzione (`buffer_pool`, redo log, `flush_log`)?</title>
+    <link>https://chat.fabriziosalmi.com/q/mysql-innodb-buffer-pool-redo-log-tuning/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mysql-innodb-buffer-pool-redo-log-tuning/</guid>
+    <description>L&#x27;80% delle prestazioni di MySQL / MariaDB con motore InnoDB dipende da soli 4 parametri in my.cnf: 1. innodb_buffer_pool_size: su un server DB dedicato impostalo al 60-75% della RAM totale (tiene in memoria dati e indici caldi; il default da 128 MB uccide le prestazioni). 2. innodb_redo_log_capacity (MySQL 8.0.30+, ex</description>
+  </item>
+  <item>
+    <title>PostgreSQL `LISTEN`/`NOTIFY` e `SKIP LOCKED`: quando bastano al posto di RabbitMQ o Redis?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-listen-notify-vs-coda-messaggi/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-listen-notify-vs-coda-messaggi/</guid>
+    <description>Prima di aggiungere un broker esterno solo per smaltire qualche centinaio di job al minuto, PostgreSQL offre già due primitive solide: LISTEN / NOTIFY: pub/sub leggero in memoria (payload max 8 KB), non persistente (se il consumer è offline perde la notifica). Ottimo per svegliare worker in &lt;1ms o invalidare cache. Job</description>
+  </item>
+  <item>
+    <title>Quando usare Partial Index (`WHERE`), Expression Index e Covering Index (`INCLUDE`) su PostgreSQL?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-partial-index-expression-index/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-partial-index-expression-index/</guid>
+    <description>Non tutti gli indici B-Tree devono coprire l&#x27;intera tabella. Su PostgreSQL tre varianti tagliano dimensione su disco e latenza fino a 10x: Partial Index (WHERE): indicizza solo il sottoinsieme caldo (es. WHERE status = &#x27;pending&#x27; o WHERE deleted_at IS NULL): l&#x27;indice resta minuscolo in RAM e le scritture sugli altri rec</description>
+  </item>
+  <item>
+    <title>Come dimensionare correttamente il connection pool PostgreSQL (formula core/connessioni) senza saturare CPU e RAM?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-connection-pooling-pool-size/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-connection-pooling-pool-size/</guid>
+    <description>Aumentare max_connections = 1000 su PostgreSQL è uno dei peggiori anti-pattern: ogni connessione è un processo OS (~5-10 MB RAM), e sopra ~2-4x i core CPU il context switching e la contesa sui lock (LWLock) fanno crollare il throughput invece di aumentarlo. Formula pratica (HikariCP / PostgreSQL wiki) per il numero di </description>
+  </item>
+  <item>
+    <title>Come configurare bilanciamento del carico, health check attivi e failover automatico in un Caddyfile?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-reverse-proxy-health-check-lb/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-reverse-proxy-health-check-lb/</guid>
+    <description>Oltre a fare da reverse proxy singolo, Caddy gestisce nativamente load balancing L7, health check sia attivi (health_uri) sia passivi (fail_duration, max_fails) e retry trasparenti su backend sani. api.esempio.it { reverse_proxy 10.0.1.11:8000 10.0.1.12:8000 { lb_policy least_conn lb_retries 2 health_uri /healthz healt</description>
+  </item>
+  <item>
+    <title>Come configurare Keepalived (VRRP) con Virtual IP flottante e health check script su Linux?</title>
+    <link>https://chat.fabriziosalmi.com/q/keepalived-vrrp-vip-alta-disponibilita/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/keepalived-vrrp-vip-alta-disponibilita/</guid>
+    <description>Keepalived usa il protocollo VRRP (IP proto 112) per condividere un Virtual IP (VIP) flottante tra due o più nodi Linux (es. due reverse proxy Nginx/HAProxy/Caddy): se il nodo MASTER cade o il suo health check fallisce, il BACKUP prende il VIP in ~1-3 secondi inviando un Gratuitous ARP. Regole di produzione: Usa unicas</description>
+  </item>
+  <item>
+    <title>Come pianificare la riduzione del DNS TTL prima di una migrazione server per ottenere zero downtime?</title>
+    <link>https://chat.fabriziosalmi.com/q/dns-ttl-strategia-migrazione-zero-downtime/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/dns-ttl-strategia-migrazione-zero-downtime/</guid>
+    <description>Abbassare il TTL da 3600 (1 ora) o 86400 (24 ore) a 60 secondi cinque minuti prima del cutover non serve a nulla: i resolver ricorsivi che hanno già in cache il vecchio record continueranno a servire il vecchio IP finché non scade il vecchio TTL. La sequenza corretta di migrazione DNS: 1. Almeno 48 ore prima (o &gt;= 2 × </description>
+  </item>
+  <item>
+    <title>TCP Keepalive Linux (`tcp_keepalive_time`) vs Heartbeat applicativo: come rilevare connessioni half-open?</title>
+    <link>https://chat.fabriziosalmi.com/q/linux-tcp-keepalive-vs-application-heartbeat/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/linux-tcp-keepalive-vs-application-heartbeat/</guid>
+    <description>Se un peer remoto crasha o un firewall NAT scarta lo stato senza inviare FIN/RST, la connessione TCP resta half-open: il tuo backend pensa sia ancora viva per ore. Il default Linux di tcp_keepalive_time è 7200 secondi (2 ore): troppo lento per microservizi e database! TCP Keepalive (livello kernel): con time=60s, intvl</description>
+  </item>
+  <item>
+    <title>Caddy o HAProxy: quando conviene usare l&#x27;uno o l&#x27;altro come reverse proxy e load balancer L4/L7?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-vs-haproxy-load-balancer-l4-l7/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-vs-haproxy-load-balancer-l4-l7/</guid>
+    <description>Entrambi sono eccellenti, ma nascono per punti di forza diversi: Caddy: re assoluto dell&#x27;HTTPS automatico (ACME/Let&#x27;s Encrypt, HTTP/3 nativo, config dichiarativa leggibilissima in 5 righe, ecosistema moduli Go come caddy-waf). Scelta numero 1 per ingress HTTP/HTTPS moderni, self-hosting e team snelli. HAProxy: re del l</description>
+  </item>
+  <item>
+    <title>Come funziona il Load Balancing Layer 4 con BGP Anycast + ECMP rispetto a un singolo load balancer?</title>
+    <link>https://chat.fabriziosalmi.com/q/bgp-anycast-ecmp-load-balancing/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/bgp-anycast-ecmp-load-balancing/</guid>
+    <description>Un load balancer tradizionale in coppia attivo/passivo (VRRP) limita tutto il traffico alla banda di una singola macchina. Abbinando BGP (con FRR o BIRD sui nodi) ed ECMP (Equal-Cost Multi-Path) sugli switch/router top-of-rack, più nodi annunciano lo stesso IP VIP (/32) con costo identico e il router distribuisce i flu</description>
+  </item>
+  <item>
+    <title>Come funziona la systemd Socket Activation (`.socket` + `.service`) per avvio on-demand e restart a zero connessioni perse?</title>
+    <link>https://chat.fabriziosalmi.com/q/systemd-socket-activation-on-demand/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/systemd-socket-activation-on-demand/</guid>
+    <description>Con systemd Socket Activation, è systemd (PID 1) ad aprire e tenere in ascolto la porta TCP/Unix definita nella unit .socket, passando il file descriptor al servizio .service solo quando arriva la prima connessione. Due vantaggi enormi in produzione: Avvio on-demand: servizi rari (es. Podman API, tool interni, admin da</description>
+  </item>
+  <item>
+    <title>Come progettare tabelle ClickHouse (`MergeTree`, `ORDER BY`, `PARTITION BY` e Materialized Views incrementali)?</title>
+    <link>https://chat.fabriziosalmi.com/q/clickhouse-mergetree-order-by-materialized-view/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/clickhouse-mergetree-order-by-materialized-view/</guid>
+    <description>In ClickHouse, la clausola ORDER BY del motore MergeTree definisce sia l&#x27;ordinamento fisico su disco sia lo sparse primary index (un entry ogni 8.192 righe): sbagliare l&#x27;ordine delle colonne rallenta le query di 50x. Tre regole d&#x27;oro: 1. ORDER BY: metti prima le colonne usate nei filtri WHERE dalla cardinalità più bass</description>
+  </item>
+  <item>
+    <title>Perché gli SSH Certificates firmati da una CA (`ssh-keygen -s`) battono `authorized_keys` statiche su flotte di server?</title>
+    <link>https://chat.fabriziosalmi.com/q/ssh-certificates-ca-vs-authorized-keys/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ssh-certificates-ca-vs-authorized-keys/</guid>
+    <description>Gestire file authorized_keys su decine o centinaia di server significa dimenticare chiavi di ex collaboratori, non avere scadenze automatiche e subire avvisi TOFU a ogni reinstallazione. Con una SSH CA (via ssh-keygen -s, step-ca o HashiCorp Vault/OpenBao): Ogni server si fida di una sola riga in /etc/ssh/sshd_config: </description>
+  </item>
+  <item>
+    <title>Come usare `git bisect run`, `cherry-pick` e `git reflog` per trovare regressioni e recuperare commit persi?</title>
+    <link>https://chat.fabriziosalmi.com/q/git-bisect-cherry-pick-reflog-debug/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/git-bisect-cherry-pick-reflog-debug/</guid>
+    <description>Quando un bug è entrato in produzione tra 200 commit, cercare a mano è una perdita di tempo: git bisect esegue una ricerca binaria in O(log N) (al massimo 8 passi su 256 commit) e con git bisect run lancia automaticamente il tuo test fino a stampare lo SHA esatto che ha introdotto la regressione. # Ricerca binaria auto</description>
+  </item>
+  <item>
+    <title>Quali sono i costi nascosti più cari sul cloud (NAT Gateway, egress cross-AZ, log ingestion) e come tagliarli?</title>
+    <link>https://chat.fabriziosalmi.com/q/finops-cloud-egress-nat-gateway-costi/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/finops-cloud-egress-nat-gateway-costi/</guid>
+    <description>Nel 70% delle fatture AWS/GCP/Azure il vero spreco non sono le VM, ma 4 voci invisibili: 1. NAT Gateway: costa sia a ore sia per GB processato (~0,045 $/GB). Aggiungi Gateway VPC Endpoints (gratuiti) per S3 e DynamoDB così il traffico interno non attraversa il NAT. 2. Traffico Cross-AZ: repliche DB, Kafka e microserviz</description>
+  </item>
+  <item>
+    <title>Come gestire Feature Flags, kill switch e progressive delivery senza accumulare debito tecnico?</title>
+    <link>https://chat.fabriziosalmi.com/q/feature-flags-canary-progressive-delivery/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/feature-flags-canary-progressive-delivery/</guid>
+    <description>I Feature Flags separano il deploy (codice in produzione) dal release (attivazione per gli utenti): puoi accendere una funzione all&#x27;1% del traffico, ai soli account interni o spegnerla in 1 secondo con un kill switch senza fare rollback. Per evitare il classico flag debt (centinaia di if morti nel codice): Distingui re</description>
+  </item>
+  <item>
     <title>Come introdurre Chaos Engineering e fault injection senza fare danni (steady-state, blast radius e abort)?</title>
     <link>https://chat.fabriziosalmi.com/q/chaos-engineering-fault-injection-game-day/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/chaos-engineering-fault-injection-game-day/</guid>
@@ -18,234 +246,6 @@
     <link>https://chat.fabriziosalmi.com/q/vllm-vs-sglang-vs-ollama-serving-llm/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/vllm-vs-sglang-vs-ollama-serving-llm/</guid>
     <description>Scegliere il runtime sbagliato può costarti 5-10x in throughput GPU a parità di hardware: Ollama (basato su llama.cpp): installazione in 10 secondi, perfetto per sviluppo locale, prototipi e singolo utente su Mac/laptop. Non è pensato per alta concorrenza multi-utente su GPU datacenter. vLLM: standard di produzione mul</description>
-  </item>
-  <item>
-    <title>Come scrivere un Incident Postmortem blameless efficace (timeline, root cause e action items) per ridurre l&#x27;MTTR?</title>
-    <link>https://chat.fabriziosalmi.com/q/incident-postmortem-blameless-mttr/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/incident-postmortem-blameless-mttr/</guid>
-    <description>Un postmortem che cerca &quot;chi ha sbagliato&quot; ottiene un solo risultato: alla prossima emergenza la gente nasconderà gli errori rallentando il ripristino (MTTR). Un Blameless Postmortem assume che chi ha agito avesse buone intenzioni con le informazioni disponibili in quel momento e chiede invece: quale guardrail mancava </description>
-  </item>
-  <item>
-    <title>Cos&#x27;è VEX (Vulnerability Exploitability eXchange) e come abbatte i falsi positivi CVE negli SBOM?</title>
-    <link>https://chat.fabriziosalmi.com/q/sbom-vex-exploitability-falsi-positivi/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/sbom-vex-exploitability-falsi-positivi/</guid>
-    <description>Uno SBOM elenca tutte le librerie presenti in un artefatto, ma uno scanner cieco su uno SBOM genera centinaia di alert CVE per funzioni mai chiamate, dipendenze solo-test o configurazioni non vulnerabili (oltre l&#x27;80% di rumore). VEX (Vulnerability Exploitability eXchange, formati OpenVEX o CycloneDX VEX) è il documento</description>
-  </item>
-  <item>
-    <title>Perché il clock drift rompe TLS, JWT, Kerberos e Raft/etcd, e come configurare `chrony` con NTS?</title>
-    <link>https://chat.fabriziosalmi.com/q/ntp-chrony-nts-sincronizzazione-orologio/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ntp-chrony-nts-sincronizzazione-orologio/</guid>
-    <description>Anche pochi secondi di clock drift tra server bastano a rompere certificati TLS (NotBefore), scadenze JWT, autenticazione Kerberos/TOTP, correlazione dei log di incidente e la stabilità di cluster etcd/Raft/Ceph/Proxmox. Su Linux in produzione usa chrony (più preciso e rapido di systemd-timesyncd, gestisce bene le VM s</description>
-  </item>
-  <item>
-    <title>Perché `OFFSET` su SQL diventa lentissimo su tabelle grandi e come sostituirlo con Cursor (Keyset) Pagination?</title>
-    <link>https://chat.fabriziosalmi.com/q/cursor-keyset-pagination-vs-offset-sql/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cursor-keyset-pagination-vs-offset-sql/</guid>
-    <description>SELECT ... ORDER BY created_at DESC LIMIT 50 OFFSET 500000 costringe PostgreSQL/MySQL a leggere e scartare 500.000 righe prima di restituirne 50: la latenza cresce linearmente con il numero di pagina e nuovi inserimenti causano righe duplicate o saltate durante lo scorrimento. La Keyset (Cursor) Pagination sostituisce </description>
-  </item>
-  <item>
-    <title>Come funzionano i pattern Circuit Breaker, Bulkhead e Timeout a cascata nei sistemi distribuiti?</title>
-    <link>https://chat.fabriziosalmi.com/q/circuit-breaker-bulkhead-resilienza/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/circuit-breaker-bulkhead-resilienza/</guid>
-    <description>Quando una dipendenza esterna (gateway pagamenti, DB secondario, API LLM) diventa lentissima invece di andare subito in errore, i thread del tuo backend restano appesi in attesa fino a esaurire il pool e abbattere l&#x27;intera piattaforma (cascading failure). Tre difese complementari: Timeout espliciti (connect + read) su </description>
-  </item>
-  <item>
-    <title>Come funziona CORS (preflight `OPTIONS`, `Access-Control-Allow-Origin`) e perché `*` con `credentials` fallisce?</title>
-    <link>https://chat.fabriziosalmi.com/q/cors-preflight-options-credenziali/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cors-preflight-options-credenziali/</guid>
-    <description>CORS (Cross-Origin Resource Sharing) è una protezione applicata dal browser (non da curl): impedisce a uno script su https://app.esempio.it di leggere le risposte di https://api.altro.it a meno che il server API non autorizzi esplicitamente quell&#x27;origine. Per richieste con header custom (Authorization), Content-Type: a</description>
-  </item>
-  <item>
-    <title>WebSockets o Server-Sent Events (SSE): quale scegliere per streaming LLM, notifiche e dashboard real-time?</title>
-    <link>https://chat.fabriziosalmi.com/q/websockets-vs-sse-server-sent-events/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/websockets-vs-sse-server-sent-events/</guid>
-    <description>Molti team scelgono WebSockets per riflesso quando basterebbe SSE (Server-Sent Events), complicando inutilmente proxy, load balancer e riconnessioni. SSE (Content-Type: text/event-stream): streaming unidirezionale server -&gt; client su normale HTTP/2 (multiplexato), riconnessione automatica nativa con Last-Event-ID, zero</description>
-  </item>
-  <item>
-    <title>Come governare la Shadow AI aziendale con un LLM Gateway, DLP su PII e routing on-prem/EU?</title>
-    <link>https://chat.fabriziosalmi.com/q/shadow-ai-llm-gateway-dlp-audit-log/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/shadow-ai-llm-gateway-dlp-audit-log/</guid>
-    <description>Bloccare tout-court ChatGPT/Claude sul firewall aziendale spinge solo i dipendenti a usare lo smartphone personale (Shadow AI). La risposta ingegneristica è offrire un accesso ufficiale comodo instradato attraverso un LLM Gateway unico (es. LiteLLM, Portkey, llmproxy): 1. Autenticazione SSO + chiavi virtuali per team/a</description>
-  </item>
-  <item>
-    <title>GGUF (`Q4_K_M`), MLX o AWQ/FP8: quale formato di quantizzazione LLM scegliere?</title>
-    <link>https://chat.fabriziosalmi.com/q/gguf-vs-mlx-vs-awq-quantizzazione-llm/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/gguf-vs-mlx-vs-awq-quantizzazione-llm/</guid>
-    <description>La quantizzazione riduce i pesi da FP16/BF16 a 8 o 4 bit, dimezzando o riducendo di 4x la memoria e accelerando la generazione (che è limitata dalla banda di memoria, non dal compute). Il formato dipende dall&#x27;hardware target: MLX (4-bit / 8-bit affine): prima scelta su Apple Silicon (unified memory + Metal); su modelli</description>
-  </item>
-  <item>
-    <title>Come funzionano W3C `traceparent`, Head vs Tail Sampling e correlazione trace-id in OpenTelemetry?</title>
-    <link>https://chat.fabriziosalmi.com/q/opentelemetry-instrumentation-traces-context-propagation/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/opentelemetry-instrumentation-traces-context-propagation/</guid>
-    <description>Il tracing distribuito funziona solo se ogni servizio propaga lo stesso trace_id lungo tutta la chiamata tramite l&#x27;header standard W3C traceparent (00-&lt;trace_id&gt;-&lt;span_id&gt;-01) e inietta trace_id e span_id dentro ogni riga di log JSON. Per non esplodere i costi di storage in produzione, la scelta del sampling è decisiva</description>
-  </item>
-  <item>
-    <title>Come blindare dipendenze Python, npm e GitHub Actions con `uv --frozen`, `--ignore-scripts` e SHA pinning?</title>
-    <link>https://chat.fabriziosalmi.com/q/supply-chain-npm-pip-lockfile-hash-pinning/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/supply-chain-npm-pip-lockfile-hash-pinning/</guid>
-    <description>La maggior parte degli attacchi supply chain recenti (pacchetti npm/PyPI compromessi, tag GitHub Actions riscritti) sfrutta installazioni non deterministiche e script postinstall eseguiti automaticamente in CI. Quattro guardrail a costo quasi zero: 1. Lockfile bloccati in CI: usa sempre uv sync --frozen (Python) e npm </description>
-  </item>
-  <item>
-    <title>Come mettere in sicurezza JWT in produzione (`EdDSA`/`ES256`, rotazione `jwks.json` con `kid` e revoca)?</title>
-    <link>https://chat.fabriziosalmi.com/q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/</guid>
-    <description>I bug più gravi sui JWT nascono dal fidarsi dell&#x27;header del token prima della verifica crittografica: Algorithm confusion (alg: none o RS256 -&gt; HS256): fissa sempre lato server la whitelist esplicita degli algoritmi ammessi (preferisci EdDSA o ES256, chiavi asimmetriche veloci e compatte) senza mai leggere alg come ver</description>
-  </item>
-  <item>
-    <title>Come costruire una Content-Security-Policy (CSP) strict con `nonce` e `strict-dynamic` senza `unsafe-inline`?</title>
-    <link>https://chat.fabriziosalmi.com/q/csp-content-security-policy-nonce-strict-dynamic/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/csp-content-security-policy-nonce-strict-dynamic/</guid>
-    <description>Una CSP basata su allowlist di domini (https://cdn...) è fragile e spesso aggirabile tramite JSONP o librerie ospitate sugli stessi CDN. La Strict CSP moderna usa un nonce crittografico per-risposta (almeno 128 bit casuali, mai riusato) abbinato a &#x27;strict-dynamic&#x27;: il browser esegue solo script che portano quel nonce e</description>
-  </item>
-  <item>
-    <title>Perché OAuth 2.1 impone Authorization Code + PKCE (`S256`) e Refresh Token Rotation al posto dell&#x27;Implicit Flow?</title>
-    <link>https://chat.fabriziosalmi.com/q/oauth2-pkce-refresh-token-rotation-spa/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/oauth2-pkce-refresh-token-rotation-spa/</guid>
-    <description>L&#x27;Implicit Flow (response_type=token) è deprecato in OAuth 2.1 perché espone l&#x27;access token direttamente nell&#x27;URL (history del browser, log proxy, header Referer). Lo standard moderno per SPA, app mobile e CLI è Authorization Code + PKCE (S256): Il client genera un segreto effimero code_verifier e invia all&#x27;authorize e</description>
-  </item>
-  <item>
-    <title>Come funziona WebAuthn / FIDO2 (`challenge`, `rpId`, `clientDataJSON`) e perché è immune al phishing?</title>
-    <link>https://chat.fabriziosalmi.com/q/webauthn-passkey-registrazione-autenticazione-flussi/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/webauthn-passkey-registrazione-autenticazione-flussi/</guid>
-    <description>WebAuthn (FIDO2) sostituisce la password con crittografia a chiave pubblica legata criptograficamente all&#x27;origine del sito: 1. Registrazione: il server invia una challenge casuale (monouso, TTL breve). Il dispositivo crea una coppia di chiavi legata al dominio (rpId, es. esempio.it), trattiene la chiave privata nel chi</description>
-  </item>
-  <item>
-    <title>Quali sono i requisiti tecnici di Google, Yahoo e Microsoft per bulk sender (`RFC 8058`, FCrDNS, Postmaster)?</title>
-    <link>https://chat.fabriziosalmi.com/q/email-deliverability-google-yahoo-requisiti-bulk-sender/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/email-deliverability-google-yahoo-requisiti-bulk-sender/</guid>
-    <description>Dal 2024-2025 Gmail, Yahoo e Outlook/Microsoft 365 rifiutano attivamente (550 5.7.26) o dirottano in spam i mittenti che non rispettano questi requisiti tecnici: 1. SPF + DKIM + DMARC validi e allineati (per chi invia &gt;5.000 email/giorno servono sia SPF sia DKIM + DMARC; per tutti serve almeno SPF o DKIM). 2. FCrDNS (P</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è BIMI (con certificato VMC o CMC) e quali prerequisiti DMARC servono per mostrare il logo verificato nelle email?</title>
-    <link>https://chat.fabriziosalmi.com/q/bimi-vmc-logo-email-verificato-dmarc/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/bimi-vmc-logo-email-verificato-dmarc/</guid>
-    <description>BIMI (Brand Indicators for Message Identification) permette ai client compatibili (Gmail, Apple Mail, Yahoo, Fastmail) di mostrare il logo ufficiale del brand accanto al mittente, ma solo se il dominio dimostra autenticazione forte contro lo spoofing. Prerequisiti obbligatori: DMARC in enforcement: p=quarantine (con pc</description>
-  </item>
-  <item>
-    <title>Come ruotare le chiavi DKIM senza downtime usando i selettori (RSA 2048 vs Ed25519)?</title>
-    <link>https://chat.fabriziosalmi.com/q/dkim-rotazione-chiavi-selettori-2048-ed25519/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/dkim-rotazione-chiavi-selettori-2048-ed25519/</guid>
-    <description>Una chiave DKIM non va mai lasciata invariata per anni, ma sovrascrivere lo stesso selettore DNS rompe le email ancora in coda nei server riceventi. La rotazione a zero downtime sfrutta selettori datati (es. s202611._domainkey): 1. Genera una nuova coppia RSA 2048-bit (1024-bit è deprecata e debole) con un nuovo selett</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è il limite dei 10 lookup in SPF, perché genera `PermError` e come risolverlo con sottodomini o flattening?</title>
-    <link>https://chat.fabriziosalmi.com/q/spf-limite-10-dns-lookup-flattening/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/spf-limite-10-dns-lookup-flattening/</guid>
-    <description>Per prevenire attacchi di amplificazione DNS, la RFC 7208 impone che un record SPF non superi 10 meccanismi che generano query DNS (include, a, mx, ptr, exists, redirect), conteggiati ricorsivamente anche dentro gli include dei fornitori SaaS (Google Workspace, Microsoft 365, Mailchimp, Zendesk, HubSpot). All&#x27;11° looku</description>
-  </item>
-  <item>
-    <title>Come mettere in sicurezza Postfix in produzione (TLS 1.3, submission 587, anti-relay e `anvil`)?</title>
-    <link>https://chat.fabriziosalmi.com/q/postfix-relay-tls-opportunistico-obbligatorio-hardening/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postfix-relay-tls-opportunistico-obbligatorio-hardening/</guid>
-    <description>Un server Postfix mal configurato diventa un open relay o finisce in blacklist (Spamhaus) in poche ore. La configurazione minima sicura separa nettamente la ricezione server-to-server (porta 25) dall&#x27;invio autenticato dei client (porta 587 submission con STARTTLS obbligatorio o 465 SMTPS). Impostazioni essenziali in /e</description>
-  </item>
-  <item>
-    <title>Come funzionano Cloudflare Cache Rules, Tiered Cache e Cache Key per massimizzare il Cache Hit Ratio?</title>
-    <link>https://chat.fabriziosalmi.com/q/cloudflare-cache-rules-tiered-cache-reserve/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cloudflare-cache-rules-tiered-cache-reserve/</guid>
-    <description>Di default Cloudflare mette in cache solo asset statici (.js, .css, immagini), lasciando le pagine HTML su cf-cache-status: DYNAMIC. Con Cache Rules puoi mettere in cache anche HTML o risposte API pubbliche, evitando però di servire pagine autenticate ad altri utenti. Tre leve ad alto ROI: Tiered Cache (gratis su tutti</description>
-  </item>
-  <item>
-    <title>Cloudflare Workers KV, D1 o Durable Objects: quale storage edge scegliere per consistenza e latenza?</title>
-    <link>https://chat.fabriziosalmi.com/q/cloudflare-workers-kv-vs-d1-vs-durable-objects/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cloudflare-workers-kv-vs-d1-vs-durable-objects/</guid>
-    <description>Ogni primitiva di storage di Cloudflare Workers ha un modello di consistenza e latenza preciso: Workers KV: chiave-valore globale ad altissima velocità di lettura (&lt;10ms all&#x27;edge), ma eventually consistent (fino a 60s di propagazione). Perfetto per feature flag, redirect, cache configurazioni; mai per contatori o rate </description>
-  </item>
-  <item>
-    <title>Come blindare il server origine con Cloudflare Origin CA e Authenticated Origin Pulls (mTLS)?</title>
-    <link>https://chat.fabriziosalmi.com/q/cloudflare-origin-ca-authenticated-origin-pulls-mtls/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cloudflare-origin-ca-authenticated-origin-pulls-mtls/</guid>
-    <description>Se l&#x27;IP pubblico del tuo server origine è raggiungibile direttamente da Internet (trovabile in pochi secondi su Shodan o storici DNS), qualsiasi attaccante può bypassare WAF e rate limit di Cloudflare. Oltre a firewalling per IP Cloudflare (o Cloudflare Tunnel), la difesa crittografica completa usa due livelli: 1. SSL/</description>
-  </item>
-  <item>
-    <title>Come funziona Cloudflare Access (Zero Trust) con IdP e Service Tokens per proteggere pannelli interni e API?</title>
-    <link>https://chat.fabriziosalmi.com/q/cloudflare-zero-trust-access-idp-service-tokens/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cloudflare-zero-trust-access-idp-service-tokens/</guid>
-    <description>Cloudflare Access mette un gate di autenticazione Zero Trust davanti a qualsiasi app web o SSH (Proxmox, Grafana, staging, admin) senza aprire porte o distribuire VPN: ogni richiesta all&#x27;edge viene bloccata finché l&#x27;utente non autentica la propria identità via IdP (Google, GitHub, Entra ID, OIDC) e riceve un JWT firmat</description>
-  </item>
-  <item>
-    <title>Come scrivere Cloudflare WAF Custom Rules con espressioni `cf.client.bot` e `Managed Challenge` senza falsi positivi?</title>
-    <link>https://chat.fabriziosalmi.com/q/cloudflare-waf-custom-rules-rate-limiting-espressioni/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cloudflare-waf-custom-rules-rate-limiting-espressioni/</guid>
-    <description>Le WAF Custom Rules di Cloudflare valutano espressioni Wireshark-like all&#x27;edge prima che la richiesta tocchi l&#x27;origine. L&#x27;ordine di azione sicuro in rollout è sempre Log -&gt; Managed Challenge -&gt; Block, verificando i falsi positivi negli Security Events. Due regole ad altissimo impatto: 1. Proteggere /login, /wp-login.ph</description>
-  </item>
-  <item>
-    <title>Come creare API Token Proxmox (`pveum`) con Privilege Separation per Terraform e Ansible?</title>
-    <link>https://chat.fabriziosalmi.com/q/proxmox-api-token-terraform-backup-automazione/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-api-token-terraform-backup-automazione/</guid>
-    <description>Usare root@pam dentro Terraform, Ansible o script di monitoraggio espone l&#x27;intero hypervisor al primo leak. Su Proxmox crea sempre un utente @pve dedicato con API Token e Privilege Separation attiva (--privsep 1), così il token ottiene solo i permessi esplicitamente assegnati al token stesso. # Creare ruolo minimo per </description>
-  </item>
-  <item>
-    <title>Come funzionano HA fencing, hardware watchdog (`ipmi_watchdog` vs `softdog`) e recovery su Proxmox?</title>
-    <link>https://chat.fabriziosalmi.com/q/proxmox-ha-fencing-watchdog-softdog-ipmi/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-ha-fencing-watchdog-softdog-ipmi/</guid>
-    <description>In Proxmox HA, prima che un nodo sano riavvii una VM di un nodo apparentemente morto, il cluster deve avere la certezza assoluta che il vecchio nodo sia spento (fencing), altrimenti due istanze della stessa VM corrompono il disco condiviso. Proxmox usa un self-fencing via watchdog: pve-ha-lrm aggiorna un timer ogni 10 </description>
-  </item>
-  <item>
-    <title>Come funzionano Sync Jobs pull, Prune GFS, Verify e Garbage Collection su PBS?</title>
-    <link>https://chat.fabriziosalmi.com/q/proxmox-pbs-sync-jobs-pruning-garbage-collection/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-pbs-sync-jobs-pruning-garbage-collection/</guid>
-    <description>Un Proxmox Backup Server (PBS) davvero affidabile contro ransomware e bit-rot combina 4 job distinti, mai solo il backup giornaliero: 1. Prune (GFS): definisce la retention (es. keep-daily 7, keep-weekly 4, keep-monthly 6), ma marca solo gli snapshot da eliminare. 2. Garbage Collection (GC): libera davvero i chunk orfa</description>
-  </item>
-  <item>
-    <title>Come funziona Proxmox SDN (Simple, VLAN, VXLAN, EVPN) per isolare reti VM senza editare interfaces?</title>
-    <link>https://chat.fabriziosalmi.com/q/proxmox-sdn-vlan-vxlan-evpn/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-sdn-vlan-vxlan-evpn/</guid>
-    <description>Proxmox SDN (integrato nativamente in PVE 8+) centralizza la configurazione di rete dell&#x27;intero cluster in /etc/pve/sdn/ ed evita di modificare a mano /etc/network/interfaces su ogni nodo. Le zone principali: Simple: bridge locale isolato con NAT e DHCP IPAM integrato, perfetto per lab e staging. VLAN: mappa VNet su ta</description>
-  </item>
-  <item>
-    <title>Come installare e configurare `corosync-qnetd` (QDevice) su Proxmox a 2 nodi?</title>
-    <link>https://chat.fabriziosalmi.com/q/proxmox-corosync-qdevice-cluster-2-nodi/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-corosync-qdevice-cluster-2-nodi/</guid>
-    <description>Un cluster Proxmox a 2 nodi ha bisogno di 2 voti su 2 per il quorum: se un nodo cade, il sopravvissuto perde il quorum e congela /etc/pve in sola lettura per evitare split-brain. La soluzione pulita senza comprare un terzo server è un Corosync QDevice (il demone leggero corosync-qnetd su un Raspberry Pi, una VM sul NAS</description>
-  </item>
-  <item>
-    <title>Come si esegue un Restore Drill (test di Disaster Recovery) per verificare che i backup funzionino davvero?</title>
-    <link>https://chat.fabriziosalmi.com/q/disaster-recovery-restore-drill-test-backup/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/disaster-recovery-restore-drill-test-backup/</guid>
-    <description>Un backup che non è mai stato ripristinato da zero su un ambiente pulito non è un backup, è una speranza. I fallimenti reali emergono quasi sempre al restore: chiave di decifratura persa, dump troncato, versione PostgreSQL incompatibile o RTO 5x più lungo del previsto. Imposta un Restore Drill mensile (automatizzabile </description>
-  </item>
-  <item>
-    <title>NFSv4, iSCSI o SMB3 per storage condiviso tra server Linux, Proxmox e NAS: quale scegliere?</title>
-    <link>https://chat.fabriziosalmi.com/q/nfsv4-vs-iscsi-vs-smb3-storage-condiviso/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/nfsv4-vs-iscsi-vs-smb3-storage-condiviso/</guid>
-    <description>La scelta dipende dal tipo di accesso (file vs blocco) e dal client: NFSv4.1+ (file storage): nativo Linux/Proxmox, una sola porta TCP/2049 (firewall-friendly), facile da ispezionare sul NAS (file .qcow2 o backup). Monta sempre con hard,noatime,nconnect=4 (mai soft su dischi VM, rischia corruzione silente su timeout). </description>
-  </item>
-  <item>
-    <title>Come si dimensiona un cluster Ceph a 3 nodi su Proxmox senza soffrire di latenze o blocchi?</title>
-    <link>https://chat.fabriziosalmi.com/q/ceph-3-nodi-proxmox-architettura-rete-osd/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ceph-3-nodi-proxmox-architettura-rete-osd/</guid>
-    <description>Ceph su Proxmox offre storage iperconvergente ad alta disponibilità, ma ha tre requisiti hardware non negoziabili se vuoi evitare un cluster lento o bloccato: 1. Rete dedicata &gt;= 10 GbE (meglio 25 GbE) separata da Corosync e dal traffico VM: ogni scrittura viene replicata su 3 nodi sincroni. 2. Solo SSD/NVMe Enterprise</description>
-  </item>
-  <item>
-    <title>Come si blindano i backup su S3 contro ransomware con Object Lock (WORM) e Lifecycle Policies?</title>
-    <link>https://chat.fabriziosalmi.com/q/s3-object-lock-worm-lifecycle-anti-ransomware/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/s3-object-lock-worm-lifecycle-anti-ransomware/</guid>
-    <description>Un ransomware moderno cerca le credenziali S3 sul server compromesso e cancella anche i backup offsite prima di cifrare la produzione. S3 Object Lock (WORM: Write-Once-Read-Many) impedisce fisicamente la cancellazione o sovrascrittura degli oggetti per un periodo di retention (es. 30 giorni) anche usando le credenziali</description>
-  </item>
-  <item>
-    <title>Pipeline ELT in SQL: che differenza c&#x27;è tra dbt e SQLMesh per modelli incrementali e test sui dati?</title>
-    <link>https://chat.fabriziosalmi.com/q/dbt-vs-sqlmesh-pipeline-elt/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/dbt-vs-sqlmesh-pipeline-elt/</guid>
-    <description>dbt e SQLMesh applicano l&#x27;ingegneria del software (Git, PR, test automatici, lineage) alle trasformazioni SQL dentro PostgreSQL, BigQuery, ClickHouse o DuckDB: dbt: standard di mercato con ecosistema enorme, modelli SQL + Jinja, test dichiarativi (not_null, unique, relationships) e documentazione/DAG generati automatic</description>
-  </item>
-  <item>
-    <title>Task queue in Python per produzione: Celery, Dramatiq o ARQ/Taskiq?</title>
-    <link>https://chat.fabriziosalmi.com/q/celery-vs-dramatiq-vs-arq-python-code/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/celery-vs-dramatiq-vs-arq-python-code/</guid>
-    <description>In Python (FastAPI/Django) la scelta della task queue dipende da complessità e stile sync/async: Celery: ecosistema maturo, supporta workflow complessi (chain, chord), scheduling (celery-beat) e Flower. Ma i default sono insidiosi: in produzione imposta sempre task_acks_late=True, worker_prefetch_multiplier=1 (evita ch</description>
-  </item>
-  <item>
-    <title>Redis/Valkey `Pub/Sub` o `Streams` (`XADD`/`XREADGROUP`): quale scegliere per eventi e worker?</title>
-    <link>https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/</guid>
-    <description>La differenza tra Pub/Sub e Streams in Redis/Valkey è netta: Pub/Sub: fire-and-forget puro. Se un subscriber si disconnette anche solo per 2 secondi (es. un deploy), tutti i messaggi pubblicati in quell&#x27;intervallo sono persi per sempre. Va bene solo per notifiche live non critiche (es. badge UI o invalidazione cache). </description>
-  </item>
-  <item>
-    <title>Pattern di caching con Redis/Valkey: Cache-Aside, TTL jitter e protezione da Cache Stampede</title>
-    <link>https://chat.fabriziosalmi.com/q/redis-valkey-caching-patterns-cache-stampede/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/redis-valkey-caching-patterns-cache-stampede/</guid>
-    <description>Una cache configurata male può abbattere il database invece di proteggerlo. Il pattern più solido è Cache-Aside: l&#x27;app legge da Redis/Valkey; su cache miss interroga il DB, scrive in cache con TTL e risponde. Due trappole classiche in produzione: Cache Stampede (Thundering Herd): scade una chiave caldissima (es. homepa</description>
   </item>
 </channel>
 </rss>

@@ -2063,5 +2063,221 @@
         ]
       }
     ]
+  },
+  "ssh-certificates-ca-short-lived": {
+    "archetype": "TimelineSequence",
+    "title": "SSH CA: Certificati a Breve Scadenza",
+    "caption": "Zero authorized_keys statiche: il server si fida di TrustedUserCAKeys e il cert scade dopo 8h",
+    "nodes": [
+      {
+        "label": "Utente + SSO",
+        "sub": "Chiede firma chiave pubblica",
+        "badge": "ed25519",
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "SSH CA (step/Vault)",
+        "sub": "Firma cert valido +8h",
+        "badge": "CA Sign",
+        "highlight": true,
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "Server Target",
+        "sub": "Verifica TrustedUserCAKeys",
+        "badge": "Auto-Expire",
+        "highlight": true,
+        "lines": [
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "keepalived-vrrp-vip-ha": {
+    "archetype": "ArchitectureStack",
+    "title": "Keepalived VRRP + VIP Flottante",
+    "caption": "Failover automatico in 1-3s tramite Gratuitous ARP e vrrp_script su health check locale",
+    "nodes": [
+      {
+        "label": "Virtual IP (VIP)",
+        "sub": "10.10.0.10/24 · unico ingresso",
+        "badge": "VRRP 51",
+        "highlight": true,
+        "lines": [
+          6,
+          6
+        ]
+      },
+      {
+        "label": "Nodo MASTER",
+        "sub": "Priority 100 + vrrp_script",
+        "badge": "Active",
+        "highlight": true,
+        "lines": [
+          2,
+          5
+        ]
+      },
+      {
+        "label": "Nodo BACKUP",
+        "sub": "Prende VIP su guasto",
+        "badge": "Standby",
+        "lines": [
+          2,
+          6
+        ]
+      }
+    ]
+  },
+  "s3-presigned-url-upload-diretto": {
+    "archetype": "TimelineSequence",
+    "title": "S3 / R2 Presigned URL Upload Diretto",
+    "caption": "Il backend firma solo un URL temporaneo (180s); i megabyte vanno diretti dal browser al bucket",
+    "nodes": [
+      {
+        "label": "Browser Client",
+        "sub": "Chiede permesso upload",
+        "badge": "Auth",
+        "lines": [
+          3,
+          6
+        ]
+      },
+      {
+        "label": "Backend API",
+        "sub": "Firma URL SigV4 (180s)",
+        "badge": "0 MB RAM",
+        "highlight": true,
+        "lines": [
+          3,
+          7
+        ]
+      },
+      {
+        "label": "Bucket S3 / R2",
+        "sub": "Riceve PUT diretto + CORS",
+        "badge": "Direct",
+        "highlight": true,
+        "lines": [
+          4,
+          6
+        ]
+      }
+    ]
+  },
+  "luks2-clevis-tang-autoboot": {
+    "archetype": "DecisionRouter",
+    "title": "LUKS2 + Clevis/Tang (NBDE)",
+    "caption": "Sblocco automatico al boot solo dentro la LAN aziendale; disco cifrato se rubato fisicamente",
+    "nodes": [
+      {
+        "label": "Boot initramfs",
+        "sub": "Clevis contatta Tang in LAN",
+        "badge": "LUKS2",
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "Tang raggiungibile",
+        "sub": "Scambio chiavi -> boot OK",
+        "badge": "In LAN",
+        "highlight": true,
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "Disco rubato fuori",
+        "sub": "Tang assente -> dati cifrati",
+        "badge": "Locked",
+        "highlight": true,
+        "lines": [
+          2,
+          2
+        ]
+      }
+    ]
+  },
+  "mcp-resources-prompts-sampling": {
+    "archetype": "ConceptSpotlight",
+    "title": "Le 4 Primitive del Protocollo MCP",
+    "caption": "Separa letture statiche (Resources) da azioni (Tools), template (Prompts) e chiamate LLM (Sampling)",
+    "nodes": [
+      {
+        "label": "Tools (Model)",
+        "sub": "Azioni & query dinamiche",
+        "badge": "Execute",
+        "highlight": true,
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "Resources (App)",
+        "sub": "Contesto read-only via URI",
+        "badge": "Read",
+        "highlight": true,
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "Prompts & Sampling",
+        "sub": "Template UI + LLM host",
+        "badge": "Control",
+        "lines": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "a2a-agent2agent-protocollo": {
+    "archetype": "CompareSplit",
+    "title": "MCP (Verticale) + A2A (Orizzontale)",
+    "caption": "MCP collega un agente ai suoi tool; A2A collega agenti indipendenti via Agent Card e Task",
+    "nodes": [
+      {
+        "label": "MCP (Agente -> Tool)",
+        "sub": "DB, API, file, shell",
+        "badge": "Verticale",
+        "lines": [
+          1,
+          5
+        ]
+      },
+      {
+        "label": "A2A Agent Card",
+        "sub": "/.well-known/agent.json",
+        "badge": "Discovery",
+        "highlight": true,
+        "lines": [
+          2,
+          5
+        ]
+      },
+      {
+        "label": "A2A Task + SSE",
+        "sub": "Delega asincrona multi-org",
+        "badge": "Orizzont.",
+        "highlight": true,
+        "lines": [
+          3,
+          4
+        ]
+      }
+    ]
   }
 }
