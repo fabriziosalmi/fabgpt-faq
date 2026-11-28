@@ -653,16 +653,30 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
 
 
 
-/* animated underline growth on answer links */
-.msg-bot .content a:not(.chip) {
-  text-decoration: none;
-  background-image: linear-gradient(var(--link), var(--link));
-  background-size: 0% 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size .2s ease;
+/* Always-visible editorial underline on answer links (critical in E-Ink where --link == --text) */
+.msg-bot .content a:not(.chip):not(.sol-ask-btn),
+.page .answer a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
+  transition: text-decoration-color var(--t), color var(--t);
 }
-.msg-bot .content a:not(.chip):hover { background-size: 100% 1px; text-decoration: none; }
+.msg-bot .content a:not(.chip):not(.sol-ask-btn):hover,
+.page .answer a:hover {
+  text-decoration-color: currentColor;
+}
+.msg-bot .content p a[href^="http"]::after,
+.msg-bot .content li a[href^="http"]::after,
+.page .answer p a[href^="http"]::after,
+.page .answer li a[href^="http"]::after {
+  content: " ↗";
+  font-size: 0.78em;
+  opacity: 0.62;
+  display: inline-block;
+  text-decoration: none;
+}
 
 
 
@@ -745,10 +759,12 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   background: transparent;
   color: var(--text);
   font: inherit;
+  line-height: 1.45;
   resize: none;
   outline: none;
+  overflow-y: hidden;
   max-height: 180px;
-  padding: 4px 0;
+  padding: 5px 0;
 }
 
 #send {
@@ -2256,7 +2272,27 @@ body.is-empty .hero-pill {
 
 /* 5. Optical center (44-46%) + Swiss typographic manifesto H1 */
 body.is-empty .composer {
+  display: flex;
+  flex-direction: column;
   padding-bottom: 7vh;
+}
+body.is-empty .composer-inner {
+  order: 1;
+  width: 100%;
+}
+body.is-empty .omnibar {
+  order: 2;
+  margin: 8px auto 0;
+}
+body.is-empty .suggestbox {
+  position: static;
+  order: 2;
+  width: 100%;
+  margin: 8px auto 0;
+}
+body.is-empty .starter-grid {
+  order: 3;
+  width: 100%;
 }
 body.is-empty .hero-card h1 {
   font-size: clamp(28px, 4.4vw, 38px);

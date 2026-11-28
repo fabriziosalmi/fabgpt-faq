@@ -339,9 +339,9 @@
       if (se) return { kind: 'cron', answer: se, suggest: opts.cronSuggest || [], label: 'Cron ' + sc[0] };
     }
 
-    // well-known port: entity-like query only (<=2 words before "porta N",
-    // nothing after) - "come apro la porta 443 con ufw?" belongs to the matcher
-    var pm = t.match(/^\s*(?:\S+\s+){0,2}porta\s+(\d{1,5})\s*[?!.]*\s*$/i);
+    // well-known port: either "porta N" (<=2 words before) OR a bare known port
+    // number (e.g. "8006", "5432", "443") when present in the curated ports table.
+    var pm = t.match(/^\s*(?:\S+\s+){0,2}porta\s+(\d{1,5})\s*[?!.]*\s*$/i) || t.match(/^\s*(\d{1,5})\s*[?!.]*\s*$/);
     if (pm && opts.ports) {
       var pdata = opts.ports[pm[1]];
       if (pdata) return { kind: 'port', answer: portMd(pdata), suggest: pdata.suggest || [], label: 'Porta ' + pm[1] };

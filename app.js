@@ -982,7 +982,8 @@
     if (!omniEl || !DB) return;
     const raw = inputEl.value.trim();
     if (raw.length < 2 || raw.length > 100) { hideOmnibar(); return; }
-    // 1. Deterministic 0ms tools (CIDR, cron, port, chmod, JWT, epoch)
+    // 1. Deterministic 0ms tools ONLY (CIDR, cron, port, chmod, JWT, epoch, calc).
+    // KB suggestions live exclusively in #suggestbox so we never render two duplicate bars.
     const fp = tryFastPath(raw);
     if (fp) {
       hideSuggest();
@@ -995,20 +996,6 @@
         '<span class="omnibar-go">↵ Apri</span>';
       omniEl.hidden = false;
       return;
-    }
-    // 2. Direct KB match preview when confident
-    if (raw.length >= 3) {
-      const hit = match(raw);
-      if (hit && hit.slug) {
-        const hasScene = Boolean(SCENES && SCENES[hit.id]);
-        omniQuery = hit.question;
-        omniEl.innerHTML =
-          '<span class="omnibar-left"><span class="omnibar-tag">● 13/13 gate' + (hasScene ? ' · schema' : '') + '</span>' +
-          '<span class="omnibar-val">' + escapeHtml(hit.question) + '</span></span>' +
-          '<span class="omnibar-go">↵ Apri</span>';
-        omniEl.hidden = false;
-        return;
-      }
     }
     hideOmnibar();
   }
@@ -1124,7 +1111,11 @@
     // Only trust scrollHeight when there is text and a real layout width
     // (a zero-width viewport wraps every character and inflates the measure).
     if (inputEl.value !== '' && inputEl.offsetWidth > 0) {
-      inputEl.style.height = Math.min(inputEl.scrollHeight, 180) + 'px';
+      const h = Math.min(inputEl.scrollHeight, 180);
+      inputEl.style.height = h + 'px';
+      inputEl.style.overflowY = inputEl.scrollHeight > 180 ? 'auto' : 'hidden';
+    } else {
+      inputEl.style.overflowY = 'hidden';
     }
   }
 
