@@ -1536,5 +1536,245 @@
       "critico",
       "ogni ora"
     ]
+  },
+  "kafka-vs-nats-vs-rabbitmq": {
+    "archetype": "DecisionRouter",
+    "title": "Scegliere il Message Broker",
+    "caption": "RabbitMQ per task queue, Kafka per commit log replay, NATS per velocita e leggerezza",
+    "nodes": [
+      {
+        "label": "Workload Asincrono",
+        "sub": "Che garanzia serve?",
+        "badge": "Scelta",
+        "highlight": true
+      },
+      {
+        "label": "RabbitMQ",
+        "sub": "Task queue · routing · DLQ · ACK",
+        "badge": "Job Queue"
+      },
+      {
+        "label": "Kafka / Redpanda",
+        "sub": "Commit log · replay · CDC · alto TPS",
+        "badge": "Streaming"
+      },
+      {
+        "label": "NATS JetStream",
+        "sub": "Binario 20MB · sub-ms · KV + Stream",
+        "badge": "Snello",
+        "lines": [
+          1,
+          2
+        ]
+      }
+    ],
+    "edges": [
+      "task + DLQ",
+      "event log",
+      "edge / light"
+    ]
+  },
+  "debezium-cdc-outbox-pattern": {
+    "archetype": "PipelineFlow",
+    "title": "Transactional Outbox + Debezium CDC",
+    "caption": "Elimina il dual-write problem leggendo gli eventi dal WAL di PostgreSQL",
+    "nodes": [
+      {
+        "label": "App TX SQL",
+        "sub": "INSERT orders + outbox",
+        "badge": "Atomic",
+        "highlight": true,
+        "lines": [
+          1,
+          5
+        ]
+      },
+      {
+        "label": "PostgreSQL WAL",
+        "sub": "wal_level = logical",
+        "badge": "Log",
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "label": "Debezium",
+        "sub": "Replication slot",
+        "badge": "CDC"
+      },
+      {
+        "label": "Kafka / NATS",
+        "sub": "At-least-once event",
+        "badge": "Broker",
+        "ask": "Come si progettano code e API resilienti con Idempotency Keys, exponential backoff con jitter e DLQ?"
+      }
+    ],
+    "edges": [
+      "COMMIT",
+      "legge WAL",
+      "pubblica"
+    ],
+    "footnote": "Imposta max_slot_wal_keep_size per proteggere il disco del primary"
+  },
+  "idempotency-keys-retry-dlq": {
+    "archetype": "PipelineFlow",
+    "title": "Consumer Idempotente + Backoff + DLQ",
+    "caption": "Gestione sicura della consegna at-least-once senza duplicati ne retry storm",
+    "nodes": [
+      {
+        "label": "Evento + UUID",
+        "sub": "Idempotency-Key",
+        "badge": "Input",
+        "lines": [
+          1,
+          2
+        ]
+      },
+      {
+        "label": "ON CONFLICT",
+        "sub": "DO NOTHING (UNIQUE)",
+        "badge": "Dedup",
+        "highlight": true,
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "label": "Backoff + Jitter",
+        "sub": "Retry controllati",
+        "badge": "Retry"
+      },
+      {
+        "label": "DLQ Audit",
+        "sub": "Dopo N fallimenti",
+        "badge": "Safety",
+        "ask": "Kafka, NATS JetStream o RabbitMQ: quale message broker scegliere e quando?"
+      }
+    ],
+    "edges": [
+      "check DB",
+      "errore temp",
+      "max retry"
+    ],
+    "footnote": "Un evento duplicato restituisce subito ACK senza rieseguire side-effect"
+  },
+  "redis-caching-patterns-stampede": {
+    "archetype": "PipelineFlow",
+    "title": "Cache-Aside + Protezione Stampede",
+    "caption": "TTL con jitter e singleflight evitano che 500 miss colpiscano il DB insieme",
+    "nodes": [
+      {
+        "label": "Richiesta App",
+        "sub": "GET key",
+        "badge": "Read"
+      },
+      {
+        "label": "Valkey / Redis",
+        "sub": "allkeys-lfu · maxmemory",
+        "badge": "Cache",
+        "highlight": true,
+        "lines": [
+          1,
+          3
+        ]
+      },
+      {
+        "label": "Lock / Jitter",
+        "sub": "1 solo query al DB",
+        "badge": "Anti-Stampede"
+      },
+      {
+        "label": "PostgreSQL",
+        "sub": "Protetto da picchi",
+        "badge": "Origin",
+        "ask": "Redis/Valkey `Pub/Sub` o `Streams` (`XADD`/`XREADGROUP`): quale scegliere per eventi e worker?"
+      }
+    ],
+    "edges": [
+      "miss",
+      "coalesce",
+      "riempie TTL"
+    ],
+    "footnote": "Separa sempre l'istanza cache (allkeys-lfu) da code/sessioni (noeviction)"
+  },
+  "s3-lifecycle-object-lock-immutability": {
+    "archetype": "ArchitectureStack",
+    "title": "S3 Object Lock (WORM) Anti-Ransomware",
+    "caption": "Backup fisicamente non cancellabili nemmeno con credenziali compromesse",
+    "nodes": [
+      {
+        "label": "Client Backup (restic / pgBackRest / PBS)",
+        "sub": "Cifratura client-side prima dell'upload",
+        "badge": "Encrypt",
+        "lines": [
+          1,
+          2
+        ]
+      },
+      {
+        "label": "S3 Object Lock Compliance Mode (30d)",
+        "sub": "WORM: blocca DELETE anche per root AWS",
+        "badge": "Immutabile",
+        "highlight": true,
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "Lifecycle Policy -> Cold / Glacier",
+        "sub": "Ottimizza costi storage a lungo termine",
+        "badge": "Retention"
+      }
+    ]
+  },
+  "duckdb-analytics-parquet-locale": {
+    "archetype": "PipelineFlow",
+    "title": "DuckDB OLAP su Parquet / S3",
+    "caption": "Predicate pushdown e column pruning diretti sul bucket senza cluster Spark",
+    "nodes": [
+      {
+        "label": "S3 / R2 Bucket",
+        "sub": "File .parquet ZSTD",
+        "badge": "Storage",
+        "lines": [
+          4,
+          4
+        ]
+      },
+      {
+        "label": "httpfs Range Read",
+        "sub": "Legge solo colonne utili",
+        "badge": "Pushdown",
+        "highlight": true,
+        "lines": [
+          2,
+          5
+        ]
+      },
+      {
+        "label": "DuckDB Engine",
+        "sub": "Vettorizzato in-process",
+        "badge": "OLAP",
+        "lines": [
+          3,
+          6
+        ]
+      },
+      {
+        "label": "Report / Export",
+        "sub": "Risposta in secondi",
+        "badge": "Output",
+        "ask": "Che differenza c'è tra Apache Parquet e Apache Iceberg in un'architettura Lakehouse su S3?"
+      }
+    ],
+    "edges": [
+      "HTTP Range",
+      "vettorizza",
+      "aggrega"
+    ],
+    "footnote": "Ideale fino a centinaia di GB senza mantenere infrastruttura distribuita"
   }
 }

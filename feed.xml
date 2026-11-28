@@ -8,6 +8,102 @@
   <language>it-IT</language>
   <lastBuildDate>Sat, 28 Nov 2026 12:00:00 +0000</lastBuildDate>
   <item>
+    <title>Come si esegue un Restore Drill (test di Disaster Recovery) per verificare che i backup funzionino davvero?</title>
+    <link>https://chat.fabriziosalmi.com/q/disaster-recovery-restore-drill-test-backup/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/disaster-recovery-restore-drill-test-backup/</guid>
+    <description>Un backup che non è mai stato ripristinato da zero su un ambiente pulito non è un backup, è una speranza. I fallimenti reali emergono quasi sempre al restore: chiave di decifratura persa, dump troncato, versione PostgreSQL incompatibile o RTO 5x più lungo del previsto. Imposta un Restore Drill mensile (automatizzabile </description>
+  </item>
+  <item>
+    <title>NFSv4, iSCSI o SMB3 per storage condiviso tra server Linux, Proxmox e NAS: quale scegliere?</title>
+    <link>https://chat.fabriziosalmi.com/q/nfsv4-vs-iscsi-vs-smb3-storage-condiviso/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/nfsv4-vs-iscsi-vs-smb3-storage-condiviso/</guid>
+    <description>La scelta dipende dal tipo di accesso (file vs blocco) e dal client: NFSv4.1+ (file storage): nativo Linux/Proxmox, una sola porta TCP/2049 (firewall-friendly), facile da ispezionare sul NAS (file .qcow2 o backup). Monta sempre con hard,noatime,nconnect=4 (mai soft su dischi VM, rischia corruzione silente su timeout). </description>
+  </item>
+  <item>
+    <title>Come si dimensiona un cluster Ceph a 3 nodi su Proxmox senza soffrire di latenze o blocchi?</title>
+    <link>https://chat.fabriziosalmi.com/q/ceph-3-nodi-proxmox-architettura-rete-osd/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ceph-3-nodi-proxmox-architettura-rete-osd/</guid>
+    <description>Ceph su Proxmox offre storage iperconvergente ad alta disponibilità, ma ha tre requisiti hardware non negoziabili se vuoi evitare un cluster lento o bloccato: 1. Rete dedicata &gt;= 10 GbE (meglio 25 GbE) separata da Corosync e dal traffico VM: ogni scrittura viene replicata su 3 nodi sincroni. 2. Solo SSD/NVMe Enterprise</description>
+  </item>
+  <item>
+    <title>Come si blindano i backup su S3 contro ransomware con Object Lock (WORM) e Lifecycle Policies?</title>
+    <link>https://chat.fabriziosalmi.com/q/s3-object-lock-worm-lifecycle-anti-ransomware/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/s3-object-lock-worm-lifecycle-anti-ransomware/</guid>
+    <description>Un ransomware moderno cerca le credenziali S3 sul server compromesso e cancella anche i backup offsite prima di cifrare la produzione. S3 Object Lock (WORM: Write-Once-Read-Many) impedisce fisicamente la cancellazione o sovrascrittura degli oggetti per un periodo di retention (es. 30 giorni) anche usando le credenziali</description>
+  </item>
+  <item>
+    <title>Pipeline ELT in SQL: che differenza c&#x27;è tra dbt e SQLMesh per modelli incrementali e test sui dati?</title>
+    <link>https://chat.fabriziosalmi.com/q/dbt-vs-sqlmesh-pipeline-elt/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/dbt-vs-sqlmesh-pipeline-elt/</guid>
+    <description>dbt e SQLMesh applicano l&#x27;ingegneria del software (Git, PR, test automatici, lineage) alle trasformazioni SQL dentro PostgreSQL, BigQuery, ClickHouse o DuckDB: dbt: standard di mercato con ecosistema enorme, modelli SQL + Jinja, test dichiarativi (not_null, unique, relationships) e documentazione/DAG generati automatic</description>
+  </item>
+  <item>
+    <title>Task queue in Python per produzione: Celery, Dramatiq o ARQ/Taskiq?</title>
+    <link>https://chat.fabriziosalmi.com/q/celery-vs-dramatiq-vs-arq-python-code/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/celery-vs-dramatiq-vs-arq-python-code/</guid>
+    <description>In Python (FastAPI/Django) la scelta della task queue dipende da complessità e stile sync/async: Celery: ecosistema maturo, supporta workflow complessi (chain, chord), scheduling (celery-beat) e Flower. Ma i default sono insidiosi: in produzione imposta sempre task_acks_late=True, worker_prefetch_multiplier=1 (evita ch</description>
+  </item>
+  <item>
+    <title>Redis/Valkey `Pub/Sub` o `Streams` (`XADD`/`XREADGROUP`): quale scegliere per eventi e worker?</title>
+    <link>https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/</guid>
+    <description>La differenza tra Pub/Sub e Streams in Redis/Valkey è netta: Pub/Sub: fire-and-forget puro. Se un subscriber si disconnette anche solo per 2 secondi (es. un deploy), tutti i messaggi pubblicati in quell&#x27;intervallo sono persi per sempre. Va bene solo per notifiche live non critiche (es. badge UI o invalidazione cache). </description>
+  </item>
+  <item>
+    <title>Pattern di caching con Redis/Valkey: Cache-Aside, TTL jitter e protezione da Cache Stampede</title>
+    <link>https://chat.fabriziosalmi.com/q/redis-valkey-caching-patterns-cache-stampede/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/redis-valkey-caching-patterns-cache-stampede/</guid>
+    <description>Una cache configurata male può abbattere il database invece di proteggerlo. Il pattern più solido è Cache-Aside: l&#x27;app legge da Redis/Valkey; su cache miss interroga il DB, scrive in cache con TTL e risponde. Due trappole classiche in produzione: Cache Stampede (Thundering Herd): scade una chiave caldissima (es. homepa</description>
+  </item>
+  <item>
+    <title>Quando usare `JSONB` su PostgreSQL (con indici GIN `jsonb_path_ops`) e quando restare su colonne relazionali?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-jsonb-indici-gin-schema-design/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-jsonb-indici-gin-schema-design/</guid>
+    <description>Su PostgreSQL scegli sempre JSONB (binario parsato, indicizzabile) al posto di JSON (testo grezzo). Il pattern vincente è ibrido: tieni in colonne tipizzate normali tutti i campi chiave di join, ordinamento, aggregazione e vincoli NOT NULL/foreign key; metti in JSONB solo gli attributi davvero variabili o payload webho</description>
+  </item>
+  <item>
+    <title>Table Partitioning su PostgreSQL o Sharding orizzontale: quando serve davvero ciascuno?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-table-partitioning-vs-sharding/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-table-partitioning-vs-sharding/</guid>
+    <description>Prima di pensare allo sharding (distribuire i dati su più server con Citus o sharding applicativo, che complica join, transazioni distribuite e backup), spremi fino in fondo il Table Partitioning dichiarativo su un singolo PostgreSQL (o TimescaleDB): gestisce comodamente miliardi di righe e decine di TB. Il partitionin</description>
+  </item>
+  <item>
+    <title>Livelli di isolamento SQL in PostgreSQL (`Read Committed`, `Repeatable Read`, `Serializable`): cosa cambia davvero?</title>
+    <link>https://chat.fabriziosalmi.com/q/postgresql-livelli-isolamento-sql-mvcc/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/postgresql-livelli-isolamento-sql-mvcc/</guid>
+    <description>Grazie a MVCC, in PostgreSQL i lettori non bloccano mai gli scrittori e viceversa (non esistono dirty read). La scelta del livello di isolamento decide quali anomalie concorrenti possono verificarsi: READ COMMITTED (default): ogni singolo statement vede lo snapshot aggiornato all&#x27;inizio dello statement. Velocissimo, ma</description>
+  </item>
+  <item>
+    <title>Come si progettano code e API resilienti con Idempotency Keys, exponential backoff con jitter e DLQ?</title>
+    <link>https://chat.fabriziosalmi.com/q/idempotency-keys-retry-backoff-dlq/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/idempotency-keys-retry-backoff-dlq/</guid>
+    <description>Nei sistemi distribuiti la consegna exactly-once pura non esiste: lavora sempre assumendo consegna at-least-once (un messaggio o webhook arriverà due volte) e rendi il consumer idempotente. Tre mattoni obbligatori: Idempotency Key: il client invia un UUID univoco (Idempotency-Key header o event_id) salvato con vincolo </description>
+  </item>
+  <item>
+    <title>Come funzionano Change Data Capture (CDC) con Debezium e il pattern Transactional Outbox su PostgreSQL?</title>
+    <link>https://chat.fabriziosalmi.com/q/debezium-cdc-transactional-outbox-postgresql/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/debezium-cdc-transactional-outbox-postgresql/</guid>
+    <description>Scrivere sul database e subito dopo pubblicare un evento su Kafka/RabbitMQ nella stessa API crea il classico dual-write problem: se il broker è giù o l&#x27;app crasha tra le due chiamate, DB ed eventi divergono per sempre. Il pattern Transactional Outbox + Debezium CDC risolve il problema in modo atomico: 1. La tua app scr</description>
+  </item>
+  <item>
+    <title>Kafka, NATS JetStream o RabbitMQ: quale message broker scegliere e quando?</title>
+    <link>https://chat.fabriziosalmi.com/q/kafka-vs-nats-jetstream-vs-rabbitmq-confronto/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/kafka-vs-nats-jetstream-vs-rabbitmq-confronto/</guid>
+    <description>Scegliere il broker sbagliato complica inutilmente l&#x27;infrastruttura per anni. Le differenze reali: RabbitMQ: smart broker per task queue e routing complesso (topic, headers, dead-letter, priority queue). Messaggi cancellati dopo ACK; ideale per job asincroni e microservizi transazionali. Apache Kafka (o Redpanda): dist</description>
+  </item>
+  <item>
+    <title>Che differenza c&#x27;è tra Apache Parquet e Apache Iceberg in un&#x27;architettura Lakehouse su S3?</title>
+    <link>https://chat.fabriziosalmi.com/q/apache-parquet-vs-iceberg-lakehouse-s3/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/apache-parquet-vs-iceberg-lakehouse-s3/</guid>
+    <description>Spesso vengono confusi, ma lavorano su due livelli diversi dello stack dati: Apache Parquet è un formato di file colonnare compresso (immaginalo come un singolo file .parquet immutabile): ottimo per leggere solo 3 colonne su 50, ma da solo non supporta transazioni ACID, UPDATE/DELETE sicuri né evoluzione schema coordin</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è DuckDB e quando sostituisce Spark o un data warehouse per analytics su Parquet e S3?</title>
+    <link>https://chat.fabriziosalmi.com/q/duckdb-analytics-olap-parquet-s3-locale/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/duckdb-analytics-olap-parquet-s3-locale/</guid>
+    <description>DuckDB è lo SQLite dell&#x27;analytics (OLAP colonnare vettorizzato in-process): un singolo binario o libreria Python senza server né cluster che interroga file Parquet, CSV, JSON e tabelle Iceberg direttamente su disco o su S3/R2/GCS a velocità di gigabyte al secondo. Per dataset fino a qualche centinaio di GB (il 90% dei </description>
+  </item>
+  <item>
     <title>Come funziona Kyverno per applicare Policy-as-Code e admission control su Kubernetes?</title>
     <link>https://chat.fabriziosalmi.com/q/kubernetes-kyverno-policy-admission-control/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/kubernetes-kyverno-policy-admission-control/</guid>
@@ -150,102 +246,6 @@
     <link>https://chat.fabriziosalmi.com/q/linux-ipv6-slaac-dhcpv6-ndp/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/linux-ipv6-slaac-dhcpv6-ndp/</guid>
     <description>In IPv6 non esiste ARP né broadcast: tutto passa per NDP (Neighbor Discovery Protocol) sopra ICMPv6. Se sul firewall blocchi ICMPv6 in blocco, IPv6 smette istantaneamente di funzionare (niente risoluzione MAC, niente Router Advertisement, niente Path MTU Discovery). Per l&#x27;assegnazione degli indirizzi convivono due mecc</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è un Path MTU Discovery (PMTUD) blackhole e come si diagnostica con `ping -M do`?</title>
-    <link>https://chat.fabriziosalmi.com/q/linux-path-mtu-discovery-blackhole/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/linux-path-mtu-discovery-blackhole/</guid>
-    <description>Sintomo classico di un PMTUD blackhole: ping funziona, l&#x27;handshake TCP/SSH/TLS parte, ma appena passa un pacchetto grande (es. ls -la, certificato TLS o risposta HTTP) la connessione si congela. Succede quando lungo il percorso c&#x27;è un tunnel con MTU ridotta (PPPoE 1492, WireGuard 1420, GRE/VXLAN) e un firewall intermed</description>
-  </item>
-  <item>
-    <title>Come si risolvono l&#x27;accumulo di socket `TIME_WAIT` e l&#x27;esaurimento delle porte effimere su Linux?</title>
-    <link>https://chat.fabriziosalmi.com/q/linux-tcp-time-wait-porte-effimere/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/linux-tcp-time-wait-porte-effimere/</guid>
-    <description>Quando un reverse proxy, un load balancer o un microservizio apre migliaia di connessioni brevi verso un backend (es. HTTP/1.1 senza keepalive), i socket chiusi restano in stato TIME_WAIT per 60 secondi (2 MSL). Se finiscono le porte effimere disponibili per quella tupla (src_ip, src_port, dst_ip, dst_port), compaiono </description>
-  </item>
-  <item>
-    <title>Link Aggregation su Linux e Proxmox: quando usare LACP `802.3ad` vs `active-backup`?</title>
-    <link>https://chat.fabriziosalmi.com/q/linux-bonding-lacp-8023ad-vs-active-backup/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/linux-bonding-lacp-8023ad-vs-active-backup/</guid>
-    <description>Unirne due schede di rete in un bond su Linux/Proxmox aumenta resilienza e banda aggregata, ma scegliere la modalità sbagliata crea micro-disconnessioni o banda bloccata su un solo link: active-backup (mode 1): zero configurazione lato switch, funziona anche su due switch non in stack/MLAG. Offre failover puro (banda =</description>
-  </item>
-  <item>
-    <title>Come funzionano i Linux Network Namespaces (`ip netns`) e le coppie `veth` per isolare la rete?</title>
-    <link>https://chat.fabriziosalmi.com/q/linux-network-namespaces-ip-netns-veth/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/linux-network-namespaces-ip-netns-veth/</guid>
-    <description>Un Network Namespace (netns) è uno stack di rete Linux completamente indipendente: ha le proprie interfacce, indirizzi IP, tabella di routing e regole nftables. È esattamente la primitiva kernel su cui poggiano container Docker, Pod Kubernetes e VPN isolate. Per collegare un namespace all&#x27;host (o a un bridge) si crea u</description>
-  </item>
-  <item>
-    <title>Perché compare `nf_conntrack: table full, dropping packet` su Linux e come si dimensiona la tabella conntrack?</title>
-    <link>https://chat.fabriziosalmi.com/q/linux-conntrack-table-full-tuning/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/linux-conntrack-table-full-tuning/</guid>
-    <description>Quando un server Linux fa da reverse proxy, firewall, host Docker/Kubernetes o subisce un picco di traffico/DDoS, il kernel traccia ogni connessione stateful nella tabella nf_conntrack. Se la tabella raggiunge nf_conntrack_max (spesso 65536 o 262144 di default), il kernel inizia a scartare silenziosamente i nuovi pacch</description>
-  </item>
-  <item>
-    <title>Meglio systemd timers o cron per pianificare job in produzione su Linux?</title>
-    <link>https://chat.fabriziosalmi.com/q/systemd-timers-vs-cron-produzione/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/systemd-timers-vs-cron-produzione/</guid>
-    <description>Per job di produzione su Linux, i systemd timers superano cron su quasi ogni fronte operativo: Logging strutturato automatico: tutto l&#x27;output finisce in journald interrogabile per unit (journalctl -u backup.service), zero email locali perse. Anti-overlap nativo: se il job precedente sta ancora girando, systemd non ne a</description>
-  </item>
-  <item>
-    <title>Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?</title>
-    <link>https://chat.fabriziosalmi.com/q/systemd-sandboxing-hardening-servizi-linux/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/systemd-sandboxing-hardening-servizi-linux/</guid>
-    <description>Prima ancora di ricorrere a Docker per isolare un demone Linux, systemd integra un sandbox kernel basato su mount namespaces, capabilities e filtri seccomp con overhead praticamente nullo. Con systemd-analyze security nome.service ottieni subito un punteggio di esposizione da 0.0 (blindato) a 10.0 (esposto). Un profilo</description>
-  </item>
-  <item>
-    <title>Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?</title>
-    <link>https://chat.fabriziosalmi.com/q/nftables-avanzato-sets-rate-limiting-nat/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/nftables-avanzato-sets-rate-limiting-nat/</guid>
-    <description>nftables sostituisce iptables, ip6tables e ipset con un&#x27;unica sintassi atomica (nft -f /etc/nftables.conf ricarica l&#x27;intero ruleset senza finestre scoperte). La vera marcia in più rispetto a iptables sono i set nativi (anche dinamici con timeout) che permettono di fare rate-limiting per singolo IP a livello kernel senz</description>
-  </item>
-  <item>
-    <title>Come si realizzano ambienti di preview effimeri per ogni Pull Request (e come si smontano automaticamente)?</title>
-    <link>https://chat.fabriziosalmi.com/q/ambienti-preview-effimeri-per-pull-request/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ambienti-preview-effimeri-per-pull-request/</guid>
-    <description>Un ephemeral preview environment (o Review App) crea un&#x27;istanza completa e isolata dell&#x27;applicazione per ogni Pull Request aperta (pr-142.preview.example.com) e la distrugge automaticamente al merge o alla chiusura della PR. Elimina la coda sull&#x27;unico ambiente di staging condiviso e permette a QA e stakeholder di prova</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è SLSA Provenance e come si generano attestazioni di build verificabili in CI/CD?</title>
-    <link>https://chat.fabriziosalmi.com/q/slsa-provenance-attestazioni-build-verificabili/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/slsa-provenance-attestazioni-build-verificabili/</guid>
-    <description>SLSA (Supply-chain Levels for Software Artifacts) definisce livelli progressivi di integrità per garantire che un binario o container sia davvero uscito dal tuo repository e dalla tua CI, senza manomissioni lungo il percorso. La SLSA Provenance è un documento JSON firmato (formato in-toto) che lega crittograficamente l</description>
-  </item>
-  <item>
-    <title>Come si firmano e verificano le immagini container con Sigstore Cosign (keyless OIDC)?</title>
-    <link>https://chat.fabriziosalmi.com/q/sigstore-cosign-firmare-verificare-immagini-container/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/sigstore-cosign-firmare-verificare-immagini-container/</guid>
-    <description>Un tag Docker come myapp:latest o myapp:1.2 può essere sovrascritto da chiunque comprometta il registry. Sigstore Cosign permette di firmare crittograficamente il digest SHA-256 dell&#x27;immagine subito dopo la build in CI, senza dover gestire chiavi private a lunga durata (modalità keyless). In CI, Cosign usa il token OID</description>
-  </item>
-  <item>
-    <title>A cosa servono Nix Flakes e Devbox per avere ambienti di sviluppo e CI riproducibili?</title>
-    <link>https://chat.fabriziosalmi.com/q/nix-flakes-devbox-ambienti-riproducibili-ci/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/nix-flakes-devbox-ambienti-riproducibili-ci/</guid>
-    <description>Docker risolve la riproducibilità in produzione ma spesso appesantisce lo sviluppo locale (mount lenti, IDE scollegato). Nix Flakes e Devbox (un wrapper ergonomico sopra Nix) fissano in un lockfile (flake.lock o devbox.lock) le versioni esatte, hash per hash, di compilatori, CLI (tofu, kubectl, python, node, jq) e libr</description>
-  </item>
-  <item>
-    <title>Come si configurano pre-commit hooks locali e CI gates con gitleaks, ruff, shellcheck e hadolint?</title>
-    <link>https://chat.fabriziosalmi.com/q/pre-commit-hooks-gitleaks-ruff-shellcheck-hadolint/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/pre-commit-hooks-gitleaks-ruff-shellcheck-hadolint/</guid>
-    <description>Fermare una chiave API o un bug di sintassi prima che entri nella history Git costa 1 secondo; revocare una chiave dopo il push costa ore di incident response. Usa il framework pre-commit con hook versionati per eseguire controlli deterministici in locale e replicali identici in CI (perché in locale un dev può sempre p</description>
-  </item>
-  <item>
-    <title>Renovate vs Dependabot: quale scegliere per automatizzare gli aggiornamenti delle dipendenze?</title>
-    <link>https://chat.fabriziosalmi.com/q/renovate-vs-dependabot-aggiornamento-dipendenze/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/renovate-vs-dependabot-aggiornamento-dipendenze/</guid>
-    <description>Entrambi aprono Pull Request automatiche quando escono nuove versioni di librerie, immagini Docker o GitHub Actions, ma Renovate offre un controllo molto più granulare per team e infrastrutture multi-repo: Dependabot: zero setup su GitHub, integrato con GitHub Security Advisories, ottimo per repo piccoli; meno flessibi</description>
-  </item>
-  <item>
-    <title>Blue-Green, Canary o Rolling deployment: quali differenze e come gestire il rollback?</title>
-    <link>https://chat.fabriziosalmi.com/q/blue-green-vs-canary-vs-rolling-deployment/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/blue-green-vs-canary-vs-rolling-deployment/</guid>
-    <description>Scegliere la strategia di rilascio decide quanto rischio esponi agli utenti e quanto è rapido il rollback: Rolling update: sostituisce le istanze a lotti (default Kubernetes/Docker). Zero costi extra di infrastruttura, ma due versioni convivono durante il rollout e il rollback richiede un nuovo giro. Blue-Green: mantie</description>
-  </item>
-  <item>
-    <title>Come si costruiscono Golden Images con Packer per infrastruttura immutabile su Proxmox e Cloud?</title>
-    <link>https://chat.fabriziosalmi.com/q/packer-golden-images-infrastruttura-immutabile-proxmox/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/packer-golden-images-infrastruttura-immutabile-proxmox/</guid>
-    <description>Installare pacchetti e patchare manualmente una VM dopo il boot introduce drift e tempi di avvio lenti. Con HashiCorp Packer (HCL2) automatizzi la creazione di Golden Images: parti da una ISO o cloud image Debian/Ubuntu verificata via SHA-256, applichi hardening CIS/Ansible, installi qemu-guest-agent e cloud-init, puli</description>
   </item>
 </channel>
 </rss>
