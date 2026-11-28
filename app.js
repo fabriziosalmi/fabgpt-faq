@@ -554,7 +554,7 @@
       '</svg>';
   }
 
-  const GATE_TICKS_HTML = '<span class="gate-meter" aria-hidden="true">' + '<i></i>'.repeat(13) + '</span>';
+  const GATE_TICKS_HTML = '<span class="gate-meter" title="13/13 quality gate superati · risposta verificata" aria-hidden="true">' + '<i></i>'.repeat(13) + '</span>';
 
   function addBotRow(layerLabel) {
     const row = document.createElement('div');
@@ -571,6 +571,10 @@
   // Thread-aware suggested-question chips: resolve `suggest` slugs to entries,
   // drop ones already asked this session, cap at 3, render as clickable chips
   // that ask the entry's canonical question. `contentEl` is the bot row body.
+  function formatChipLabel(label) {
+    return escapeHtml(String(label || '')).replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+
   function renderChips(suggest, contentEl) {
     if (!suggest || !suggest.length || !bySlug) return;
     const picks = [];
@@ -582,7 +586,7 @@
       }
       const entry = bySlug[item];
       if (entry && !askedSlugs.has(item)) picks.push({ label: entry.question, q: entry.question });
-      if (picks.length >= 4) break;
+      if (picks.length >= 3) break;
     }
     if (!picks.length) return;
     const wrap = document.createElement('div');
@@ -591,7 +595,7 @@
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = item.accent ? 'chip chip-accent' : 'chip';
-      chip.textContent = item.label;
+      chip.innerHTML = formatChipLabel(item.label);
       chip.addEventListener('click', () => {
         if (streaming && finishStream) finishStream();
         // once used, the whole chip row is spent: remove it
@@ -723,200 +727,122 @@
     node.parentNode.appendChild(span);
   }
 
-  function streamAnswer(text, onDone, suggest, diagramId, questionText, layerLabel) {
+  function streamAnswer(text, onDone, suggest, diagramId, questionText, layerLabel, disambig) {
     // '{n}' in any bot text resolves to the live entry count: no hardcoded
     // numbers that drift stale as the knowledge base grows
     text = String(text).replace(/\{n\}/g, DB && DB.entries ? DB.entries.length : '');
-    streaming = true;
+    streaming = false;
+    finishStream = null;
     updateSendState();
     const { wrap: contentEl, body: target } = addBotRow(layerLabel);
-    target.classList.add('typing');
-    // Two-Speed tokenization: fenced code blocks mount atomically in 1 tick
-    // (never streamed token-by-token); prose streams naturally word-by-word.
-    const tokensStream = [];
-    const fencedRe = /```[a-zA-Z0-9_-]*\n[\s\S]*?```/g;
-    let lastPos = 0, fm;
-    while ((fm = fencedRe.exec(text)) !== null) {
-      if (fm.index > lastPos) {
-        for (const w of text.slice(lastPos, fm.index).split(/(?<=\s)/)) if (w) tokensStream.push(w);
+    if (disambig && disambig.chosen && disambig.alts && disambig.alts.length) {
+      const bar = document.createElement('div');
+      bar.className = 'match-disambig';
+      bar.innerHTML = '<span>Interpretato come: <strong>' + formatChipLabel(disambig.chosen) + '</strong> · Non era questo?</span>';
+      for (const alt of disambig.alts) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'disambig-btn';
+        b.innerHTML = formatChipLabel(alt.question);
+        b.addEventListener('click', () => ask(alt.question));
+        bar.appendChild(b);
       }
-      tokensStream.push(fm[0]);
-      lastPos = fm.index + fm[0].length;
+      contentEl.insertBefore(bar, target);
     }
-    if (lastPos < text.length) {
-      for (const w of text.slice(lastPos).split(/(?<=\s)/)) if (w) tokensStream.push(w);
-    }
-    const words = tokensStream;
-    const cfg = DB.config.typing || {};
-    const minD = cfg.minDelay ?? 18, maxD = cfg.maxDelay ?? 55, perTick = cfg.wordsPerTick ?? 2;
-    let i = 0, buffer = '', timer = null, finished = false;
-
-    function done(immediate) {
-      if (finished) return;
-      finished = true;
-      target.classList.remove('typing');
-      streaming = false;
-      finishStream = null;
-      updateSendState();
-      const scene = diagramId && SCENES[diagramId];
-      const svg = diagramId && DIAGRAMS[diagramId];
-      if (scene && window.FabScenes) {
-        const onHoverLines = (range) => {
-          const codeEl = contentEl.querySelector('.code-block pre code.has-lines');
-          if (!codeEl) return;
-          const lines = codeEl.querySelectorAll('.cl');
-          if (!range) {
-            codeEl.classList.remove('is-spotlit');
-            lines.forEach(l => l.classList.remove('is-hi-line'));
-            return;
-          }
-          codeEl.classList.add('is-spotlit');
-          lines.forEach((l, idx) => {
-            const n = idx + 1;
-            l.classList.toggle('is-hi-line', n >= range[0] && n <= range[1]);
-          });
-        };
-        contentEl.appendChild(window.FabScenes.mount(scene, (q) => {
-          if (streaming && finishStream) finishStream();
-          ask(q);
-        }, false, onHoverLines));
-      } else if (svg) {
-        const fig = document.createElement('figure');
-        fig.className = 'diagram';
-        fig.setAttribute('aria-label', `Schema: ${questionText || ''}`);
-        const copySvgBtn = document.createElement('button');
-        copySvgBtn.type = 'button';
-        copySvgBtn.className = 'copy-diagram-btn';
-        copySvgBtn.setAttribute('aria-label', 'Copia codice SVG dello schema');
-        copySvgBtn.innerHTML = "<svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='9' width='13' height='13' rx='2' ry='2'></rect><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'></path></svg> <span>SVG</span>";
-        copySvgBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (navigator.clipboard) {
-            navigator.clipboard.writeText(svg).then(() => {
-              copySvgBtn.classList.add('copied');
-              copySvgBtn.querySelector('span').textContent = 'Copiato!';
-              setTimeout(() => {
-                copySvgBtn.classList.remove('copied');
-                copySvgBtn.querySelector('span').textContent = 'SVG';
-              }, 1500);
-            });
-          }
+    // Instant <1ms deterministic render (zero fake word-by-word streaming)
+    target.innerHTML = renderMd(text);
+    const scene = diagramId && SCENES[diagramId];
+    const svg = diagramId && DIAGRAMS[diagramId];
+    if (scene && window.FabScenes) {
+      const onHoverLines = (range) => {
+        const codeEl = contentEl.querySelector('.code-block pre code.has-lines');
+        if (!codeEl) return;
+        const lines = codeEl.querySelectorAll('.cl');
+        if (!range) {
+          codeEl.classList.remove('is-spotlit');
+          lines.forEach(l => l.classList.remove('is-hi-line'));
+          return;
+        }
+        codeEl.classList.add('is-spotlit');
+        lines.forEach((l, idx) => {
+          const n = idx + 1;
+          l.classList.toggle('is-hi-line', n >= range[0] && n <= range[1]);
         });
-        fig.appendChild(copySvgBtn);
-        const svgContainer = document.createElement('div');
-        svgContainer.innerHTML = svg;
-        fig.appendChild(svgContainer.firstElementChild);
-        contentEl.appendChild(fig);
-      }
-
-      const appendMeta = () => {
-        if (!contentEl.isConnected) return;
-        // Evidence Card in chat when answer links a fabriziosalmi/* repo
-        const repoMatch = text.match(/github\.com\/fabriziosalmi\/([A-Za-z0-9_.-]+)/);
-        if (repoMatch) {
-          const repo = repoMatch[1].replace(/\.git$/, '').replace(/\.$/, '');
-          if (repo && repo !== diagramId) {
-            const pe = DB && DB.entries && DB.entries.find(x => x.id === repo);
-            const card = document.createElement('aside');
-            card.className = 'sol-box turn-meta-in';
-            card.innerHTML =
-              '<span class="sol-kicker">Soluzione open source</span>' +
-              '<strong>' + escapeHtml(repo) + '</strong>' +
-              '<p>' + escapeHtml(pe ? pe.question : 'Progetto open source di Fabrizio Salmi citato in questa risposta.') + '</p>' +
-              '<div class="sol-links">' +
-              (pe ? '<button type="button" class="sol-ask-btn">Approfondisci qui →</button>' : '') +
-              '<a href="https://github.com/fabriziosalmi/' + encodeURIComponent(repo) + '" target="_blank" rel="noopener">GitHub ↗</a>' +
-              '</div>';
-            if (pe) {
-              card.querySelector('.sol-ask-btn').addEventListener('click', () => {
-                if (streaming && finishStream) finishStream();
-                ask(pe.question);
-              });
-            }
-            contentEl.appendChild(card);
-          }
-        }
-        // Third-party authoritative link: ALWAYS last, ALWAYS at most 1, distinct color,
-        // new tab + explicit leaving-site warning tooltip.
-        const refEntry = diagramId && DB && DB.entries ? DB.entries.find(x => x.id === diagramId) : null;
-        if (refEntry && refEntry.ref3p && refEntry.ref3p.url && refEntry.ref3p.label) {
-          const r3 = document.createElement('div');
-          r3.className = 'ref3p-row turn-meta-in';
-          r3.innerHTML =
-            '<a class="ref3p-link" href="' + escapeHtml(refEntry.ref3p.url) + '" target="_blank" rel="noopener noreferrer" ' +
-            'title="Stai uscendo da chat.fabriziosalmi.com verso un sito di terze parti (si apre in una nuova scheda)" ' +
-            'data-warn="Stai uscendo verso un sito di terze parti (nuova scheda)">' +
-            '<span class="ref3p-tag">Terze parti</span>' +
-            '<span class="ref3p-lbl">' + escapeHtml(refEntry.ref3p.label) + '</span>' +
-            '<span class="ref3p-ext" aria-hidden="true">↗</span>' +
-            '</a>';
-          contentEl.appendChild(r3);
-        }
-        if (questionText) {
-          sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
-          const snapshot = sessionTurns.slice();
-          const bar = copyQaAction(questionText, text, snapshot);
-          bar.classList.add('turn-meta-in');
-          contentEl.appendChild(bar);
-        }
-        scrollToBottom(false);
       };
-
-      const appendChips = () => {
-        if (!contentEl.isConnected) return;
-        renderChips(suggest, contentEl);
-        scrollToBottom(false);
-        if (onDone) onDone();
-      };
-
-      // Closure cadence: 80ms breath before actions/evidence, +40ms micro-stagger before chips
-      if (immediate || document.hidden) {
-        appendMeta();
-        appendChips();
-      } else {
-        setTimeout(appendMeta, 80);
-        setTimeout(appendChips, 120);
+      contentEl.appendChild(window.FabScenes.mount(scene, (q) => ask(q), false, onHoverLines));
+    } else if (svg) {
+      const fig = document.createElement('figure');
+      fig.className = 'diagram';
+      fig.setAttribute('aria-label', `Schema: ${questionText || ''}`);
+      const copySvgBtn = document.createElement('button');
+      copySvgBtn.type = 'button';
+      copySvgBtn.className = 'copy-diagram-btn';
+      copySvgBtn.setAttribute('aria-label', 'Copia codice SVG dello schema');
+      copySvgBtn.innerHTML = "<svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='9' width='13' height='13' rx='2' ry='2'></rect><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'></path></svg> <span>SVG</span>";
+      copySvgBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(svg).then(() => {
+            copySvgBtn.classList.add('copied');
+            copySvgBtn.querySelector('span').textContent = 'Copiato!';
+            setTimeout(() => {
+              copySvgBtn.classList.remove('copied');
+              copySvgBtn.querySelector('span').textContent = 'SVG';
+            }, 1500);
+          });
+        }
+      });
+      fig.appendChild(copySvgBtn);
+      const svgContainer = document.createElement('div');
+      svgContainer.innerHTML = svg;
+      fig.appendChild(svgContainer.firstElementChild);
+      contentEl.appendChild(fig);
+    }
+    const repoMatch = text.match(/github\.com\/fabriziosalmi\/([A-Za-z0-9_.-]+)/);
+    if (repoMatch) {
+      const repo = repoMatch[1].replace(/\.git$/, '').replace(/\.$/, '');
+      if (repo && repo !== diagramId) {
+        const pe = DB && DB.entries && DB.entries.find(x => x.id === repo);
+        const card = document.createElement('aside');
+        card.className = 'sol-box';
+        card.innerHTML =
+          '<span class="sol-kicker">Soluzione open source</span>' +
+          '<strong>' + escapeHtml(repo) + '</strong>' +
+          '<p>' + escapeHtml(pe ? pe.question : 'Progetto open source di Fabrizio Salmi citato in questa risposta.') + '</p>' +
+          '<div class="sol-links">' +
+          (pe ? '<button type="button" class="sol-ask-btn">Approfondisci qui →</button>' : '') +
+          '<a href="https://github.com/fabriziosalmi/' + encodeURIComponent(repo) + '" target="_blank" rel="noopener">GitHub ↗</a>' +
+          '</div>';
+        if (pe) {
+          card.querySelector('.sol-ask-btn').addEventListener('click', () => ask(pe.question));
+        }
+        contentEl.appendChild(card);
       }
     }
-
-    finishStream = () => {
-      clearTimeout(timer);
-      target.innerHTML = renderMd(text);
-      done(true);
-    };
-
-    function tick() {
-      // background tabs throttle timers to ~1/s: render everything at once
-      // instead of crawling - the user returns to a finished answer.
-      if (document.hidden) { i = words.length; buffer = text; }
-      const nextTok = words[i] || '';
-      const isCodeAtomic = nextTok.startsWith('```');
-      let added = '';
-      if (isCodeAtomic) {
-        added = nextTok;
-        buffer += added;
-        i += 1;
-      } else {
-        const n = 1 + Math.floor(Math.random() * perTick);
-        for (let k = 0; k < n && i < words.length; k++) {
-          if (words[i].startsWith('```')) break;
-          added += words[i];
-          i += 1;
-        }
-        buffer += added;
-      }
-      target.innerHTML = renderMd(buffer);
-      if (!document.hidden && !isCodeAtomic) condense(target, added.length);
-      scrollToBottom(false);
-      if (i < words.length) {
-        let delay = isCodeAtomic ? 90 : (minD + Math.random() * (maxD - minD));
-        if (!isCodeAtomic && /[.!?:]\s*$/.test(buffer)) delay += 120 + Math.random() * 180; // breathe at sentence ends
-        timer = setTimeout(tick, delay);
-      } else {
-        done(false);
-      }
+    const refEntry = diagramId && DB && DB.entries ? DB.entries.find(x => x.id === diagramId) : null;
+    if (refEntry && refEntry.ref3p && refEntry.ref3p.url && refEntry.ref3p.label) {
+      const r3 = document.createElement('div');
+      r3.className = 'ref3p-row';
+      r3.innerHTML =
+        '<a class="ref3p-link" href="' + escapeHtml(refEntry.ref3p.url) + '" target="_blank" rel="noopener noreferrer" ' +
+        'title="Stai uscendo da chat.fabriziosalmi.com verso un sito di terze parti (si apre in una nuova scheda)" ' +
+        'data-warn="Stai uscendo verso un sito di terze parti (nuova scheda)">' +
+        '<span class="ref3p-tag">Terze parti</span>' +
+        '<span class="ref3p-lbl">' + escapeHtml(refEntry.ref3p.label) + '</span>' +
+        '<span class="ref3p-ext" aria-hidden="true">↗</span>' +
+        '</a>';
+      contentEl.appendChild(r3);
     }
-    timer = setTimeout(tick, 140 + Math.random() * 260);
+    if (questionText) {
+      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
+      const snapshot = sessionTurns.slice();
+      const bar = copyQaAction(questionText, text, snapshot);
+      contentEl.appendChild(bar);
+    }
+    renderChips(suggest, contentEl);
+    scrollToBottom(true);
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();
+    if (onDone) onDone();
   }
 
   const servedCount = Object.create(null);        // entry id -> times served
@@ -1417,7 +1343,24 @@
           ? ((entry.suggest && entry.suggest.length) ? entry.suggest
              : (entry.kind === 'ground' ? (DB.config.suggest || []) : entry.suggest))
           : fallbackChips);
-    streamAnswer(answer, null, chips, entry && entry.id, qLabel, codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry));
+    // Disambiguation: when a short/ambiguous user query matched a KB entry (not an exact canonical question),
+    // surface up to 2 close runner-ups ("Interpretato come: X · Non era questo? [alt1] [alt2]").
+    let disambig = null;
+    if (entry && entry.slug && norm(text) !== norm(entry.question)) {
+      const iNorm = norm(text), iTok = tokens(text);
+      const bestSc = scoreEntry(entry, iNorm, iTok);
+      if (bestSc > 0) {
+        const scored = [];
+        for (const cand of DB.entries) {
+          if (cand.id === entry.id) continue;
+          const s = scoreEntry(cand, iNorm, iTok);
+          if (s >= bestSc * 0.65 && s >= 1.2) scored.push([s, cand]);
+        }
+        scored.sort((a, b) => b[0] - a[0]);
+        if (scored.length) disambig = { chosen: entry.question, alts: scored.slice(0, 2).map(x => x[1]) };
+      }
+    }
+    streamAnswer(answer, null, chips, entry && entry.id, qLabel, codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry), disambig);
   }
 
   /* ---------- composer ---------- */

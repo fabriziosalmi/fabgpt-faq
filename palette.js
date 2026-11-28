@@ -176,9 +176,10 @@
     dialogEl.setAttribute('aria-labelledby', 'cmdk-title');
     dialogEl.innerHTML =
       '<div class="cmdk-head">' +
-        '<h1 id="cmdk-title" class="sr-only">Cerca in FabGPT-FAQ</h1>' +
+        '<h2 id="cmdk-title" class="sr-only">Cerca in FabGPT-FAQ</h2>' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
         '<input id="cmdk-input" type="search" placeholder="Cerca domande, comandi, porte, tool, percorsi..." autocomplete="off" spellcheck="false" autofocus>' +
+        '<span id="cmdk-count" class="cmdk-count" aria-live="polite"></span>' +
         '<form method="dialog"><button type="submit" class="cmdk-close" aria-label="Chiudi">Esc</button></form>' +
       '</div>' +
       '<div id="cmdk-list" class="cmdk-list" role="listbox" aria-label="Risultati"></div>' +
@@ -274,16 +275,27 @@
     window.location.href = BASE + it.u;
   }
 
+  function highlightTitle(title, terms) {
+    let html = esc(title);
+    if (!terms.length) return html;
+    const pat = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).filter(t => t.length >= 2);
+    if (!pat.length) return html;
+    return html.replace(new RegExp('(' + pat.join('|') + ')', 'gi'), '<mark>$1</mark>');
+  }
+
   function renderResults(raw) {
     const q = norm(raw.trim());
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     const pool = CMDK_ACTIONS.concat(INDEX || []);
     let matched = [];
+    let totalCount = 0;
     if (!terms.length) {
       matched = CMDK_ACTIONS.slice(0, 3).concat((INDEX || []).filter(x => x.k === 'tool' || x.k === 'path').slice(0, 8));
+      totalCount = matched.length;
     } else {
       for (const item of pool) {
-        const hay = item._h || (item._h = norm(item.t + ' ' + item.g));
+        const tNorm = item._tn || (item._tn = norm(item.t));
+        const hay = item._h || (item._h = tNorm + ' ' + norm(item.g));
         let score = 0;
         let ok = true;
         for (const t of terms) {
@@ -292,13 +304,20 @@
           score += pos === 0 ? 4 : (pos < 20 ? 2 : 1);
         }
         if (ok) {
-          if (item.k === 'act' || item.k === 'tool' || item.k === 'path') score += 0.5;
+          if (tNorm === q) score += 14;
+          else if (tNorm.startsWith(q)) score += 9;
+          else if (tNorm.includes(' ' + q) || tNorm.includes(q)) score += 4;
+          if (item.k === 'q' && tNorm.includes(q)) score += 2.5;
+          else if (item.k === 'act' || item.k === 'tool') score += 0.5;
           matched.push([score, item]);
         }
       }
+      totalCount = matched.length;
       matched.sort((a, b) => b[0] - a[0]);
       matched = matched.slice(0, 14).map(x => x[1]);
     }
+    const countEl = dialogEl && dialogEl.querySelector('#cmdk-count');
+    if (countEl) countEl.textContent = terms.length ? (totalCount + (totalCount === 1 ? ' risultato' : ' risultati')) : '';
     items = matched;
     activeIdx = items.length ? 0 : -1;
     if (!items.length) {
@@ -308,14 +327,14 @@
     const kindLabel = { q: 'Q&A', cmd: 'Comando', tool: 'Tool', path: 'Percorso', port: 'Porta', act: 'Azione' };
     listEl.innerHTML = items.map((it, i) =>
       it.act
-        ? '<button type="button" class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" data-act="' + i + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
+        ? '<button type="button" class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" data-act="' + i + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '" title="' + esc(it.t) + '">' +
             '<span class="cmdk-badge cmdk-k-tool">' + esc(kindLabel[it.k] || it.k) + '</span>' +
-            '<span class="cmdk-title">' + esc(it.t) + '</span>' +
+            '<span class="cmdk-title">' + highlightTitle(it.t, terms) + '</span>' +
             '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
           '</button>'
-        : '<a class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" aria-selected="' + (i === 0 ? 'true' : 'false') + '" href="' + BASE + esc(it.u) + '">' +
+        : '<a class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" aria-selected="' + (i === 0 ? 'true' : 'false') + '" title="' + esc(it.t) + '" href="' + BASE + esc(it.u) + '">' +
             '<span class="cmdk-badge cmdk-k-' + esc(it.k) + '">' + esc(kindLabel[it.k] || it.k) + '</span>' +
-            '<span class="cmdk-title">' + esc(it.t) + '</span>' +
+            '<span class="cmdk-title">' + highlightTitle(it.t, terms) + '</span>' +
             '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
           '</a>'
     ).join('');
