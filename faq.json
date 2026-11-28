@@ -136,7 +136,11 @@
         "certificato-tls-scaduto-cosa-fare",
         "cosa-prevede-ai-act",
         "regex-redos-backtracking-catastrofico"
-      ]
+      ],
+      "ref3p": {
+        "label": "OWASP Core Rule Set (CRS) Documentation",
+        "url": "https://coreruleset.org/docs/"
+      }
     },
     {
       "id": "cos-e-un-reverse-proxy",
@@ -160,7 +164,11 @@
         "come-funziona-lets-encrypt-acme",
         "certificato-tls-scaduto-cosa-fare",
         "cosa-prevede-ai-act"
-      ]
+      ],
+      "ref3p": {
+        "label": "Caddy Official Reverse Proxy Docs",
+        "url": "https://caddyserver.com/docs/quick-starts/reverse-proxy"
+      }
     },
     {
       "id": "come-funziona-acme",
@@ -304,7 +312,11 @@
         "sbom-vex-exploitability-falsi-positivi",
         "semver-semantic-versioning-major-minor-patch",
         "licenze-open-source-mit-apache-gpl-agpl-bsl"
-      ]
+      ],
+      "ref3p": {
+        "label": "SLSA: Supply-chain Levels for Software Artifacts",
+        "url": "https://slsa.dev/spec/v1.0/"
+      }
     },
     {
       "id": "cos-e-prompt-injection",
@@ -344,7 +356,8 @@
         "protocollo tool"
       ],
       "answers": [
-        "**MCP (Model Context Protocol)** è lo standard aperto, nato in casa Anthropic, con cui un assistente AI si collega a strumenti e dati esterni: un server MCP espone *tool* tipizzati (leggi questo database, esegui questo comando) e qualsiasi client compatibile: Claude, Cursor, editor vari, li può usare. È il livello che trasforma un chatbot in un agente che agisce su sistemi veri.\n\nNel portfolio di Fabrizio i server MCP sono già di casa:\n\n- [proxxx](https://github.com/fabriziosalmi/proxxx): 25 tool per pilotare un cluster Proxmox, registro fissato a compile-time\n- [l0-memory](https://github.com/fabriziosalmi/l0-memory): memoria a lungo termine per assistenti AI\n- [agssh](https://github.com/fabriziosalmi/agssh): scansioni di conformità lanciate da un agente\n- [nis2-public](https://github.com/fabriziosalmi/nis2-public) è MCP-compatibile per il lato compliance\n\n```json\n{\n  \"mcpServers\": {\n    \"postgres-ro\": {\n      \"command\": \"uvx\",\n      \"args\": [\"mcp-server-postgres\", \"postgresql://ro@localhost/prod\"]\n    }\n  }\n}\n```"
+        "**MCP (Model Context Protocol)** è lo standard aperto, nato in casa Anthropic, con cui un assistente AI si collega a strumenti e dati esterni: un server MCP espone *tool* tipizzati (leggi questo database, esegui questo comando) e qualsiasi client compatibile: Claude, Cursor, editor vari, li può usare. È il livello che trasforma un chatbot in un agente che agisce su sistemi veri.\n\nNel portfolio di Fabrizio i server MCP sono già di casa:\n\n- [proxxx](https://github.com/fabriziosalmi/proxxx): 25 tool per pilotare un cluster Proxmox, registro fissato a compile-time\n- [l0-memory](https://github.com/fabriziosalmi/l0-memory): memoria a lungo termine per assistenti AI\n- [agssh](https://github.com/fabriziosalmi/agssh): scansioni di conformità lanciate da un agente\n- [nis2-public](https://github.com/fabriziosalmi/nis2-public) è MCP-compatibile per il lato compliance\n\n```json\n{\n  \"mcpServers\": {\n    \"postgres-ro\": {\n      \"command\": \"uvx\",\n      \"args\": [\"mcp-server-postgres\", \"postgresql://ro@localhost/prod\"]\n    }\n  }\n}\n```",
+        "Nel **Model Context Protocol (MCP)** separa sempre le responsabilità tra le 3 primitive server:\n\n- **`Resources`**: dati read-only indirizzabili via URI (schemi DB, file, log) da allegare al contesto.\n- **`Tools`**: azioni eseguibili o query parametrizzate (con validazione rigorosa degli input e principi di privilegio minimo).\n- **`Prompts`**: flussi riutilizzabili guidati dall'utente.\n\nSicurezza: esponi i database in sola lettura (`ro`) per default e chiedi sempre conferma umana prima di qualsiasi tool distruttivo o esterno."
       ],
       "suggest": [
         "cos-e-la-prompt-injection",
@@ -353,7 +366,11 @@
         "shadow-ai-llm-gateway-dlp-audit-log",
         "mcp-resources-prompts-sampling-protocollo",
         "a2a-agent2agent-protocollo-interoperabilita"
-      ]
+      ],
+      "ref3p": {
+        "label": "Model Context Protocol Official Specification",
+        "url": "https://modelcontextprotocol.io/specification"
+      }
     },
     {
       "id": "cos-e-vibe-coding",
@@ -434,7 +451,11 @@
         "ml-overfitting-underfitting-bias-variance",
         "ml-precision-recall-f1-roc-auc",
         "statistica-p-value-ab-testing-errori"
-      ]
+      ],
+      "ref3p": {
+        "label": "Lewis et al.: Retrieval-Augmented Generation (arXiv)",
+        "url": "https://arxiv.org/abs/2005.11401"
+      }
     },
     {
       "id": "cos-e-proxmox",
@@ -469,7 +490,11 @@
         "mito-5g-radiazioni-non-ionizzanti-salute",
         "mito-megapixel-fotocamera-sensore-qualita",
         "trasformata-fourier-fft-segnali-audio"
-      ]
+      ],
+      "ref3p": {
+        "label": "Proxmox VE Administration Guide (Wiki ufficiale)",
+        "url": "https://pve.proxmox.com/wiki/Main_Page"
+      }
     },
     {
       "id": "lxc-vs-vm",
@@ -492,7 +517,11 @@
         "cos-e-proxmox-ve",
         "self-hosting-pro-e-contro",
         "cluster-proxmox-e-quorum"
-      ]
+      ],
+      "ref3p": {
+        "label": "Proxmox Linux Container (PCT) Docs",
+        "url": "https://pve.proxmox.com/wiki/Linux_Container"
+      }
     },
     {
       "id": "cos-e-gitops",
@@ -654,13 +683,18 @@
         "prepared statement"
       ],
       "answers": [
-        "La **SQL injection** è l'attacco più vecchio del mondo web e ancora in Top 10: input utente concatenato dentro una query SQL, così `' OR '1'='1` trasforma un login in un \"entra chiunque\". Con varianti blind e time-based si esfiltra un database intero da una singola casella di ricerca.\n\nLa prevenzione vera è nel codice: **prepared statement / query parametrizzate** sempre, mai concatenazione; privilegi minimi per l'utente del database; validazione degli input come cintura extra. Il **WAF** è la rete di sicurezza per il codice che non controlli (plugin, legacy): le regole OWASP CRS di [patterns](https://github.com/fabriziosalmi/patterns) e [caddy-waf](https://github.com/fabriziosalmi/caddy-waf) intercettano i pattern SQLi noti prima che tocchino l'applicazione.\n\n```python\n# MAI concatenare stringhe in SQL; usa sempre query parametrizzate (prepared statements)\ncur.execute(\n    \"SELECT id, email FROM users WHERE email = %s AND active = true\",\n    (user_email,),\n)\n```"
+        "La **SQL injection** è l'attacco più vecchio del mondo web e ancora in Top 10: input utente concatenato dentro una query SQL, così `' OR '1'='1` trasforma un login in un \"entra chiunque\". Con varianti blind e time-based si esfiltra un database intero da una singola casella di ricerca.\n\nLa prevenzione vera è nel codice: **prepared statement / query parametrizzate** sempre, mai concatenazione; privilegi minimi per l'utente del database; validazione degli input come cintura extra. Il **WAF** è la rete di sicurezza per il codice che non controlli (plugin, legacy): le regole OWASP CRS di [patterns](https://github.com/fabriziosalmi/patterns) e [caddy-waf](https://github.com/fabriziosalmi/caddy-waf) intercettano i pattern SQLi noti prima che tocchino l'applicazione.\n\n```python\n# MAI concatenare stringhe in SQL; usa sempre query parametrizzate (prepared statements)\ncur.execute(\n    \"SELECT id, email FROM users WHERE email = %s AND active = true\",\n    (user_email,),\n)\n```",
+        "Perché i **Prepared Statements** eliminano SQL Injection alla radice: il database compila l'albero sintattico della query con i placeholder (`%s`, `$1`, `?`) **prima** di ricevere i parametri, quindi qualsiasi input utente (`' OR 1=1 --`) viene trattato strettamente come dato letterale.\n\nUnica eccezione da ricordare: i placeholder non valgono per **nomi di colonne o tabelle** dinamici (es. `ORDER BY <col>`): in quel caso valida sempre contro una **allowlist rigida** di stringhe ammesse lato server."
       ],
       "suggest": [
         "cos-e-la-owasp-top-10",
         "cos-e-il-cross-site-scripting-xss",
         "cos-e-un-attacco-ddos"
-      ]
+      ],
+      "ref3p": {
+        "label": "OWASP SQL Injection Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+      }
     },
     {
       "id": "xss",
@@ -675,13 +709,18 @@
         "sanitizzare input"
       ],
       "answers": [
-        "L'**XSS** consiste nel far eseguire al browser di un'altra persona JavaScript che non doveva esserci: un commento che contiene uno `<script>`, un parametro URL riflesso nella pagina senza escape. Con quel codice l'attaccante ruba sessioni, riscrive la pagina, esegue azioni a nome della vittima.\n\nDifese in ordine di importanza: **escaping dell'output** in base al contesto (HTML, attributo, JS; i framework moderni lo fanno di default), una **Content Security Policy** che vieti script non previsti, cookie `HttpOnly`, e un WAF che filtri i payload noti ([caddy-waf](https://github.com/fabriziosalmi/caddy-waf), [patterns](https://github.com/fabriziosalmi/patterns)). Per verificare che la tua CSP sia davvero chiusa: [agssh](https://github.com/fabriziosalmi/agssh) la controlla contro il deployment live.\n\n```javascript\n// Usa sempre textContent (escape automatico) invece di innerHTML su input utente\nconst el = document.getElementById('username');\nel.textContent = untrustedInput;\n```"
+        "L'**XSS** consiste nel far eseguire al browser di un'altra persona JavaScript che non doveva esserci: un commento che contiene uno `<script>`, un parametro URL riflesso nella pagina senza escape. Con quel codice l'attaccante ruba sessioni, riscrive la pagina, esegue azioni a nome della vittima.\n\nDifese in ordine di importanza: **escaping dell'output** in base al contesto (HTML, attributo, JS; i framework moderni lo fanno di default), una **Content Security Policy** che vieti script non previsti, cookie `HttpOnly`, e un WAF che filtri i payload noti ([caddy-waf](https://github.com/fabriziosalmi/caddy-waf), [patterns](https://github.com/fabriziosalmi/patterns)). Per verificare che la tua CSP sia davvero chiusa: [agssh](https://github.com/fabriziosalmi/agssh) la controlla contro il deployment live.\n\n```javascript\n// Usa sempre textContent (escape automatico) invece di innerHTML su input utente\nconst el = document.getElementById('username');\nel.textContent = untrustedInput;\n```",
+        "Difesa in profondità contro **XSS** (Stored, Reflected, DOM-based):\n\n1. **Escape contestuale automatico** (`textContent`, template engine con auto-escape, mai `innerHTML` / `dangerouslySetInnerHTML` su input non sanitizzato con DOMPurify).\n2. **Strict CSP** con `nonce` per-richiesta + `'strict-dynamic'` e `object-src 'none'`.\n3. **Cookie di sessione `HttpOnly; Secure; SameSite=Lax`**: anche se un XSS passasse, lo script non può leggere il token di sessione via `document.cookie`."
       ],
       "suggest": [
         "cos-e-la-sql-injection",
         "cos-e-il-modello-zero-trust",
         "cos-e-la-owasp-top-10"
-      ]
+      ],
+      "ref3p": {
+        "label": "OWASP Cross Site Scripting Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+      }
     },
     {
       "id": "zero-trust",
@@ -706,7 +745,11 @@
         "cos-e-il-cross-site-scripting-xss",
         "cos-e-autenticazione-due-fattori-mfa",
         "cos-e-la-sql-injection"
-      ]
+      ],
+      "ref3p": {
+        "label": "NIST SP 800-207 Zero Trust Architecture",
+        "url": "https://csrc.nist.gov/pubs/sp/800/207/final"
+      }
     },
     {
       "id": "mfa",
@@ -761,7 +804,11 @@
         "ssh-certificates-ca-vs-authorized-keys",
         "yubikey-fido2-resident-ssh-sk-ed25519",
         "pam-faillock-sudoers-visudo-hardening"
-      ]
+      ],
+      "ref3p": {
+        "label": "Mozilla OpenSSH Security Guidelines",
+        "url": "https://infosec.mozilla.org/guidelines/openssh"
+      }
     },
     {
       "id": "security-headers",
@@ -1391,7 +1438,11 @@
         "passthrough-gpu-proxmox",
         "perche-usare-zfs-su-proxmox",
         "proxmox-pbs-sync-jobs-pruning-garbage-collection"
-      ]
+      ],
+      "ref3p": {
+        "label": "Proxmox Backup Server Official Documentation",
+        "url": "https://pbs.proxmox.com/docs/"
+      }
     },
     {
       "id": "gpu-passthrough",
@@ -1659,7 +1710,11 @@
         "dkim-rotazione-chiavi-selettori-2048-ed25519",
         "bimi-vmc-logo-email-verificato-dmarc",
         "email-deliverability-google-yahoo-requisiti-bulk-sender"
-      ]
+      ],
+      "ref3p": {
+        "label": "RFC 7489 (DMARC): IETF Datatracker",
+        "url": "https://datatracker.ietf.org/doc/html/rfc7489"
+      }
     },
     {
       "id": "email-spam",
@@ -3698,7 +3753,11 @@
         "docker-rootless-vs-userns-remap-sicurezza",
         "docker-healthcheck-start-period-retries",
         "systemd-socket-activation-on-demand"
-      ]
+      ],
+      "ref3p": {
+        "label": "Docker Engine Security Official Docs",
+        "url": "https://docs.docker.com/engine/security/"
+      }
     },
     {
       "id": "cloudflare-tunnel",
@@ -3722,7 +3781,11 @@
         "cloudflare-o-self-hosted",
         "perche-email-in-spam",
         "cloudflare-zero-trust-access-idp-service-tokens"
-      ]
+      ],
+      "ref3p": {
+        "label": "Cloudflare Tunnel Official Docs",
+        "url": "https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/"
+      }
     },
     {
       "id": "truenas",
@@ -4194,13 +4257,18 @@
         "autenticita dns"
       ],
       "answers": [
-        "**DNSSEC** aggiunge firme crittografiche al DNS: le risposte della tua zona arrivano firmate (record RRSIG), i resolver le verificano risalendo una catena di fiducia che passa dal **record DS** presso il registrar e arriva alla root. Risultato: una risposta falsificata (il [cache poisoning](q/cos-e-il-dns-spoofing/)) viene scartata invece che creduta.\n\nCosa DNSSEC **non** fa, per sgombrare equivoci: non cifra nulla (le query restano leggibili: per quello c'è [DoH/DoT](q/cos-e-doh-dns-over-https/)) e non certifica che il sito sia \"buono\": garantisce solo che la risposta DNS sia quella autentica.\n\nOperativamente: si abilita dal pannello del provider DNS (due click sui gestori moderni) più il DS al registrar. L'errore tipico è **migrare provider dimenticando il DS vecchio**: la zona diventa irraggiungibile per i resolver validanti. Motivo in più per tenere i DNS [versionati e sotto controllo](q/cos-e-gitops/).\n\n```bash\n# Verificare validazione DNSSEC (flag 'ad' = Authenticated Data)\ndig +dnssec +multi esempio.it A | grep -E 'flags:|RRSIG'\ndelv @1.1.1.1 esempio.it A\n```"
+        "**DNSSEC** aggiunge firme crittografiche al DNS: le risposte della tua zona arrivano firmate (record RRSIG), i resolver le verificano risalendo una catena di fiducia che passa dal **record DS** presso il registrar e arriva alla root. Risultato: una risposta falsificata (il [cache poisoning](q/cos-e-il-dns-spoofing/)) viene scartata invece che creduta.\n\nCosa DNSSEC **non** fa, per sgombrare equivoci: non cifra nulla (le query restano leggibili: per quello c'è [DoH/DoT](q/cos-e-doh-dns-over-https/)) e non certifica che il sito sia \"buono\": garantisce solo che la risposta DNS sia quella autentica.\n\nOperativamente: si abilita dal pannello del provider DNS (due click sui gestori moderni) più il DS al registrar. L'errore tipico è **migrare provider dimenticando il DS vecchio**: la zona diventa irraggiungibile per i resolver validanti. Motivo in più per tenere i DNS [versionati e sotto controllo](q/cos-e-gitops/).\n\n```bash\n# Verificare validazione DNSSEC (flag 'ad' = Authenticated Data)\ndig +dnssec +multi esempio.it A | grep -E 'flags:|RRSIG'\ndelv @1.1.1.1 esempio.it A\n```",
+        "Il punto più delicato di **DNSSEC** non è l'attivazione, ma la **migrazione DNS** e la rotazione delle chiavi (KSK/ZSK):\n\n- Il record **`DS`** sul registrar contiene l'hash della chiave pubblica (`DNSKEY`) della tua zona.\n- Se cambi provider DNS senza rimuovere prima il `DS` (o senza trasferire le chiavi), tutti i resolver validanti (1.1.1.1, 8.8.8.8, ISP) restituiscono **`SERVFAIL`** rendendo il dominio irraggiungibile.\n- Prima di una migrazione: rimuovi `DS` -> attendi scadenza TTL (24-48h) -> migra `NS` -> riattiva DNSSEC."
       ],
       "suggest": [
         "cos-e-il-dns-spoofing",
         "cos-e-doh-dns-over-https",
         "cos-e-gitops"
-      ]
+      ],
+      "ref3p": {
+        "label": "Cloudflare DNSSEC Learning Guide",
+        "url": "https://www.cloudflare.com/dns/dnssec/how-dnssec-works/"
+      }
     },
     {
       "id": "doh-dot",
@@ -7957,7 +8025,8 @@
         "wireguard"
       ],
       "answers": [
-        "**WireGuard** ha rivoluzionato le VPN con una filosofia opposta a [IPsec/OpenVPN](q/ipsec-transport-e-tunnel/): poche migliaia di righe di codice (contro centinaia di migliaia), crittografia moderna e non configurabile-male, prestazioni quasi native perché vive nel kernel. Una coppia di chiavi per peer, e il tunnel c'è.\n\nSopra WireGuard sono nate le **mesh VPN** che risolvono la parte scomoda (chi conosce l'IP di chi, il NAT traversal ): **Tailscale**: i tuoi dispositivi formano una rete privata cifrata **peer-to-peer**, si raggiungono ovunque siano, con identità e ACL centralizzati; **Headscale** e **Netbird** ne sono le alternative self-hostabili, per chi non vuole [dipendere da un coordinatore altrui](q/cos-e-la-sovranita-digitale/).\n\nÈ oggi **la risposta giusta per la maggior parte del self-hosting**: il NAS, [Home Assistant](q/home-assistant-su-proxmox/), la [GUI di Proxmox](q/proxmox-dietro-reverse-proxy/) non hanno bisogno di essere su internet. Hanno bisogno di essere raggiungibili *da te*. Niente [porte aperte](q/esporre-servizi-senza-aprire-porte/), niente IP esposto, niente [origine da proteggere](q/proteggere-origine-dietro-cloudflare/): il servizio semplicemente non è pubblico.\n\n```ini\n# /etc/wireguard/wg0.conf (peer minimo sicuro)\n[Interface]\nAddress = 10.66.0.1/24\nListenPort = 51820\nPrivateKey = <SERVER_PRIVATE_KEY>\n\n[Peer]\nPublicKey = <CLIENT_PUBLIC_KEY>\nAllowedIPs = 10.66.0.2/32\n```"
+        "**WireGuard** ha rivoluzionato le VPN con una filosofia opposta a [IPsec/OpenVPN](q/ipsec-transport-e-tunnel/): poche migliaia di righe di codice (contro centinaia di migliaia), crittografia moderna e non configurabile-male, prestazioni quasi native perché vive nel kernel. Una coppia di chiavi per peer, e il tunnel c'è.\n\nSopra WireGuard sono nate le **mesh VPN** che risolvono la parte scomoda (chi conosce l'IP di chi, il NAT traversal ): **Tailscale**: i tuoi dispositivi formano una rete privata cifrata **peer-to-peer**, si raggiungono ovunque siano, con identità e ACL centralizzati; **Headscale** e **Netbird** ne sono le alternative self-hostabili, per chi non vuole [dipendere da un coordinatore altrui](q/cos-e-la-sovranita-digitale/).\n\nÈ oggi **la risposta giusta per la maggior parte del self-hosting**: il NAS, [Home Assistant](q/home-assistant-su-proxmox/), la [GUI di Proxmox](q/proxmox-dietro-reverse-proxy/) non hanno bisogno di essere su internet. Hanno bisogno di essere raggiungibili *da te*. Niente [porte aperte](q/esporre-servizi-senza-aprire-porte/), niente IP esposto, niente [origine da proteggere](q/proteggere-origine-dietro-cloudflare/): il servizio semplicemente non è pubblico.\n\n```ini\n# /etc/wireguard/wg0.conf (peer minimo sicuro)\n[Interface]\nAddress = 10.66.0.1/24\nListenPort = 51820\nPrivateKey = <SERVER_PRIVATE_KEY>\n\n[Peer]\nPublicKey = <CLIENT_PUBLIC_KEY>\nAllowedIPs = 10.66.0.2/32\n```",
+        "Perché **WireGuard** è più veloce e semplice di OpenVPN e IPsec:\n\n- Gira direttamente nel **kernel Linux** in ~4.000 righe di codice (superficie di attacco minuscola e facilmente auditabile).\n- Usa una suite crittografica fissa e moderna (**Curve25519, ChaCha20-Poly1305, BLAKE2s**): zero negoziazioni downgrade.\n- **Cryptokey Routing (`AllowedIPs`)**: decide sia quali subnet instradare nel tunnel sia quali IP sorgente accettare da quel peer.\n- Su linee NAT/PPPoE ricorda `PersistentKeepalive = 25` e `MTU = 1380`."
       ],
       "suggest": [
         "ipsec-transport-e-tunnel",
@@ -7965,7 +8034,11 @@
         "home-assistant-su-proxmox",
         "proxmox-dietro-reverse-proxy",
         "wireguard-persistentkeepalive-mtu-nat-traversal"
-      ]
+      ],
+      "ref3p": {
+        "label": "WireGuard Official Protocol & Quick Start",
+        "url": "https://www.wireguard.com/quickstart/"
+      }
     },
     {
       "id": "saml-oauth-oidc",
@@ -11039,7 +11112,8 @@
         "monitora hardware"
       ],
       "answers": [
-        "Vedere lo stato dell'infrastruttura: CPU, RAM, disco, **temperature**, rete, servizi, trasforma il [homelab](q/homelab-a-basso-consumo/) da scatola nera a sistema che *sai* come sta. Lo stack standard:\n\n- **Prometheus**: il database time-series che *raccoglie* le metriche interrogando periodicamente degli **exporter**: `node_exporter` (metriche di sistema di ogni host: CPU, RAM, disco, temperature), esportatori per Proxmox, i container, i servizi\n- **Grafana**: le **dashboard**: visualizza le metriche di Prometheus in grafici, con **alerting** (avvisa quando una temperatura, uno spazio disco, un carico superano le soglie; via [ntfy/email](q/notifiche-push-self-hosted-ntfy-gotify/))\n\nL'alternativa più semplice e chiavi-in-mano è **Netdata** (installi e hai già tutto, real-time, zero configurazione); ottima per iniziare; Prometheus+Grafana vince quando vuoi storia lunga, correlazione e personalizzazione. **Uptime Kuma** copre il monitoraggio della *disponibilità* dei servizi (su/giù, certificati, risposte) in modo delizioso e semplice.\n\nIl valore concreto: scopri i problemi *prima* che diventino disastri: la temperatura che sale (una ventola che muore), lo spazio disco che si esaurisce ([prima del 100%](q/storage-pieno-liberare-spazio/)), il servizio che si riavvia in loop, il [SMART che peggiora](q/monitorare-lo-stato-dei-dischi-smart/). È il cruscotto che rende il self-hosting *gestibile* invece che una serie di sorprese; lo stesso principio del [monitoraggio esterno di un sito](q/monitorare-siti-web-con-github-actions/), applicato all'infrastruttura in casa. Su [un LXC](q/differenza-container-lxc-e-vm/) da poche risorse, tiene d'occhio tutto il resto.\n\n```yaml\n# prometheus.yml - scrape minimo su node_exporter e app\nglobal:\n  scrape_interval: 15s\nscrape_configs:\n  - job_name: node\n    static_configs:\n      - targets: ['10.0.1.10:9100', '10.0.1.11:9100']\n```"
+        "Vedere lo stato dell'infrastruttura: CPU, RAM, disco, **temperature**, rete, servizi, trasforma il [homelab](q/homelab-a-basso-consumo/) da scatola nera a sistema che *sai* come sta. Lo stack standard:\n\n- **Prometheus**: il database time-series che *raccoglie* le metriche interrogando periodicamente degli **exporter**: `node_exporter` (metriche di sistema di ogni host: CPU, RAM, disco, temperature), esportatori per Proxmox, i container, i servizi\n- **Grafana**: le **dashboard**: visualizza le metriche di Prometheus in grafici, con **alerting** (avvisa quando una temperatura, uno spazio disco, un carico superano le soglie; via [ntfy/email](q/notifiche-push-self-hosted-ntfy-gotify/))\n\nL'alternativa più semplice e chiavi-in-mano è **Netdata** (installi e hai già tutto, real-time, zero configurazione); ottima per iniziare; Prometheus+Grafana vince quando vuoi storia lunga, correlazione e personalizzazione. **Uptime Kuma** copre il monitoraggio della *disponibilità* dei servizi (su/giù, certificati, risposte) in modo delizioso e semplice.\n\nIl valore concreto: scopri i problemi *prima* che diventino disastri: la temperatura che sale (una ventola che muore), lo spazio disco che si esaurisce ([prima del 100%](q/storage-pieno-liberare-spazio/)), il servizio che si riavvia in loop, il [SMART che peggiora](q/monitorare-lo-stato-dei-dischi-smart/). È il cruscotto che rende il self-hosting *gestibile* invece che una serie di sorprese; lo stesso principio del [monitoraggio esterno di un sito](q/monitorare-siti-web-con-github-actions/), applicato all'infrastruttura in casa. Su [un LXC](q/differenza-container-lxc-e-vm/) da poche risorse, tiene d'occhio tutto il resto.\n\n```yaml\n# prometheus.yml - scrape minimo su node_exporter e app\nglobal:\n  scrape_interval: 15s\nscrape_configs:\n  - job_name: node\n    static_configs:\n      - targets: ['10.0.1.10:9100', '10.0.1.11:9100']\n```",
+        "Come progettare l'osservabilità senza affogare in costi e alert inutili:\n\n- **Metriche (Prometheus / VictoriaMetrics)**: bassa cardinalità (mai `user_id` o `request_id` nelle label!), alert basati su **SLO / Burn Rate**.\n- **Log (Grafana Loki)**: JSON strutturati con `trace_id` per correlare subito un errore al codice.\n- **Alertmanager**: usa `group_by` e `inhibit_rules` così un nodo down genera 1 alert chiaro invece di 40 notifiche."
       ],
       "suggest": [
         "homelab-a-basso-consumo",
@@ -11063,7 +11137,11 @@
         "teorema-cap-consistenza-disponibilita",
         "firma-digitale-pades-cades-xades-italia",
         "gdpr-diritti-interessato-art-15-17-20"
-      ]
+      ],
+      "ref3p": {
+        "label": "Prometheus Official Best Practices",
+        "url": "https://prometheus.io/docs/practices/naming/"
+      }
     },
     {
       "id": "ztna",
@@ -16851,7 +16929,8 @@
         "point-in-time recovery"
       ],
       "answers": [
-        "**PostgreSQL** è il default sano per quasi ogni progetto: relazionale rigoroso, JSONB per i dati semi-strutturati, DDL transazionale ed estensioni come PostGIS e pgvector che gli fanno coprire ruoli da database specializzato. Rispetto a MySQL/MariaDB è più severo sui dati (niente conversioni silenziose) e più estensibile; MySQL resta diffusissimo nel mondo LAMP e ha una replica storicamente più semplice, ma oggi la differenza non giustifica quasi mai la scelta. La trappola classica riguarda i backup: `pg_dump` fa un backup logico, perfetto per DB piccoli, ma su database grandi il restore dura ore e non permette il point-in-time recovery. Per quello servono backup fisici con `pg_basebackup` e archiviazione dei WAL, o strumenti come pgBackRest. E copiare la cartella dati a server acceso, senza WAL, produce solo backup corrotti.\n\n```bash\n# Controllare versione, connessioni attive e dimensione database su PostgreSQL\npsql -U postgres -c \"SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database ORDER BY 2 DESC;\"\n```"
+        "**PostgreSQL** è il default sano per quasi ogni progetto: relazionale rigoroso, JSONB per i dati semi-strutturati, DDL transazionale ed estensioni come PostGIS e pgvector che gli fanno coprire ruoli da database specializzato. Rispetto a MySQL/MariaDB è più severo sui dati (niente conversioni silenziose) e più estensibile; MySQL resta diffusissimo nel mondo LAMP e ha una replica storicamente più semplice, ma oggi la differenza non giustifica quasi mai la scelta. La trappola classica riguarda i backup: `pg_dump` fa un backup logico, perfetto per DB piccoli, ma su database grandi il restore dura ore e non permette il point-in-time recovery. Per quello servono backup fisici con `pg_basebackup` e archiviazione dei WAL, o strumenti come pgBackRest. E copiare la cartella dati a server acceso, senza WAL, produce solo backup corrotti.\n\n```bash\n# Controllare versione, connessioni attive e dimensione database su PostgreSQL\npsql -U postgres -c \"SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database ORDER BY 2 DESC;\"\n```",
+        "Le 4 leve che tengono sano un **PostgreSQL** in produzione nel lungo periodo:\n\n- **Connection pooling** con **PgBouncer** (`transaction` mode) per non aprire centinaia di processi DB.\n- **Autovacuum tarato** sulle tabelle ad alto tasso di `UPDATE`/`DELETE` per evitare bloat e transaction ID wraparound.\n- **Indici mirati** (`B-Tree`, `GIN jsonb_path_ops`, Partial Index `WHERE`, sempre `CREATE INDEX CONCURRENTLY`).\n- **Backup PITR verificati** (`pg_basebackup` + WAL continui con pgBackRest/WAL-G e restore drill periodico)."
       ],
       "suggest": [
         "redis-cache-valkey",
@@ -16870,7 +16949,11 @@
         "sql-join-inner-left-right-full-cross",
         "sql-window-functions-row-number-lag-lead",
         "floating-point-ieee754-01-02"
-      ]
+      ],
+      "ref3p": {
+        "label": "PostgreSQL Official Documentation",
+        "url": "https://www.postgresql.org/docs/current/"
+      }
     },
     {
       "id": "redis",
@@ -16890,7 +16973,8 @@
         "in-memory database"
       ],
       "answers": [
-        "**Redis** è un archivio dati in RAM: chiavi, liste, set e stream con latenze sotto il millisecondo. Gli usi tipici sono cache di query e pagine, sessioni web, code di lavoro (Sidekiq, Celery, BullMQ), rate limiting e pub/sub. La persistenza è opzionale, con snapshot RDB e journal AOF: se lo usi come pura cache puoi spegnerla, se ci tieni le code no. Capitolo licenza: nel 2024 Redis abbandonò la licenza open e la community creò il fork Valkey (Linux Foundation, spinto da AWS e Google), drop-in compatibile e ormai nei repo delle distro; nel 2025 Redis 8 è tornato open con AGPLv3. La trappola: trattarlo come database primario con la configurazione di default; tra eviction per `maxmemory` e riavvii senza AOF, i dati che credevi salvati spariscono.\n\n```bash\n# Ispezionare memoria usata, hit ratio cache e chiavi totali su Redis/Valkey\nredis-cli INFO stats | grep -E 'keyspace_hits|keyspace_misses|evicted_keys'\nredis-cli INFO memory | grep -E 'used_memory_human|maxmemory_human'\n```"
+        "**Redis** è un archivio dati in RAM: chiavi, liste, set e stream con latenze sotto il millisecondo. Gli usi tipici sono cache di query e pagine, sessioni web, code di lavoro (Sidekiq, Celery, BullMQ), rate limiting e pub/sub. La persistenza è opzionale, con snapshot RDB e journal AOF: se lo usi come pura cache puoi spegnerla, se ci tieni le code no. Capitolo licenza: nel 2024 Redis abbandonò la licenza open e la community creò il fork Valkey (Linux Foundation, spinto da AWS e Google), drop-in compatibile e ormai nei repo delle distro; nel 2025 Redis 8 è tornato open con AGPLv3. La trappola: trattarlo come database primario con la configurazione di default; tra eviction per `maxmemory` e riavvii senza AOF, i dati che credevi salvati spariscono.\n\n```bash\n# Ispezionare memoria usata, hit ratio cache e chiavi totali su Redis/Valkey\nredis-cli INFO stats | grep -E 'keyspace_hits|keyspace_misses|evicted_keys'\nredis-cli INFO memory | grep -E 'used_memory_human|maxmemory_human'\n```",
+        "Errori classici con **Redis / Valkey** in produzione:\n\n- Dimenticare `maxmemory` + `maxmemory-policy allkeys-lru` su una cache (quando finisce la RAM va in OOM o smette di scrivere).\n- Usare `KEYS *` in produzione (blocca il single-thread): usa sempre **`SCAN`**.\n- Esporre la porta `6379` fuori da `127.0.0.1`/VLAN privata senza `ACL`/TLS.\n- Per nuova infrastruttura open source, **Valkey** (Linux Foundation, BSD-3) è il drop-in compatibile 1:1 con il protocollo Redis."
       ],
       "suggest": [
         "postgresql-vs-mysql-mariadb",
@@ -16900,7 +16984,11 @@
         "redis-valkey-caching-patterns-cache-stampede",
         "redis-valkey-streams-vs-pubsub",
         "kafka-vs-nats-jetstream-vs-rabbitmq-confronto"
-      ]
+      ],
+      "ref3p": {
+        "label": "Valkey Official Documentation",
+        "url": "https://valkey.io/documentation/"
+      }
     },
     {
       "id": "sqlite",

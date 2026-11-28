@@ -816,6 +816,22 @@
             contentEl.appendChild(card);
           }
         }
+        // Third-party authoritative link: ALWAYS last, ALWAYS at most 1, distinct color,
+        // new tab + explicit leaving-site warning tooltip.
+        const refEntry = diagramId && DB && DB.entries ? DB.entries.find(x => x.id === diagramId) : null;
+        if (refEntry && refEntry.ref3p && refEntry.ref3p.url && refEntry.ref3p.label) {
+          const r3 = document.createElement('div');
+          r3.className = 'ref3p-row turn-meta-in';
+          r3.innerHTML =
+            '<a class="ref3p-link" href="' + escapeHtml(refEntry.ref3p.url) + '" target="_blank" rel="noopener noreferrer" ' +
+            'title="Stai uscendo da chat.fabriziosalmi.com verso un sito di terze parti (si apre in una nuova scheda)" ' +
+            'data-warn="Stai uscendo verso un sito di terze parti (nuova scheda)">' +
+            '<span class="ref3p-tag">Terze parti</span>' +
+            '<span class="ref3p-lbl">' + escapeHtml(refEntry.ref3p.label) + '</span>' +
+            '<span class="ref3p-ext" aria-hidden="true">↗</span>' +
+            '</a>';
+          contentEl.appendChild(r3);
+        }
         if (questionText) {
           sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
           const snapshot = sessionTurns.slice();
@@ -1135,8 +1151,32 @@
     ask(text);
   });
 
-  // Click any inline `code`, `.copy-code-btn`, or `.code-expand-btn`.
+  // Click any inline `code`, `.copy-code-btn`, `.code-expand-btn`, or In-Chat First links.
   chatEl.addEventListener('click', e => {
+    const link = e.target.closest('.msg-bot .content a[href]');
+    if (link && !link.closest('.sol-links') && !link.classList.contains('ref3p-link') && !link.classList.contains('chip') && !link.classList.contains('share-btn')) {
+      const href = link.getAttribute('href') || '';
+      // 1. Internal q/<slug>/ link -> keep the conversation inside chat
+      const qm = href.match(/^q\/([^/#?]+)\/?$/);
+      if (qm && bySlug[qm[1]]) {
+        e.preventDefault();
+        if (streaming && finishStream) finishStream();
+        ask(bySlug[qm[1]].question);
+        return;
+      }
+      // 2. Project repo link -> offer a useful in-chat turn on that project BEFORE sending the user out
+      const rm = href.match(/github\.com\/fabriziosalmi\/([A-Za-z0-9_.-]+)/i);
+      if (rm && DB && DB.entries) {
+        const repo = rm[1].replace(/\.git$/, '').replace(/\.$/, '').toLowerCase();
+        const pe = DB.entries.find(x => x.id.toLowerCase() === repo);
+        if (pe && (!ctxEntry || ctxEntry.id !== pe.id)) {
+          e.preventDefault();
+          if (streaming && finishStream) finishStream();
+          ask(pe.question);
+          return;
+        }
+      }
+    }
     const expBtn = e.target.closest('.code-expand-btn');
     if (expBtn) {
       const block = expBtn.closest('.code-block');
