@@ -8,6 +8,54 @@
   <language>it-IT</language>
   <lastBuildDate>Sat, 28 Nov 2026 12:00:00 +0000</lastBuildDate>
   <item>
+    <title>Come si gestiscono circuit breaker, rate limit, connection drop e reasoning runaway negli orchestratori LLM?</title>
+    <link>https://chat.fabriziosalmi.com/q/resilienza-llm-circuit-breaker-reasoning-runaway/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/resilienza-llm-circuit-breaker-reasoning-runaway/</guid>
+    <description>In produzione gli errori LLM non vanno trattati tutti allo stesso modo. Un circuit breaker con backoff esponenziale + jitter (min_interval_sec per anti-ban pacing) deve aprirsi su rate limit (429) e stalli reali del provider, non su un errore di rete locale (es. proxy locale rifiutato) né sui limiti interni del singolo</description>
+  </item>
+  <item>
+    <title>Come si costruisce il context engineering con AST slicing e memoria locale per far funzionare bene anche modelli piccoli?</title>
+    <link>https://chat.fabriziosalmi.com/q/context-engineering-ast-slicing-modelli-piccoli/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/context-engineering-ast-slicing-modelli-piccoli/</guid>
+    <description>Passare un intero repository a un modello da 8B (ma anche a un frontier) degrada il segnale e brucia token. La tecnica pulita è il context slicing calibrato per tier: AST slicing per Python e brace-extraction ancorata alle dichiarazioni per Rust, Go e TypeScript/JavaScript, così il modello riceve solo le funzioni targe</description>
+  </item>
+  <item>
+    <title>Perché un test verde non basta sul codice generato da AI: break-test, mutation gate, hostile-input e cross-family critic?</title>
+    <link>https://chat.fabriziosalmi.com/q/verifica-deterministica-codice-ai-break-test-mutation/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/verifica-deterministica-codice-ai-break-test-mutation/</guid>
+    <description>Gli LLM tendono a scrivere test tautologici che passano sempre (asserzioni protette da un if, oppure assert res in [a, b, c] che accetta qualsiasi esito). Per smascherare i falsi successi servono quattro gate deterministici: Red-Green break-test (disabilitando il fix o su HEAD, il nuovo test deve fallire), regole anti-</description>
+  </item>
+  <item>
+    <title>Come funziona la governance fail-closed a livelli (L0..L4) per gli agenti di coding autonomi?</title>
+    <link>https://chat.fabriziosalmi.com/q/governance-fail-closed-agenti-coding-livelli/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/governance-fail-closed-agenti-coding-livelli/</guid>
+    <description>Un agente di coding non dovrebbe mai partire con permessi di scrittura o git push su un repository nuovo. La governance fail-closed a livelli (L0..L4) separa fisicamente generazione, applicazione locale e pubblicazione: L0 LOCKED (solo lettura/audit), L1 SHADOW (default sicuro: produce solo una session.patch isolata da</description>
+  </item>
+  <item>
+    <title>Come si isolano fisicamente più agenti AI sullo stesso repository usando git worktree, sandbox OS ed env scrubbing?</title>
+    <link>https://chat.fabriziosalmi.com/q/isolamento-agenti-coding-git-worktree-sandbox/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/isolamento-agenti-coding-git-worktree-sandbox/</guid>
+    <description>Far scrivere più agenti sulla stessa working copy corrompe file, build cache e cronologia git. L&#x27;isolamento corretto esegue ogni run in un git worktree temporaneo separato (git worktree add), con cache di compilazione isolate (es. CARGO_TARGET_DIR dedicato con copy-on-write su APFS) e teardown automatico a fine corsa, </description>
+  </item>
+  <item>
+    <title>Come funziona il routing multi-tier degli LLM (T3 locale, T2 API, T1 frontier) con Thompson Sampling?</title>
+    <link>https://chat.fabriziosalmi.com/q/routing-multi-tier-llm-thompson-sampling/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/routing-multi-tier-llm-thompson-sampling/</guid>
+    <description>Il routing multi-tier assegna ogni micro-task al livello minimo capace di risolverlo: T3 (modelli locali/micro &lt;= 8B) per edit ristretti, estrazioni e formattazione; T2 (API workhorse OpenAI-compatible) per coding di media complessità, refactor e unit test; T1 (frontier CLI/API) solo per decomposizione complessa, debug</description>
+  </item>
+  <item>
+    <title>Come si combinano più LLM frontier (Claude, Gemini, ChatGPT) e modelli locali per mantenere decine di repository da soli?</title>
+    <link>https://chat.fabriziosalmi.com/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/</guid>
+    <description>Quando un singolo sviluppatore mantiene decine o un centinaio di repository attivi, puntare su un solo provider crea colli di bottiglia su rate limit e blind spot correlati. La strategia efficace è separare i binari per tipo di carico: sessioni frontier dedicate (es. Claude Code / Gemini top-tier) sui track complessi, </description>
+  </item>
+  <item>
+    <title>Qual è il workflow deterministico per usare agenti AI su un repository senza accumulare vibe-code?</title>
+    <link>https://chat.fabriziosalmi.com/q/workflow-sviluppo-ai-deterministico-anti-vibecoding/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/workflow-sviluppo-ai-deterministico-anti-vibecoding/</guid>
+    <description>Il pattern che funziona in produzione ribalta il vibe-coding: prima si controlla se esistono già obiettivi stretti e tracciati (issue GitHub/GitLab); se non ci sono, non si chiede all&#x27;LLM di &quot;migliorare il progetto&quot; alla cieca, ma si lanciano analizzatori deterministici su più assi: analisi statica anti-slop, grafo del</description>
+  </item>
+  <item>
     <title>Come automatizza ZoneControl le impostazioni di più zone Cloudflare con un solo file YAML?</title>
     <link>https://chat.fabriziosalmi.com/q/zonecontrol-yaml-multi-dominio-cloudflare/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/zonecontrol-yaml-multi-dominio-cloudflare/</guid>
@@ -198,54 +246,6 @@
     <link>https://chat.fabriziosalmi.com/q/uglyfeed-avvio-docker-e-configurazione/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/uglyfeed-avvio-docker-e-configurazione/</guid>
     <description>Monta i tuoi feeds.txt e config.yaml nel container ufficiale esponendo 8501 (UI Streamlit) e 8001 (server HTTP per uglyfeed.xml): docker run -p 8001:8001 -p 8501:8501 \ -v /path/to/local/feeds.txt:/app/input/feeds.txt \ -v /path/to/local/config.yaml:/app/config.yaml \ fabriziosalmi/uglyfeed:latest</description>
-  </item>
-  <item>
-    <title>Come funziona la pipeline di UglyFeed per aggregare e riscrivere feed RSS con LLM?</title>
-    <link>https://chat.fabriziosalmi.com/q/uglyfeed-pipeline-rss-riscrittura-llm/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/uglyfeed-pipeline-rss-riscrittura-llm/</guid>
-    <description>UglyFeed esegue una pipeline in tre fasi sequenziali (main.py -&gt; llm_processor.py -&gt; json2rss.py): scarica i feed RSS da feeds.txt, aggrega gli articoli per similarità, li riscrive tramite API LLM, applica una moderazione post-filtro e genera uglyfeed.xml servibile via HTTP (porta 8001) o pubblicabile su GitHub/GitLab.</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è la Trasformata di Fourier (FFT) e come permette di analizzare audio, immagini e segnali in frequenza?</title>
-    <link>https://chat.fabriziosalmi.com/q/trasformata-fourier-fft-segnali-audio/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/trasformata-fourier-fft-segnali-audio/</guid>
-    <description>L&#x27;idea della Trasformata di Fourier è sorprendentemente intuitiva: qualsiasi segnale complesso nel tempo (un brano musicale, una vibrazione, un segnale radio) può essere scomposto nella somma di onde sinusoidali pure di diversa frequenza e ampiezza. L&#x27;algoritmo FFT (Fast Fourier Transform) esegue questa scomposizione i</description>
-  </item>
-  <item>
-    <title>Che differenza c&#x27;è tra PRNG (`random`, `Math.random`) e CSPRNG (`secrets`, `crypto.getRandomValues`) nella sicurezza?</title>
-    <link>https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/</guid>
-    <description>Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è prevedibile: osservando alcune centinaia di output un attaccante può ricostruire lo stato interno e predire i token futuri! Per password, session ID, token reset password,</description>
-  </item>
-  <item>
-    <title>Diritti GDPR in pratica (art. 15 accesso, art. 17 cancellazione, art. 20 portabilità): tempi di risposta ed eccezioni?</title>
-    <link>https://chat.fabriziosalmi.com/q/gdpr-diritti-interessato-art-15-17-20/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/gdpr-diritti-interessato-art-15-17-20/</guid>
-    <description>Ogni azienda che tratta dati personali nell&#x27;UE deve avere un processo tecnico pronto per gestire le richieste DSAR (Data Subject Access Request) degli utenti entro 1 mese (prorogabile di altri 2 mesi solo per richieste complesse, motivando): Accesso (art. 15): consegnare copia dei dati trattati, finalità, destinatari e</description>
-  </item>
-  <item>
-    <title>Firma digitale in Italia: che differenza c&#x27;è tra PAdES (`.pdf`), CAdES (`.p7m`) e XAdES (`.xml`)?</title>
-    <link>https://chat.fabriziosalmi.com/q/firma-digitale-pades-cades-xades-italia/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/firma-digitale-pades-cades-xades-italia/</guid>
-    <description>In Italia e nell&#x27;UE (regolamento eIDAS) tutti e tre i formati di firma elettronica qualificata hanno identico valore legale, ma cambiano contenitore ed ergonomia: PAdES (.pdf): firma incorporata direttamente nel PDF. Si apre con qualsiasi lettore PDF senza software speciali ed è la scelta migliore per contratti, verbal</description>
-  </item>
-  <item>
-    <title>MIT, Apache 2.0, GPLv3, AGPLv3 e BSL: differenze pratiche tra licenze Open Source e Source-Available?</title>
-    <link>https://chat.fabriziosalmi.com/q/licenze-open-source-mit-apache-gpl-agpl-bsl/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/licenze-open-source-mit-apache-gpl-agpl-bsl/</guid>
-    <description>Prima di includere una libreria in un prodotto commerciale (o scegliere la licenza del tuo repo), distingui 3 famiglie: 1. Permissive (MIT, BSD, Apache 2.0): uso commerciale libero anche in software chiuso, basta mantenere copyright e licenza. Apache 2.0 aggiunge una clausola esplicita di concessione brevetti (preferit</description>
-  </item>
-  <item>
-    <title>Guida pratica ai codici di stato HTTP (`2xx`, `3xx`, `4xx`, `5xx`): quali usare nelle API e cosa indicano nel debug?</title>
-    <link>https://chat.fabriziosalmi.com/q/codici-stato-http-2xx-3xx-4xx-5xx/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/codici-stato-http-2xx-3xx-4xx-5xx/</guid>
-    <description>Scegliere (e leggere) il codice HTTP giusto dimezza i tempi di debug: 2xx (Successo): 200 OK, 201 Created (nuova risorsa creata), 204 No Content (DELETE/aggiornamento senza body). 3xx (Redirect): 301/308 permanenti (308 preserva metodo POST), 302/307 temporanei, 304 Not Modified (cache valida). 4xx (Errore client): 400</description>
-  </item>
-  <item>
-    <title>Come funziona Semantic Versioning (`MAJOR.MINOR.PATCH`), cosa cambiano `^` e `~` e perché `0.x` è speciale?</title>
-    <link>https://chat.fabriziosalmi.com/q/semver-semantic-versioning-major-minor-patch/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/semver-semantic-versioning-major-minor-patch/</guid>
-    <description>SemVer (MAJOR.MINOR.PATCH, es. 2.4.1) comunica in modo prevedibile l&#x27;impatto di un aggiornamento: MAJOR (2 -&gt; 3): breaking changes incompatibili con la versione precedente. MINOR (4 -&gt; 5): nuove funzionalità retrocompatibili. PATCH (1 -&gt; 2): solo bugfix o patch di sicurezza retrocompatibili. Attenzione a due dettagli o</description>
   </item>
 </channel>
 </rss>
