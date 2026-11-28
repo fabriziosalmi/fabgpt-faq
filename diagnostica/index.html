@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="it" data-base="../">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qKOSqlQG6FhYddlaB9jvO91UOnsHCJ/+bYkt2NOtm7o=' 'sha256-wXQxLPG9fTxFo9hhaKcj23FNYQMvTAHdshaNt9srJsM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="color-scheme" content="light dark">
+<script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="fab-index-v" content="6f262b9e">
+<title>Diagnostica guidata interattiva | FabGPT-FAQ</title>
+<meta name="description" content="5 alberi decisionali cliccabili per isolare in pochi secondi 502 Bad Gateway, VM Proxmox che non parte, email in spam, certificati TLS invalidi e container OOMKilled.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://chat.fabriziosalmi.com/diagnostica/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Diagnostica guidata interattiva">
+<meta property="og:description" content="5 alberi decisionali cliccabili per isolare in pochi secondi 502 Bad Gateway, VM Proxmox che non parte, email in spam, certificati TLS invalidi e container OOMKilled.">
+<meta property="og:url" content="https://chat.fabriziosalmi.com/diagnostica/">
+<meta property="og:image" content="https://chat.fabriziosalmi.com/og/default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:site_name" content="FabGPT-FAQ">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
+<link rel="stylesheet" href="../style.css?v=8b61a823">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Diagnostica guidata interattiva", "url": "https://chat.fabriziosalmi.com/diagnostica/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (browser)", "description": "5 alberi decisionali cliccabili per isolare in pochi secondi 502 Bad Gateway, VM Proxmox che non parte, email in spam, certificati TLS invalidi e container OOMKilled."}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Diagnostica", "item": "https://chat.fabriziosalmi.com/diagnostica/"}]}]</script>
+<style>
+  .page { max-width: 768px; margin: 0 auto; padding: 24px 16px 48px; }
+  .page h1 { font-size: clamp(22px, 4.5vw, 27px); line-height: 1.25; letter-spacing: -0.01em; margin: 6px 0 10px; }
+  .crumbs { font-size: 13px; color: var(--text-dim); margin-bottom: 6px; }
+  .crumbs a { color: var(--text-dim); text-decoration: none; }
+  .crumbs a:hover { color: var(--text); }
+  .page .intro { color: var(--text-dim); margin-bottom: 20px; }
+  .steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
+  .steps li { counter-increment: step; position: relative; padding: 14px 16px 14px 56px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); margin: 10px 0; }
+  .steps li::before { content: counter(step); position: absolute; left: 16px; top: 16px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .steps a { color: var(--link); text-decoration: none; font-weight: 600; }
+  .steps a:hover { text-decoration: underline; }
+  .steps p { margin: 4px 0 0; font-size: 14px; color: var(--text-dim); }
+  .step-check { position: absolute; right: 14px; top: 16px; width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .steps li { padding-right: 44px; }
+  .steps li.done { opacity: .55; }
+  .steps li.done a { text-decoration: line-through; }
+  .prog { display: flex; align-items: center; gap: 12px; margin: 4px 0 16px; }
+  .prog-track { flex: 1; height: 6px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border); overflow: hidden; }
+  .prog-fill { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .25s ease; }
+  .prog-txt { font-size: 13px; color: var(--text-dim); white-space: nowrap; }
+  .prog-reset { font-size: 12px; color: var(--text-dim); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 8px 6px; margin: -8px -6px; }
+  .path-prog { margin: 6px 0 0 !important; font-size: 12.5px !important; color: var(--accent) !important; font-weight: 600; }
+  .path-card { display: block; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); padding: 16px 18px; margin: 12px 0; text-decoration: none; color: inherit; transition: border-color var(--t); }
+  .path-card:hover { border-color: var(--accent); }
+  .path-card b { color: var(--link); font-size: 17px; }
+  .path-card p { margin: 6px 0 0; font-size: 14px; color: var(--text-dim); }
+  .path-card .n { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em; }
+  .page .ask { display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 999px; padding: 8px 16px; text-decoration: none; font-weight: 600; font-size: 13px; margin-top: 20px; transition: background var(--t); }
+  .page .ask:hover { background: var(--link); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../" style="text-decoration:none;color:inherit">
+    <span class="brand-dot">F</span>
+    <span class="brand-name">FabGPT-FAQ</span>
+  </a>
+  <nav class="topnav" aria-label="Azioni rapide"><button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Cerca</span><kbd>⌘K</kbd></button><button type="button" class="theme-btn" id="theme-toggle" aria-label="Cambia tema"><span class="ic-moon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span class="sr-only">Passa al tema scuro</span></span><span class="ic-sun"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span class="sr-only">Passa al tema chiaro</span></span></button><a href="../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+</header>
+<div class="statbar"><nav class="statnav" aria-label="Sezioni"><a href="../percorsi/" title="Percorsi" aria-label="Percorsi"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span class="nav-lbl">Percorsi</span></a><a href="../comandi/" title="Comandi" aria-label="Comandi"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><span class="nav-lbl">Comandi</span></a><a href="../tools/" title="Tools" aria-label="Tools"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span class="nav-lbl">Tools</span></a><a href="../porta/" title="Porte" aria-label="Porte"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><span class="nav-lbl">Porte</span></a><a href="../q/" title="Tutte le domande" aria-label="Tutte le domande"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span class="nav-lbl">Domande</span></a></nav></div>
+<main class="page">
+<nav class="crumbs" aria-label="Percorso"><a href="../">FabGPT-FAQ</a> › <span>Diagnostica</span></nav>
+<h1>Diagnostica guidata interattiva</h1>
+<p class="intro">Scegli il sintomo e rispondi a 2 o 3 domande binarie: ottieni la causa probabile, il comando di verifica e il runbook completo. Tutto gira in locale nel browser.</p>
+<div class="tool-ex" id="diag-tabs" role="tablist" style="margin-bottom:14px">
+  <button type="button" class="ex" data-tree="502">502 Bad Gateway</button>
+  <button type="button" class="ex" data-tree="pve">VM Proxmox non parte</button>
+  <button type="button" class="ex" data-tree="mail">Email finisce in spam</button>
+  <button type="button" class="ex" data-tree="tls">Certificato TLS invalido</button>
+  <button type="button" class="ex" data-tree="oom">Container OOMKilled</button>
+</div>
+<div id="diag-box" class="tool-box" aria-live="polite"></div>
+<script>
+(function () {
+  var TREES = {
+    "502": {
+      title: "502 Bad Gateway",
+      start: "q1",
+      nodes: {
+        q1: { q: "Il servizio backend risponde direttamente in locale sull'host (curl localhost)?", yes: "q2", no: "r_down" },
+        q2: { q: "Nei log del reverse proxy (Nginx/Caddy/Cloudflare) vedi errori TLS o handshake verso l'upstream?", yes: "r_tls", no: "r_timeout" },
+        r_down: { cause: "Il processo backend e fermo, crashato o ascolta su un'altra porta/socket.", cmd: "systemctl status <servizio> && ss -tlnp", link: "../q/errore-502-bad-gateway/", label: "Runbook 502 Bad Gateway" },
+        r_tls: { cause: "Mismatch TLS tra reverse proxy e origin (es. Cloudflare Full Strict con certificato scaduto o self-signed).", cmd: "openssl s_client -connect <origin>:443 -servername <dominio>", link: "../q/errore-502-bad-gateway/", label: "Runbook 502 e SSL origin" },
+        r_timeout: { cause: "Il backend e vivo ma saturo o lento (upstream timeout, pool connessioni DB esaurito o backlog pieno).", cmd: "journalctl -u nginx -n 50 && ss -s", link: "../q/kernel-sysctl-somaxconn-backlog/", label: "Tuning backlog e timeout" }
+      }
+    },
+    "pve": {
+      title: "VM Proxmox non parte",
+      start: "q1",
+      nodes: {
+        q1: { q: "Il cluster ha il quorum attivo (pvecm status mostra Quorate: Yes)?", yes: "q2", no: "r_quorum" },
+        q2: { q: "Lo storage del disco VM ha spazio libero e il dataset ZFS/LVM e montato?", yes: "r_cfg", no: "r_disk" },
+        r_quorum: { cause: "Quorum perso nel cluster Proxmox: il nodo blocca l'avvio VM per evitare split-brain.", cmd: "pvecm status", link: "../q/nodo-proxmox-quorum-perso/", label: "Ripristinare il quorum" },
+        r_disk: { cause: "Storage pieno al 100% o volume non raggiungibile: QEMU fallisce l'apertura del disco.", cmd: "pvesm status && zpool list && df -h", link: "../q/storage-pieno-proxmox/", label: "Liberare spazio senza disastri" },
+        r_cfg: { cause: "Errore di configurazione hardware (ISO montata inesistente, PCI passthrough occupato o RAM insufficiente).", cmd: "qm start <VMID> && journalctl -u pvedaemon -n 30", link: "../q/vm-non-parte-proxmox/", label: "Checklist VM non parte" }
+      }
+    },
+    "mail": {
+      title: "Email finisce in spam",
+      start: "q1",
+      nodes: {
+        q1: { q: "I record SPF, DKIM e DMARC risultano tutti PASS negli header del messaggio ricevuto?", yes: "q2", no: "r_auth" },
+        q2: { q: "L'IP del server mail ha un reverse DNS (PTR) coerente con l'hostname HELO?", yes: "r_rep", no: "r_ptr" },
+        r_auth: { cause: "Autenticazione email incompleta o disallineata (SPF con troppi lookup >10, chiave DKIM spezzata o DMARC assente).", cmd: "dig TXT <dominio> +short && dig TXT _dmarc.<dominio> +short", link: "../q/dmarc-senza-rompere-la-posta/", label: "Guida SPF, DKIM e DMARC" },
+        r_ptr: { cause: "Manca il Forward-Confirmed reverse DNS (PTR): Gmail e Outlook penalizzano subito l'IP.", cmd: "dig -x <IP_MAIL> +short", link: "../q/ptr-rdns-configurazione-mail/", label: "Configurare reverse DNS (PTR)" },
+        r_rep: { cause: "IP in blocklist RBL o scarsa reputazione/warm-up del dominio mittente.", cmd: "dig +short <IP_INVERTITO>.zen.spamhaus.org", link: "../q/email-finiscono-in-spam/", label: "Checklist deliverability email" }
+      }
+    },
+    "tls": {
+      title: "Certificato TLS invalido",
+      start: "q1",
+      nodes: {
+        q1: { q: "Il certificato servito dal server e scaduto (notAfter passato)?", yes: "r_exp", no: "q2" },
+        q2: { q: "Il dominio richiesto coincide con i SAN del certificato e la catena intermedia e completa?", yes: "r_time", no: "r_chain" },
+        r_exp: { cause: "Rinnovo ACME fallito (porta 80/DNS-01 bloccata o reload del proxy non eseguito dopo il rinnovo).", cmd: "echo | openssl s_client -connect <host>:443 -servername <host> 2>/dev/null | openssl x509 -noout -dates -subject", link: "../q/certificato-tls-scaduto-cosa-fare/", label: "Certificato scaduto: cosa fare" },
+        r_chain: { cause: "Hostname mancante nei SAN oppure manca il certificato intermedio (fullchain.pem non usato).", cmd: "openssl s_client -connect <host>:443 -servername <host> -showcerts", link: "../q/errore-cert-authority-invalid/", label: "Risolvere ERR_CERT_AUTHORITY_INVALID" },
+        r_time: { cause: "Orologio di sistema disallineato (NTP fermo) o intercettazione proxy aziendale con CA non fidata.", cmd: "timedatectl status", link: "../q/cos-e-certmate-gestione-certificati-tls/", label: "Gestione TLS con CertMate" }
+      }
+    },
+    "oom": {
+      title: "Container OOMKilled (Exit 137)",
+      start: "q1",
+      nodes: {
+        q1: { q: "Il container gira con un limite memoria esplicito (limits.memory / mem_limit) troppo basso rispetto al picco reale?", yes: "r_limit", no: "r_host" },
+        r_limit: { cause: "Il cgroup ha terminato il processo al superamento di limits.memory (Exit Code 137).", cmd: "docker inspect <ctr> --format '{{.State.OOMKilled}} {{.State.ExitCode}}' || kubectl describe pod <pod>", link: "../q/kubernetes-debug-crashloopbackoff-oomkilled-imagepull/", label: "Debug OOMKilled e CrashLoopBackOff" },
+        r_host: { cause: "Pressione memoria globale sull'host Linux: l'OOM killer del kernel ha abbattuto il processo piu pesante.", cmd: "dmesg -T | grep -i -E 'oom|killed process' | tail -n 15", link: "../q/oom-killer-ha-ucciso-un-processo/", label: "Perché scatta l'OOM killer" }
+      }
+    }
+  };
+  var box = document.getElementById('diag-box');
+  var tabs = document.getElementById('diag-tabs');
+  var curTree = '502';
+  var curNode = 'q1';
+  var hist = [];
+
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function render() {
+    var t = TREES[curTree];
+    var nd = t.nodes[curNode];
+    tabs.querySelectorAll('button').forEach(function (b) {
+      b.style.borderColor = b.getAttribute('data-tree') === curTree ? 'var(--accent)' : '';
+      b.style.color = b.getAttribute('data-tree') === curTree ? 'var(--accent)' : '';
+    });
+    if (nd.q) {
+      box.innerHTML =
+        '<p style="font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);font-weight:700;margin:0 0 6px">' + esc(t.title) + ' · Step ' + (hist.length + 1) + '</p>' +
+        '<p style="font-size:16px;font-weight:600;margin:0 0 14px">' + esc(nd.q) + '</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="button" class="ask" style="margin:0" id="dg-yes">Si</button>' +
+        '<button type="button" class="copy-qa-btn" id="dg-no">No</button>' +
+        (hist.length ? '<button type="button" class="copy-qa-btn" id="dg-back">← Indietro</button>' : '') +
+        '</div>';
+      document.getElementById('dg-yes').onclick = function () { hist.push(curNode); curNode = nd.yes; render(); };
+      document.getElementById('dg-no').onclick = function () { hist.push(curNode); curNode = nd.no; render(); };
+      var bk = document.getElementById('dg-back');
+      if (bk) bk.onclick = function () { curNode = hist.pop(); render(); };
+    } else {
+      box.innerHTML =
+        '<p style="font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);font-weight:700;margin:0 0 6px">Diagnosi probabile · ' + esc(t.title) + '</p>' +
+        '<p style="font-size:15px;margin:0 0 12px">' + esc(nd.cause) + '</p>' +
+        '<p style="font-size:12.5px;color:var(--text-dim);margin:0 0 4px">Comando di verifica immediata:</p>' +
+        '<pre><code>' + esc(nd.cmd) + '</code></pre>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px">' +
+        '<a class="ask" style="margin:0" href="' + esc(nd.link) + '">' + esc(nd.label) + ' →</a>' +
+        '<button type="button" class="copy-qa-btn" id="dg-reset">Ricomincia</button>' +
+        '</div>';
+      document.getElementById('dg-reset').onclick = function () { hist = []; curNode = t.start; render(); };
+    }
+  }
+
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tree]');
+    if (!b) return;
+    curTree = b.getAttribute('data-tree');
+    curNode = TREES[curTree].start;
+    hist = [];
+    render();
+  });
+  render();
+})();
+</script>
+</main>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../">Chat</a><a href="../percorsi/">Percorsi</a><a href="../comandi/">Comandi</a><a href="../tools/">Tools</a><a href="../diagnostica/">Diagnostica</a><a href="../porta/">Porte</a><a href="../q/">Domande</a><a href="../widget/">Widget</a><a href="../trasparenza/">Trasparenza</a><a href="../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<script src="../palette.js?v=92846cc7" defer></script>
+</body>
+</html>

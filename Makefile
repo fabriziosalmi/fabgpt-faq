@@ -16,6 +16,7 @@ check-fast:
 	python3 dialogcheck.py
 	python3 guardcheck.py
 	python3 dashcheck.py
+	python3 scenecheck.py
 
 check: check-fast
 	python3 bench.py

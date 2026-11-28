@@ -12,6 +12,7 @@
 
   let DB = null;
   let DIAGRAMS = {};                         // entry id -> inline SVG
+  let SCENES = {};                           // entry id -> animated scene manifest (scenes.json)
   let PORTS = {};                            // well-known ports dataset (ports.json)
   let COMMANDS = [];                         // command cards (commands.json)
   let GROUND = [];                           // ground-truth layer (ground.json)
@@ -741,8 +742,14 @@
       streaming = false;
       finishStream = null;
       updateSendState();
+      const scene = diagramId && SCENES[diagramId];
       const svg = diagramId && DIAGRAMS[diagramId];
-      if (svg) {
+      if (scene && window.FabScenes) {
+        contentEl.appendChild(window.FabScenes.mount(scene, (q) => {
+          if (streaming && finishStream) finishStream();
+          ask(q);
+        }, false));
+      } else if (svg) {
         const fig = document.createElement('figure');
         fig.className = 'diagram';
         fig.setAttribute('aria-label', `Schema: ${questionText || ''}`);
@@ -769,6 +776,31 @@
         svgContainer.innerHTML = svg;
         fig.appendChild(svgContainer.firstElementChild);
         contentEl.appendChild(fig);
+      }
+      // Evidence Card in chat when answer links a fabriziosalmi/* repo
+      const repoMatch = text.match(/github\.com\/fabriziosalmi\/([A-Za-z0-9_.-]+)/);
+      if (repoMatch) {
+        const repo = repoMatch[1].replace(/\.git$/, '').replace(/\.$/, '');
+        if (repo && repo !== diagramId) {
+          const pe = DB && DB.entries && DB.entries.find(x => x.id === repo);
+          const card = document.createElement('aside');
+          card.className = 'sol-box';
+          card.innerHTML =
+            '<span class="sol-kicker">Soluzione open source</span>' +
+            '<strong>' + escapeHtml(repo) + '</strong>' +
+            '<p>' + escapeHtml(pe ? pe.question : 'Progetto open source di Fabrizio Salmi citato in questa risposta.') + '</p>' +
+            '<div class="sol-links">' +
+            (pe ? '<button type="button" class="sol-ask-btn">Approfondisci qui →</button>' : '') +
+            '<a href="https://github.com/fabriziosalmi/' + encodeURIComponent(repo) + '" target="_blank" rel="noopener">GitHub ↗</a>' +
+            '</div>';
+          if (pe) {
+            card.querySelector('.sol-ask-btn').addEventListener('click', () => {
+              if (streaming && finishStream) finishStream();
+              ask(pe.question);
+            });
+          }
+          contentEl.appendChild(card);
+        }
       }
       if (questionText) {
         sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
@@ -1187,9 +1219,10 @@
           return null;
         });
       };
-      const [faq, diagrams, ports, commands, ground, dialog, guard] = await Promise.all([
+      const [faq, diagrams, scenes, ports, commands, ground, dialog, guard] = await Promise.all([
         fetchJson('faq.json', true),
         fetchJson('diagrams.json', false),
+        fetchJson('scenes.json', false),
         fetchJson('ports.json', false),
         fetchJson('commands.json', false),
         fetchJson('ground.json', false),
@@ -1198,6 +1231,7 @@
       ]);
       DB = faq;
       DIAGRAMS = diagrams || {};
+      SCENES = scenes || {};
       PORTS = (ports && ports.ports) || {};
       COMMANDS = (commands && commands.cards) || [];
       GROUND = (ground && ground.entries) || [];

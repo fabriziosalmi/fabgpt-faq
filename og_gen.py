@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont
+from scene_svg import render_scene_svg
 
 ROOT = Path(__file__).parent
 OG_DIR = ROOT / "og"
@@ -226,6 +227,11 @@ def main():
     verticals = {v["id"]: v["label"] for v in db.get("verticals", [])}
     dpath = ROOT / "diagrams.json"
     diagrams = json.loads(dpath.read_text(encoding="utf-8")) if dpath.exists() else {}
+    spath = ROOT / "scenes.json"
+    scenes = json.loads(spath.read_text(encoding="utf-8")) if spath.exists() else {}
+    for sid, sc in scenes.items():
+        if sid not in diagrams:
+            diagrams[sid] = render_scene_svg(sc)
 
     OG_DIR.mkdir(exist_ok=True)
     OG_Q_DIR.mkdir(exist_ok=True)

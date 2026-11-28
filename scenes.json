@@ -1,0 +1,243 @@
+{
+  "postgres-pgbouncer": {
+    "archetype": "PipelineFlow",
+    "title": "PgBouncer Transaction Pooling",
+    "caption": "Multiplexing connessioni applicative su pool PostgreSQL compatto",
+    "nodes": [
+      { "badge": "Client", "label": "App / Worker", "sub": "2000 connessioni", "ask": "Cos'è il problema delle query N+1 negli ORM?" },
+      { "badge": "Pooler", "label": "PgBouncer", "sub": "transaction mode", "highlight": true },
+      { "badge": "Backend", "label": "PostgreSQL", "sub": "40 backend reali", "ask": "Come si fa il tuning di PostgreSQL?" }
+    ],
+    "edges": ["connessioni brevi", "pool riusato"],
+    "footnote": "Riduce RAM e context switch OS senza toccare le query SQL"
+  },
+  "postgres-pitr-pgbackrest": {
+    "archetype": "TimelineSequence",
+    "title": "Point-in-Time Recovery con pgBackRest",
+    "caption": "Ripristino al secondo esatto prima di un errore operativo",
+    "nodes": [
+      { "badge": "02:00", "label": "Full Backup", "sub": "Snapshot fisico", "ask": "Come si fanno backup consistenti di un database?" },
+      { "badge": "Continuo", "label": "Archivio WAL", "sub": "S3 / MinIO Zstd" },
+      { "badge": "16:40", "label": "Errore DELETE", "sub": "Incidente prod" },
+      { "badge": "16:39:55", "label": "Restore PITR", "sub": "Zero data loss", "highlight": true }
+    ],
+    "edges": ["WAL stream", "incidente", "replay fino a T-5s"],
+    "footnote": "Testare sempre il restore su staging: un backup mai provato non esiste"
+  },
+  "postgres-autovacuum": {
+    "archetype": "PipelineFlow",
+    "title": "MVCC e Autovacuum PostgreSQL",
+    "caption": "Ciclo di vita delle dead tuples e prevenzione table bloat",
+    "nodes": [
+      { "badge": "MVCC", "label": "UPDATE / DELETE", "sub": "Crea dead tuples" },
+      { "badge": "Daemon", "label": "Autovacuum", "sub": "scale_factor 0.02", "highlight": true },
+      { "badge": "Planner", "label": "ANALYZE", "sub": "Statistiche fresche", "ask": "Come si legge EXPLAIN (ANALYZE, BUFFERS) su PostgreSQL?" },
+      { "badge": "Storage", "label": "Spazio riusato", "sub": "Zero bloat" }
+    ],
+    "edges": ["accumulo", "reclaim", "riuso pagine"],
+    "footnote": "Mai disabilitare autovacuum: evita il transaction ID wraparound"
+  },
+  "postgres-explain-analyze": {
+    "archetype": "DecisionRouter",
+    "title": "Diagnostica EXPLAIN (ANALYZE, BUFFERS)",
+    "caption": "Come leggere i segnali chiave di una query lenta",
+    "nodes": [
+      { "badge": "Query", "label": "EXPLAIN ANALYZE", "sub": "BUFFERS attivi", "highlight": true },
+      { "badge": "I/O", "label": "Seq Scan su tabella grande", "sub": "Manca indice mirato", "ask": "Indici PostgreSQL: quando usare B-Tree, GIN, GiST, BRIN e indici parziali?" },
+      { "badge": "Stats", "label": "Stime rows molto errate", "sub": "Esegui ANALYZE / autovacuum", "ask": "Cos'è l'autovacuum in PostgreSQL?" },
+      { "badge": "Cache", "label": "Buffers read >> hit", "sub": "Verifica shared_buffers / RAM", "ask": "Come si fa il tuning di PostgreSQL?" }
+    ],
+    "edges": ["full scan", "mismatch", "disk read"]
+  },
+  "postgres-indici": {
+    "archetype": "DecisionRouter",
+    "title": "Scelta Indice PostgreSQL",
+    "caption": "L'indice giusto abbatte latenza e spazio su disco",
+    "nodes": [
+      { "badge": "Workload", "label": "Tipo di query", "sub": "WHERE / ORDER BY", "highlight": true },
+      { "badge": "Default", "label": "B-Tree + Parziale", "sub": "Uguaglianze, range, WHERE status" },
+      { "badge": "JSONB/Text", "label": "GIN / GiST", "sub": "JSONB @>, array, full-text, geo" },
+      { "badge": "Append-Only", "label": "BRIN", "sub": "Miliardi di righe per timestamp", "ask": "Cos'è TimescaleDB?" }
+    ],
+    "edges": ["standard", "strutturato", "time-series"]
+  },
+  "postgres-migrazioni-zero-downtime": {
+    "archetype": "TimelineSequence",
+    "title": "Pattern Expand and Contract",
+    "caption": "Migrazioni DDL senza ACCESS EXCLUSIVE lock in produzione",
+    "nodes": [
+      { "badge": "Fase 1", "label": "Expand", "sub": "Aggiungi nuova colonna" },
+      { "badge": "Fase 2", "label": "Dual Write", "sub": "Scrivi su vecchia + nuova" },
+      { "badge": "Fase 3", "label": "Backfill", "sub": "Batch + NOT VALID", "highlight": true },
+      { "badge": "Fase 4", "label": "Contract", "sub": "Switch lettura e drop" }
+    ],
+    "edges": ["lock_timeout 2s", "deploy app", "validate"],
+    "footnote": "Crea sempre indici con CREATE INDEX CONCURRENTLY fuori da transazioni"
+  },
+  "postgres-replica-streaming": {
+    "archetype": "PipelineFlow",
+    "title": "PostgreSQL Streaming Replication + Patroni",
+    "caption": "Alta disponibilita senza split-brain",
+    "nodes": [
+      { "badge": "Primary", "label": "PG Primary", "sub": "Scrive WAL", "highlight": true },
+      { "badge": "Stream", "label": "WAL Replication", "sub": "Async o Sync" },
+      { "badge": "Standby", "label": "Read Replica", "sub": "Query lettura" },
+      { "badge": "Consensus", "label": "Patroni + etcd", "sub": "Failover auto", "ask": "Come funziona il Point-in-Time Recovery (PITR) su PostgreSQL?" }
+    ],
+    "edges": ["WAL live", "replay", "leader lock"],
+    "footnote": "Monitora pg_stat_replication per controllare il lag in byte"
+  },
+  "postgres-rls-sicurezza": {
+    "archetype": "ArchitectureStack",
+    "title": "Row-Level Security Multi-Tenant",
+    "caption": "Isolamento forzato nel motore SQL anche se l'API dimentica il filtro",
+    "nodes": [
+      { "badge": "API", "label": "Richiesta autenticata (JWT -> tenant_id)", "sub": "SET LOCAL app.tenant_id = 42" },
+      { "badge": "Pooler", "label": "PgBouncer (transaction mode)", "sub": "Contesto pulito a fine transazione", "ask": "Cos'è PgBouncer?" },
+      { "badge": "Engine", "label": "PostgreSQL RLS Policy", "sub": "USING (tenant_id = current_setting(...))", "highlight": true },
+      { "badge": "Storage", "label": "Solo righe del tenant 42", "sub": "Ruolo non-superuser obbligatorio" }
+    ]
+  },
+  "postgres-pgvector": {
+    "archetype": "PipelineFlow",
+    "title": "RAG Ibrido con pgvector su PostgreSQL",
+    "caption": "Ricerca vettoriale HNSW + filtri SQL ACID in un solo database",
+    "nodes": [
+      { "badge": "Input", "label": "Query + Tenant", "sub": "Embedding vettoriale" },
+      { "badge": "Index", "label": "HNSW pgvector", "sub": "Similarita coseno <=>", "highlight": true },
+      { "badge": "SQL", "label": "WHERE tenant_id", "sub": "ACL e metadati ACID", "ask": "Cos'è la Row-Level Security (RLS) in PostgreSQL?" },
+      { "badge": "Output", "label": "Top-K Contesto", "sub": "Passato al LLM", "ask": "Quali sono i rischi di sicurezza del RAG?" }
+    ],
+    "edges": ["vector", "filter", "chunks"],
+    "footnote": "Zero sincronizzazione duplicata fino a diversi milioni di vettori"
+  },
+  "obs-opentelemetry-intro": {
+    "archetype": "PipelineFlow",
+    "title": "Pipeline OpenTelemetry (OTel Collector)",
+    "caption": "Telemetria vendor-neutral: cambia backend senza toccare il codice",
+    "nodes": [
+      { "badge": "App", "label": "SDK OTel", "sub": "Traces, Metrics, Logs" },
+      { "badge": "Ingest", "label": "OTLP 4317/4318", "sub": "gRPC / HTTP" },
+      { "badge": "Core", "label": "OTel Collector", "sub": "Filter PII + Sampling", "highlight": true },
+      { "badge": "Backend", "label": "LGTM / OpenObserve", "sub": "S3 / Parquet", "ask": "Cos'è OpenObserve?" }
+    ],
+    "edges": ["OTLP", "batch", "fan-out"],
+    "footnote": "Un solo collettore per metriche, log e distributed tracing"
+  },
+  "obs-prometheus-victoriametrics": {
+    "archetype": "CompareSplit",
+    "title": "Prometheus vs VictoriaMetrics",
+    "caption": "Confronto operativo su RAM, retention e cardinalita",
+    "nodes": [
+      { "badge": "Standard", "label": "Prometheus", "sub": "Pull /metrics, 15-30g retention, PromQL" },
+      { "badge": "High Efficiency", "label": "VictoriaMetrics", "sub": "3-5x meno RAM, anni su 1 nodo, MetricsQL", "highlight": true },
+      { "badge": "Verdetto", "label": "Drop-in PromQL: parti con Prometheus, passa a VM per long-term o alta cardinalita", "ask": "Cosa sono SLI, SLO ed Error Budget?" }
+    ]
+  },
+  "obs-grafana-alloy-loki-tempo": {
+    "archetype": "ConceptSpotlight",
+    "title": "Stack Grafana LGTM",
+    "caption": "Correlazione unificata via trace_id su object storage S3",
+    "nodes": [
+      { "badge": "UI", "label": "Grafana", "sub": "Dashboard + Correlazione", "highlight": true },
+      { "badge": "Agent", "label": "Grafana Alloy", "sub": "OTLP Collector" },
+      { "badge": "Logs", "label": "Loki", "sub": "Solo label indicizzate" },
+      { "badge": "Traces", "label": "Tempo", "sub": "Zero indici su S3" },
+      { "badge": "Metrics", "label": "Prometheus / Mimir", "sub": "PromQL + Alert", "ask": "Prometheus vs VictoriaMetrics: quale scegliere?" }
+    ]
+  },
+  "obs-slo-error-budget": {
+    "archetype": "PipelineFlow",
+    "title": "SLI, SLO ed Error Budget",
+    "caption": "Sposta gli alert dalla CPU ai sintomi reali degli utenti",
+    "nodes": [
+      { "badge": "Misura", "label": "SLI", "sub": "% HTTP <500 e <300ms" },
+      { "badge": "Target", "label": "SLO 99.9%", "sub": "43.2 min / 30 giorni", "highlight": true },
+      { "badge": "Margine", "label": "Error Budget", "sub": "Velocita rilascio" },
+      { "badge": "Alert", "label": "Burn Rate", "sub": "Sveglia solo se brucia" }
+    ],
+    "edges": ["soglia", "residuo", "page on-call"],
+    "footnote": "SLA esterno contrattuale sempre piu largo dello SLO interno"
+  },
+  "k8s-gateway-api-ingress": {
+    "archetype": "ArchitectureStack",
+    "title": "Kubernetes Gateway API",
+    "caption": "Separazione pulita tra infrastruttura e rotte applicative",
+    "nodes": [
+      { "badge": "Infra", "label": "GatewayClass (Envoy / Cilium / Traefik)", "sub": "Controller del cluster" },
+      { "badge": "Platform", "label": "Gateway (TLS, porte 80/443, IP)", "sub": "Gestito dal team ops" },
+      { "badge": "App Team", "label": "HTTPRoute / GRPCRoute (Canary 90/10)", "sub": "Zero annotazioni proprietarie", "highlight": true },
+      { "badge": "Workload", "label": "Service -> Pod v1 / v2", "sub": "Routing nativo L7", "ask": "Come si configurano le NetworkPolicy di Kubernetes?" }
+    ]
+  },
+  "k8s-cilium-cni-ebpf": {
+    "archetype": "CompareSplit",
+    "title": "iptables kube-proxy vs Cilium eBPF",
+    "caption": "Networking e sicurezza Kubernetes direttamente nel kernel",
+    "nodes": [
+      { "badge": "Legacy", "label": "kube-proxy + iptables", "sub": "Catene lineari O(N), poca visibilita L7" },
+      { "badge": "Moderno", "label": "Cilium eBPF + Hubble", "sub": "Mappe O(1), WireGuard auto, L7 policy", "highlight": true },
+      { "badge": "Risultato", "label": "Meno latenza su cluster grandi + osservabilita live dei drop con Hubble", "ask": "Come opera la runtime security basata su eBPF?" }
+    ]
+  },
+  "k8s-networkpolicy-zero-trust": {
+    "archetype": "DecisionRouter",
+    "title": "Kubernetes NetworkPolicy Default-Deny",
+    "caption": "Da rete piatta a micro-segmentazione per namespace",
+    "nodes": [
+      { "badge": "Policy", "label": "Default-Deny Ingress", "sub": "Blocca tutto", "highlight": true },
+      { "badge": "Allow", "label": "Gateway -> Frontend", "sub": "Solo porta 8080" },
+      { "badge": "Allow", "label": "Backend -> PostgreSQL", "sub": "Solo 5432 + label app" },
+      { "badge": "Deny", "label": "Movimento laterale", "sub": "Drop silenzioso CNI", "ask": "Cos'è Cilium CNI?" }
+    ],
+    "edges": ["esplicita", "esplicita", "bloccata"]
+  },
+  "k8s-crashloop-oom-debug": {
+    "archetype": "DecisionRouter",
+    "title": "Triage Pod Kubernetes",
+    "caption": "3 stati, 3 comandi per trovare subito la root cause",
+    "nodes": [
+      { "badge": "Triage", "label": "kubectl describe pod", "sub": "Eventi + Exit Code", "highlight": true },
+      { "badge": "Exit 137", "label": "OOMKilled", "sub": "Superato limits.memory", "ask": "Come dimensionare CPU e memoria (requests, limits e QoS) sui Pod Kubernetes?" },
+      { "badge": "Registry", "label": "ImagePullBackOff", "sub": "Tag errato o imagePullSecrets" },
+      { "badge": "Exit 1/2", "label": "CrashLoopBackOff", "sub": "Controlla logs --previous e probe" }
+    ],
+    "edges": ["RAM", "pull", "crash"]
+  },
+  "redis-persistenza-rdb-aof": {
+    "archetype": "CompareSplit",
+    "title": "Redis e Valkey: RDB vs AOF",
+    "caption": "Scegliere tra snapshot veloci, durabilita al secondo o pura cache",
+    "nodes": [
+      { "badge": "Snapshot", "label": "RDB (dump.rdb)", "sub": "Ripartenza rapida, possibile perdita minuti" },
+      { "badge": "Log", "label": "AOF (everysec)", "sub": "Perdita max 1s, ideale per code job", "highlight": true },
+      { "badge": "Best Practice", "label": "Usa AOF + RDB preamble per dati persistenti; disabilita entrambi se e pura cache", "ask": "Come configurare maxmemory e le eviction policy su Redis?" }
+    ]
+  },
+  "zfs-slog-optane-sync-writes": {
+    "archetype": "PipelineFlow",
+    "title": "ZFS SLOG per Scritture Sincrone",
+    "caption": "Accelera solo fsync/O_SYNC (NFS, DB, VM) con SSD dotato di PLP",
+    "nodes": [
+      { "badge": "App/DB", "label": "fsync / O_SYNC", "sub": "Attende ACK disco" },
+      { "badge": "ZIL", "label": "SLOG (Optane/PLP)", "sub": "ACK in microsecondi", "highlight": true },
+      { "badge": "RAM", "label": "TXG Batch (~5s)", "sub": "Accorpa scritture" },
+      { "badge": "Pool", "label": "VDEV Principale", "sub": "Scrittura sequenziale", "ask": "Come funziona uno Special VDEV in ZFS?" }
+    ],
+    "edges": ["sync write", "flush", "commit"],
+    "footnote": "Non accelera le scritture asincrone: mai usare SSD consumer senza PLP"
+  },
+  "notifica-incidenti-nis2-tempistiche": {
+    "archetype": "TimelineSequence",
+    "title": "Timeline Notifiche NIS2 (CSIRT / ACN)",
+    "caption": "Scadenze vincolanti D.Lgs. 138/2024 dalla conoscenza dell'incidente",
+    "nodes": [
+      { "badge": "T0", "label": "Rilevazione", "sub": "Incidente significativo" },
+      { "badge": "24 ore", "label": "Preallarme", "sub": "Sospetto illecito / cross-border", "highlight": true },
+      { "badge": "72 ore", "label": "Notifica", "sub": "Gravita, impatto e IoC" },
+      { "badge": "1 mese", "label": "Report Finale", "sub": "Root cause e mitigazioni", "ask": "Quali sono gli obblighi tecnici minimi dell'Articolo 21 NIS2?" }
+    ],
+    "edges": ["early warning", "update", "chiusura"],
+    "footnote": "Non attendere la forensics completa prima del preallarme a 24 ore"
+  }
+}

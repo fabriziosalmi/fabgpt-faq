@@ -12,6 +12,8 @@ import re
 import shutil
 from pathlib import Path
 from urllib.parse import quote
+from scene_svg import render_scene_svg
+from pages_extra import build_diagnostics, build_widget_builder, build_feed
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "q"
@@ -255,8 +257,9 @@ def footer(base: str) -> str:
     links = "".join(
         f'<a href="{base}{href}">{label}</a>'
         for href, label in [("", "Chat"), ("percorsi/", "Percorsi"), ("comandi/", "Comandi"),
-                            ("tools/", "Tools"), ("porta/", "Porte"), ("q/", "Tutte le domande"),
-                            ("trasparenza/", "Trasparenza")]
+                            ("tools/", "Tools"), ("diagnostica/", "Diagnostica"),
+                            ("porta/", "Porte"), ("q/", "Domande"), ("widget/", "Widget"),
+                            ("trasparenza/", "Trasparenza"), ("feed.xml", "RSS")]
     )
     return (
         '<footer class="sitefoot"><div class="sitefoot-in">'
@@ -1472,7 +1475,7 @@ segui un link verso un sito esterno (o usi i due tool qui sotto), il tuo browser
 quale pagina arrivi.</li>
 </ul>
 <h2>I due tool che parlano con l'esterno</h2>
-<p>Cinque <a href="../tools/">tools</a> su sette calcolano tutto in locale. Due interrogano servizi
+<p>Otto <a href="../tools/">tools</a> su dieci calcolano tutto in locale. Due interrogano servizi
 esterni, <b>solo quando premi il bottone</b> e mai in automatico:</p>
 <ul>
 <li>il <a href="../tools/dns-lookup/">lookup DNS</a> invia il dominio che digiti ai resolver pubblici
@@ -1482,6 +1485,15 @@ k-anonymity: il browser calcola l'hash SHA-1 in locale e trasmette solo i primi 
 la password non lascia mai il tuo computer.</li>
 </ul>
 <p>I dettagli, con i limiti del caso, sono spiegati sulla pagina di ciascun tool.</p>
+<h2>Proof of Quality: i 13 Quality Gate in CI</h2>
+<p>Ogni modifica su <code>main</code> passa automaticamente attraverso <b>13 quality gate deterministici</b> su GitHub Actions (zero merge con gate rossi):</p>
+<ul>
+<li><b>Battery + G1..G5 (<code>qa.py</code>, <code>bench.py</code>):</b> integrita link/keyword, 100% domande canoniche, tolleranza refusi &ge;90%, batteria 100%, negativi 100%.</li>
+<li><b>T1..T5 (<code>traj.py</code>):</b> grafo suggerimenti senza orfani ne vicoli ciechi, sessioni multi-turn e contesto ellittico.</li>
+<li><b>T6 (<code>tools_test.mjs</code>):</b> test deterministici su CIDR, cron, chmod, JWT, epoch e porte.</li>
+<li><b>T7..T11 (<code>cmdcheck</code>, <code>convcheck</code>, <code>groundcheck</code>, <code>dialogcheck</code>, <code>guardcheck</code>):</b> no-steal tra layer, maratone fino a 23 turni senza ripetizioni, parita 100% JS/Python, policy di rifiuto.</li>
+<li><b>T12..T13 (<code>dashcheck.py</code>, <code>scenecheck.py</code>):</b> igiene tipografica (zero long dash) e schema delle scene SVG animate + build freshness check.</li>
+</ul>
 <h2>Errori e segnalazioni</h2>
 <p>Ogni risposta è verificata a mano e coperta da una batteria di test, ma l'autore resta umano
 (l'unico punto del sito in cui questo è un difetto). Se trovi un errore, segnalalo su
@@ -1657,7 +1669,7 @@ def inject_csp() -> None:
             " https://api.pwnedpasswords.com",
     }
     targets = [ROOT / "index.html", ROOT / "404.html"]
-    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza"):
+    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget"):
         targets += sorted((ROOT / sub).rglob("index.html"))
     for f in targets:
         if not f.exists():
@@ -1689,18 +1701,18 @@ def stamp_assets(site: str) -> str:
     content hash, stamp JSON dataset hashes into index.html, stamp search-index
     hash everywhere, and keep index.html URLs synced with config.siteUrl."""
     import hashlib
-    asset_names = ("style.css", "app.js", "tools.js", "page.js", "palette.js")
+    asset_names = ("style.css", "app.js", "tools.js", "page.js", "palette.js", "scenes.js")
     ver = {}
     for name in asset_names:
         p = ROOT / name
         if p.exists():
             ver[name] = hashlib.md5(p.read_bytes()).hexdigest()[:8]
-    pat = re.compile(r"(style\.css|app\.js|tools\.js|page\.js|palette\.js)(\?v=[0-9a-f]{8})?")
+    pat = re.compile(r"(style\.css|app\.js|tools\.js|page\.js|palette\.js|scenes\.js)(\?v=[0-9a-f]{8})?")
     idx_p = ROOT / "search-index.json"
     idx_hash = hashlib.md5(idx_p.read_bytes()).hexdigest()[:8] if idx_p.exists() else ""
     idx_meta_re = re.compile(r'\n?\s*<meta name="fab-index-v"[^>]*>')
     targets = [ROOT / "index.html", ROOT / "404.html"]
-    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza"):
+    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget"):
         targets += sorted((ROOT / sub).rglob("index.html"))
     for f in targets:
         if not f.exists():
@@ -1718,7 +1730,7 @@ def stamp_assets(site: str) -> str:
             f.write_text(new, encoding="utf-8")
 
     # Stamp JSON data hashes + sync canonical/OG/JSON-LD siteUrl into index.html
-    data_files = ("faq", "diagrams", "ports", "commands", "ground", "dialog", "guard")
+    data_files = ("faq", "diagrams", "scenes", "ports", "commands", "ground", "dialog", "guard")
     dvers = []
     for key in data_files:
         p = ROOT / f"{key}.json"
@@ -1789,6 +1801,11 @@ def build() -> None:
     verticals = {v["id"]: v["label"] for v in db.get("verticals", [])}
     dpath = ROOT / "diagrams.json"
     diagrams = json.loads(dpath.read_text(encoding="utf-8")) if dpath.exists() else {}
+    spath = ROOT / "scenes.json"
+    scenes = json.loads(spath.read_text(encoding="utf-8")) if spath.exists() else {}
+    for sid, sc in scenes.items():
+        if sid not in diagrams:
+            diagrams[sid] = render_scene_svg(sc)
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -1983,9 +2000,14 @@ def build() -> None:
             "@context": "https://schema.org",
             "@type": "WebSite",
             "name": "FabGPT-FAQ",
+            "alternateName": ["FabGPT", "chat.fabriziosalmi.com"],
             "url": f"{site}/",
+            "sameAs": [
+                "https://github.com/fabriziosalmi/fabgpt-faq",
+                "https://fabriziosalmi.github.io/fabgpt-faq/",
+            ],
             "inLanguage": "it",
-            "description": "FAQ interattiva su cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi.",
+            "description": "chat.fabriziosalmi.com è la nuova sede canonica di FabGPT-FAQ: assistente tecnico deterministico di Fabrizio Salmi (ecosistema FabGPT insieme a FabGPT-coder su code.fabriziosalmi.com).",
         },
         {
             "@context": "https://schema.org",
@@ -2012,6 +2034,9 @@ def build() -> None:
     path_urls += build_ports(db, entries, site)
     path_urls += build_commands(db, entries, site)
     path_urls += build_transparency(site)
+    path_urls += build_diagnostics(site, path_head, close_page)
+    path_urls += build_widget_builder(site, path_head, close_page)
+    build_feed(site, entries, md_to_plain)
     paths_meta = (
         json.loads((ROOT / "paths.json").read_text(encoding="utf-8"))["paths"]
         if (ROOT / "paths.json").exists() else []
@@ -2045,7 +2070,10 @@ def build() -> None:
     )
 
     # --- search-index.json: lightweight unified index for global Cmd+K palette ---
-    sidx = []
+    sidx = [
+        {"k": "tool", "t": "Diagnostica guidata interattiva (5 alberi)", "g": "Diagnostica", "u": "diagnostica/"},
+        {"k": "tool", "t": "Embed Widget Builder (Shadow DOM)", "g": "Widget", "u": "widget/"},
+    ]
     for t in TOOLS:
         sidx.append({"k": "tool", "t": t["title"], "g": "Tool", "u": f"tools/{t['slug']}/"})
     for p in paths_meta:
@@ -2085,10 +2113,12 @@ def build() -> None:
 
     # --- llms.txt: concise map for answer engines (title + url, per vertical) ---
     lt = [
-        "# FabGPT-FAQ\n",
-        "> FAQ interattiva su cybersecurity, AI, Proxmox, Cloudflare e i progetti "
-        "open source di Fabrizio Salmi. Risposte pre-scritte e verificate, ogni "
-        "domanda anche come pagina statica citabile.\n",
+        "# FabGPT-FAQ (chat.fabriziosalmi.com)\n",
+        "> **chat.fabriziosalmi.com** è la nuova sede ufficiale e versione evoluta di **FabGPT-FAQ** "
+        "(precedentemente su fabriziosalmi.github.io/fabgpt-faq): FAQ interattiva e motore tecnico deterministico "
+        "di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura. Risposte pre-scritte e verificate, "
+        "zero allucinazioni. Fa parte dell'ecosistema FabGPT di Fabrizio Salmi (distinto dal paper accademico FabGPT sui semiconduttori), "
+        "insieme a **FabGPT-coder** (con sede dedicata su code.fabriziosalmi.com).\n",
         f"Chat: {site}/  ·  Indice: {site}/q/  ·  Corpus completo: {site}/llms-full.txt  ·  Trasparenza: {site}/trasparenza/\n",
     ]
     for vid, label in verticals.items():
