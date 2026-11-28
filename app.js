@@ -142,18 +142,21 @@
     return best;
   }
 
-  function scoreEntry(entry, inputNorm, inputTokens) {
+  function scoreEntry(entry, inputNorm, inputTokens, allowSpaceless) {
     let score = 0;
-    const inputNoSp = inputNorm ? inputNorm.replace(/ /g, '') : '';
+    const inputNoSp = (allowSpaceless && inputNorm) ? inputNorm.replace(/ /g, '') : '';
     for (const raw of entry.keywords) {
       const kw = norm(raw);
       if (!kw) continue;
       if (kw.includes(' ')) {
-        // Multi-word keyword: exact substring or spaceless match wins (handles fused words like "come tichiami");
-        // otherwise every unique content word must be present.
+        // Multi-word keyword: exact substring wins (but only for phrases of
+        // at least 5 chars: "up d" must not match inside "backup di");
+        // spaceless match runs only in Pass 2 fallback (fused words like "come tichiami").
         if (kw.length >= 5 && inputNorm.includes(kw)) { score += 2; continue; }
-        const kwNoSp = kw.replace(/ /g, '');
-        if (kwNoSp.length >= 6 && inputNoSp.includes(kwNoSp)) { score += 2; continue; }
+        if (allowSpaceless) {
+          const kwNoSp = kw.replace(/ /g, '');
+          if (kwNoSp.length >= 6 && inputNoSp.includes(kwNoSp)) { score += 2; continue; }
+        }
         const words = [...new Set(kw.split(' ').filter(w => w.length > 1 && !STOPWORDS.has(w)))];
         if (words.length < 2) continue;
         let total = 0, all = true;
@@ -210,8 +213,17 @@
     const pool = DB.entries.concat(DB.smalltalk || []);
     let best = null, bestScore = 0;
     for (const entry of pool) {
-      const s = scoreEntry(entry, inputNorm, inputTokens);
+      const s = scoreEntry(entry, inputNorm, inputTokens, false);
       if (s > bestScore) { bestScore = s; best = entry; }
+    }
+    // Pass 2 (fused-word rescue): only when Pass 1 found no match, retry with spaceless
+    // phrase matching so fused Italian queries ("come tichiami ?", "cosèunwaf") resolve
+    // cleanly with zero interference on normal queries.
+    if (!best) {
+      for (const entry of pool) {
+        const s = scoreEntry(entry, inputNorm, inputTokens, true);
+        if (s > bestScore) { bestScore = s; best = entry; }
+      }
     }
     // Pre-score direct command cards so a confident command query (e.g. "rm -rf /")
     // is never hijacked by the previous turn's contextual rescue (mirrored in qa.py).
