@@ -735,9 +735,11 @@
     const words = text.split(/(?<=\s)/); // keep whitespace attached
     const cfg = DB.config.typing || {};
     const minD = cfg.minDelay ?? 18, maxD = cfg.maxDelay ?? 55, perTick = cfg.wordsPerTick ?? 2;
-    let i = 0, buffer = '', timer = null;
+    let i = 0, buffer = '', timer = null, finished = false;
 
-    function done() {
+    function done(immediate) {
+      if (finished) return;
+      finished = true;
       target.classList.remove('typing');
       streaming = false;
       finishStream = null;
@@ -777,45 +779,65 @@
         fig.appendChild(svgContainer.firstElementChild);
         contentEl.appendChild(fig);
       }
-      // Evidence Card in chat when answer links a fabriziosalmi/* repo
-      const repoMatch = text.match(/github\.com\/fabriziosalmi\/([A-Za-z0-9_.-]+)/);
-      if (repoMatch) {
-        const repo = repoMatch[1].replace(/\.git$/, '').replace(/\.$/, '');
-        if (repo && repo !== diagramId) {
-          const pe = DB && DB.entries && DB.entries.find(x => x.id === repo);
-          const card = document.createElement('aside');
-          card.className = 'sol-box';
-          card.innerHTML =
-            '<span class="sol-kicker">Soluzione open source</span>' +
-            '<strong>' + escapeHtml(repo) + '</strong>' +
-            '<p>' + escapeHtml(pe ? pe.question : 'Progetto open source di Fabrizio Salmi citato in questa risposta.') + '</p>' +
-            '<div class="sol-links">' +
-            (pe ? '<button type="button" class="sol-ask-btn">Approfondisci qui →</button>' : '') +
-            '<a href="https://github.com/fabriziosalmi/' + encodeURIComponent(repo) + '" target="_blank" rel="noopener">GitHub ↗</a>' +
-            '</div>';
-          if (pe) {
-            card.querySelector('.sol-ask-btn').addEventListener('click', () => {
-              if (streaming && finishStream) finishStream();
-              ask(pe.question);
-            });
+
+      const appendMeta = () => {
+        if (!contentEl.isConnected) return;
+        // Evidence Card in chat when answer links a fabriziosalmi/* repo
+        const repoMatch = text.match(/github\.com\/fabriziosalmi\/([A-Za-z0-9_.-]+)/);
+        if (repoMatch) {
+          const repo = repoMatch[1].replace(/\.git$/, '').replace(/\.$/, '');
+          if (repo && repo !== diagramId) {
+            const pe = DB && DB.entries && DB.entries.find(x => x.id === repo);
+            const card = document.createElement('aside');
+            card.className = 'sol-box turn-meta-in';
+            card.innerHTML =
+              '<span class="sol-kicker">Soluzione open source</span>' +
+              '<strong>' + escapeHtml(repo) + '</strong>' +
+              '<p>' + escapeHtml(pe ? pe.question : 'Progetto open source di Fabrizio Salmi citato in questa risposta.') + '</p>' +
+              '<div class="sol-links">' +
+              (pe ? '<button type="button" class="sol-ask-btn">Approfondisci qui →</button>' : '') +
+              '<a href="https://github.com/fabriziosalmi/' + encodeURIComponent(repo) + '" target="_blank" rel="noopener">GitHub ↗</a>' +
+              '</div>';
+            if (pe) {
+              card.querySelector('.sol-ask-btn').addEventListener('click', () => {
+                if (streaming && finishStream) finishStream();
+                ask(pe.question);
+              });
+            }
+            contentEl.appendChild(card);
           }
-          contentEl.appendChild(card);
         }
+        if (questionText) {
+          sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
+          const snapshot = sessionTurns.slice();
+          const bar = copyQaAction(questionText, text, snapshot);
+          bar.classList.add('turn-meta-in');
+          contentEl.appendChild(bar);
+        }
+        scrollToBottom(false);
+      };
+
+      const appendChips = () => {
+        if (!contentEl.isConnected) return;
+        renderChips(suggest, contentEl);
+        scrollToBottom(false);
+        if (onDone) onDone();
+      };
+
+      // Closure cadence: 80ms breath before actions/evidence, +40ms micro-stagger before chips
+      if (immediate || document.hidden) {
+        appendMeta();
+        appendChips();
+      } else {
+        setTimeout(appendMeta, 80);
+        setTimeout(appendChips, 120);
       }
-      if (questionText) {
-        sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
-        const snapshot = sessionTurns.slice();
-        contentEl.appendChild(copyQaAction(questionText, text, snapshot));
-      }
-      renderChips(suggest, contentEl);
-      scrollToBottom(false);
-      if (onDone) onDone();
     }
 
     finishStream = () => {
       clearTimeout(timer);
       target.innerHTML = renderMd(text);
-      done();
+      done(true);
     };
 
     function tick() {
@@ -943,12 +965,14 @@
       setCtx(entry);                                // cards and ground carry context too
     }
     crumbForEntry(entry);
-    // retention: track how long the user stays inside one vertical
+    // retention: track how long the user stays inside one vertical + ambient micro-tint
     if (entry && entry.vertical) {
+      document.documentElement.dataset.vert = entry.vertical;
       vertStreak = (vertStreak.v === entry.vertical)
         ? { v: entry.vertical, n: vertStreak.n + 1 }
         : { v: entry.vertical, n: 1 };
     } else if (!entry) {
+      delete document.documentElement.dataset.vert;
       vertStreak = { v: null, n: 0 };
     }
     // a ground answer with no suggestions of its own bridges back to the hubs
