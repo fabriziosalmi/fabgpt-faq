@@ -1249,7 +1249,7 @@ def build_tools(db, entries, site) -> list:
 <a class="ask" href="../../">{icon("chat")} Chiedi in chat</a>
 <style>
   .tool-box {{ border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); padding: 16px; }}
-  .tool-box input {{ width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--text); transition: border-color var(--t), box-shadow var(--t); }}
+  .tool-box input {{ width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--text); transition: border-color var(--t), box-shadow var(--t); }}
   .tool-box input:focus {{ outline: none; border-color: var(--accent); box-shadow: var(--ring); }}
   .tool-ex {{ margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }}
   .tool-ex .ex {{ font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text-dim); cursor: pointer; }}
