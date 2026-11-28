@@ -735,6 +735,54 @@
           "why": "Imporre guardrail automatici in admission (niente :latest, firme Cosign)."
         }
       ]
+    },
+    {
+      "slug": "dati-messaging-disaster-recovery",
+      "title": "Dati, Messaging e Disaster Recovery in produzione",
+      "tagline": "Da PostgreSQL MVCC/Partitioning e DuckDB/Iceberg fino a Kafka/NATS, Debezium CDC, Redis caching, S3 WORM e Restore Drill.",
+      "intro": "Architettura dati e resilienza operativa: come scegliere broker, evitare dual-write e cache stampede, proteggere backup con S3 Object Lock e verificare davvero il disaster recovery.",
+      "steps": [
+        {
+          "entry": "postgres-isolation-levels-mvcc",
+          "why": "Capire MVCC, livelli di isolamento e prevenire race condition su dati critici."
+        },
+        {
+          "entry": "postgres-partitioning-vs-sharding",
+          "why": "Scalare tabelle da miliardi di righe con partition pruning e DROP istantaneo."
+        },
+        {
+          "entry": "postgres-jsonb-gin-schema-design",
+          "why": "Progettare schemi ibridi relazionale + JSONB indicizzati con jsonb_path_ops."
+        },
+        {
+          "entry": "redis-caching-patterns-stampede",
+          "why": "Proteggere il database con Cache-Aside, TTL jitter e anti-stampede."
+        },
+        {
+          "entry": "kafka-vs-nats-vs-rabbitmq",
+          "why": "Scegliere il message broker giusto tra RabbitMQ, Kafka e NATS JetStream."
+        },
+        {
+          "entry": "debezium-cdc-outbox-pattern",
+          "why": "Eliminare il dual-write problem con Transactional Outbox e WAL CDC."
+        },
+        {
+          "entry": "idempotency-keys-retry-dlq",
+          "why": "Rendere API e consumer immuni a duplicati, retry storm e poison messages."
+        },
+        {
+          "entry": "duckdb-analytics-parquet-locale",
+          "why": "Fare analytics veloce su Parquet e S3 senza complessita di cluster Spark."
+        },
+        {
+          "entry": "s3-lifecycle-object-lock-immutability",
+          "why": "Blindare i backup offsite contro ransomware con S3 Object Lock WORM."
+        },
+        {
+          "entry": "dr-game-day-restore-drill",
+          "why": "Misurare l'RTO reale con restore drill periodici su sandbox isolata."
+        }
+      ]
     }
   ]
 }

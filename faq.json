@@ -4536,7 +4536,8 @@
       "suggest": [
         "backup-3-2-1",
         "perche-usare-un-password-manager",
-        "incident-response-le-prime-ore"
+        "incident-response-le-prime-ore",
+        "disaster-recovery-restore-drill-test-backup"
       ]
     },
     {
@@ -6095,7 +6096,9 @@
         "cluster-proxmox-e-quorum",
         "migrazione-live-tra-nodi",
         "alta-disponibilita-proxmox",
-        "perche-usare-zfs-su-proxmox"
+        "perche-usare-zfs-su-proxmox",
+        "ceph-3-nodi-proxmox-architettura-rete-osd",
+        "nfsv4-vs-iscsi-vs-smb3-storage-condiviso"
       ]
     },
     {
@@ -16231,7 +16234,9 @@
         "cos-e-terraform-opentofu",
         "blue-green-vs-canary-vs-rolling-deployment",
         "ambienti-preview-effimeri-per-pull-request",
-        "nix-flakes-devbox-ambienti-riproducibili-ci"
+        "nix-flakes-devbox-ambienti-riproducibili-ci",
+        "idempotency-keys-retry-backoff-dlq",
+        "celery-vs-dramatiq-vs-arq-python-code"
       ]
     },
     {
@@ -16554,7 +16559,8 @@
         "cos-e-tailscale-mesh-vpn",
         "cos-e-btrfs-snapshot-e-checksum",
         "cos-e-il-cgnat-e-come-uscirne",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "s3-object-lock-worm-lifecycle-anti-ransomware"
       ]
     },
     {
@@ -16764,7 +16770,11 @@
         "redis-cache-valkey",
         "sqlite-quando-basta",
         "clickhouse-database-colonnare",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "postgresql-livelli-isolamento-sql-mvcc",
+        "postgresql-table-partitioning-vs-sharding",
+        "postgresql-jsonb-indici-gin-schema-design",
+        "debezium-cdc-transactional-outbox-postgresql"
       ]
     },
     {
@@ -16791,7 +16801,10 @@
         "postgresql-vs-mysql-mariadb",
         "sqlite-quando-basta",
         "clickhouse-database-colonnare",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "redis-valkey-caching-patterns-cache-stampede",
+        "redis-valkey-streams-vs-pubsub",
+        "kafka-vs-nats-jetstream-vs-rabbitmq-confronto"
       ]
     },
     {
@@ -16846,7 +16859,10 @@
         "sqlite-quando-basta",
         "redis-cache-valkey",
         "postgresql-vs-mysql-mariadb",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "duckdb-analytics-olap-parquet-s3-locale",
+        "apache-parquet-vs-iceberg-lakehouse-s3",
+        "dbt-vs-sqlmesh-pipeline-elt"
       ]
     },
     {
@@ -22077,6 +22093,376 @@
         "kubernetes-rbac-least-privilege-serviceaccount",
         "sigstore-cosign-firmare-verificare-immagini-container",
         "sicurezza-di-kubernetes-pod-security"
+      ]
+    },
+    {
+      "id": "duckdb-analytics-parquet-locale",
+      "slug": "duckdb-analytics-olap-parquet-s3-locale",
+      "vertical": "tools",
+      "question": "Cos'è DuckDB e quando sostituisce Spark o un data warehouse per analytics su Parquet e S3?",
+      "keywords": [
+        "duckdb parquet analytics",
+        "duckdb vs spark",
+        "duckdb s3 query",
+        "olap in-process duckdb",
+        "interrogare parquet localmente",
+        "duckdb sql cli"
+      ],
+      "answers": [
+        "**DuckDB** è lo SQLite dell'analytics (OLAP colonnare vettorizzato in-process): un singolo binario o libreria Python senza server né cluster che interroga file **Parquet, CSV, JSON e tabelle Iceberg** direttamente su disco o su S3/R2/GCS a velocità di gigabyte al secondo.\n\nPer dataset fino a qualche centinaio di GB (il 90% dei carichi analitici reali) evita completamente l'overhead operativo di Spark o BigQuery, usando *predicate pushdown* e *column pruning* per leggere solo i byte necessari dal bucket.\n\n```sql\nINSTALL httpfs; LOAD httpfs;\nSELECT country, COUNT(*) AS views, SUM(revenue_eur) AS total\nFROM read_parquet('s3://analytics-prod/events/2026/*.parquet')\nWHERE event_date >= DATE '2026-11-01'\nGROUP BY country ORDER BY total DESC LIMIT 10;\n```\n\nAbbinalo a Python (`import duckdb`) o CLI per validare pipeline dati, generare report e trasformare CSV sporchi in Parquet compressi ZSTD."
+      ],
+      "suggest": [
+        "apache-parquet-vs-iceberg-lakehouse-s3",
+        "clickhouse-database-colonnare",
+        "dbt-vs-sqlmesh-pipeline-elt"
+      ]
+    },
+    {
+      "id": "apache-parquet-vs-iceberg-lakehouse",
+      "slug": "apache-parquet-vs-iceberg-lakehouse-s3",
+      "vertical": "tools",
+      "question": "Che differenza c'è tra Apache Parquet e Apache Iceberg in un'architettura Lakehouse su S3?",
+      "keywords": [
+        "apache parquet vs iceberg",
+        "apache iceberg lakehouse",
+        "iceberg time travel acid",
+        "formato colonnare parquet",
+        "table format iceberg s3",
+        "hidden partitioning iceberg"
+      ],
+      "answers": [
+        "Spesso vengono confusi, ma lavorano su due livelli diversi dello stack dati:\n\n- **Apache Parquet** è un **formato di file** colonnare compresso (immaginalo come un singolo file `.parquet` immutabile): ottimo per leggere solo 3 colonne su 50, ma da solo non supporta transazioni ACID, `UPDATE`/`DELETE` sicuri né evoluzione schema coordinata.\n- **Apache Iceberg** è un **table format** sopra file Parquet: mantiene uno strato di metadati (snapshot manifest + catalogo REST) che abilita transazioni ACID multi-engine (DuckDB, Spark, Trino, BigQuery), **time-travel** (`AS OF`), schema evolution senza riscrivere i file e *hidden partitioning*.\n\n```sql\nSELECT COUNT(*) FROM prod.revenue_daily\nFOR SYSTEM_TIME AS OF TIMESTAMP '2026-11-27 10:00:00';\n```\n\nRegola pratica: usa Parquet puro per export/archivi statici; adotta Iceberg appena hai più scrittori, aggiornamenti incrementali o requisiti di audit storico."
+      ],
+      "suggest": [
+        "duckdb-analytics-olap-parquet-s3-locale",
+        "clickhouse-database-colonnare",
+        "s3-object-lock-worm-lifecycle-anti-ransomware"
+      ]
+    },
+    {
+      "id": "kafka-vs-nats-vs-rabbitmq",
+      "slug": "kafka-vs-nats-jetstream-vs-rabbitmq-confronto",
+      "vertical": "tools",
+      "question": "Kafka, NATS JetStream o RabbitMQ: quale message broker scegliere e quando?",
+      "keywords": [
+        "kafka vs nats vs rabbitmq",
+        "nats jetstream vs kafka",
+        "rabbitmq vs kafka differenze",
+        "quale message broker scegliere",
+        "event streaming vs message queue",
+        "redpanda vs kafka"
+      ],
+      "answers": [
+        "Scegliere il broker sbagliato complica inutilmente l'infrastruttura per anni. Le differenze reali:\n\n- **RabbitMQ**: smart broker per **task queue** e routing complesso (topic, headers, dead-letter, priority queue). Messaggi cancellati dopo ACK; ideale per job asincroni e microservizi transazionali.\n- **Apache Kafka** (o Redpanda): **distributed commit log** immutabile con retention lunga (giorni/mesi) e replay per multipli consumer group indipendenti. Standard per event streaming ad altissimo throughput e CDC, ma più pesante da operare.\n- **NATS + JetStream**: un singolo binario Go da ~20 MB, latenza sub-millisecondo, supporta sia pub/sub effimero sia stream persistenti, KV e Object Store. Scelta eccellente per architetture snelle, edge e self-hosting.\n\n```bash\n# Creare uno stream persistente NATS JetStream con retention 7 giorni\nnats stream add ORDERS --subjects 'orders.*' --storage file --max-age 7d --replicas 3\n```\n\nRegola d'oro: non installare un cluster Kafka per smaltire 50 email al minuto; usa Postgres/Redis/NATS o RabbitMQ."
+      ],
+      "suggest": [
+        "debezium-cdc-transactional-outbox-postgresql",
+        "idempotency-keys-retry-backoff-dlq",
+        "redis-valkey-streams-vs-pubsub"
+      ]
+    },
+    {
+      "id": "debezium-cdc-outbox-pattern",
+      "slug": "debezium-cdc-transactional-outbox-postgresql",
+      "vertical": "tools",
+      "question": "Come funzionano Change Data Capture (CDC) con Debezium e il pattern Transactional Outbox su PostgreSQL?",
+      "keywords": [
+        "debezium cdc postgresql",
+        "transactional outbox pattern",
+        "dual write problem database",
+        "logical replication wal debezium",
+        "change data capture postgres",
+        "outbox table eventi"
+      ],
+      "answers": [
+        "Scrivere sul database e subito dopo pubblicare un evento su Kafka/RabbitMQ nella stessa API crea il classico **dual-write problem**: se il broker è giù o l'app crasha tra le due chiamate, DB ed eventi divergono per sempre.\n\nIl pattern **Transactional Outbox + Debezium CDC** risolve il problema in modo atomico:\n1. La tua app scrive sia il record di business sia l'evento nella tabella `outbox` **dentro la stessa transazione SQL**.\n2. **Debezium** legge il flusso **WAL (`wal_level = logical`)** di PostgreSQL tramite un replication slot e pubblica gli eventi sul broker con garanzia *at-least-once* e impatto quasi zero sulle query.\n\n```sql\nBEGIN;\n  INSERT INTO orders (id, total_eur) VALUES (42, 199.00);\n  INSERT INTO outbox (aggregate_id, event_type, payload)\n  VALUES ('42', 'order.created', '{\"total_eur\":199.00}');\nCOMMIT;\n```\n\nMonitora sempre la dimensione del replication slot (`pg_replication_slots`) con `max_slot_wal_keep_size` per evitare che un Debezium fermo riempia il disco del primary."
+      ],
+      "suggest": [
+        "kafka-vs-nats-jetstream-vs-rabbitmq-confronto",
+        "idempotency-keys-retry-backoff-dlq",
+        "postgresql-streaming-replication-alta-disponibilita"
+      ]
+    },
+    {
+      "id": "idempotency-keys-retry-dlq",
+      "slug": "idempotency-keys-retry-backoff-dlq",
+      "vertical": "tools",
+      "question": "Come si progettano code e API resilienti con Idempotency Keys, exponential backoff con jitter e DLQ?",
+      "keywords": [
+        "idempotency key api",
+        "exponential backoff jitter",
+        "dead letter queue dlq",
+        "at-least-once delivery idempotenza",
+        "retry storm thundering herd",
+        "gestione fallimenti code"
+      ],
+      "answers": [
+        "Nei sistemi distribuiti la consegna *exactly-once* pura non esiste: lavora sempre assumendo consegna **at-least-once** (un messaggio o webhook arriverà due volte) e rendi il consumer **idempotente**.\n\nTre mattoni obbligatori:\n- **Idempotency Key**: il client invia un UUID univoco (`Idempotency-Key` header o `event_id`) salvato con vincolo `UNIQUE` su DB/Redis; una seconda consegna restituisce lo stesso esito senza addebitare o creare duplicati.\n- **Exponential backoff + Full Jitter**: raddoppia l'attesa a ogni retry aggiungendo casualità (`random(0, min(cap, base * 2^n))`) per evitare *retry storm* sincronizzati.\n- **Dead Letter Queue (DLQ)**: dopo N tentativi falliti sposta il messaggio in una coda DLQ con stacktrace per ispezione e replay manuale.\n\n```sql\nINSERT INTO processed_events (event_id, processed_at)\nVALUES ($1, now())\nON CONFLICT (event_id) DO NOTHING\nRETURNING event_id;\n```\n\nSe `RETURNING` non restituisce righe, l'evento è già stato elaborato: restituisci subito `200 OK` / ACK."
+      ],
+      "suggest": [
+        "debezium-cdc-transactional-outbox-postgresql",
+        "kafka-vs-nats-jetstream-vs-rabbitmq-confronto",
+        "celery-vs-dramatiq-vs-arq-python-code"
+      ]
+    },
+    {
+      "id": "postgres-isolation-levels-mvcc",
+      "slug": "postgresql-livelli-isolamento-sql-mvcc",
+      "vertical": "tools",
+      "question": "Livelli di isolamento SQL in PostgreSQL (`Read Committed`, `Repeatable Read`, `Serializable`): cosa cambia davvero?",
+      "keywords": [
+        "postgresql isolation levels",
+        "read committed vs repeatable read",
+        "serializable postgresql write skew",
+        "anomalie transazioni sql",
+        "select for update postgresql",
+        "mvcc isolamento postgres",
+        "livelli di isolamento sql",
+        "read committed repeatable read serializable"
+      ],
+      "answers": [
+        "Grazie a **MVCC**, in PostgreSQL i lettori non bloccano mai gli scrittori e viceversa (non esistono *dirty read*). La scelta del livello di isolamento decide quali anomalie concorrenti possono verificarsi:\n\n- **`READ COMMITTED`** (default): ogni singolo statement vede lo snapshot aggiornato all'inizio dello statement. Velocissimo, ma due `SELECT` identiche nella stessa transazione possono vedere righe diverse.\n- **`REPEATABLE READ`**: l'intera transazione vede uno snapshot congelato all'inizio. Previene *non-repeatable* e *phantom read*; se due transazioni modificano la stessa riga, la seconda fallisce con `SQLSTATE 40001` (serialization failure -> retry).\n- **`SERIALIZABLE`**: previene anche il *write skew* (es. due medici che si tolgono dal turno lasciando 0 persone di guardia) con SSI.\n\n```sql\nBEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;\n  SELECT balance FROM wallets WHERE user_id = 7 FOR UPDATE;\n  UPDATE wallets SET balance = balance - 50 WHERE user_id = 7;\nCOMMIT;\n```\n\nPer saldi, inventario e prenotazioni usa `SELECT ... FOR UPDATE` (lock pessimistico mirato) oppure `REPEATABLE READ` con retry automatico su errore `40001`."
+      ],
+      "suggest": [
+        "postgresql-lock-deadlock-diagnostica-pg-stat-activity",
+        "postgresql-autovacuum-bloat-mvcc",
+        "postgresql-vs-mysql-mariadb"
+      ]
+    },
+    {
+      "id": "postgres-partitioning-vs-sharding",
+      "slug": "postgresql-table-partitioning-vs-sharding",
+      "vertical": "tools",
+      "question": "Table Partitioning su PostgreSQL o Sharding orizzontale: quando serve davvero ciascuno?",
+      "keywords": [
+        "postgresql partitioning vs sharding",
+        "partition by range postgresql",
+        "citus sharding postgres",
+        "tabelle grandi postgresql partizionamento",
+        "drop partition vs delete",
+        "partition pruning postgres",
+        "table partitioning postgresql",
+        "sharding orizzontale postgresql"
+      ],
+      "answers": [
+        "Prima di pensare allo **sharding** (distribuire i dati su più server con Citus o sharding applicativo, che complica join, transazioni distribuite e backup), spremi fino in fondo il **Table Partitioning dichiarativo** su un singolo PostgreSQL (o TimescaleDB): gestisce comodamente miliardi di righe e decine di TB.\n\nIl partitioning per `RANGE` (es. mensile per data) offre due vantaggi enormi: **partition pruning** (il planner scarta le partizioni fuori intervallo) e retention istantanea tramite `DROP TABLE events_2025_01` (zero bloat e zero lavoro per `autovacuum` rispetto a `DELETE`).\n\n```sql\nCREATE TABLE events (\n  id BIGINT NOT NULL,\n  created_at TIMESTAMPTZ NOT NULL,\n  payload JSONB\n) PARTITION BY RANGE (created_at);\n\nCREATE TABLE events_2026_11 PARTITION OF events\n  FOR VALUES FROM ('2026-11-01') TO ('2026-12-01');\n```\n\nPassa allo sharding solo quando un singolo nodo NVMe/RAM satura davvero la capacità di scrittura (decine di migliaia di TPS sostenuti)."
+      ],
+      "suggest": [
+        "timescaledb-hypertable-serie-temporali-postgresql",
+        "postgresql-autovacuum-bloat-mvcc",
+        "postgresql-indici-btree-gin-gist-brin"
+      ]
+    },
+    {
+      "id": "postgres-jsonb-gin-schema-design",
+      "slug": "postgresql-jsonb-indici-gin-schema-design",
+      "vertical": "tools",
+      "question": "Quando usare `JSONB` su PostgreSQL (con indici GIN `jsonb_path_ops`) e quando restare su colonne relazionali?",
+      "keywords": [
+        "postgresql jsonb gin",
+        "jsonb_path_ops postgres",
+        "json vs jsonb postgresql",
+        "indicizzare jsonb postgres",
+        "quando usare jsonb",
+        "schema ibrido relazionale jsonb"
+      ],
+      "answers": [
+        "Su PostgreSQL scegli sempre **`JSONB`** (binario parsato, indicizzabile) al posto di `JSON` (testo grezzo). Il pattern vincente è **ibrido**: tieni in colonne tipizzate normali tutti i campi chiave di join, ordinamento, aggregazione e vincoli `NOT NULL`/foreign key; metti in `JSONB` solo gli attributi davvero variabili o payload webhook grezzi.\n\nPer filtrare velocemente con l'operatore `@>` (containment), crea un indice GIN con classe **`jsonb_path_ops`**: è 2-3x più piccolo e veloce del GIN di default.\n\n```sql\nCREATE INDEX idx_events_meta ON events USING gin (meta jsonb_path_ops);\n\nSELECT id FROM events WHERE meta @> '{\"provider\":\"cloudflare\",\"action\":\"block\"}';\n```\n\nAttenzione: aggiornare una singola chiave dentro un `JSONB` grande riscrive l'intero valore TOAST; se un campo cambia spesso, promuovilo a colonna dedicata."
+      ],
+      "suggest": [
+        "postgresql-indici-btree-gin-gist-brin",
+        "postgresql-explain-analyze-query-lente",
+        "postgresql-vs-mysql-mariadb"
+      ]
+    },
+    {
+      "id": "redis-caching-patterns-stampede",
+      "slug": "redis-valkey-caching-patterns-cache-stampede",
+      "vertical": "tools",
+      "question": "Pattern di caching con Redis/Valkey: Cache-Aside, TTL jitter e protezione da Cache Stampede",
+      "keywords": [
+        "redis caching patterns",
+        "cache stampede thundering herd",
+        "cache aside vs write through",
+        "ttl jitter redis",
+        "singleflight cache redis",
+        "eviction policy allkeys-lru"
+      ],
+      "answers": [
+        "Una cache configurata male può abbattere il database invece di proteggerlo. Il pattern più solido è **Cache-Aside**: l'app legge da Redis/Valkey; su *cache miss* interroga il DB, scrive in cache con TTL e risponde.\n\nDue trappole classiche in produzione:\n- **Cache Stampede (Thundering Herd)**: scade una chiave caldissima (es. homepage o catalogo) e 500 worker colpiscono il DB nello stesso millisecondo. Difesa: **TTL con jitter casuale** (+-15%), *request coalescing* (`singleflight` in Go / lock breve `SET key lock NX EX 5`) o *stale-while-revalidate*.\n- **OOM senza eviction policy**: per una cache pura imposta sempre `maxmemory` + `maxmemory-policy allkeys-lru` (o `allkeys-lfu`), mai `noeviction`.\n\n```bash\n# Impostazione cache pura Valkey/Redis con TTL jitter lato client\nredis-cli CONFIG SET maxmemory 2gb\nredis-cli CONFIG SET maxmemory-policy allkeys-lfu\n```\n\nNon usare la stessa istanza Redis sia come cache effimera (`allkeys-lru`) sia come broker code/sessioni (`noeviction`): separa sempre le due istanze."
+      ],
+      "suggest": [
+        "redis-valkey-persistenza-rdb-vs-aof",
+        "redis-valkey-streams-vs-pubsub",
+        "pgbouncer-connection-pooling-postgresql"
+      ]
+    },
+    {
+      "id": "redis-streams-vs-pubsub",
+      "slug": "redis-valkey-streams-vs-pubsub",
+      "vertical": "tools",
+      "question": "Redis/Valkey `Pub/Sub` o `Streams` (`XADD`/`XREADGROUP`): quale scegliere per eventi e worker?",
+      "keywords": [
+        "redis streams vs pubsub",
+        "valkey streams xadd xreadgroup",
+        "redis consumer group",
+        "redis pubsub perdita messaggi",
+        "xack redis streams",
+        "eventi con redis"
+      ],
+      "answers": [
+        "La differenza tra `Pub/Sub` e `Streams` in Redis/Valkey è netta:\n\n- **`Pub/Sub`**: *fire-and-forget* puro. Se un subscriber si disconnette anche solo per 2 secondi (es. un deploy), **tutti i messaggi pubblicati in quell'intervallo sono persi per sempre**. Va bene solo per notifiche live non critiche (es. badge UI o invalidazione cache).\n- **`Streams`**: append-only log persistente con ID ordinati per tempo, **Consumer Groups** (più worker si dividono il carico senza duplicati), conferma esplicita (`XACK`) e recupero dei messaggi pendenti (`XAUTOCLAIM`) se un worker crasha.\n\n```bash\n# Producer aggiunge evento con cap approssimato a 100k entry\nredis-cli XADD jobs MAXLEN ~ 100000 * task resize_img id 884\n\n# Consumer group legge e conferma\nredis-cli XREADGROUP GROUP workers w1 COUNT 10 BLOCK 5000 STREAMS jobs '>'\nredis-cli XACK jobs workers 1732790000000-0\n```\n\nUsa sempre `MAXLEN ~ N` in `XADD` per evitare che uno Stream non potato consumi tutta la RAM."
+      ],
+      "suggest": [
+        "redis-valkey-caching-patterns-cache-stampede",
+        "redis-valkey-persistenza-rdb-vs-aof",
+        "kafka-vs-nats-jetstream-vs-rabbitmq-confronto"
+      ]
+    },
+    {
+      "id": "celery-vs-dramatiq-arq-python",
+      "slug": "celery-vs-dramatiq-vs-arq-python-code",
+      "vertical": "tools",
+      "question": "Task queue in Python per produzione: Celery, Dramatiq o ARQ/Taskiq?",
+      "keywords": [
+        "celery vs dramatiq vs arq",
+        "celery produzione acks_late",
+        "task queue python fastapi",
+        "celery prefetch_multiplier",
+        "worker asincroni python",
+        "dramatiq vs celery",
+        "celery dramatiq arq taskiq",
+        "task queue in python"
+      ],
+      "answers": [
+        "In Python (FastAPI/Django) la scelta della task queue dipende da complessità e stile sync/async:\n\n- **Celery**: ecosistema maturo, supporta workflow complessi (`chain`, `chord`), scheduling (`celery-beat`) e Flower. Ma i default sono insidiosi: in produzione imposta sempre `task_acks_late=True`, `worker_prefetch_multiplier=1` (evita che un worker blocchi 4 task lunghi in coda), `task_reject_on_worker_lost=True` e `soft_time_limit`.\n- **Dramatiq**: alternativa più snella e sicura by-default (acks late e retry sensati out-of-the-box) su RabbitMQ/Redis.\n- **ARQ / Taskiq**: nativi `asyncio` su Redis/NATS, perfetti accanto a FastAPI quando i task sono I/O-bound (chiamate HTTP, LLM API, DB async).\n\n```python\napp.conf.update(\n    task_acks_late=True,\n    task_reject_on_worker_lost=True,\n    worker_prefetch_multiplier=1,\n    task_soft_time_limit=300,\n)\n```\n\nCon `task_acks_late=True` ogni task deve essere **idempotente** perché in caso di OOM/kill del worker verrà rieseguito."
+      ],
+      "suggest": [
+        "idempotency-keys-retry-backoff-dlq",
+        "redis-valkey-streams-vs-pubsub",
+        "kafka-vs-nats-jetstream-vs-rabbitmq-confronto"
+      ]
+    },
+    {
+      "id": "dbt-vs-sqlmesh-elt-pipelines",
+      "slug": "dbt-vs-sqlmesh-pipeline-elt",
+      "vertical": "tools",
+      "question": "Pipeline ELT in SQL: che differenza c'è tra dbt e SQLMesh per modelli incrementali e test sui dati?",
+      "keywords": [
+        "dbt vs sqlmesh",
+        "pipeline elt sql dbt",
+        "dbt incremental models",
+        "sqlmesh virtual data environments",
+        "data quality test dbt",
+        "lineage trasformazioni sql"
+      ],
+      "answers": [
+        "**dbt** e **SQLMesh** applicano l'ingegneria del software (Git, PR, test automatici, lineage) alle trasformazioni SQL dentro PostgreSQL, BigQuery, ClickHouse o DuckDB:\n\n- **dbt**: standard di mercato con ecosistema enorme, modelli SQL + Jinja, test dichiarativi (`not_null`, `unique`, `relationships`) e documentazione/DAG generati automaticamente.\n- **SQLMesh**: capisce nativamente la semantica SQL (via SQLGlot), offre **Virtual Data Environments** (puoi testare una PR in staging senza duplicare TB di dati di produzione) e gestisce automaticamente i backfill incrementali per intervalli di tempo.\n\n```yaml\n# models/schema.yml (dbt data quality gate)\nmodels:\n  - name: fct_daily_revenue\n    columns:\n      - name: revenue_id\n        data_tests: [unique, not_null]\n      - name: amount_eur\n        data_tests: [not_null]\n```\n\nQualunque tool tu scelga, rendi i test di qualità (`dbt test` / `sqlmesh test`) un gate bloccante in CI prima di promuovere nuove viste in produzione."
+      ],
+      "suggest": [
+        "duckdb-analytics-olap-parquet-s3-locale",
+        "apache-parquet-vs-iceberg-lakehouse-s3",
+        "cos-e-una-pipeline-ci-cd"
+      ]
+    },
+    {
+      "id": "s3-lifecycle-object-lock-immutability",
+      "slug": "s3-object-lock-worm-lifecycle-anti-ransomware",
+      "vertical": "security",
+      "question": "Come si blindano i backup su S3 contro ransomware con Object Lock (WORM) e Lifecycle Policies?",
+      "keywords": [
+        "s3 object lock worm",
+        "backup immutabili s3 ransomware",
+        "s3 compliance vs governance mode",
+        "s3 lifecycle policy glacier",
+        "immutabilita backup restic s3",
+        "anti ransomware object storage",
+        "object lock worm lifecycle",
+        "backup s3 ransomware object lock"
+      ],
+      "answers": [
+        "Un ransomware moderno cerca le credenziali S3 sul server compromesso e cancella anche i backup offsite prima di cifrare la produzione. **S3 Object Lock (WORM: Write-Once-Read-Many)** impedisce fisicamente la cancellazione o sovrascrittura degli oggetti per un periodo di retention (es. 30 giorni) anche usando le credenziali dell'account.\n\nScegli **Compliance Mode** per i backup critici (nessuno, nemmeno root AWS, può accorciare la retention prima della scadenza; **Governance Mode** permette invece un bypass con permesso speciale). Abbina una **Lifecycle Policy** per spostare le vecchie versioni in cold storage e scadere i `DeleteMarker`.\n\n```bash\n# Imposta retention immutabile di 30 giorni di default sul bucket\naws s3api put-object-lock-configuration --bucket backups-prod-worm \\\n  --object-lock-configuration '{\"ObjectLockEnabled\":\"Enabled\",\"Rule\":{\"DefaultRetention\":{\"Mode\":\"COMPLIANCE\",\"Days\":30}}}'\n```\n\nFunziona sia su AWS S3 sia su Backblaze B2, Cloudflare R2 (via bucket lock) e MinIO self-hosted; è uno dei pilastri pratici per la compliance NIS2."
+      ],
+      "suggest": [
+        "disaster-recovery-restore-drill-test-backup",
+        "backup-3-2-1",
+        "cos-e-minio-object-storage-s3"
+      ]
+    },
+    {
+      "id": "ceph-3-nodi-proxmox-architettura",
+      "slug": "ceph-3-nodi-proxmox-architettura-rete-osd",
+      "vertical": "proxmox",
+      "question": "Come si dimensiona un cluster Ceph a 3 nodi su Proxmox senza soffrire di latenze o blocchi?",
+      "keywords": [
+        "ceph 3 nodi proxmox",
+        "ceph size 3 min_size 2",
+        "rete dedicata ceph 10gbe",
+        "ceph osd nvme proxmox",
+        "proxmox ceph best practices",
+        "ceph latenza dischi consumer",
+        "dimensiona cluster ceph 3 nodi",
+        "ceph 3 nodi latenze blocchi",
+        "cluster ceph 3 nodi proxmox"
+      ],
+      "answers": [
+        "Ceph su Proxmox offre storage iperconvergente ad alta disponibilità, ma ha **tre requisiti hardware non negoziabili** se vuoi evitare un cluster lento o bloccato:\n\n1. **Rete dedicata >= 10 GbE (meglio 25 GbE)** separata da Corosync e dal traffico VM: ogni scrittura viene replicata su 3 nodi sincroni.\n2. **Solo SSD/NVMe Enterprise con PLP (Power Loss Protection)**: i dischi consumer senza PLP collassano sotto `O_SYNC` causando latenze da centinaia di millisecondi.\n3. **Pool `size=3, min_size=2`**: su 3 nodi, con 1 nodo spento il cluster continua a scrivere; se cadono 2 nodi si ferma in sicurezza proteggendo l'integrità dei dati (mai usare `min_size=1` in produzione).\n\n```bash\n# Controllo salute, latenze OSD e stato pool Ceph su Proxmox\nceph -s\nceph osd perf\nceph osd pool ls detail\n```\n\nSe hai solo 2 nodi o rete a 1 GbE, evita Ceph: usa **ZFS locale + ZFS Replication (`pvesr`)** + QDevice."
+      ],
+      "suggest": [
+        "cos-e-ceph-e-quando-ha-senso",
+        "zfs-slog-optane-sync-writes",
+        "linux-bonding-lacp-8023ad-vs-active-backup"
+      ]
+    },
+    {
+      "id": "nfs-v4-vs-iscsi-vs-smb-storage",
+      "slug": "nfsv4-vs-iscsi-vs-smb3-storage-condiviso",
+      "vertical": "proxmox",
+      "question": "NFSv4, iSCSI o SMB3 per storage condiviso tra server Linux, Proxmox e NAS: quale scegliere?",
+      "keywords": [
+        "nfsv4 vs iscsi vs smb3",
+        "nfs vs iscsi proxmox",
+        "iscsi multipath linux",
+        "nfs mount opzioni hard noatime",
+        "storage condiviso nas proxmox",
+        "block storage vs file storage",
+        "nfsv4 iscsi smb3",
+        "storage condiviso linux proxmox nas",
+        "iscsi o smb3"
+      ],
+      "answers": [
+        "La scelta dipende dal tipo di accesso (**file** vs **blocco**) e dal client:\n\n- **NFSv4.1+ (file storage)**: nativo Linux/Proxmox, una sola porta TCP/2049 (firewall-friendly), facile da ispezionare sul NAS (file `.qcow2` o backup). Monta sempre con `hard,noatime,nconnect=4` (mai `soft` su dischi VM, rischia corruzione silente su timeout).\n- **iSCSI (block storage)**: espone un disco raw a blocchi (LUN) con latenza molto bassa e supporto **multipathing** (`multipathd`). Richiede un filesystem cluster-aware (o LVM-thin/VMFS) se condiviso tra più host.\n- **SMB3**: scelta d'obbligo per client Windows/macOS, supporta cifratura nativa e multichannel.\n\n```bash\n# Mount NFSv4.2 ottimizzato su Linux/Proxmox con connessioni parallele\nmount -t nfs4 -o rw,hard,noatime,nconnect=4,rsize=1048576,wsize=1048576 10.10.20.5:/export/vm /mnt/nas-vm\n```\n\nPer VM Proxmox su NAS TrueNAS/ZFS, NFSv4 con `nconnect=4` è il miglior compromesso tra semplicità e prestazioni; iSCSI + multipath vince quando servono IOPS raw massimi."
+      ],
+      "suggest": [
+        "storage-proxmox-lvm-zfs-nfs-ceph",
+        "zfs-slog-optane-sync-writes",
+        "ceph-3-nodi-proxmox-architettura-rete-osd"
+      ]
+    },
+    {
+      "id": "dr-game-day-restore-drill",
+      "slug": "disaster-recovery-restore-drill-test-backup",
+      "vertical": "security",
+      "question": "Come si esegue un Restore Drill (test di Disaster Recovery) per verificare che i backup funzionino davvero?",
+      "keywords": [
+        "restore drill disaster recovery",
+        "testare backup periodicamente",
+        "backup non testato",
+        "verificare restore postgresql",
+        "game day disaster recovery",
+        "rto reale misurato",
+        "esegue restore drill",
+        "verificare che i backup funzionino",
+        "restore drill backup",
+        "restore drill disaster"
+      ],
+      "answers": [
+        "Un backup che non è mai stato ripristinato da zero su un ambiente pulito **non è un backup, è una speranza**. I fallimenti reali emergono quasi sempre al restore: chiave di decifratura persa, dump troncato, versione PostgreSQL incompatibile o RTO 5x più lungo del previsto.\n\nImposta un **Restore Drill mensile** (automatizzabile in CI/cron su un nodo sandbox isolato senza accesso a Internet):\n1. Scarica l'ultimo backup offsite (S3 WORM / PBS / restic).\n2. Verifica integrità crittografica (`restic check --read-data-subset=5%` o `proxmox-backup-client verify`).\n3. Ripristina realmente il database/VM, esegui una query di smoke-test (`COUNT(*)`, ultima riga scritta) e misura l'**RTO effettivo**.\n\n```bash\n# Verifica mensile automatizzata con restic + misura tempo\ntime restic -r s3:https://s3.eu.example/backups check --read-data-subset=5%\nrestic -r s3:https://s3.eu.example/backups restore latest --target /tmp/drill-restore --include /etc\n```\n\nRegistra data, esito e RTO misurato in un log di evidenza (utile sia per il team sia per audit NIS2/ISO 27001)."
+      ],
+      "suggest": [
+        "rpo-vs-rto-differenza-disaster-recovery",
+        "s3-object-lock-worm-lifecycle-anti-ransomware",
+        "piano-di-disaster-recovery-minimo"
       ]
     }
   ],

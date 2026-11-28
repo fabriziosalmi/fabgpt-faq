@@ -4481,6 +4481,144 @@
         "podman-quadlet-systemd-container-nativi",
         "podman-vs-docker-rootless"
       ]
+    },
+    {
+      "id": "duckdb_query_parquet",
+      "group": "linux-performance-storage",
+      "q": "Come interrogo direttamente un file Parquet locale o remoto via CLI con DuckDB?",
+      "keywords": [
+        "duckdb cli parquet",
+        "interrogare parquet da terminale",
+        "duckdb -c select",
+        "comando duckdb parquet"
+      ],
+      "cmd": "duckdb -c \"SELECT COUNT(*), MIN(ts), MAX(ts) FROM 'events.parquet';\"",
+      "note": "Legge solo i metadati/colonne richiesti senza importare il file; supporta anche wildcard `'data/*.parquet'` e URL `s3://`.",
+      "related": [
+        "duckdb-analytics-olap-parquet-s3-locale",
+        "apache-parquet-vs-iceberg-lakehouse-s3"
+      ]
+    },
+    {
+      "id": "restic_check_subset",
+      "group": "backup-sync",
+      "q": "Come verifico l'integrità reale dei dati di un repository restic leggendone un campione del 5%?",
+      "keywords": [
+        "restic check read-data-subset",
+        "verificare integrita backup restic",
+        "controllare repository restic",
+        "restic check campione",
+        "read-data-subset=5%",
+        "restic check subset"
+      ],
+      "cmd": "restic -r s3:https://s3.example/backups check --read-data-subset=5%",
+      "note": "Scarica e verifica gli hash crittografici del 5% dei pack ad ogni run (in 20 run copre il 100% senza picchi di egress).",
+      "related": [
+        "disaster-recovery-restore-drill-test-backup",
+        "backup-cifrati-restic-borg"
+      ]
+    },
+    {
+      "id": "s3_object_lock_status",
+      "group": "backup-sync",
+      "q": "Come verifico se un bucket S3 ha Object Lock (WORM) attivo e la retention di default?",
+      "keywords": [
+        "aws s3api get-object-lock-configuration",
+        "verificare s3 object lock",
+        "controllare worm bucket s3",
+        "retention s3 object lock"
+      ],
+      "cmd": "aws s3api get-object-lock-configuration --bucket backups-prod-worm",
+      "note": "Mostra `ObjectLockEnabled`, `Mode` (`COMPLIANCE` o `GOVERNANCE`) e i giorni di `DefaultRetention`.",
+      "related": [
+        "s3-object-lock-worm-lifecycle-anti-ransomware",
+        "disaster-recovery-restore-drill-test-backup"
+      ]
+    },
+    {
+      "id": "ceph_health_osd_perf",
+      "group": "linux-performance-storage",
+      "q": "Come controllo salute, latenza di commit/apply degli OSD e stato PG su Ceph?",
+      "keywords": [
+        "ceph osd perf",
+        "latenza osd ceph",
+        "controllare salute ceph",
+        "ceph -s osd perf"
+      ],
+      "cmd": "ceph -s && ceph osd perf",
+      "note": "`commit_latency_ms` e `apply_latency_ms` oltre 10-20ms indicano SSD senza PLP o rete Ceph satura.",
+      "related": [
+        "ceph-3-nodi-proxmox-architettura-rete-osd",
+        "cos-e-ceph-e-quando-ha-senso"
+      ]
+    },
+    {
+      "id": "nfs_mount_nconnect",
+      "group": "linux-performance-storage",
+      "q": "Come monto una share NFSv4 con connessioni TCP multiple (`nconnect`) per massimizzare il throughput?",
+      "keywords": [
+        "mount nfs4 nconnect",
+        "ottimizzare mount nfs",
+        "nfs nconnect=4",
+        "opzioni mount nfsv4"
+      ],
+      "cmd": "sudo mount -t nfs4 -o rw,hard,noatime,nconnect=4 10.10.20.5:/export/data /mnt/nfs",
+      "note": "`nconnect=4` apre 4 connessioni TCP parallele verso il NAS; usa sempre `hard` per evitare corruzioni silenziose su timeout.",
+      "related": [
+        "nfsv4-vs-iscsi-vs-smb3-storage-condiviso",
+        "storage-proxmox-lvm-zfs-nfs-ceph"
+      ]
+    },
+    {
+      "id": "redis_memory_stats",
+      "group": "monitoraggio-notifiche",
+      "q": "Come ispeziono uso memoria, frammentazione e policy di eviction di Redis/Valkey?",
+      "keywords": [
+        "redis-cli info memory",
+        "memoria frammentazione redis",
+        "redis eviction policy check",
+        "valkey info memory"
+      ],
+      "cmd": "redis-cli INFO memory | grep -E 'used_memory_human|maxmemory_human|maxmemory_policy|mem_fragmentation_ratio'",
+      "note": "`mem_fragmentation_ratio > 1.5` indica frammentazione alta; verifica che `maxmemory_policy` sia coerente col ruolo (cache vs coda).",
+      "related": [
+        "redis-valkey-caching-patterns-cache-stampede",
+        "redis-valkey-persistenza-rdb-vs-aof"
+      ]
+    },
+    {
+      "id": "pg_replication_slots_check",
+      "group": "monitoraggio-notifiche",
+      "q": "Come controllo se un replication slot PostgreSQL (es. Debezium/replica) sta accumulando WAL sul disco?",
+      "keywords": [
+        "pg_replication_slots wal lag",
+        "replication slot postgres disco pieno",
+        "controllare slot debezium",
+        "pg_wal_lsn_diff slot"
+      ],
+      "cmd": "psql -c \"SELECT slot_name, active, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS wal_retained FROM pg_replication_slots;\"",
+      "note": "Uno slot `active = f` trattiene WAL all'infinito finché non raggiunge `max_slot_wal_keep_size` o viene eliminato con `pg_drop_replication_slot()`.",
+      "related": [
+        "debezium-cdc-transactional-outbox-postgresql",
+        "postgresql-streaming-replication-alta-disponibilita"
+      ]
+    },
+    {
+      "id": "nats_stream_info",
+      "group": "monitoraggio-notifiche",
+      "q": "Come ispeziono stato, messaggi e consumer di uno stream NATS JetStream da CLI?",
+      "keywords": [
+        "nats stream ls",
+        "nats stream info",
+        "controllare nats jetstream",
+        "comando nats jetstream"
+      ],
+      "cmd": "nats stream ls && nats stream info ORDERS",
+      "note": "Mostra numero messaggi, byte su disco, leader Raft, repliche e lag di ogni consumer registrato.",
+      "related": [
+        "kafka-vs-nats-jetstream-vs-rabbitmq-confronto",
+        "idempotency-keys-retry-backoff-dlq"
+      ]
     }
   ]
 }
