@@ -1811,6 +1811,26 @@ def solution_box(e, answer_md: str, by_id: dict) -> str:
     return ""
 
 
+def ref3p_box(e: dict) -> str:
+    """Authoritative third-party link: always last, at most 1 per entry,
+    distinct styling, new tab + explicit leaving-site warning tooltip."""
+    r = e.get("ref3p")
+    if not isinstance(r, dict) or not r.get("url") or not r.get("label"):
+        return ""
+    url = html.escape(r["url"], quote=True)
+    lbl = html.escape(r["label"])
+    warn = "Stai uscendo da chat.fabriziosalmi.com verso un sito di terze parti (si apre in una nuova scheda)"
+    return (
+        '<div class="ref3p-row">'
+        f'<a class="ref3p-link" href="{url}" target="_blank" rel="noopener noreferrer" '
+        f'title="{warn}" data-warn="Stai uscendo verso un sito di terze parti (nuova scheda)">'
+        '<span class="ref3p-tag">Terze parti</span>'
+        f'<span class="ref3p-lbl">{lbl}</span>'
+        '<span class="ref3p-ext" aria-hidden="true">↗</span>'
+        '</a></div>'
+    )
+
+
 def build() -> None:
     db = json.loads((ROOT / "faq.json").read_text(encoding="utf-8"))
     site = db["config"]["siteUrl"].rstrip("/")
@@ -1985,7 +2005,7 @@ def build() -> None:
             question=html.escape(e["question"]),
             answer=render_md(answer_md).replace('href="q/', 'href="../') + figure,
             id=e["id"],
-            solution=solution_box(e, answer_md, by_id_entry),
+            solution=solution_box(e, answer_md, by_id_entry) + ref3p_box(e),
             page_nav=page_nav,
             related=related,
         )

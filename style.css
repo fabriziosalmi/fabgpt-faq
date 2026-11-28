@@ -16,6 +16,7 @@
   --accent-text: #ffffff;
   --bubble-user: light-dark(#efeee9, #191c22);
   --link: light-dark(oklch(0.46 0.12 158), oklch(0.78 0.13 160));
+  --link-3p: light-dark(oklch(0.45 0.11 250), oklch(0.75 0.11 250));
   --code-bg: light-dark(#f2f1ec, #0f1114);
   /* Litographic semantic pigments (equal perceived OKLCH lightness) */
   --sem-sec: oklch(0.58 0.13 32);
@@ -2372,6 +2373,75 @@ button.cmdk-item {
     position: absolute;
     inset: -8px;
   }
+}
+
+/* Third-party authoritative link: always last, max 1, distinct color + static warning tooltip */
+.ref3p-row {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+}
+.ref3p-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--link-3p) 28%, transparent);
+  background: color-mix(in srgb, var(--link-3p) 6%, transparent);
+  color: var(--link-3p) !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none !important;
+  transition: border-color var(--t), background var(--t);
+}
+.ref3p-link:hover,
+.ref3p-link:focus-visible {
+  border-color: var(--link-3p);
+  background: color-mix(in srgb, var(--link-3p) 11%, transparent);
+}
+.ref3p-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--link-3p) 14%, transparent);
+}
+.ref3p-ext {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.ref3p-link::before {
+  content: attr(data-warn);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 7px);
+  z-index: 30;
+  max-width: min(320px, 85vw);
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s var(--ease);
+}
+.ref3p-link:hover::before,
+.ref3p-link:focus-visible::before {
+  opacity: 1;
+}
+:root[data-skin="eink"] .ref3p-link {
+  --link-3p: #3c3b38;
+  border-style: dashed;
+  background: transparent;
 }
 
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
