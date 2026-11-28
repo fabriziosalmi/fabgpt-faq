@@ -988,5 +988,296 @@
       "clona"
     ],
     "footnote": "Aggiorni ricompilando il template, mai patchando a mano"
+  },
+  "nftables-sets-rate-limiting-nat": {
+    "archetype": "PipelineFlow",
+    "title": "nftables Dynamic Set Rate-Limiting",
+    "caption": "Filtraggio stateful e rate-limit per singolo IP direttamente nel kernel",
+    "nodes": [
+      {
+        "label": "Pacchetto NIC",
+        "sub": "IPv4 / IPv6 (inet)",
+        "badge": "Ingress",
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "Conntrack",
+        "sub": "established accept",
+        "badge": "Fast Path",
+        "lines": [
+          5,
+          5
+        ]
+      },
+      {
+        "label": "@ssh_limit Set",
+        "sub": "6/min burst 10 (5m)",
+        "badge": "Rate Limit",
+        "highlight": true,
+        "lines": [
+          2,
+          6
+        ]
+      },
+      {
+        "label": "Policy Drop",
+        "sub": "Zero userspace CPU",
+        "badge": "Default",
+        "lines": [
+          4,
+          4
+        ],
+        "ask": "Perché compare `nf_conntrack: table full, dropping packet` su Linux e come si dimensiona la tabella conntrack?"
+      }
+    ],
+    "edges": [
+      "hook input",
+      "ct new",
+      "supera soglia"
+    ],
+    "footnote": "Un solo ruleset atomico per IPv4 e IPv6 con nft -c -f"
+  },
+  "systemd-sandboxing-hardening": {
+    "archetype": "ArchitectureStack",
+    "title": "systemd Service Sandbox",
+    "caption": "Isolamento kernel nativo a 4 strati senza overhead di container",
+    "nodes": [
+      {
+        "label": "DynamicUser + NoNewPrivileges",
+        "sub": "UID effimero, blocco setuid/escalation",
+        "badge": "Identity",
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "ProtectSystem=strict + PrivateTmp",
+        "sub": "Filesystem RO tranne ReadWritePaths",
+        "badge": "Mount NS",
+        "highlight": true,
+        "lines": [
+          4,
+          7
+        ]
+      },
+      {
+        "label": "CapabilityBoundingSet",
+        "sub": "Solo CAP_NET_BIND_SERVICE",
+        "badge": "Caps",
+        "lines": [
+          8,
+          8
+        ]
+      },
+      {
+        "label": "SystemCallFilter=@system-service",
+        "sub": "Filtro seccomp BPF nel kernel",
+        "badge": "Seccomp",
+        "lines": [
+          9,
+          9
+        ]
+      }
+    ]
+  },
+  "linux-conntrack-table-tuning": {
+    "archetype": "DecisionRouter",
+    "title": "Diagnosi nf_conntrack Table Full",
+    "caption": "Tre leve quando il kernel droppa pacchetti per tabella satura",
+    "nodes": [
+      {
+        "label": "nf_conntrack full",
+        "sub": "count == max",
+        "badge": "Sintomo",
+        "highlight": true,
+        "lines": [
+          1,
+          2
+        ]
+      },
+      {
+        "label": "Alza nf_conntrack_max",
+        "sub": "1M entry (~350MB RAM kernel)",
+        "badge": "Capacita",
+        "lines": [
+          5,
+          5
+        ]
+      },
+      {
+        "label": "Riduci timeout TCP",
+        "sub": "established 1800s · time_wait 30s",
+        "badge": "Riciclo",
+        "lines": [
+          6,
+          7
+        ]
+      },
+      {
+        "label": "Bypass raw notrack",
+        "sub": "Per DNS / healthcheck ad alto PPS",
+        "badge": "Zero Track",
+        "ask": "Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?"
+      }
+    ],
+    "edges": [
+      "hai RAM",
+      "sessioni brevi",
+      "traffico stateless"
+    ]
+  },
+  "linux-network-namespaces-veth": {
+    "archetype": "PipelineFlow",
+    "title": "Linux Network Namespace + veth",
+    "caption": "Stack di rete isolato collegato all'host tramite cavo virtuale veth",
+    "nodes": [
+      {
+        "label": "Host Root NS",
+        "sub": "veth-host 10.99.0.1/30",
+        "badge": "Host",
+        "lines": [
+          2,
+          4
+        ]
+      },
+      {
+        "label": "veth Pair",
+        "sub": "Link L2 in memoria",
+        "badge": "Tunnel",
+        "highlight": true,
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "netns lab1",
+        "sub": "veth-lab1 10.99.0.2/30",
+        "badge": "Isolato",
+        "lines": [
+          1,
+          6
+        ]
+      },
+      {
+        "label": "Routing / VPN",
+        "sub": "Tabella dedicata",
+        "badge": "Egress",
+        "lines": [
+          7,
+          7
+        ],
+        "ask": "Come funziona il policy-based routing su Linux (`ip rule`) per server multi-homed o doppia WAN?"
+      }
+    ],
+    "edges": [
+      "peer L2",
+      "sposta in netns",
+      "ip netns exec"
+    ],
+    "footnote": "La stessa primitiva kernel dietro Docker, Kubernetes e VPN isolate"
+  },
+  "linux-policy-routing-ip-rule": {
+    "archetype": "DecisionRouter",
+    "title": "Linux Policy-Based Routing (Multi-WAN)",
+    "caption": "Elimina il routing asimmetrico con tabelle separate per IP sorgente",
+    "nodes": [
+      {
+        "label": "Pacchetto in uscita",
+        "sub": "ip rule lookup",
+        "badge": "Kernel",
+        "highlight": true,
+        "lines": [
+          7,
+          8
+        ]
+      },
+      {
+        "label": "from WAN2 IP",
+        "sub": "priority 100 -> table 200 -> eth1",
+        "badge": "Rule 100",
+        "lines": [
+          2,
+          4
+        ]
+      },
+      {
+        "label": "Altro traffico",
+        "sub": "table main -> eth0 default gw",
+        "badge": "Default",
+        "lines": [
+          7,
+          7
+        ]
+      },
+      {
+        "label": "Verifica immediata",
+        "sub": "ip route get 1.1.1.1 from WAN2",
+        "badge": "Test",
+        "lines": [
+          8,
+          8
+        ]
+      }
+    ],
+    "edges": [
+      "match src",
+      "fallback",
+      "debug"
+    ]
+  },
+  "linux-psi-pressure-stall-info": {
+    "archetype": "ConceptSpotlight",
+    "title": "Linux PSI (Pressure Stall Information)",
+    "caption": "Misura la percentuale reale di tempo perso in attesa di risorse",
+    "nodes": [
+      {
+        "label": "/proc/pressure/*",
+        "sub": "some vs full (10s/60s/300s)",
+        "badge": "Kernel PSI",
+        "highlight": true,
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "CPU Pressure",
+        "sub": "Task pronti in coda",
+        "badge": "cpu",
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "Memory Pressure",
+        "sub": "Reclaim / swap thrash",
+        "badge": "memory",
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "label": "I/O Pressure",
+        "sub": "Stallo su disco NVMe",
+        "badge": "io",
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "systemd-oomd",
+        "sub": "Agisce prima del freeze",
+        "badge": "Action",
+        "ask": "Come funzionano i parametri di Memory QoS in cgroups v2 e come opera systemd-oomd?"
+      }
+    ]
   }
 }
