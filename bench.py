@@ -20,8 +20,10 @@ Also reports (non-blocking): fragile entries, i.e. canonical-question margin
 ACCEPT maps adjudicated equivalences: canonical questions whose best match is a
 sibling entry that answers them just as well. Keep it short and deliberate.
 """
+import concurrent.futures
 import hashlib
 import json
+import os
 import sys
 
 from qa import load_ground, match, norm, pool, score_entry, tokens
@@ -29,6 +31,57 @@ from qa import load_ground, match, norm, pool, score_entry, tokens
 ROOT = __file__.rsplit("/", 1)[0]
 GROUND = load_ground(ROOT)
 VERBOSE = "-v" in sys.argv
+_W_DB = None
+
+
+def _init_worker(db):
+    global _W_DB
+    _W_DB = db
+
+
+def _g2_chunk(entries_chunk):
+    fails, fragile = [], []
+    for e in entries_chunk:
+        got, _ = match(_W_DB, e["question"], ground=GROUND)
+        got_id = got["id"] if got else None
+        accepted = {e["id"]} | ACCEPT.get(e["id"], set())
+        if got_id not in accepted:
+            fails.append((e["id"], e["question"], got_id))
+        (s1, id1), (s2, _) = top2(_W_DB, e["question"])
+        if id1 == e["id"] and s1 - s2 < 0.5:
+            fragile.append((round(s1 - s2, 2), e["id"]))
+    return fails, fragile
+
+
+def _g3_chunk(entries_chunk):
+    t_total, t_pass, t_fails = 0, 0, []
+    for e in entries_chunk:
+        v = typo_variant(e["question"], e["id"])
+        if not v:
+            continue
+        t_total += 1
+        got, _ = match(_W_DB, v, ground=GROUND)
+        got_id = got["id"] if got else None
+        if got_id in {e["id"]} | ACCEPT.get(e["id"], set()):
+            t_pass += 1
+        else:
+            t_fails.append((e["id"], v, got_id))
+    return t_total, t_pass, t_fails
+
+
+def _g4_chunk(tests_chunk):
+    b_fails = []
+    for t in tests_chunk:
+        got, _ = match(_W_DB, t["q"], ground=GROUND)
+        got_id = got["id"] if got else None
+        if got_id != t["expect"]:
+            b_fails.append((t["q"], t["expect"], got_id))
+    return b_fails
+
+
+def _chunks(seq, n):
+    size = max(1, (len(seq) + n - 1) // n)
+    return [seq[i:i + size] for i in range(0, len(seq), size)]
 
 # canonical question -> additionally accepted entry ids (adjudicated)
 ACCEPT = {
@@ -163,48 +216,42 @@ def main():
     ok = gate("G1 integrity", len(problems) == 0 and 1 or 0, 1, 100)
     all_ok &= ok
 
-    # ---- G2: canonical questions --------------------------------------
-    fails, fragile = [], []
-    for e in entries:
-        got, _ = match(db, e["question"], ground=GROUND)
-        got_id = got["id"] if got else None
-        accepted = {e["id"]} | ACCEPT.get(e["id"], set())
-        if got_id not in accepted:
-            fails.append((e["id"], e["question"], got_id))
-        (s1, id1), (s2, _) = top2(db, e["question"])
-        if id1 == e["id"] and s1 - s2 < 0.5:
-            fragile.append((round(s1 - s2, 2), e["id"]))
+    # ---- G2 / G3 / G4: parallel across available CPU cores -------------
+    tests = json.load(open(f"{ROOT}/tests.json"))
+    workers = max(1, min(os.cpu_count() or 1, 8))
+    with concurrent.futures.ProcessPoolExecutor(
+        max_workers=workers, initializer=_init_worker, initargs=(db,)
+    ) as ex:
+        g2_futs = [ex.submit(_g2_chunk, c) for c in _chunks(entries, workers * 2)]
+        g3_futs = [ex.submit(_g3_chunk, c) for c in _chunks(entries, workers * 2)]
+        g4_futs = [ex.submit(_g4_chunk, c) for c in _chunks(tests, workers * 2)]
+
+        fails, fragile = [], []
+        for f in g2_futs:
+            cf, cfr = f.result()
+            fails.extend(cf)
+            fragile.extend(cfr)
+
+        t_total, t_pass, t_fails = 0, 0, []
+        for f in g3_futs:
+            ct, cp, cf = f.result()
+            t_total += ct
+            t_pass += cp
+            t_fails.extend(cf)
+
+        b_fails = []
+        for f in g4_futs:
+            b_fails.extend(f.result())
+
     for eid, q, got in fails:
         print(f"  G2: {eid} lost its own question to {got}: {q!r}")
     all_ok &= gate("G2 canonical", len(entries) - len(fails), len(entries), 100)
 
-    # ---- G3: typo robustness ------------------------------------------
-    t_total, t_pass = 0, 0
-    t_fails = []
-    for e in entries:
-        v = typo_variant(e["question"], e["id"])
-        if not v:
-            continue
-        t_total += 1
-        got, _ = match(db, v, ground=GROUND)
-        got_id = got["id"] if got else None
-        if got_id in {e["id"]} | ACCEPT.get(e["id"], set()):
-            t_pass += 1
-        else:
-            t_fails.append((e["id"], v, got_id))
     if VERBOSE:
         for eid, v, got in t_fails:
             print(f"  G3: {eid} failed on {v!r} -> {got}")
     all_ok &= gate("G3 typo", t_pass, t_total, 90)
 
-    # ---- G4: curated battery ------------------------------------------
-    tests = json.load(open(f"{ROOT}/tests.json"))
-    b_fails = []
-    for t in tests:
-        got, _ = match(db, t["q"], ground=GROUND)
-        got_id = got["id"] if got else None
-        if got_id != t["expect"]:
-            b_fails.append((t["q"], t["expect"], got_id))
     for q, want, got in b_fails:
         print(f"  G4: {q!r}: want {want}, got {got}")
     all_ok &= gate("G4 battery", len(tests) - len(b_fails), len(tests), 100)

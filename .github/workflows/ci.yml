@@ -2,11 +2,11 @@ name: Quality Gates & Build Check
 
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main]
   pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -29,47 +31,43 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Repo hygiene check
+      - name: Repo hygiene, JS syntax & T6 tools
         run: |
           if git ls-files --error-unmatch .triage400.json >/dev/null 2>&1; then
             echo "ERROR: .triage400.json must not be tracked in git"
             exit 1
           fi
-
-      - name: JS syntax and T6 deterministic tools
-        run: |
           node --check app.js
           node --check page.js
           node --check palette.js
+          node --check scenes.js
           node --check tools.js
           node tools_test.mjs
 
-      - name: Battery (qa.py)
-        run: python3 qa.py
-
-      - name: T1-T5 trajectories & graph (traj.py)
-        run: python3 traj.py
-
-      - name: T7 command cards (cmdcheck.py)
-        run: python3 cmdcheck.py
-
-      - name: T8 conversation marathons (convcheck.py)
-        run: python3 convcheck.py
-
-      - name: T9 ground-truth layer (groundcheck.py)
-        run: python3 groundcheck.py
-
-      - name: T10 dialogue acts (dialogcheck.py)
-        run: python3 dialogcheck.py
-
-      - name: T11 refusal guard (guardcheck.py)
-        run: python3 guardcheck.py
-
-      - name: T12 no long dashes (dashcheck.py)
-        run: python3 dashcheck.py
-
-      - name: T13 animated scenes schema (scenecheck.py)
-        run: python3 scenecheck.py
+      - name: Parallel Quality Gates (qa, traj, cmd, conv, ground, dialog, guard, dash, scene)
+        run: |
+          set -u
+          tmpdir=$(mktemp -d)
+          gates=(qa.py traj.py cmdcheck.py convcheck.py groundcheck.py dialogcheck.py guardcheck.py dashcheck.py scenecheck.py)
+          pids=()
+          for g in "${gates[@]}"; do
+            python3 "$g" > "$tmpdir/$g.log" 2>&1 &
+            pids+=("$!")
+          done
+          failed=0
+          for i in "${!gates[@]}"; do
+            g="${gates[$i]}"
+            if wait "${pids[$i]}"; then
+              echo "=== PASS $g ==="
+              tail -n 10 "$tmpdir/$g.log"
+            else
+              echo "=== FAIL $g ==="
+              cat "$tmpdir/$g.log"
+              failed=1
+            fi
+          done
+          rm -rf "$tmpdir"
+          exit "$failed"
 
       - name: Build freshness check
         run: |
@@ -81,6 +79,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: Setup Python
         uses: actions/setup-python@v5

@@ -1660,6 +1660,241 @@ dialog#cmdk::backdrop {
   }
 }
 
+/* ---------- Core Cockpit: Zero-State Centered Layout, 13-Gate Meter, Live Omni-Bar, 2x2 Hover-to-Peek ---------- */
+body.is-empty .chat {
+  flex: 0 1 auto;
+  margin-top: auto;
+  padding: 24px 16px 8px;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+body.is-empty .composer {
+  margin-bottom: auto;
+  padding-top: 10px;
+}
+body.is-empty .hero-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  text-align: center;
+  padding: 8px 16px 14px;
+  margin: 0 auto 6px;
+}
+body.is-empty .hero-card .hero-sub {
+  max-width: 56ch;
+  margin: 0 auto;
+}
+body.is-empty .composer-hint {
+  display: none;
+}
+body:not(.is-empty) .starter-grid {
+  display: none;
+}
+.composer {
+  transition: transform 0.36s var(--ease);
+}
+
+/* 13-Tick Quality Gate Meter (hardware optical scan) */
+.hero-pill {
+  text-decoration: none;
+  transition: border-color var(--t), color var(--t);
+}
+.hero-pill:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.gate-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 11px;
+  vertical-align: middle;
+}
+.gate-meter i {
+  display: block;
+  width: 1.5px;
+  height: 9px;
+  border-radius: 1px;
+  background: var(--accent);
+  opacity: 0.88;
+}
+.layer-pill .gate-meter {
+  height: 9px;
+  margin-right: 2px;
+}
+.layer-pill .gate-meter i {
+  height: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gate-meter i {
+    animation: gate-scan 0.24s var(--ease) both;
+  }
+  .gate-meter i:nth-child(1) { animation-delay: 0ms; }
+  .gate-meter i:nth-child(2) { animation-delay: 14ms; }
+  .gate-meter i:nth-child(3) { animation-delay: 28ms; }
+  .gate-meter i:nth-child(4) { animation-delay: 42ms; }
+  .gate-meter i:nth-child(5) { animation-delay: 56ms; }
+  .gate-meter i:nth-child(6) { animation-delay: 70ms; }
+  .gate-meter i:nth-child(7) { animation-delay: 84ms; }
+  .gate-meter i:nth-child(8) { animation-delay: 98ms; }
+  .gate-meter i:nth-child(9) { animation-delay: 112ms; }
+  .gate-meter i:nth-child(10) { animation-delay: 126ms; }
+  .gate-meter i:nth-child(11) { animation-delay: 140ms; }
+  .gate-meter i:nth-child(12) { animation-delay: 154ms; }
+  .gate-meter i:nth-child(13) { animation-delay: 168ms; }
+}
+@keyframes gate-scan {
+  from { opacity: 0.16; transform: scaleY(0.45); }
+  to { opacity: 0.88; transform: scaleY(1); }
+}
+
+/* Live Omni-Bar (0ms client-side preview above composer) */
+.omnibar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: 500 12.5px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  box-shadow: var(--elev);
+  cursor: pointer;
+  animation: code-card-in 0.14s var(--ease) both;
+}
+.omnibar[hidden] { display: none; }
+.omnibar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+.omnibar-tag {
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-weight: 700;
+}
+.omnibar-val {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+.omnibar-go {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--text-dim);
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+}
+.omnibar:hover .omnibar-go {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 2x2 Hover-to-Peek Starter Grid */
+.starter-grid {
+  max-width: 768px;
+  margin: 14px auto 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 540px) {
+  .starter-grid { grid-template-columns: 1fr; }
+}
+.starter-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--elev);
+  transition: border-color var(--t), background var(--t), transform var(--t);
+}
+.starter-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-soft);
+}
+.starter-card .sc-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.starter-card code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.starter-card strong {
+  font-weight: 600;
+  font-size: 13px;
+}
+.starter-card .sc-peek {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity var(--t), transform var(--t);
+  white-space: nowrap;
+}
+.starter-card:hover .sc-peek,
+.starter-card:focus-visible .sc-peek {
+  opacity: 1;
+  transform: none;
+}
+.starter-card .sc-lbl {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  transition: color var(--t);
+}
+.starter-card:hover .sc-lbl {
+  color: var(--accent);
+}
+.sc-mini-svg {
+  color: var(--text-dim);
+  opacity: 0.45;
+  transition: opacity var(--t), color var(--t);
+}
+.starter-card:hover .sc-mini-svg,
+.starter-card:focus-visible .sc-mini-svg {
+  opacity: 1;
+  color: var(--text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .starter-card:hover .sc-mini-pulse {
+    stroke: var(--accent);
+    stroke-dasharray: 4 3;
+    animation: dg-dash 0.8s linear infinite;
+  }
+}
+
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
 @media print {
   .topbar, .statbar, .sitefoot, .qa-actions, .ask, .ask-box, .page-nav,

@@ -541,11 +541,13 @@
     return '<svg class="face" viewBox="0 0 30 30" aria-hidden="true">' + eye(10.4) + eye(19.6) + '</svg>';
   }
 
+  const GATE_TICKS_HTML = '<span class="gate-meter" aria-hidden="true">' + '<i></i>'.repeat(13) + '</span>';
+
   function addBotRow(layerLabel) {
     const row = document.createElement('div');
     row.className = 'msg msg-bot';
     const pill = layerLabel
-      ? '<div class="layer-pill"><span class="layer-dot" aria-hidden="true"></span>' + escapeHtml(layerLabel) + '</div>'
+      ? '<div class="layer-pill">' + GATE_TICKS_HTML + escapeHtml(layerLabel) + '</div>'
       : '';
     row.innerHTML = '<div class="avatar">' + faceSvg() + '</div><div class="content">' + pill + '<div class="body"></div></div>';
     chatEl.appendChild(row);
@@ -999,7 +1001,83 @@
     );
   }
 
+  const omniEl = document.getElementById('omnibar');
+  let omniQuery = '';
+
+  function hideOmnibar() {
+    if (!omniEl) return;
+    omniEl.hidden = true;
+    omniEl.innerHTML = '';
+    omniQuery = '';
+  }
+
+  function stripMdInline(s) {
+    return String(s || '')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[*`#]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function updateOmnibar() {
+    if (!omniEl || !DB) return;
+    const raw = inputEl.value.trim();
+    if (raw.length < 2 || raw.length > 100) { hideOmnibar(); return; }
+    // 1. Deterministic 0ms tools (CIDR, cron, port, chmod, JWT, epoch)
+    const fp = tryFastPath(raw);
+    if (fp) {
+      hideSuggest();
+      const firstLine = (fp.answer || '').split('\n').map(l => l.trim()).find(l => l && !l.startsWith('```') && !l.startsWith('['));
+      const summary = stripMdInline(firstLine || fp.label).slice(0, 96);
+      omniQuery = raw;
+      omniEl.innerHTML =
+        '<span class="omnibar-left"><span class="omnibar-tag">✦ live</span>' +
+        '<span class="omnibar-val">' + escapeHtml(fp.label) + ' → ' + escapeHtml(summary) + '</span></span>' +
+        '<span class="omnibar-go">↵ Apri</span>';
+      omniEl.hidden = false;
+      return;
+    }
+    // 2. Direct KB match preview when confident
+    if (raw.length >= 3) {
+      const hit = match(raw);
+      if (hit && hit.slug) {
+        const hasScene = Boolean(SCENES && SCENES[hit.id]);
+        omniQuery = hit.question;
+        omniEl.innerHTML =
+          '<span class="omnibar-left"><span class="omnibar-tag">● 13/13 gate' + (hasScene ? ' · schema' : '') + '</span>' +
+          '<span class="omnibar-val">' + escapeHtml(hit.question) + '</span></span>' +
+          '<span class="omnibar-go">↵ Apri</span>';
+        omniEl.hidden = false;
+        return;
+      }
+    }
+    hideOmnibar();
+  }
+
+  if (omniEl) {
+    omniEl.addEventListener('click', () => {
+      const q = omniQuery || inputEl.value.trim();
+      if (!q || !DB) return;
+      if (streaming && finishStream) finishStream();
+      inputEl.value = '';
+      autoGrow();
+      updateSendState();
+      hideSuggest();
+      hideOmnibar();
+      ask(q);
+    });
+  }
+
+  function enterChatMode() {
+    document.body.classList.remove('is-empty');
+    const heroCard = document.getElementById('hero-card');
+    if (heroCard) heroCard.classList.add('dismissed');
+    hideOmnibar();
+  }
+
   function ask(text) {
+    enterChatMode();
     addUserMessage(text);
     const fp = tryFastPath(text);
     if (fp) {
@@ -1146,7 +1224,7 @@
     });
   });
 
-  inputEl.addEventListener('input', () => { autoGrow(); updateSendState(); scheduleSuggest(); });
+  inputEl.addEventListener('input', () => { autoGrow(); updateSendState(); updateOmnibar(); scheduleSuggest(); });
   inputEl.addEventListener('keydown', e => {
     if (suggestNav(e)) return;
     if (e.key === 'Escape' && streaming && finishStream) {
@@ -1193,7 +1271,7 @@
   function updateSuggest() {
     if (!suggestEl || !DB) return;
     const raw = inputEl.value.trim();
-    if (raw.length < 3 || raw.length > 80) { hideSuggest(); return; }
+    if (raw.length < 3 || raw.length > 80 || tryFastPath(raw)) { hideSuggest(); return; }
     const inputNorm = norm(raw);
     const inputTokens = tokens(raw);
     if (!inputTokens.length) { hideSuggest(); return; }
@@ -1381,29 +1459,23 @@
     const heroCard = document.getElementById('hero-card');
     const heroCount = document.getElementById('hero-count');
     if (heroCount) heroCount.textContent = DB.entries.length + ' risposte verificate';
-    if (heroCard) {
-      heroCard.addEventListener('click', e => {
-        const fillBtn = e.target.closest('button[data-fill]');
-        if (fillBtn) {
-          recallPrompt(fillBtn.getAttribute('data-fill'));
-          return;
-        }
+    const starterGrid = document.getElementById('starter-grid');
+    if (starterGrid) {
+      starterGrid.addEventListener('click', e => {
         const btn = e.target.closest('button[data-q]');
         if (!btn) return;
-        heroCard.classList.add('dismissed');
         if (streaming && finishStream) finishStream();
         ask(btn.getAttribute('data-q'));
       });
-      formEl.addEventListener('submit', () => heroCard.classList.add('dismissed'));
     }
+    formEl.addEventListener('submit', () => enterChatMode());
 
     const q = new URLSearchParams(location.search).get('q');
     const deepEntry = q && DB.entries.find(e => e.id === q || e.slug === q);
-    if (deepEntry && heroCard) heroCard.classList.add('dismissed');
-    // Starter chips after the welcome, unless a deep link will drive the first ask.
-    streamAnswer(DB.config.welcome, () => {
-      if (deepEntry) setTimeout(() => ask(deepEntry.question), 400);
-    }, deepEntry ? null : DB.config.suggest);
+    if (deepEntry) {
+      if (heroCard) heroCard.classList.add('dismissed');
+      ask(deepEntry.question);
+    }
   }
 
   boot();
