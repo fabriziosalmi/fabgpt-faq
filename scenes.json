@@ -1279,5 +1279,262 @@
         "ask": "Come funzionano i parametri di Memory QoS in cgroups v2 e come opera systemd-oomd?"
       }
     ]
+  },
+  "docker-multistage-buildkit-cache": {
+    "archetype": "PipelineFlow",
+    "title": "Dockerfile Multi-Stage + BuildKit",
+    "caption": "Compilazione veloce con cache mount e immagine finale minimale non-root",
+    "nodes": [
+      {
+        "label": "Stage Builder",
+        "sub": "Compiler + SDK",
+        "badge": "Stage 1",
+        "lines": [
+          2,
+          4
+        ]
+      },
+      {
+        "label": "Cache Mount",
+        "sub": "--mount=type=cache",
+        "badge": "BuildKit",
+        "highlight": true,
+        "lines": [
+          5,
+          6
+        ]
+      },
+      {
+        "label": "Runtime Slim",
+        "sub": "USER 10001 · solo .venv",
+        "badge": "Stage 2",
+        "lines": [
+          8,
+          11
+        ]
+      },
+      {
+        "label": "Image < 80MB",
+        "sub": "Zero compiler/secrets",
+        "badge": "Prod",
+        "ask": "Cosa sono le immagini scratch e distroless e come riducono la superficie di attacco dei container?"
+      }
+    ],
+    "edges": [
+      "build",
+      "COPY --from",
+      "push digest"
+    ],
+    "footnote": "Cache riutilizzata tra build senza mai entrare nei layer finali"
+  },
+  "podman-quadlet-systemd": {
+    "archetype": "ArchitectureStack",
+    "title": "Podman Quadlet + systemd",
+    "caption": "Container rootless gestiti come servizi Linux nativi senza daemon centrale",
+    "nodes": [
+      {
+        "label": "File .container in ~/.config/containers/systemd/",
+        "sub": "Dichiarativo INI versionabile in Git",
+        "badge": "Spec",
+        "lines": [
+          1,
+          7
+        ]
+      },
+      {
+        "label": "systemd Quadlet Generator",
+        "sub": "Genera la unit al daemon-reload",
+        "badge": "Engine",
+        "highlight": true,
+        "lines": [
+          4,
+          8
+        ]
+      },
+      {
+        "label": "Podman Rootless + journald",
+        "sub": "Zero daemon root · log nativi · auto-update",
+        "badge": "Runtime",
+        "lines": [
+          8,
+          10
+        ]
+      }
+    ]
+  },
+  "k8s-probes-liveness-readiness-startup": {
+    "archetype": "TimelineSequence",
+    "title": "Ciclo di Vita delle Kubernetes Probes",
+    "caption": "Tre controlli distinti: avvio, traffico dal Service e recovery da deadlock",
+    "nodes": [
+      {
+        "label": "startupProbe",
+        "sub": "Attende boot lento",
+        "badge": "1. Boot",
+        "lines": [
+          1,
+          4
+        ]
+      },
+      {
+        "label": "readinessProbe",
+        "sub": "Apre traffico Service",
+        "badge": "2. Ready",
+        "highlight": true,
+        "lines": [
+          5,
+          7
+        ]
+      },
+      {
+        "label": "livenessProbe",
+        "sub": "Riavvia se deadlock",
+        "badge": "3. Live",
+        "lines": [
+          8,
+          10
+        ]
+      },
+      {
+        "label": "Zero Cascading Kill",
+        "sub": "Mai DB check in liveness",
+        "badge": "Regola",
+        "ask": "Come si garantisce uno shutdown graceful a zero errori 502 durante i rollout su Kubernetes (`preStop`, `SIGTERM`)?"
+      }
+    ],
+    "edges": [
+      "passa boot",
+      "nel LB",
+      "monitora"
+    ],
+    "footnote": "Readiness toglie traffico senza riavviare; Liveness riavvia il container"
+  },
+  "k8s-hpa-vpa-keda-autoscaling": {
+    "archetype": "CompareSplit",
+    "title": "HPA vs KEDA Autoscaling",
+    "caption": "Metriche risorsa (min 1) vs scaling event-driven da code con scale-to-zero",
+    "nodes": [
+      {
+        "label": "HPA (Nativo)",
+        "sub": "CPU / RAM / custom metrics · min 1 replica",
+        "badge": "HTTP / API",
+        "lines": [
+          1,
+          3
+        ]
+      },
+      {
+        "label": "KEDA ScaledObject",
+        "sub": "Redis / Kafka / PromQL · minReplicaCount: 0",
+        "badge": "Worker / Queue",
+        "highlight": true,
+        "lines": [
+          4,
+          10
+        ]
+      },
+      {
+        "label": "Usa VPA in modo Off come advisor di sizing (mai insieme a HPA sulle stesse metriche)",
+        "sub": "Zero oscillazioni tra scaler",
+        "badge": "Best Practice",
+        "ask": "Come dimensionare CPU e memoria (requests, limits e QoS) sui Pod Kubernetes?"
+      }
+    ]
+  },
+  "k8s-graceful-shutdown-prestop": {
+    "archetype": "TimelineSequence",
+    "title": "Graceful Shutdown Zero-502 in Kubernetes",
+    "caption": "preStop sincronizza la rimozione dagli Endpoint prima di chiudere il socket",
+    "nodes": [
+      {
+        "label": "Pod Terminating",
+        "sub": "Rimozione EndpointSlice",
+        "badge": "t = 0s",
+        "lines": [
+          1,
+          2
+        ]
+      },
+      {
+        "label": "preStop sleep 5",
+        "sub": "LB propaga la rimozione",
+        "badge": "t = 0-5s",
+        "highlight": true,
+        "lines": [
+          6,
+          8
+        ]
+      },
+      {
+        "label": "SIGTERM -> PID 1",
+        "sub": "Drena richieste in volo",
+        "badge": "t = 5-45s",
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "Exit 0 Pulito",
+        "sub": "Zero errori 502",
+        "badge": "Done",
+        "ask": "Come garantiscono alta disponibilità `PodDisruptionBudget` (PDB) e `topologySpreadConstraints` su Kubernetes?"
+      }
+    ],
+    "edges": [
+      "parallelo",
+      "poi SIGTERM",
+      "chiude"
+    ],
+    "footnote": "Senza preStop sleep 5 il LB continua a spedire richieste a un socket gia chiuso"
+  },
+  "k8s-etcd-backup-restore-quorum": {
+    "archetype": "DecisionRouter",
+    "title": "etcd Quorum Raft & Disaster Recovery",
+    "caption": "Dimensionamento dispari per tolleranza guasti e snapshot verificati",
+    "nodes": [
+      {
+        "label": "Cluster etcd",
+        "sub": "Consenso Raft (N/2 + 1)",
+        "badge": "Control Plane",
+        "highlight": true,
+        "lines": [
+          1,
+          2
+        ]
+      },
+      {
+        "label": "3 Nodi (Quorum 2)",
+        "sub": "Tollera 1 guasto · standard prod",
+        "badge": "3 Nodi",
+        "lines": [
+          2,
+          5
+        ]
+      },
+      {
+        "label": "5 Nodi (Quorum 3)",
+        "sub": "Tollera 2 guasti · multi-AZ",
+        "badge": "5 Nodi",
+        "lines": [
+          2,
+          5
+        ]
+      },
+      {
+        "label": "Snapshot + Verify",
+        "sub": "etcdctl save -> etcdutl status",
+        "badge": "DR Test",
+        "lines": [
+          8,
+          9
+        ]
+      }
+    ],
+    "edges": [
+      "standard",
+      "critico",
+      "ogni ora"
+    ]
   }
 }

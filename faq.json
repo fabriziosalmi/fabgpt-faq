@@ -3643,7 +3643,11 @@
         "cos-e-caddy",
         "cos-e-netdata",
         "linux-network-namespaces-ip-netns-veth",
-        "linux-policy-routing-ip-rule-multi-wan"
+        "linux-policy-routing-ip-rule-multi-wan",
+        "dockerfile-multi-stage-buildkit-cache-mount",
+        "docker-buildx-multi-architettura-amd64-arm64",
+        "reti-docker-bridge-host-macvlan-ipvlan",
+        "docker-rootless-vs-userns-remap-sicurezza"
       ]
     },
     {
@@ -7268,7 +7272,8 @@
         "backup-3-2-1",
         "cos-e-la-supply-chain-security",
         "come-gestire-i-secrets",
-        "cos-e-proxmox-ve"
+        "cos-e-proxmox-ve",
+        "docker-compose-healthcheck-depends-on-service-healthy"
       ]
     },
     {
@@ -11153,7 +11158,11 @@
         "segmentare-la-rete-con-vlan",
         "rbac-abac-e-pbac-modelli-di-accesso",
         "cos-e-un-container-breakout",
-        "principio-del-minimo-privilegio"
+        "principio-del-minimo-privilegio",
+        "kubernetes-rbac-least-privilege-serviceaccount",
+        "kubernetes-external-secrets-operator-vault-infisical",
+        "kubernetes-kyverno-policy-admission-control",
+        "kubernetes-cert-manager-acme-letsencrypt-tls"
       ]
     },
     {
@@ -16075,7 +16084,11 @@
       "suggest": [
         "l0-git-quality-gates",
         "cos-e-k3s",
-        "occam-observer-telemetria-git"
+        "occam-observer-telemetria-git",
+        "kubernetes-probes-startup-readiness-liveness",
+        "kubernetes-autoscaling-hpa-vs-vpa-vs-keda",
+        "kubernetes-poddisruptionbudget-topology-spread",
+        "kubernetes-graceful-shutdown-prestop-zero-downtime"
       ]
     },
     {
@@ -16103,7 +16116,9 @@
       "suggest": [
         "cos-e-kubernetes",
         "cos-e-ansible",
-        "l0-git-quality-gates"
+        "l0-git-quality-gates",
+        "kubernetes-etcd-quorum-raft-backup-restore",
+        "kubernetes-statefulset-pvc-storageclass-csi"
       ]
     },
     {
@@ -16909,7 +16924,8 @@
         "clickhouse-database-colonnare",
         "sqlite-quando-basta",
         "redis-cache-valkey",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "podman-quadlet-systemd-container-nativi"
       ]
     },
     {
@@ -21689,6 +21705,378 @@
         "dove-sono-i-log-su-linux",
         "systemd-timers-vs-cron-produzione",
         "grafana-alloy-loki-tempo-stack"
+      ]
+    },
+    {
+      "id": "docker-multistage-buildkit-cache",
+      "slug": "dockerfile-multi-stage-buildkit-cache-mount",
+      "vertical": "tools",
+      "question": "Come si velocizzano e snelliscono le build Docker con multi-stage e BuildKit cache/secret mounts?",
+      "keywords": [
+        "dockerfile multi-stage buildkit",
+        "buildkit mount type cache",
+        "buildkit mount type secret",
+        "snellire immagine docker",
+        "dockerignore buildkit",
+        "ottimizzare dockerfile produzione",
+        "build docker multi-stage",
+        "buildkit cache secret mounts",
+        "velocizzano build docker"
+      ],
+      "answers": [
+        "Un Dockerfile **multi-stage** separa lo stage di compilazione (con compilatori, SDK, header) dall'immagine runtime finale (solo binario/dipendenze, utente non-root, < 30-100 MB). Con **BuildKit** (default in Docker 23+) aggiungi due armi decisive: `--mount=type=cache` mantiene la cache di `pip`/`uv`/`npm`/`cargo` tra build senza gonfiare i layer, e `--mount=type=secret` passa token privati durante la build senza mai lasciarli nella history dell'immagine.\n\n```dockerfile\n# syntax=docker/dockerfile:1.7\nFROM python:3.12-slim AS builder\nWORKDIR /app\nCOPY pyproject.toml uv.lock ./\nRUN --mount=type=cache,target=/root/.cache/uv \\\n    pip install uv && uv sync --frozen --no-dev\n\nFROM python:3.12-slim\nUSER 10001:10001\nCOPY --from=builder /app/.venv /app/.venv\nCOPY src/ /app/src/\nENTRYPOINT [\"/app/.venv/bin/python\", \"-m\", \"src\"]\n```\n\nAbbina sempre un `.dockerignore` stretto (escludi `.git`, `node_modules`, `.venv`, `.env`) per evitare di inviare centinaia di MB inutili al daemon."
+      ],
+      "suggest": [
+        "distroless-scratch-container-hardening",
+        "docker-buildx-multi-architettura-amd64-arm64",
+        "cos-e-docker"
+      ]
+    },
+    {
+      "id": "docker-compose-healthcheck-depends-on",
+      "slug": "docker-compose-healthcheck-depends-on-service-healthy",
+      "vertical": "tools",
+      "question": "Come si gestiscono `healthcheck`, `depends_on: service_healthy` e `profiles` in Docker Compose?",
+      "keywords": [
+        "docker compose healthcheck",
+        "depends_on service_healthy",
+        "docker compose profiles",
+        "attendere database pronto compose",
+        "condition service_healthy",
+        "compose secrets produzione"
+      ],
+      "answers": [
+        "In Docker Compose il semplice `depends_on: [db]` aspetta solo che il container `db` sia avviato, non che PostgreSQL accetti davvero connessioni: l'app parte troppo presto e crasha. La soluzione pulita è dichiarare un **`healthcheck`** reale sul database e usare `condition: service_healthy` sull'app.\n\nAggiungi `profiles: [debug]` per servizi opzionali (es. pgAdmin, Mailpit) che non vuoi avviare in produzione di default.\n\n```yaml\nservices:\n  db:\n    image: postgres:17-alpine\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U app -d prod\"]\n      interval: 5s\n      timeout: 3s\n      retries: 10\n  api:\n    image: ghcr.io/org/api:1.4.2\n    depends_on:\n      db: { condition: service_healthy }\n```\n\nRicorda di non usare mai tag `:latest` in produzione e di impostare `restart: unless-stopped` + limiti `mem_limit` espliciti."
+      ],
+      "suggest": [
+        "cos-e-docker-compose",
+        "un-compose-per-stack-o-uno-unico",
+        "rotazione-log-docker-configurazione-max-size-max-file"
+      ]
+    },
+    {
+      "id": "docker-rootless-userns-remap",
+      "slug": "docker-rootless-vs-userns-remap-sicurezza",
+      "vertical": "security",
+      "question": "Docker Rootless o `userns-remap`: quali differenze, vantaggi e limiti reali in produzione?",
+      "keywords": [
+        "docker rootless vs userns-remap",
+        "docker daemon rootless",
+        "userns-remap docker",
+        "eseguire docker senza root",
+        "subuid docker rootless",
+        "sicurezza daemon docker"
+      ],
+      "answers": [
+        "In Docker classico il daemon `dockerd` gira come `root`: un container breakout o un bind mount imprudente equivale a root sull'host. Esistono due meccanismi per ridurre drasticamente il blast radius:\n\n- **`userns-remap`**: il daemon resta root ma rimappa UID 0 dentro il container su un UID non privilegiato sull'host tramite `/etc/subuid`. Compatibile con quasi tutto, ma richiede attenzione sui permessi dei bind mount.\n- **Docker Rootless**: l'intero daemon `dockerd` gira dentro un user namespace del tuo utente normale (zero privilegi root neanche per il daemon). Limiti noti: porte `< 1024` richiedono `net.ipv4.ip_unprivileged_port_start=80` o un reverse proxy, e la rete usa `slirp4netns`/`pasta` (leggero overhead CPU).\n\n```bash\n# Installazione Docker Rootless su Linux\ndockerd-rootless-setuptool.sh install\nsystemctl --user enable --now docker\n# Consenti bind su porta 80/443 senza root\nsysctl -w net.ipv4.ip_unprivileged_port_start=80\n```\n\nSe vuoi rootless nativo senza daemon centrale, valuta direttamente **Podman + Quadlet**."
+      ],
+      "suggest": [
+        "podman-quadlet-systemd-container-nativi",
+        "podman-vs-docker-rootless",
+        "cos-e-un-container-breakout"
+      ]
+    },
+    {
+      "id": "podman-quadlet-systemd",
+      "slug": "podman-quadlet-systemd-container-nativi",
+      "vertical": "tools",
+      "question": "Cos'è Podman Quadlet e come gestisce container rootless come servizi systemd nativi?",
+      "keywords": [
+        "podman quadlet systemd",
+        "file .container quadlet",
+        "podman systemd generatore",
+        "container rootless systemd",
+        "quadlet .network .volume",
+        "sostituire docker compose quadlet",
+        "podman quadlet servizi systemd",
+        "gestisce container quadlet",
+        "cos e podman quadlet"
+      ],
+      "answers": [
+        "**Podman Quadlet** (integrato da Podman 4.4+) elimina il vecchio `podman generate systemd`: scrivi un file dichiarativo `.container` (o `.kube` / `.network`) in `~/.config/containers/systemd/` e systemd genera automaticamente la unit nativa con restart policy, dipendenze `After=`, logging in `journald` e auto-update con rollback.\n\nZero daemon `dockerd` in background, 100% rootless, gestito con gli stessi comandi `systemctl --user` degli altri servizi Linux.\n\n```ini\n# ~/.config/containers/systemd/caddy.container\n[Unit]\nDescription=Caddy Reverse Proxy\n[Container]\nImage=docker.io/library/caddy:2.9-alpine\nPublishPort=8080:80\nVolume=%h/caddy/Caddyfile:/etc/caddy/Caddyfile:ro,Z\nAutoUpdate=registry\n[Install]\nWantedBy=default.target\n```\n\nAttiva con `systemctl --user daemon-reload && systemctl --user start caddy` e abilita il boot senza login con `loginctl enable-linger $USER`."
+      ],
+      "suggest": [
+        "podman-vs-docker-rootless",
+        "systemd-sandboxing-hardening-servizi-linux",
+        "docker-rootless-vs-userns-remap-sicurezza"
+      ]
+    },
+    {
+      "id": "docker-buildx-multiarch-arm64",
+      "slug": "docker-buildx-multi-architettura-amd64-arm64",
+      "vertical": "tools",
+      "question": "Come si compilano immagini Docker multi-architettura (`linux/amd64` + `linux/arm64`) con Buildx?",
+      "keywords": [
+        "docker buildx multiarch",
+        "buildx amd64 arm64",
+        "manifest list docker",
+        "compilare docker per arm64",
+        "docker buildx create bootstrap",
+        "immagini multi architettura",
+        "immagini docker multi-architettura",
+        "linux amd64 arm64 buildx",
+        "compilano immagini buildx",
+        "docker buildx multi-architettura"
+      ],
+      "answers": [
+        "Oggi si sviluppa spesso su Apple Silicon (`arm64`) e si deploya su server `amd64` (o viceversa su AWS Graviton / Raspberry Pi `arm64`). Con **`docker buildx`** costruisci un'unica **manifest list OCI** che contiene entrambi i binari: il client scarica automaticamente l'architettura giusta.\n\nUsa il driver `docker-container` (con QEMU per emulazione o, molto più veloce in CI, due runner nativi `amd64` + `arm64` uniti via `docker buildx imagetools create`).\n\n```bash\ndocker buildx create --name multi --driver docker-container --use\ndocker buildx inspect --bootstrap\ndocker buildx build \\\n  --platform linux/amd64,linux/arm64 \\\n  --push -t ghcr.io/org/app:1.5.0 .\n```\n\nVerifica le architetture presenti nel registry con `docker buildx imagetools inspect ghcr.io/org/app:1.5.0`."
+      ],
+      "suggest": [
+        "dockerfile-multi-stage-buildkit-cache-mount",
+        "sigstore-cosign-firmare-verificare-immagini-container",
+        "cos-e-docker"
+      ]
+    },
+    {
+      "id": "docker-network-bridge-macvlan-ipvlan",
+      "slug": "reti-docker-bridge-host-macvlan-ipvlan",
+      "vertical": "tools",
+      "question": "Reti Docker: quando usare `bridge` custom, `host`, `macvlan` o `ipvlan`?",
+      "keywords": [
+        "docker network bridge macvlan ipvlan",
+        "macvlan vs ipvlan docker",
+        "docker network host vs bridge",
+        "ip lan container docker",
+        "rete custom docker dns",
+        "docker macvlan host unreachable",
+        "reti docker bridge host macvlan ipvlan",
+        "bridge custom host macvlan",
+        "macvlan o ipvlan"
+      ],
+      "answers": [
+        "La scelta del driver di rete Docker cambia DNS interno, isolamento e visibilità sulla LAN:\n\n- **`bridge` user-defined** (default consigliato): isolamento L2, DNS interno automatico per nome servizio (`http://db:5432`) e porte pubblicate selettivamente (`127.0.0.1:8080:80`). Evita il `bridge` di default che non ha DNS per nome.\n- **`host`**: il container condivide lo stack di rete dell'host (zero overhead NAT, ma nessun isolamento di porte). Utile per discovery mDNS/DLNA o proxy ad altissimo PPS.\n- **`macvlan` / `ipvlan`**: assegna al container un IP reale sulla tua LAN/VLAN. Preferisci **`ipvlan` L2** su Wi-Fi o switch con port-security (condivide il MAC dell'host invece di generarne di nuovi); ricorda che in `macvlan` l'host non può pingare il container senza una sub-interfaccia macvlan dedicata.\n\n```bash\ndocker network create --driver bridge --subnet 172.28.0.0/24 app_net\ndocker network create -d ipvlan --subnet 192.168.10.0/24 --gateway 192.168.10.1 -o parent=eth0.10 -o ipvlan_mode=l2 lan10\n```\n\nIn Compose dichiara reti separate `frontend` e `backend` (`internal: true` su `backend` per tagliare l'accesso a Internet dal DB)."
+      ],
+      "suggest": [
+        "docker-compose-healthcheck-depends-on-service-healthy",
+        "linux-network-namespaces-ip-netns-veth",
+        "segmentare-la-rete-con-vlan"
+      ]
+    },
+    {
+      "id": "k8s-hpa-vpa-keda-autoscaling",
+      "slug": "kubernetes-autoscaling-hpa-vs-vpa-vs-keda",
+      "vertical": "tools",
+      "question": "Autoscaling su Kubernetes: differenze tra HPA, VPA e KEDA (event-driven e scale-to-zero)?",
+      "keywords": [
+        "kubernetes hpa vs vpa vs keda",
+        "keda autoscaling kubernetes",
+        "scale to zero keda",
+        "horizontal pod autoscaler",
+        "vertical pod autoscaler",
+        "autoscaling code kubernetes"
+      ],
+      "answers": [
+        "Su Kubernetes esistono tre motori di autoscaling complementari:\n\n- **HPA (HorizontalPodAutoscaler)**: aumenta/riduce il numero di repliche in base a CPU, memoria o custom metrics (minimo 1 replica, richiede `requests` definiti sul Pod).\n- **VPA (VerticalPodAutoscaler)**: ridimensiona `requests`/`limits` di CPU e RAM dei singoli Pod (ottimo in modalità `Off` come advisor di sizing; non usarlo su CPU/RAM insieme a un HPA sulle stesse metriche!).\n- **KEDA**: estende HPA con oltre 60 scaler nativi (Kafka lag, RabbitMQ, Redis, PostgreSQL, Prometheus PromQL) e supporta lo **scale-to-zero** (`minReplicaCount: 0`) per worker asincroni.\n\n```yaml\napiVersion: keda.sh/v1alpha1\nkind: ScaledObject\nmetadata: { name: pdf-worker-scaler }\nspec:\n  scaleTargetRef: { name: pdf-worker }\n  minReplicaCount: 0\n  maxReplicaCount: 20\n  triggers:\n    - type: redis\n      metadata: { listName: jobs, listLength: \"10\" }\n```\n\nRegola d'oro: scala i servizi HTTP su latenza/RPS o CPU con HPA, e i worker asincroni su lunghezza coda con KEDA."
+      ],
+      "suggest": [
+        "kubernetes-resources-requests-limits-qos",
+        "kubernetes-probes-startup-readiness-liveness",
+        "prometheus-vs-victoriametrics-metriche"
+      ]
+    },
+    {
+      "id": "k8s-probes-liveness-readiness-startup",
+      "slug": "kubernetes-probes-startup-readiness-liveness",
+      "vertical": "tools",
+      "question": "Kubernetes Probes: che differenza c'è tra `startupProbe`, `readinessProbe` e `livenessProbe`?",
+      "keywords": [
+        "kubernetes probes liveness readiness startup",
+        "readinessprobe vs livenessprobe",
+        "startupprobe kubernetes",
+        "healthcheck pod kubernetes",
+        "liveness probe riavvio infinito"
+      ],
+      "answers": [
+        "Configurare male le probe su Kubernetes è una delle prime cause di outage a cascata:\n\n- **`startupProbe`**: gira solo all'avvio per app lente (JVM, modelli ML). Finché non passa, blocca `liveness` e `readiness` evitando kill prematuri.\n- **`readinessProbe`**: decide se il Pod può ricevere traffico dal `Service`. Se fallisce, il Pod viene rimosso dagli Endpoint **senza essere riavviato**.\n- **`livenessProbe`**: decide se il processo è in deadlock irrecuperabile. Se fallisce, kubelet **riavvia il container**.\n\n```yaml\nstartupProbe:\n  httpGet: { path: /healthz, port: 8080 }\n  failureThreshold: 30\n  periodSeconds: 5\nreadinessProbe:\n  httpGet: { path: /readyz, port: 8080 }\n  periodSeconds: 5\nlivenessProbe:\n  httpGet: { path: /livez, port: 8080 }\n  periodSeconds: 10\n```\n\nErrore fatale da evitare: non mettere mai un controllo su dipendenze esterne (es. database giù) dentro la `livenessProbe`, altrimenti riavvierai all'infinito tutti i Pod dell'app invece di metterli semplicemente not-ready."
+      ],
+      "suggest": [
+        "kubernetes-graceful-shutdown-prestop-zero-downtime",
+        "kubernetes-debug-crashloopbackoff-oomkilled-imagepull",
+        "kubernetes-poddisruptionbudget-topology-spread"
+      ]
+    },
+    {
+      "id": "k8s-pdb-topology-spread",
+      "slug": "kubernetes-poddisruptionbudget-topology-spread",
+      "vertical": "tools",
+      "question": "Come garantiscono alta disponibilità `PodDisruptionBudget` (PDB) e `topologySpreadConstraints` su Kubernetes?",
+      "keywords": [
+        "poddisruptionbudget kubernetes",
+        "topologySpreadConstraints kubernetes",
+        "alta disponibilita pod k8s",
+        "drain nodo kubernetes pdb",
+        "anti-affinity vs topology spread",
+        "eviction pod kubernetes"
+      ],
+      "answers": [
+        "Avere `replicas: 3` non garantisce alta disponibilità se lo scheduler mette tutti e 3 i Pod sullo stesso nodo fisico o se un `kubectl drain` per aggiornamento kernel li spegne insieme.\n\n- **`topologySpreadConstraints`**: obbliga lo scheduler a distribuire le repliche uniformemente tra nodi (`kubernetes.io/hostname`) o zone (`topology.kubernetes.io/zone`) con `maxSkew: 1`.\n- **`PodDisruptionBudget` (PDB)**: impone un numero minimo di repliche sempre sane (`minAvailable` o `maxUnavailable: 1`) durante interruzioni volontarie (drain, upgrade, Cluster Autoscaler).\n\n```yaml\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata: { name: api-pdb }\nspec:\n  maxUnavailable: 1\n  selector:\n    matchLabels: { app: api }\n```\n\nAttenzione: non creare mai un PDB con `minAvailable: 1` su un Deployment con `replicas: 1` (o `maxUnavailable: 0`), altrimenti bloccherai per sempre ogni `kubectl drain` di manutenzione!"
+      ],
+      "suggest": [
+        "kubernetes-graceful-shutdown-prestop-zero-downtime",
+        "kubernetes-probes-startup-readiness-liveness",
+        "kubernetes-autoscaling-hpa-vs-vpa-vs-keda"
+      ]
+    },
+    {
+      "id": "k8s-etcd-backup-restore-quorum",
+      "slug": "kubernetes-etcd-quorum-raft-backup-restore",
+      "vertical": "proxmox",
+      "question": "Come funzionano quorum Raft, backup snapshot e restore di `etcd` su Kubernetes?",
+      "keywords": [
+        "etcd backup restore kubernetes",
+        "etcdctl snapshot save",
+        "etcd quorum raft nodi",
+        "ripristino cluster kubernetes etcd",
+        "quanti nodi etcd 3 o 5",
+        "etcdutl snapshot restore",
+        "quorum raft etcd",
+        "backup snapshot restore etcd",
+        "etcd su kubernetes"
+      ],
+      "answers": [
+        "**`etcd`** è l'unico database di stato di Kubernetes (Manifest, Secrets, ConfigMap, stato del cluster) e usa il consenso **Raft**: richiede una maggioranza (`N/2 + 1`) di nodi sani. Per questo servono sempre numeri dispari: **3 nodi** tollerano 1 guasto (quorum 2), **5 nodi** tollerano 2 guasti (quorum 3). Un cluster a 2 nodi è peggio di 1 perché se ne cade 1 perdi il quorum.\n\nSchedula snapshot cifrati ogni ora verso storage esterno (S3/PBS) e testa il restore almeno una volta a trimestre su un cluster di staging.\n\n```bash\n# Snapshot consistente di etcd\nETCDCTL_API=3 etcdctl snapshot save /backup/etcd-$(date +%F).db \\\n  --endpoints=https://127.0.0.1:2379 \\\n  --cacert=/etc/kubernetes/pki/etcd/ca.crt \\\n  --cert=/etc/kubernetes/pki/etcd/server.crt \\\n  --key=/etc/kubernetes/pki/etcd/server.key\n\n# Verifica integrita dello snapshot\netcdutl snapshot status /backup/etcd-2026-11-28.db -w table\n```\n\nSu **k3s** lo snapshot etcd è integrato (`--etcd-s3`) e ruota automaticamente verso qualsiasi bucket S3."
+      ],
+      "suggest": [
+        "cos-e-k3s",
+        "kubernetes-statefulset-pvc-storageclass-csi",
+        "piano-di-disaster-recovery-minimo"
+      ]
+    },
+    {
+      "id": "k8s-statefulset-pvc-csi",
+      "slug": "kubernetes-statefulset-pvc-storageclass-csi",
+      "vertical": "proxmox",
+      "question": "Come funzionano `StatefulSet`, `PVC` e `StorageClass` CSI per workload stateful su Kubernetes?",
+      "keywords": [
+        "kubernetes statefulset pvc",
+        "storageclass csi kubernetes",
+        "volumeClaimTemplates statefulset",
+        "reclaimPolicy retain kubernetes",
+        "database su kubernetes statefulset",
+        "longhorn rook ceph csi"
+      ],
+      "answers": [
+        "A differenza di un `Deployment` (Pod intercambiabili con nomi casuali), uno **`StatefulSet`** assegna a ogni Pod un'identità di rete stabile (`pg-0`, `pg-1`) tramite un Headless Service (`clusterIP: None`) e un volume persistente dedicato tramite `volumeClaimTemplates`.\n\nLo storage viene provisionato dinamicamente da un driver **CSI** (Cloud EBS/PD, Longhorn, Rook-Ceph, Democratic-CSI su TrueNAS/ZFS) definito nella `StorageClass`.\n\n```yaml\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata: { name: fast-nvme }\nprovisioner: driver.longhorn.io\nreclaimPolicy: Retain\nvolumeBindingMode: WaitForFirstConsumer\nallowVolumeExpansion: true\n```\n\nDue impostazioni obbligatorie in produzione: **`reclaimPolicy: Retain`** (cancellare un PVC per errore non distrugge i dati) e **`volumeBindingMode: WaitForFirstConsumer`** (crea il volume nella stessa zona/nodo dove viene schedulato il Pod)."
+      ],
+      "suggest": [
+        "kubernetes-etcd-quorum-raft-backup-restore",
+        "postgresql-backup-pitr-pgbackrest-wal",
+        "cos-e-ceph-e-quando-ha-senso"
+      ]
+    },
+    {
+      "id": "k8s-rbac-least-privilege-sa",
+      "slug": "kubernetes-rbac-least-privilege-serviceaccount",
+      "vertical": "security",
+      "question": "Come si applica il principio del minimo privilegio in Kubernetes RBAC (`Role`, `ServiceAccount`, `automountServiceAccountToken`)?",
+      "keywords": [
+        "kubernetes rbac least privilege",
+        "role vs clusterrole kubernetes",
+        "automountServiceAccountToken false",
+        "serviceaccount dedicato kubernetes",
+        "kubectl auth can-i",
+        "rbac sicurezza kubernetes",
+        "minimo privilegio kubernetes rbac",
+        "role serviceaccount automountserviceaccounttoken",
+        "kubernetes rbac role serviceaccount"
+      ],
+      "answers": [
+        "Di default Kubernetes monta automaticamente il token JWT del `ServiceAccount` `default` dentro ogni Pod (`/var/run/secrets/kubernetes.io/serviceaccount/token`): se un'app web viene compromessa, quel token diventa il primo vettore di movimento laterale verso l'API server.\n\nTre regole ferree di **RBAC**:\n1. Imposta **`automountServiceAccountToken: false`** su tutti i Pod che non interrogano l'API di Kubernetes (il 95% delle app).\n2. Crea un `ServiceAccount` dedicato per ogni workload che necessita dell'API.\n3. Preferisci **`Role` + `RoleBinding`** (limitati al singolo namespace) rispetto a `ClusterRole`, specificando sempre `resourceNames` e verbi minimi (mai `verbs: ['*']`).\n\n```yaml\napiVersion: v1\nkind: ServiceAccount\nmetadata: { name: app-readonly, namespace: prod }\nautomountServiceAccountToken: false\n```\n\nVerifica i permessi effettivi di qualsiasi identità con `kubectl auth can-i --list --as=system:serviceaccount:prod:app-readonly -n prod`."
+      ],
+      "suggest": [
+        "sicurezza-di-kubernetes-pod-security",
+        "kubernetes-networkpolicy-zero-trust",
+        "kubernetes-kyverno-policy-admission-control"
+      ]
+    },
+    {
+      "id": "k8s-external-secrets-operator",
+      "slug": "kubernetes-external-secrets-operator-vault-infisical",
+      "vertical": "security",
+      "question": "Come funziona External Secrets Operator (ESO) per sincronizzare secrets da Infisical, Vault o AWS in Kubernetes?",
+      "keywords": [
+        "external secrets operator",
+        "eso kubernetes infisical vault",
+        "secretstore externalsecret",
+        "sincronizzare secrets kubernetes",
+        "gitops secrets kubernetes",
+        "external-secrets"
+      ],
+      "answers": [
+        "I `Secret` di Kubernetes sono solo codificati in base64 e non vanno mai committati in chiaro in un repo GitOps. **External Secrets Operator (ESO)** risolve il problema separando i metadati dal valore reale: in Git committi solo un manifest dichiarativo `ExternalSecret` che punta a una chiave nel tuo secrets manager (**Infisical**, HashiCorp Vault, AWS Secrets Manager, GCP Secret Manager).\n\nESO autentica il cluster (preferibilmente via OIDC/Workload Identity), legge il valore cifrato dal provider e crea/aggiorna automaticamente il `Secret` Kubernetes locale a intervalli regolari (`refreshInterval`).\n\n```yaml\napiVersion: external-secrets.io/v1beta1\nkind: ExternalSecret\nmetadata: { name: api-db-creds, namespace: prod }\nspec:\n  refreshInterval: 1h\n  secretStoreRef: { name: infisical-prod, kind: ClusterSecretStore }\n  target: { name: api-db-creds }\n  data:\n    - secretKey: DATABASE_URL\n      remoteRef: { key: /prod/api/DATABASE_URL }\n```\n\nRisultato: Git rimane 100% pulito, la rotazione centrale si propaga da sola e hai un audit log completo degli accessi."
+      ],
+      "suggest": [
+        "vault-agent-sidecar-injector-kubernetes",
+        "git-crypt-vs-sops-age",
+        "come-gestire-i-secrets"
+      ]
+    },
+    {
+      "id": "k8s-graceful-shutdown-prestop",
+      "slug": "kubernetes-graceful-shutdown-prestop-zero-downtime",
+      "vertical": "tools",
+      "question": "Come si garantisce uno shutdown graceful a zero errori 502 durante i rollout su Kubernetes (`preStop`, `SIGTERM`)?",
+      "keywords": [
+        "kubernetes graceful shutdown prestop",
+        "errori 502 durante deploy kubernetes",
+        "terminationGracePeriodSeconds prestop",
+        "sigterm kubernetes pod",
+        "zero downtime rollout k8s",
+        "shutdown graceful zero errori 502",
+        "rollout kubernetes prestop sigterm",
+        "prestop sigterm kubernetes"
+      ],
+      "answers": [
+        "Durante un rolling update di Kubernetes, la rimozione dell'IP del Pod dagli `EndpointSlice` (e l'aggiornamento di `kube-proxy`/Cilium/Ingress) avviene **in parallelo** all'invio di `SIGTERM` al container. Se la tua app chiude subito il socket HTTP, per 1-3 secondi il load balancer continua a inviarle richieste che falliscono con **502 Bad Gateway**.\n\nLa soluzione standard in produzione combina due passi:\n1. Un hook **`preStop`** (`sleep 5`) che dà tempo al piano dati di propagare la rimozione dell'endpoint prima che l'app smetta di accettare connessioni.\n2. Gestione di `SIGTERM` nell'app per completare le richieste in volo dentro `terminationGracePeriodSeconds`.\n\n```yaml\nspec:\n  terminationGracePeriodSeconds: 45\n  containers:\n    - name: api\n      lifecycle:\n        preStop:\n          exec: { command: [\"sh\", \"-c\", \"sleep 5\"] }\n```\n\nAssicurati che il processo applicativo giri come **PID 1** (usando `exec` negli entrypoint shell) così riceve davvero `SIGTERM` invece di farlo inghiottire da `/bin/sh`."
+      ],
+      "suggest": [
+        "kubernetes-probes-startup-readiness-liveness",
+        "kubernetes-poddisruptionbudget-topology-spread",
+        "blue-green-vs-canary-vs-rolling-deployment"
+      ]
+    },
+    {
+      "id": "k8s-cert-manager-acme-tls",
+      "slug": "kubernetes-cert-manager-acme-letsencrypt-tls",
+      "vertical": "security",
+      "question": "Come si automatizzano i certificati TLS su Kubernetes con `cert-manager` e Let's Encrypt?",
+      "keywords": [
+        "cert-manager kubernetes",
+        "clusterissuer lets encrypt",
+        "rinnovo tls kubernetes",
+        "cert-manager gateway api",
+        "cert-manager dns01 cloudflare",
+        "certificati automatici k8s"
+      ],
+      "answers": [
+        "**`cert-manager`** è lo standard de facto su Kubernetes per emettere e rinnovare automaticamente certificati X.509 (Let's Encrypt, ZeroSSL, CA interna Vault/Step-CA) salvandoli in `Secret` di tipo `kubernetes.io/tls`.\n\nConfiguri un **`ClusterIssuer`** (usa `HTTP-01` per domini pubblici standard, oppure **`DNS-01`** via API Cloudflare/Route53 per certificati wildcard `*.example.com` e servizi interni non esposti) e annoti il tuo `Gateway` o `Ingress`: `cert-manager` rinnova automaticamente 30 giorni prima della scadenza.\n\n```yaml\napiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata: { name: letsencrypt-prod }\nspec:\n  acme:\n    email: ops@example.com\n    server: https://acme-v02.api.letsencrypt.org/directory\n    privateKeySecretRef: { name: letsencrypt-prod-key }\n    solvers:\n      - dns01:\n          cloudflare:\n            apiTokenSecretRef: { name: cf-token, key: token }\n```\n\nPer diagnostica controlla sempre la catena di risorse: `Certificate` -> `CertificateRequest` -> `Order` -> `Challenge`."
+      ],
+      "suggest": [
+        "come-funziona-lets-encrypt-acme",
+        "kubernetes-gateway-api-vs-ingress-nginx",
+        "cos-e-certmate-gestione-certificati-tls"
+      ]
+    },
+    {
+      "id": "k8s-kyverno-policy-admission",
+      "slug": "kubernetes-kyverno-policy-admission-control",
+      "vertical": "security",
+      "question": "Come funziona Kyverno per applicare Policy-as-Code e admission control su Kubernetes?",
+      "keywords": [
+        "kyverno kubernetes policy",
+        "admission controller kyverno",
+        "kyverno vs opa gatekeeper",
+        "bloccare tag latest kyverno",
+        "verifyimages cosign kyverno",
+        "policy as code kubernetes"
+      ],
+      "answers": [
+        "**Kyverno** è un policy engine nativo Kubernetes (alternativa in puro YAML a OPA Gatekeeper/Rego) che agisce come **Admission Controller**: intercetta ogni richiesta verso l'API server per **validare**, **mutare** o **generare** risorse prima che vengano create.\n\nIn produzione permette di imporre guardrail automatici non aggirabili: vietare tag `:latest`, obbligare `runAsNonRoot: true`, iniettare NetworkPolicy di default in ogni nuovo namespace e verificare firme **Sigstore Cosign** sulle immagini.\n\n```yaml\napiVersion: kyverno.io/v1\nkind: ClusterPolicy\nmetadata: { name: disallow-latest-tag }\nspec:\n  validationFailureAction: Enforce\n  rules:\n    - name: require-image-tag\n      match: { any: [{ resources: { kinds: [Pod] } }] }\n      validate:\n        message: \"Usa un tag immutabile o digest @sha256 invece di :latest\"\n        pattern: { spec: { containers: [{ image: \"!*latest\" }] } }\n```\n\nParti sempre con `validationFailureAction: Audit` per una settimana per misurare le violazioni esistenti, poi passa a `Enforce`."
+      ],
+      "suggest": [
+        "kubernetes-rbac-least-privilege-serviceaccount",
+        "sigstore-cosign-firmare-verificare-immagini-container",
+        "sicurezza-di-kubernetes-pod-security"
       ]
     }
   ],
