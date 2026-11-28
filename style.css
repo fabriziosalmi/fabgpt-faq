@@ -2,48 +2,55 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(oklch(98.5% 0.002 90), oklch(15.5% 0.009 260));
-  --bg-soft: light-dark(oklch(95.8% 0.004 255), oklch(19.2% 0.011 260));
-  --bg-raised: light-dark(oklch(99.5% 0.001 90), oklch(22.2% 0.012 260));
-  --text: light-dark(oklch(19% 0.010 260), oklch(95.2% 0.004 255));
-  --text-dim: light-dark(oklch(46% 0.014 260), oklch(68% 0.012 260));
-  --border: light-dark(rgba(15, 23, 42, 0.08), rgba(255, 255, 255, 0.085));
-  --border-strong: light-dark(rgba(15, 23, 42, 0.14), rgba(255, 255, 255, 0.15));
-  --accent: light-dark(oklch(56% 0.13 165), oklch(72% 0.14 165));
-  --accent-text: oklch(99% 0.002 90);
-  --bubble-user: light-dark(oklch(94.6% 0.006 255), oklch(25.2% 0.015 260));
-  --link: light-dark(oklch(49% 0.12 165), oklch(78% 0.13 165));
-  --code-bg: light-dark(oklch(95.4% 0.005 255), oklch(18% 0.011 260));
-  --hl-cm: light-dark(oklch(55% 0.014 260), oklch(57% 0.016 260));
-  --hl-str: light-dark(oklch(50% 0.11 170), oklch(77% 0.13 165));
-  --hl-kw: light-dark(oklch(52% 0.18 290), oklch(75% 0.14 290));
-  --hl-flg: light-dark(oklch(55% 0.14 65), oklch(82% 0.14 82));
-  --hl-num: light-dark(oklch(50% 0.14 235), oklch(78% 0.13 225));
+  /* Mineral Signature Pigments: Paper (Swiss technical paper) & Obsidian (Leica anodized graphite) */
+  --bg: light-dark(#f8f7f4, #0b0c0e);
+  --bg-soft: light-dark(#f1f0eb, #101215);
+  --bg-raised: light-dark(#ffffff, #121417);
+  --text: light-dark(#161614, #ecece9);
+  --text-dim: light-dark(#5c5b57, #8f8d86);
+  --border: light-dark(rgba(22, 22, 20, 0.085), rgba(255, 255, 255, 0.08));
+  --border-strong: light-dark(rgba(22, 22, 20, 0.15), rgba(255, 255, 255, 0.15));
+  --accent: light-dark(oklch(0.51 0.13 158), oklch(0.75 0.14 160));
+  --accent-text: #ffffff;
+  --bubble-user: light-dark(#efeee9, #191c22);
+  --link: light-dark(oklch(0.46 0.12 158), oklch(0.78 0.13 160));
+  --code-bg: light-dark(#f2f1ec, #0f1114);
+  /* Litographic semantic pigments (equal perceived OKLCH lightness) */
+  --sem-sec: oklch(0.58 0.13 32);
+  --sem-infra: oklch(0.54 0.10 245);
+  --sem-ai: oklch(0.54 0.10 290);
+  --sem-gate: oklch(0.64 0.12 78);
+  --hl-cm: light-dark(#767570, #6c7078);
+  --hl-str: light-dark(oklch(0.51 0.13 158), oklch(0.75 0.14 160));
+  --hl-kw: light-dark(oklch(0.54 0.10 290), oklch(0.76 0.11 290));
+  --hl-flg: light-dark(oklch(0.58 0.13 32), oklch(0.78 0.12 68));
+  --hl-num: light-dark(oklch(0.54 0.10 245), oklch(0.76 0.11 240));
   --vert-tint: transparent;
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 18px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --t: 0.16s var(--ease);
-  --elev: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 12px rgba(15, 23, 42, .03);
-  --ring: 0 0 0 3px oklch(62% 0.13 165 / 0.18);
+  /* 3-layer physical ambient shadow + zenith specular rim */
+  --elev: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 1px rgba(20, 20, 18, 0.04), 0 4px 12px rgba(20, 20, 18, 0.04), 0 16px 36px -8px rgba(20, 20, 18, 0.06);
+  --ring: 0 0 0 3px oklch(0.55 0.13 158 / 0.18);
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
-  --elev: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 4px 16px rgba(0, 0, 0, .32);
-  --ring: 0 0 0 3px oklch(72% 0.14 165 / 0.24);
+  --elev: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 1px rgba(0, 0, 0, 0.28), 0 6px 18px rgba(0, 0, 0, 0.34);
+  --ring: 0 0 0 3px oklch(0.75 0.14 160 / 0.24);
 }
 :root:has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
-  --elev: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 12px rgba(15, 23, 42, .03);
-  --ring: 0 0 0 3px oklch(62% 0.13 165 / 0.18);
+  --elev: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 1px rgba(20, 20, 18, 0.04), 0 4px 12px rgba(20, 20, 18, 0.04), 0 16px 36px -8px rgba(20, 20, 18, 0.06);
+  --ring: 0 0 0 3px oklch(0.55 0.13 158 / 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
-    --elev: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 4px 16px rgba(0, 0, 0, .32);
-    --ring: 0 0 0 3px oklch(72% 0.14 165 / 0.24);
+    --elev: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 1px rgba(0, 0, 0, 0.28), 0 6px 18px rgba(0, 0, 0, 0.34);
+    --ring: 0 0 0 3px oklch(0.75 0.14 160 / 0.24);
   }
 }
 
@@ -1893,6 +1900,238 @@ body:not(.is-empty) .starter-grid {
     stroke-dasharray: 4 3;
     animation: dg-dash 0.8s linear infinite;
   }
+}
+
+/* ---------- Hardware Identity: Dot-Matrix Surface, 3-Bar Signal Avatar, Unified 52px Header, 3-Skin Switcher ---------- */
+
+/* Subtle engineer paper dot-matrix (3%) + top vertical aura */
+:root {
+  --dot-c: light-dark(rgba(15, 23, 42, 0.052), rgba(255, 255, 255, 0.048));
+}
+body {
+  background-image:
+    radial-gradient(76% 32% at 50% 0%, var(--vert-tint), transparent 72%),
+    radial-gradient(var(--dot-c) 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px;
+}
+body.is-empty .composer-inner {
+  box-shadow: var(--elev), 0 0 64px oklch(65% 0.13 165 / 0.08);
+}
+
+/* E-Ink Braun/Dieter Rams mono skin: ivory paper + ink, single 5px vermilion live dot */
+:root[data-skin="eink"] {
+  --bg: #f4f3ee;
+  --bg-soft: #eae8e0;
+  --bg-raised: #faf9f5;
+  --text: #141412;
+  --text-dim: #52514d;
+  --border: rgba(20, 20, 18, 0.18);
+  --border-strong: rgba(20, 20, 18, 0.36);
+  --accent: #141412;
+  --accent-text: #faf9f5;
+  --link: #141412;
+  --bubble-user: #e6e4dc;
+  --code-bg: #eeede6;
+  --hl-cm: #63625e;
+  --hl-str: #141412;
+  --hl-kw: #141412;
+  --hl-flg: #33322f;
+  --hl-num: #141412;
+  --vert-tint: transparent;
+  --dot-c: rgba(20, 20, 18, 0.055);
+  --elev: none;
+  --ring: 0 0 0 2px rgba(20, 20, 18, 0.35);
+}
+:root[data-skin="eink"] .skin-dot,
+:root[data-skin="eink"] .code-dot,
+:root[data-skin="eink"] .gate-meter i:last-child {
+  background: #c84b31;
+  border-color: #c84b31;
+}
+
+/* Unified 52px zero-line header -> frosted glass hairline on scroll */
+.topbar-unified {
+  height: 52px;
+  padding: 0 18px;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom-color: transparent;
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), backdrop-filter 0.2s var(--ease);
+}
+.topbar-unified.is-scrolled {
+  border-bottom-color: var(--border);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+/* Design Director micro-details: OpenType sets, raised keycaps, branded selection, watchmaker focus, 6px scrollbar, CAD ticks, arrow kinetics, View Transitions */
+body {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
+}
+::selection {
+  background: oklch(0.65 0.13 158 / 0.18);
+}
+:focus-visible {
+  outline: 2px solid oklch(0.55 0.13 158 / 0.45);
+  outline-offset: 2px;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb {
+  background: light-dark(rgba(22, 22, 20, 0.12), rgba(255, 255, 255, 0.12));
+  border: 0;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: light-dark(rgba(22, 22, 20, 0.26), rgba(255, 255, 255, 0.26));
+  border: 0;
+}
+kbd, .cmdk-btn kbd {
+  font-size: 10px;
+  border-radius: 4px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+.starter-card .sc-lbl {
+  opacity: 0.48;
+  transition: opacity 0.15s var(--ease), transform 0.15s var(--ease), color 0.15s var(--ease);
+}
+.starter-card:hover .sc-lbl {
+  opacity: 1;
+  transform: translateX(2px);
+}
+/* CAD registration corner marks on visual scenes */
+.scene-card::before,
+.scene-card::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  opacity: 0.16;
+  background:
+    linear-gradient(var(--text), var(--text)) left top / 5px 1px no-repeat,
+    linear-gradient(var(--text), var(--text)) left top / 1px 5px no-repeat,
+    linear-gradient(var(--text), var(--text)) right top / 5px 1px no-repeat,
+    linear-gradient(var(--text), var(--text)) right top / 1px 5px no-repeat,
+    linear-gradient(var(--text), var(--text)) left bottom / 5px 1px no-repeat,
+    linear-gradient(var(--text), var(--text)) left bottom / 1px 5px no-repeat,
+    linear-gradient(var(--text), var(--text)) right bottom / 5px 1px no-repeat,
+    linear-gradient(var(--text), var(--text)) right bottom / 1px 5px no-repeat;
+}
+.scene-card::after { display: none; }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.topbar-unified .topnav {
+  position: static;
+}
+.topbar-unified .topbar-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  grid-column: auto;
+}
+.topbar-unified .topbar-links a {
+  height: auto;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--t), border-color var(--t);
+}
+.topbar-unified .topbar-links a:hover,
+.topbar-unified .topbar-links a.on {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  background: transparent;
+}
+@media (max-width: 720px) {
+  .topbar-unified .topbar-links { gap: 10px; }
+  .topbar-unified .topbar-links a { font-size: 12px; width: auto; }
+}
+@media (max-width: 540px) {
+  .topbar-unified .topbar-links { display: none; }
+}
+.ctxcrumb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 16px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-soft);
+}
+.ctxcrumb-bar[hidden] { display: none; }
+
+/* 3-Skin Hardware Switcher pill */
+.skin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text-dim);
+  font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  cursor: pointer;
+  transition: border-color var(--t), color var(--t), background var(--t);
+}
+.skin-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--bg-raised);
+}
+.skin-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-dim);
+  background: linear-gradient(90deg, var(--accent) 50%, transparent 50%);
+  flex: 0 0 auto;
+}
+:root[data-skin="eink"] .skin-dot {
+  background: #111111;
+  border-color: #111111;
+}
+@media (max-width: 560px) {
+  .skin-btn .skin-lbl { display: none; }
+  .skin-btn { width: 30px; padding: 0; justify-content: center; }
+}
+
+/* Geometric 3-bar hardware signal avatar (replaces eyes) */
+.msg-bot .avatar {
+  border-radius: 9px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  color: var(--accent);
+  box-shadow: var(--elev);
+}
+.msg-bot .avatar .sig-mark {
+  width: 18px;
+  height: 18px;
+  display: block;
+  fill: currentColor;
+}
+.msg-bot .avatar .sig-mark rect {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .msg-bot:has(.typing) .sig-b1 { animation: sig-pulse 0.72s var(--ease) infinite alternate; }
+  .msg-bot:has(.typing) .sig-b2 { animation: sig-pulse 0.72s var(--ease) 0.14s infinite alternate; }
+  .msg-bot:has(.typing) .sig-b3 { animation: sig-pulse 0.72s var(--ease) 0.28s infinite alternate; }
+}
+@keyframes sig-pulse {
+  from { transform: scaleY(0.45); opacity: 0.45; }
+  to { transform: scaleY(1.15); opacity: 1; }
 }
 
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
