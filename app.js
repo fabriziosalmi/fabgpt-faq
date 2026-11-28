@@ -800,6 +800,9 @@
     }
     // Instant <1ms deterministic render (zero fake word-by-word streaming)
     target.innerHTML = renderMd(text);
+    window.dispatchEvent(new CustomEvent('fabgpt:turn', {
+      detail: { vertical: document.documentElement.dataset.vert || 'default', layer: layerLabel || '' }
+    }));
     const scene = diagramId && SCENES[diagramId];
     const svg = diagramId && DIAGRAMS[diagramId];
     if (scene && window.FabScenes) {
@@ -1792,6 +1795,8 @@
         inputEl.style.height = 'auto';
         sendBtn.disabled = true;
         hideOmnibar();
+        delete document.documentElement.dataset.vert;
+        window.dispatchEvent(new CustomEvent('fabgpt:reset'));
         inputEl.focus();
       });
     }

@@ -246,6 +246,25 @@ try {
   check(/FabGPT/i.test(rFused.last) && !/Nessuna voce verificata/i.test(rFused.last), 'Home fused words: "come tichiami ?" matches identity (no fallback)', rFused.last.slice(0, 120));
   check(rFused.crumbHidden, 'Home smalltalk/fallback: stale ctxcrumb is hidden');
 
+  // Interactive regression test 6: Procedural ambient field mounted on desktop Obsidian, hidden on E-Ink
+  const rAmb = await ev(`(async () => {
+    await new Promise(r => setTimeout(r, 250));
+    const c = document.getElementById('ambient-field');
+    if (!c) return { mounted: false };
+    const csObs = getComputedStyle(c);
+    const obsDisplay = csObs.display;
+    const pe = csObs.pointerEvents;
+    const aria = c.getAttribute('aria-hidden');
+    document.documentElement.dataset.skin = 'eink';
+    await new Promise(r => setTimeout(r, 80));
+    const einkDisplay = getComputedStyle(c).display;
+    document.documentElement.dataset.skin = 'obsidian';
+    return { mounted: true, obsDisplay, pe, aria, einkDisplay, w: c.width };
+  })()`);
+  check(rAmb.mounted && rAmb.obsDisplay === 'block' && rAmb.w >= 1280, 'Ambient field: mounted and active on desktop Obsidian', JSON.stringify(rAmb));
+  check(rAmb.pe === 'none' && rAmb.aria === 'true', 'Ambient field: pointer-events none and aria-hidden true', JSON.stringify(rAmb));
+  check(rAmb.einkDisplay === 'none', 'Ambient field: disabled in E-Ink skin', JSON.stringify(rAmb));
+
   ws.close();
 } finally {
   chrome.kill();
