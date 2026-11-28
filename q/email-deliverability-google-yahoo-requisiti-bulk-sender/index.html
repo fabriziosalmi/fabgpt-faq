@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it" data-base="../../">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-C1XxiAB50WoFcpRIq2ffeBLrECSVD9P9+X76B0ow4EY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f8f7f4">
+<script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme"),m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(k==="obsidian"||k==="dark"){m.content="dark";document.documentElement.dataset.skin="obsidian";if(t)t.content="#0b0c0e";}else if(k==="eink"){m.content="light";document.documentElement.dataset.skin="eink";if(t)t.content="#f4f3ee";}else if(k==="paper"||k==="light"){m.content="light";document.documentElement.dataset.skin="paper";if(t)t.content="#f8f7f4";}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="fab-index-v" content="6ebc768e">
+<title>Quali sono i requisiti tecnici di Google, Yahoo e Microsoft per bulk sender (`RFC 8058`, FCrDNS, Postmaster)? | FabGPT-FAQ</title>
+<meta name="description" content="Dal 2024-2025 Gmail, Yahoo e Outlook/Microsoft 365 rifiutano attivamente (550 5.7.26) o dirottano in spam i mittenti che non rispettano questi requisiti…">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://chat.fabriziosalmi.com/q/email-deliverability-google-yahoo-requisiti-bulk-sender/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Quali sono i requisiti tecnici di Google, Yahoo e Microsoft per bulk sender (`RFC 8058`, FCrDNS, Postmaster)?">
+<meta property="og:description" content="Dal 2024-2025 Gmail, Yahoo e Outlook/Microsoft 365 rifiutano attivamente (550 5.7.26) o dirottano in spam i mittenti che non rispettano questi requisiti…">
+<meta property="og:url" content="https://chat.fabriziosalmi.com/q/email-deliverability-google-yahoo-requisiti-bulk-sender/">
+<meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:site_name" content="FabGPT-FAQ">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Quali sono i requisiti tecnici di Google, Yahoo e Microsoft per bulk sender (`RFC 8058`, FCrDNS, Postmaster)?">
+<meta name="twitter:description" content="Dal 2024-2025 Gmail, Yahoo e Outlook/Microsoft 365 rifiutano attivamente (550 5.7.26) o dirottano in spam i mittenti che non rispettano questi requisiti…">
+<meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
+<link rel="stylesheet" href="../../style.css?v=0b9efe9e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Quali sono i requisiti tecnici di Google, Yahoo e Microsoft per bulk sender (`RFC 8058`, FCrDNS, Postmaster)?", "description": "Dal 2024-2025 Gmail, Yahoo e Outlook/Microsoft 365 rifiutano attivamente (550 5.7.26) o dirottano in spam i mittenti che non rispettano questi requisiti…", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi"}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/"}, "inLanguage": "it", "articleSection": "Cybersecurity"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Quali sono i requisiti tecnici di Google, Yahoo e Microsoft per bulk sender (`RFC 8058`, FCrDNS, Postmaster)?", "acceptedAnswer": {"@type": "Answer", "text": "Dal 2024-2025 Gmail, Yahoo e Outlook/Microsoft 365 rifiutano attivamente (550 5.7.26) o dirottano in spam i mittenti che non rispettano questi requisiti tecnici: 1. SPF + DKIM + DMARC validi e allineati (per chi invia >5.000 email/giorno servono sia SPF sia DKIM + DMARC; per tutti serve almeno SPF o DKIM). 2. FCrDNS (PTR valido): l'IP mittente deve avere un record PTR che punta a un hostname il quale risolve allo stesso IP. 3. One-Click Unsubscribe (RFC 8058) sulle email promozionali/newsletter tramite header List-Unsubscribe + List-Unsubscribe-Post. 4. Tasso segnalazioni spam < 0,3% (obiettivo sano < 0,1%) monitorato su Google Postmaster Tools. List-Unsubscribe: <https://mail.esempio.it/unsub/abc123> List-Unsubscribe-Post: List-Unsubscribe=One-Click Tieni sempre separati gli invii transazionali (reset password, fatture) dalle newsletter usando sottodomini distinti."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/email-deliverability-google-yahoo-requisiti-bulk-sender/"}]}]</script>
+</head>
+<body>
+<div class="read-progress" aria-hidden="true"></div>
+<header class="topbar topbar-unified">
+  <a class="brand" href="../../" style="text-decoration:none;color:inherit">
+    <span class="brand-dot">F</span>
+    <span class="brand-name">FabGPT</span>
+    <span class="brand-tag">FAQ</span>
+  </a>
+  <nav class="statnav topbar-links" aria-label="Sezioni"><a href="../../percorsi/" title="Percorsi">Percorsi</a><a href="../../comandi/" title="Comandi">Comandi</a><a href="../../tools/" title="Tools">Tools</a><a href="../../porta/" title="Porte">Porte</a><a href="../../q/" title="Tutte le domande" class="on" aria-current="page">Domande</a></nav>
+  <nav class="topnav" aria-label="Azioni rapide"><button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><kbd>⌘K</kbd></button><button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Cambia skin: Paper · Obsidian · E-Ink"><span class="skin-dot" aria-hidden="true"></span><span class="skin-lbl" id="skin-label">Paper</span></button><a href="../../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+</header>
+<main class="page">
+  <article itemscope itemtype="https://schema.org/TechArticle">
+    <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../../q/">Tutte le domande</a> › <span itemprop="articleSection">Cybersecurity</span></nav>
+    <h1 id="page-question" itemprop="headline">Quali sono i requisiti tecnici di Google, Yahoo e Microsoft per bulk sender (`RFC 8058`, FCrDNS, Postmaster)?</h1>
+    <div class="page-meta">
+      <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
+      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
+      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+    </div>
+    
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>Dal 2024-2025 Gmail, Yahoo e Outlook/Microsoft 365 rifiutano attivamente (<code>550 5.7.26</code>) o dirottano in spam i mittenti che non rispettano questi requisiti tecnici:</p><p>1. <strong>SPF + DKIM + DMARC</strong> validi e allineati (per chi invia &gt;5.000 email/giorno servono sia SPF sia DKIM + DMARC; per tutti serve almeno SPF o DKIM).<br>2. <strong>FCrDNS (PTR valido)</strong>: l&#x27;IP mittente deve avere un record <code>PTR</code> che punta a un hostname il quale risolve allo stesso IP.<br>3. <strong>One-Click Unsubscribe (RFC 8058)</strong> sulle email promozionali/newsletter tramite header <code>List-Unsubscribe</code> + <code>List-Unsubscribe-Post</code>.<br>4. <strong>Tasso segnalazioni spam &lt; 0,3%</strong> (obiettivo sano <strong>&lt; 0,1%</strong>) monitorato su <strong>Google Postmaster Tools</strong>.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">TEXT</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-text has-lines"><span class="cl">List-Unsubscribe: &lt;https://mail.esempio.it/unsub/abc123&gt;</span>
+<span class="cl">List-Unsubscribe-Post: List-Unsubscribe=One-Click</span></code></pre></div><p>Tieni sempre separati gli invii transazionali (reset password, fatture) dalle newsletter usando sottodomini distinti.</p></div>
+    <div class="qa-actions">
+      <button type="button" class="copy-qa-btn" id="copy-page-btn" aria-label="Copia domanda e risposta">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        <span>Copia Q&A</span>
+      </button>
+      <button type="button" class="share-btn" id="copy-link-btn" aria-label="Copia link della scheda"><span>Copia link</span></button>
+      <a class="share-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//chat.fabriziosalmi.com/q/email-deliverability-google-yahoo-requisiti-bulk-sender/" target="_blank" rel="noopener" aria-label="Condividi su LinkedIn">LinkedIn ↗</a>
+      <a class="share-btn" href="https://x.com/intent/tweet?text=Quali%20sono%20i%20requisiti%20tecnici%20di%20Google%2C%20Yahoo%20e%20Microsoft%20per%20bulk%20sender%20%28%60RFC%208058%60%2C%20FCrDNS%2C%20Postmaster%29%3F%20%7C%20FabGPT-FAQ&url=https%3A//chat.fabriziosalmi.com/q/email-deliverability-google-yahoo-requisiti-bulk-sender/" target="_blank" rel="noopener" aria-label="Condividi su X">X ↗</a>
+      <a class="ask" href="../../?q=email-deliverability-google-yahoo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Apri nella chat interattiva</a>
+    </div>
+    
+    <nav class="page-nav" aria-label="Navigazione tra domande"><a class="page-nav-card prev" href="../bimi-vmc-logo-email-verificato-dmarc/"><span class="nav-dir">← Precedente</span><span class="nav-title">Cos&#x27;è BIMI (con certificato VMC o CMC) e quali prerequisiti DMARC servono per mostrare il logo verificato nelle email?</span></a><a class="page-nav-card next" href="../webauthn-passkey-registrazione-autenticazione-flussi/"><span class="nav-dir">Successiva →</span><span class="nav-title">Come funziona WebAuthn / FIDO2 (`challenge`, `rpId`, `clientDataJSON`) e perché è immune al phishing?</span></a></nav>
+    <section class="ask-box">
+      <div class="ask-box-header">
+        <span class="ask-box-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+        <div>
+          <h3>Hai una domanda specifica su questo tema?</h3>
+          <p>Interroga direttamente il motore FabGPT-FAQ con risposta in tempo reale.</p>
+        </div>
+      </div>
+      <form class="ask-box-form" action="../../" method="get">
+        <input type="text" name="q" value="Quali sono i requisiti tecnici di Google, Yahoo e Microsoft per bulk sender (`RFC 8058`, FCrDNS, Postmaster)?" placeholder="Chiedi qualcosa a FabGPT-FAQ…" aria-label="Chiedi qualcosa" autocomplete="off">
+        <button type="submit">Chiedi in chat →</button>
+      </form>
+    </section>
+    <div class="related">
+      <h2>Domande correlate</h2>
+      <ul><li><a href="../perche-email-in-spam/">Perché le mie email finiscono in spam?</a></li><li><a href="../spf-limite-10-dns-lookup-flattening/">Cos&#x27;è il limite dei 10 lookup in SPF, perché genera `PermError` e come risolverlo con sottodomini o flattening?</a></li><li><a href="../dmarc-senza-rompere-la-posta/">Come si imposta DMARC senza rompere la posta?</a></li><li><a href="../cos-e-un-waf-web-application-firewall/">Cos&#x27;è un WAF (Web Application Firewall) e a cosa serve?</a></li><li><a href="../cos-e-un-reverse-proxy/">Cos&#x27;è un reverse proxy e a cosa serve?</a></li><li><a href="../come-funziona-lets-encrypt-acme/">Come funziona Let&#x27;s Encrypt e il protocollo ACME?</a></li></ul>
+    </div>
+  </article>
+</main>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<script src="../../page.js?v=93030a9e" defer></script>
+<script src="../../palette.js?v=21bf78b4" defer></script>
+</body>
+</html>

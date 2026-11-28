@@ -4619,6 +4619,177 @@
         "kafka-vs-nats-jetstream-vs-rabbitmq-confronto",
         "idempotency-keys-retry-backoff-dlq"
       ]
+    },
+    {
+      "id": "pvecm_status_quorum",
+      "group": "monitoraggio-notifiche",
+      "q": "Verificare quorum e nodi cluster Proxmox (pvecm)",
+      "keywords": [
+        "comando pvecm status",
+        "pvecm status",
+        "ha-manager status",
+        "qdevice status proxmox",
+        "pvecm",
+        "voti cluster proxmox",
+        "comando pvecm"
+      ],
+      "cmd": "pvecm status && ha-manager status",
+      "note": "Mostra voti totali, expected votes, stato del QDevice e dei servizi HA gestiti dal cluster.",
+      "related": [
+        "proxmox-corosync-qdevice-cluster-2-nodi",
+        "proxmox-ha-fencing-watchdog-softdog-ipmi"
+      ]
+    },
+    {
+      "id": "pbs_datastore_gc_status",
+      "group": "backup-sync",
+      "q": "Stato deduplica e Garbage Collection su Proxmox Backup Server",
+      "keywords": [
+        "comando proxmox-backup-manager",
+        "proxmox-backup-manager datastore status",
+        "pbs garbage collection"
+      ],
+      "cmd": "proxmox-backup-manager datastore status tank-pbs && proxmox-backup-manager garbage-collection status tank-pbs",
+      "note": "Verifica spazio usato, rapporto di deduplicazione e stato dell'ultimo ciclo di Garbage Collection su PBS.",
+      "related": [
+        "proxmox-pbs-sync-jobs-pruning-garbage-collection",
+        "cos-e-proxmox-backup-server"
+      ]
+    },
+    {
+      "id": "pveum_token_create",
+      "group": "utenti-permessi",
+      "q": "Creare un API Token Proxmox con Privilege Separation",
+      "keywords": [
+        "comando pveum user token",
+        "pveum user token add",
+        "pveum privsep"
+      ],
+      "cmd": "pveum user token add metrics@pve prom --privsep 1",
+      "note": "Genera un token isolato (--privsep 1) che eredita zero permessi finché non assegni un ruolo via pveum aclmod.",
+      "related": [
+        "proxmox-api-token-terraform-backup-automazione",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "cf_cache_status_curl",
+      "group": "reverse-proxy-ssl",
+      "q": "Ispezionare stato cache edge Cloudflare (cf-cache-status)",
+      "keywords": [
+        "comando curl cf-cache-status",
+        "cf-cache-status curl",
+        "header cache cloudflare"
+      ],
+      "cmd": "curl -sI https://esempio.it/ | grep -iE 'cf-cache-status|cache-control|age|cf-ray'",
+      "note": "Controlla se l'edge sta servendo HIT, MISS, BYPASS o DYNAMIC e la durata residua in cache.",
+      "related": [
+        "cloudflare-cache-rules-tiered-cache-reserve",
+        "nuvoletta-arancione-cloudflare"
+      ]
+    },
+    {
+      "id": "dig_spf_dmarc_dkim_audit",
+      "group": "dns-diagnostica",
+      "q": "Audit rapido DNS email: SPF, DMARC, DKIM e BIMI",
+      "keywords": [
+        "comando dig spf dmarc dkim bimi",
+        "dig spf dmarc dkim",
+        "audit deliverability dig",
+        "dig txt bimi",
+        "domainkey bimi",
+        "comando dig txt bimi"
+      ],
+      "cmd": "dig +short TXT esempio.it _dmarc.esempio.it s202611._domainkey.esempio.it default._bimi.esempio.it",
+      "note": "Estrae in un solo comando tutti i record TXT di autenticazione posta del dominio.",
+      "related": [
+        "spf-limite-10-dns-lookup-flattening",
+        "dkim-rotazione-chiavi-selettori-2048-ed25519",
+        "bimi-vmc-logo-email-verificato-dmarc"
+      ]
+    },
+    {
+      "id": "postfix_queue_and_config_check",
+      "group": "reverse-proxy-ssl",
+      "q": "Verificare configurazione attiva e coda di Postfix",
+      "keywords": [
+        "comando postconf -n postqueue -p",
+        "postconf -n",
+        "postqueue -p",
+        "postfix check"
+      ],
+      "cmd": "postfix check && postconf -n && postqueue -p | tail -n 15",
+      "note": "Valida la sintassi, mostra solo i parametri non-default e il riepilogo dei messaggi in coda/deferred.",
+      "related": [
+        "postfix-relay-tls-opportunistico-obbligatorio-hardening",
+        "email-deliverability-google-yahoo-requisiti-bulk-sender"
+      ]
+    },
+    {
+      "id": "dig_fcrdns_ptr_check",
+      "group": "dns-diagnostica",
+      "q": "Verificare FCrDNS (reverse PTR + forward A) di un IP mail",
+      "keywords": [
+        "comando dig -x ptr fcrdns",
+        "dig -x ptr",
+        "controllo ptr fcrdns",
+        "dig -x",
+        "record ptr fcrdns",
+        "comando dig -x ptr"
+      ],
+      "cmd": "dig +short -x 203.0.113.10 && dig +short A mail.esempio.it",
+      "note": "Conferma che il PTR dell'IP risolva nell'hostname e che il record A torni esattamente allo stesso IP.",
+      "related": [
+        "email-deliverability-google-yahoo-requisiti-bulk-sender",
+        "perche-email-in-spam"
+      ]
+    },
+    {
+      "id": "uv_sync_frozen_audit",
+      "group": "git-security",
+      "q": "Installazione Python deterministica da lockfile (uv --frozen)",
+      "keywords": [
+        "comando uv sync frozen",
+        "uv sync frozen",
+        "pip-audit lockfile"
+      ],
+      "cmd": "uv sync --frozen --no-dev && uvx pip-audit",
+      "note": "Fallisce se uv.lock non è allineato agli hash SHA-256 ed esegue subito audit CVE sulle dipendenze.",
+      "related": [
+        "supply-chain-npm-pip-lockfile-hash-pinning",
+        "cos-e-la-supply-chain-security"
+      ]
+    },
+    {
+      "id": "chronyc_tracking_sources",
+      "group": "monitoraggio-notifiche",
+      "q": "Verificare offset orologio e sorgenti NTS con chronyc",
+      "keywords": [
+        "comando chronyc tracking",
+        "chronyc tracking sources",
+        "verificare ntp chrony"
+      ],
+      "cmd": "chronyc tracking && chronyc sources -v",
+      "note": "Mostra lo scostamento in microsecondi, lo stratum e lo stato delle sorgenti NTP/NTS.",
+      "related": [
+        "ntp-chrony-nts-sincronizzazione-orologio"
+      ]
+    },
+    {
+      "id": "trivy_vex_filter",
+      "group": "git-security",
+      "q": "Scansionare immagine container filtrando falsi positivi con OpenVEX",
+      "keywords": [
+        "comando trivy vex openvex",
+        "trivy --vex",
+        "scansionare immagine vex"
+      ],
+      "cmd": "trivy image --vex ./app.openvex.json --severity HIGH,CRITICAL ghcr.io/org/app:v1.4.2",
+      "note": "Applica il documento OpenVEX per sopprimere i CVE già verificati come not_affected.",
+      "related": [
+        "sbom-vex-exploitability-falsi-positivi",
+        "trivy-vs-grype-vulnerability-scanner"
+      ]
     }
   ]
 }
