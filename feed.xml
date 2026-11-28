@@ -8,6 +8,204 @@
   <language>it-IT</language>
   <lastBuildDate>Sat, 28 Nov 2026 12:00:00 +0000</lastBuildDate>
   <item>
+    <title>Come automatizza ZoneControl le impostazioni di più zone Cloudflare con un solo file YAML?</title>
+    <link>https://chat.fabriziosalmi.com/q/zonecontrol-yaml-multi-dominio-cloudflare/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/zonecontrol-yaml-multi-dominio-cloudflare/</guid>
+    <description>ZoneControl (precedentemente Flared, licenza AGPL-3.0) gestisce in modo dichiarativo le impostazioni di più domini Cloudflare tramite un unico config/cloudflare.yaml. La sezione cloudflare.default definisce i parametri comuni (es. ssl: full, min_tls_version: 1.2, http3: true, brotli: on, TTL cache) mentre ogni voce in </description>
+  </item>
+  <item>
+    <title>Come si avvia Wildbox con Docker Compose e come si verificano backup e restore?</title>
+    <link>https://chat.fabriziosalmi.com/q/wildbox-deploy-docker-backup-restore/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/wildbox-deploy-docker-backup-restore/</guid>
+    <description>Servono Docker 23+ (Compose 2.24.4+), 8 GB RAM minimo (16 GB consigliati) e 20 GB liberi. I target make generano e validano i segreti prima di alzare lo stack: make generate-secrets &amp;&amp; make validate-secrets docker compose up -d --wait curl --cacert open-security-gateway/ssl/wildbox.crt https://localhost/health</description>
+  </item>
+  <item>
+    <title>Come è architettata Wildbox e quali servizi di sicurezza integra in self-hosting?</title>
+    <link>https://chat.fabriziosalmi.com/q/wildbox-architettura-piattaforma-sicurezza/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/wildbox-architettura-piattaforma-sicurezza/</guid>
+    <description>Wildbox è una piattaforma self-hosted di security operations (pre-1.0, licenza MIT) composta da 10 servizi dietro un unico gateway HTTPS OpenResty (open-security-gateway): Identity (RBAC, API key con scope, revoca JWT lato server), 52 security tool via API, Threat Intelligence (7 feed pubblici, default abuse.ch Feodo T</description>
+  </item>
+  <item>
+    <title>Come verifica l&#x27;integrità operativa proxxx con audit log HMAC e proxxx doctor?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxxx-audit-log-hmac-e-doctor/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxxx-audit-log-hmac-e-doctor/</guid>
+    <description>Ogni mutazione PVE/SSH in proxxx viene scritta write-ahead in un database SQLite append-only concatenato con HMAC-SHA256 (con redazione automatica dei parametri segreti). Il comportamento è fail-closed: se il log non è scrivibile o verificabile, la mutazione viene rifiutata con exit code 8 prima ancora di inviare la ri</description>
+  </item>
+  <item>
+    <title>Come espone proxxx il server MCP agli agenti AI in modo sicuro?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxxx-server-mcp-e-sicurezza-default/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxxx-server-mcp-e-sicurezza-default/</guid>
+    <description>Lo stesso binario proxxx integra un server MCP (sia stdio JSON-RPC sia Streamable HTTP/SSE) con un registro di 25 tool fissato a compile-time e pinnato via SHA-256 per l&#x27;audit della supply chain.</description>
+  </item>
+  <item>
+    <title>Come funzionano il gate HITL via Telegram e l&#x27;incident freeze in proxxx?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxxx-hitl-telegram-e-incident-freeze/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxxx-hitl-telegram-e-incident-freeze/</guid>
+    <description>Per operazioni rischiose definite da policy (per tag, vmid o wildcard), proxxx blocca l&#x27;esecuzione dietro un gate HITL (Human-in-the-Loop) su Telegram con deny-on-timeout a 120 secondi: se nessuno approva o manca il canale configurato, il comando non parte. Durante un incidente, proxxx incident freeze --reason &quot;...&quot; --</description>
+  </item>
+  <item>
+    <title>Come funziona la modalità GitOps (state export/diff/apply e reconcile) in proxxx?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxxx-gitops-state-export-diff-apply/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxxx-gitops-state-export-diff-apply/</guid>
+    <description>Con proxxx state export, diff e apply gestisci la configurazione del cluster Proxmox come codice in TOML ordinato e deterministico su 10 famiglie di stato: pool, ACL, storage, backup job, firewall di cluster, notification matcher, regole e risorse HA, e mapping PCI/USB (passthrough-as-code).</description>
+  </item>
+  <item>
+    <title>Cos&#x27;è proxxx e come si configura al primo avvio su Proxmox VE e PBS?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxxx-cockpit-proxmox-quickstart/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxxx-cockpit-proxmox-quickstart/</guid>
+    <description>proxxx è un cockpit terminale (TUI + CLI + MCP server) scritto in Rust per Proxmox VE e Proxmox Backup Server: un singolo binario statico, nessun agente da installare sul cluster, parla direttamente con le API REST di PVE/PBS e SSH. # Installazione via Homebrew e configurazione guidata con validazione live brew install</description>
+  </item>
+  <item>
+    <title>Come si testa proxmox-vm-autoscale in dry-run e come si espongono le metriche Prometheus?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxmox-vm-autoscale-dry-run-prometheus/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-vm-autoscale-dry-run-prometheus/</guid>
+    <description>Imposta dry_run: true in /usr/local/bin/vm_autoscale/config.yaml: il servizio valuta ogni ciclo e registra nei log (journalctl -u vm_autoscale.service -f) il comando qm set che avrebbe eseguito senza toccare le VM. L&#x27;intero YAML viene validato all&#x27;avvio e rifiuta di partire su errori di tipo, range o chiavi rotte.</description>
+  </item>
+  <item>
+    <title>Come funziona proxmox-vm-autoscale e quali prerequisiti servono per scalare VM a caldo?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxmox-vm-autoscale-numa-hotplug/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-vm-autoscale-numa-hotplug/</guid>
+    <description>proxmox-vm-autoscale è un servizio systemd Python che si collega ai nodi Proxmox VE via SSH (usando qm e pvesh, senza agenti dentro i guest e senza token API). Ogni check_interval verifica prima che l&#x27;host abbia margine (host_limits), poi confronta CPU e RAM della VM con le soglie e aggiunge/rimuove 1 core o 512 MB nel</description>
+  </item>
+  <item>
+    <title>Come funziona il CPU pinning per tier in proxmox-lxc-autoscale e perché disabilita lo scaling CPU?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxmox-lxc-autoscale-cpu-pinning-tier/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-lxc-autoscale-cpu-pinning-tier/</guid>
+    <description>Nei tier YAML puoi impostare cpu_pinning con target auto-rilevati dal kernel senza hardcodare gli indici core: l3:N (un singolo CCD/CCX su AMD, ideale per isolare un database dai job in background), numa:N, p-cores/e-cores su Intel ibridi, oppure range espliciti (0-11).</description>
+  </item>
+  <item>
+    <title>Come misura la CPU proxmox-lxc-autoscale e quali limiti reali ha in produzione?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxmox-lxc-autoscale-cgroup-e-sicurezza/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-lxc-autoscale-cgroup-e-sicurezza/</guid>
+    <description>proxmox-lxc-autoscale (v2.0, asyncio + config Pydantic) legge il consumo CPU e RAM dei container direttamente dai cgroup lato host (v2/v1), senza eseguire pct exec dentro i container e senza dipendere da LXCFS, allineandosi ai valori della UI Proxmox. Richiede Proxmox VE 8.x/9.x e Python 3.10+ (PVE 7 con Python 3.9 non</description>
+  </item>
+  <item>
+    <title>Come gestisce Patterns i bad bot su Traefik e perché copre solo lo User-Agent rispetto a Nginx o HAProxy?</title>
+    <link>https://chat.fabriziosalmi.com/q/patterns-bad-bot-e-traefik/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/patterns-bad-bot-e-traefik/</guid>
+    <description>Su Traefik, Patterns genera una configurazione middleware TOML per il plugin traefik-plugin-blockuseragent (testato in CI contro Traefik reale con il plugin non modificato). Poiché quel plugin ispeziona solo lo header User-Agent, delle 748 regole OWASP CRS solo 3 risultano traducibili per Traefik (1 piena + 2 approssim</description>
+  </item>
+  <item>
+    <title>Come si scaricano e si compilano le regole WAF di Patterns?</title>
+    <link>https://chat.fabriziosalmi.com/q/patterns-installazione-archivi-firmati/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/patterns-installazione-archivi-firmati/</guid>
+    <description>La via più veloce è scaricare l&#x27;archivio pre-compilato e firmato dalla release GitHub (aggiornata ogni notte solo se tutti i test sui server reali passano): nginx_waf.zip, apache_waf.zip, traefik_waf.zip, haproxy_waf.zip o envoy_waf.zip. curl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/nginx_</description>
+  </item>
+  <item>
+    <title>Cosa blocca davvero Patterns rispetto a ModSecurity e quali sono i suoi limiti misurati?</title>
+    <link>https://chat.fabriziosalmi.com/q/patterns-copertura-reale-owasp-crs/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/patterns-copertura-reale-owasp-crs/</guid>
+    <description>Patterns compila le regole OWASP Core Rule Set (CRS) e le liste bad-bot nella sintassi nativa di Nginx, Apache, Traefik, HAProxy ed Envoy, testando ogni target contro il server reale su un corpus di 164 richieste ordinarie e 21 attacchi. Su Nginx blocca 0/164 richieste legittime, 17/21 attacchi in chiaro e 6/21 attacch</description>
+  </item>
+  <item>
+    <title>Quali limiti di sicurezza ha lws su SSH e come va protetto config.yaml?</title>
+    <link>https://chat.fabriziosalmi.com/q/lws-modello-sicurezza-credenziali-ssh/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/lws-modello-sicurezza-credenziali-ssh/</guid>
+    <description>Come dichiarato esplicitamente nella documentazione, lws oggi supporta solo autenticazione SSH via password (sshpass) letta in chiaro da config.yaml, senza supporto chiavi SSH né vault/env indirection. Tratta quindi config.yaml come file di credenziali: fuori da git (e già in .gitignore), permessi 600 e password non ri</description>
+  </item>
+  <item>
+    <title>Cosa gestisce lws e come unifica Proxmox, LXC e Docker da riga di comando?</title>
+    <link>https://chat.fabriziosalmi.com/q/lws-cli-unificata-proxmox-lxc-docker/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/lws-cli-unificata-proxmox-lxc-docker/</guid>
+    <description>lws (Linux Web Services CLI) è uno strumento Python (3.10+) con sintassi ispirata ad aws-cli per gestire da un unico comando host Proxmox (lws px), container LXC (lws lxc: creazione, start/stop, snapshot, backup, scaling, scale-check), app Docker dentro i container (lws app) e controlli di sicurezza (lws sec).</description>
+  </item>
+  <item>
+    <title>Cosa fa cf-box per gestire più account Cloudflare e perché esistono due generazioni di script nel repo?</title>
+    <link>https://chat.fabriziosalmi.com/q/cf-box-toolkit-multi-account-cloudflare/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cf-box-toolkit-multi-account-cloudflare/</guid>
+    <description>cf-box è una suite Python asincrona (aiohttp, Pydantic, SQLAlchemy, structlog) con tre strumenti principali per gestire più account Cloudflare tramite CLOUDFLARE_API_TOKEN e config.yaml: cf-ip-manager (IP access rules centralizzate via YAML), cf-data-export (export zone, DNS e impostazioni in JSON, CSV, Excel e PDF via</description>
+  </item>
+  <item>
+    <title>Come funziona il server MCP di CertMate per gli agenti AI?</title>
+    <link>https://chat.fabriziosalmi.com/q/certmate-server-mcp-agenti-ai/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-server-mcp-agenti-ai/</guid>
+    <description>CertMate include un server MCP nativo con 16 tool (inventario, emissione, rinnovo, deploy) che passa esattamente attraverso le stesse API REST, gli stessi ruoli RBAC e la stessa audit chain tamper-evident dell&#x27;interfaccia web.</description>
+  </item>
+  <item>
+    <title>CertMate può fare da server ACME interno per nomi privati e indirizzi IPv4?</title>
+    <link>https://chat.fabriziosalmi.com/q/certmate-server-acme-interno-mtls/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-server-acme-interno-mtls/</guid>
+    <description>Sì: CertMate integra una CA privata e un server ACME dedicato ai nomi interni e agli indirizzi IPv4 privati. Client standard come certbot, lego, acme.sh e cert-manager possono richiedere certificati (default 45 giorni con supporto ARI) via http-01, dns-01 o tls-alpn-01.</description>
+  </item>
+  <item>
+    <title>Perché CertMate gira come istanza singola e come si gestisce l&#x27;alta disponibilità?</title>
+    <link>https://chat.fabriziosalmi.com/q/certmate-istanza-singola-alta-disponibilita/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-istanza-singola-alta-disponibilita/</guid>
+    <description>CertMate gira intenzionalmente come istanza singola: lo scheduler dei rinnovi vive dentro il processo web, quindi una seconda replica attiva in parallelo lancerebbe rinnovi duplicati contro le stesse CA. Anche il chart Helm (oci://ghcr.io/fabriziosalmi/charts/certmate) rifiuta per design di renderizzare più di una repl</description>
+  </item>
+  <item>
+    <title>Come si avvia CertMate con Docker Compose in produzione?</title>
+    <link>https://chat.fabriziosalmi.com/q/certmate-avvio-rapido-docker/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-avvio-rapido-docker/</guid>
+    <description>Bastano il docker-compose.yml ufficiale e un file .env con permessi 600 contenente i tre segreti obbligatori (API_BEARER_TOKEN, SECRET_KEY, CERTMATE_BACKUP_PASSPHRASE). Il servizio ascolta di default su 127.0.0.1:8000. # Genera i tre segreti obbligatori e avvia CertMate su 127.0.0.1:8000 printf &#x27;API_BEARER_TOKEN=%s\nSE</description>
+  </item>
+  <item>
+    <title>Come gestisce CertMate i certificati a 47 giorni e ACME ARI?</title>
+    <link>https://chat.fabriziosalmi.com/q/certmate-certificati-47-giorni-e-ari/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-certificati-47-giorni-e-ari/</guid>
+    <description>CertMate è progettato fin dall&#x27;origine per la riduzione della durata dei certificati pubblici (CA/Browser Forum SC-081: 200 giorni dal 2026, 100 dal 2027, 47 giorni dal 2029). Ogni certificato mantiene la propria data renews_at e rispetta ACME ARI (Renewal Information), così è la CA stessa a segnalare quando anticipare</description>
+  </item>
+  <item>
+    <title>caddy-waf supporta hot reload delle regole e un endpoint di metriche?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-waf-hot-reload-regole-e-metriche/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-hot-reload-regole-e-metriche/</guid>
+    <description>Sì: caddy-waf usa watcher fsnotify sui file delle regole (rules.json), della IP blacklist (ip_blacklist.txt, memorizzata in una prefix trie IPv4/IPv6) e della DNS blacklist (dns_blacklist.txt), ricaricandoli a caldo senza riavviare Caddy.</description>
+  </item>
+  <item>
+    <title>Come evita caddy-waf di saturare la RAM su upload o risposte grandi?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-waf-limiti-memoria-body-e-geoip/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-limiti-memoria-body-e-geoip/</guid>
+    <description>I body delle richieste sono letti tramite io.LimitReader con limite max_request_body_size (default 10 MiB) e poi ricostruiti con io.MultiReader così l&#x27;upstream riceve il payload integro senza doppie copie inutili. Il body di risposta viene bufferizzato solo se esistono regole di Fase 4, mai oltre max_response_body_size</description>
+  </item>
+  <item>
+    <title>Come si installa caddy-waf in produzione: xcaddy, Docker, binario precompilato o caddy add-package?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-waf-installazione-xcaddy-o-docker/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-installazione-xcaddy-o-docker/</guid>
+    <description>Per ambienti riproducibili e automatizzati le scelte consigliate sono tre: build con xcaddy (richiede Go 1.26.0+ e Caddy v2.11+), immagine Docker multi-arch su GHCR (linux/amd64 e linux/arm64, tag senza prefisso v, es. 0.4.18), oppure il binario precompilato allegato alle release da v0.4.18 (Linux, macOS e Windows) con</description>
+  </item>
+  <item>
+    <title>Come ispeziona le richieste caddy-waf e come funziona l&#x27;anomaly scoring?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-waf-fasi-ispezione-anomaly-scoring/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-fasi-ispezione-anomaly-scoring/</guid>
+    <description>caddy-waf (http.handlers.waf) ispeziona il traffico HTTP in 4 fasi: Fase 1 (allowlist IP, blacklist IP/DNS, rate limit, GeoIP/ASN/Tor, URL e header richiesta), Fase 2 (body richiesta), Fase 3 (header risposta) e Fase 4 (body risposta). Ogni regola in match somma il proprio score al totale della richiesta: al raggiungim</description>
+  </item>
+  <item>
+    <title>A cosa serve error_count_timeout in caddy-mib e come si compila e configura con xcaddy?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-mib-error-count-timeout-sliding-window/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-mib-error-count-timeout-sliding-window/</guid>
+    <description>error_count_timeout (introdotto in v1.1.0, es. 1h o 30m) attiva una finestra scorrevole: se tra un errore e il successivo passa più tempo del timeout impostato, il contatore dell&#x27;IP si azzera a 1. Senza timeout (default 0), gli errori si accumulano per sempre e, scaduto il ban, basta 1 solo errore per far scattare subi</description>
+  </item>
+  <item>
+    <title>Come funziona caddy-mib per bannare automaticamente gli IP che generano errori 404/401/500 su Caddy?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-mib-ban-ip-errori-http-caddy/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-mib-ban-ip-errori-http-caddy/</guid>
+    <description>Caddy MIB (Middleware IP Ban) è un modulo HTTP custom in Go per Caddy v2.9+ (compilabile via xcaddy) che conta gli errori HTTP specifici generati da ogni IP client (error_codes 404 500 401). Superata la soglia max_error_count, banna temporaneamente l&#x27;IP rispondendo 403 o 429 con corpo e header personalizzabili.</description>
+  </item>
+  <item>
+    <title>Perché la blocklist generata da blacklists ha licenza GPL-3.0-only e cosa implica ridistribuirla?</title>
+    <link>https://chat.fabriziosalmi.com/q/blacklists-licenza-gpl3-only-e-attribuzione/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/blacklists-licenza-gpl3-only-e-attribuzione/</guid>
+    <description>Sia gli script di aggregazione sia i file generati (blacklist.txt, unbound_blacklist.txt, rpz_blacklist.txt) sono distribuiti sotto GPL-3.0-only. Poiché le 39 sorgenti vengono fuse e deduplicate in un file unico indivisibile (combined work) e dodici sorgenti upstream sono GPL-3.0-only, la licenza risultante è strettame</description>
+  </item>
+  <item>
+    <title>Cosa contiene la blocklist DNS di blacklists, in quali formati esce e cosa blocca oltre a malware e ads?</title>
+    <link>https://chat.fabriziosalmi.com/q/blacklists-domini-formati-pihole-unbound-rpz/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/blacklists-domini-formati-pihole-unbound-rpz/</guid>
+    <description>blacklists aggrega e deduplica ogni giorno (mezzanotte UTC) 39 sorgenti upstream in oltre 5,6 milioni di domini (con ~2.000 domini in whitelist) e pubblica tre formati pronti all&#x27;uso nelle GitHub Releases latest: blacklist.txt (Pi-hole, AdGuard, uBlock Origin, Squid), unbound_blacklist.txt (Unbound) e rpz_blacklist.txt</description>
+  </item>
+  <item>
+    <title>Come si avvia UglyFeed in Docker con i propri feed e config.yaml?</title>
+    <link>https://chat.fabriziosalmi.com/q/uglyfeed-avvio-docker-e-configurazione/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/uglyfeed-avvio-docker-e-configurazione/</guid>
+    <description>Monta i tuoi feeds.txt e config.yaml nel container ufficiale esponendo 8501 (UI Streamlit) e 8001 (server HTTP per uglyfeed.xml): docker run -p 8001:8001 -p 8501:8501 \ -v /path/to/local/feeds.txt:/app/input/feeds.txt \ -v /path/to/local/config.yaml:/app/config.yaml \ fabriziosalmi/uglyfeed:latest</description>
+  </item>
+  <item>
+    <title>Come funziona la pipeline di UglyFeed per aggregare e riscrivere feed RSS con LLM?</title>
+    <link>https://chat.fabriziosalmi.com/q/uglyfeed-pipeline-rss-riscrittura-llm/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/uglyfeed-pipeline-rss-riscrittura-llm/</guid>
+    <description>UglyFeed esegue una pipeline in tre fasi sequenziali (main.py -&gt; llm_processor.py -&gt; json2rss.py): scarica i feed RSS da feeds.txt, aggrega gli articoli per similarità, li riscrive tramite API LLM, applica una moderazione post-filtro e genera uglyfeed.xml servibile via HTTP (porta 8001) o pubblicabile su GitHub/GitLab.</description>
+  </item>
+  <item>
     <title>Cos&#x27;è la Trasformata di Fourier (FFT) e come permette di analizzare audio, immagini e segnali in frequenza?</title>
     <link>https://chat.fabriziosalmi.com/q/trasformata-fourier-fft-segnali-audio/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/trasformata-fourier-fft-segnali-audio/</guid>
@@ -48,204 +246,6 @@
     <link>https://chat.fabriziosalmi.com/q/semver-semantic-versioning-major-minor-patch/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/semver-semantic-versioning-major-minor-patch/</guid>
     <description>SemVer (MAJOR.MINOR.PATCH, es. 2.4.1) comunica in modo prevedibile l&#x27;impatto di un aggiornamento: MAJOR (2 -&gt; 3): breaking changes incompatibili con la versione precedente. MINOR (4 -&gt; 5): nuove funzionalità retrocompatibili. PATCH (1 -&gt; 2): solo bugfix o patch di sicurezza retrocompatibili. Attenzione a due dettagli o</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è un attacco ReDoS (catastrophic backtracking nelle regex) e come renderle sicure in produzione?</title>
-    <link>https://chat.fabriziosalmi.com/q/regex-redos-backtracking-catastrofico/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/regex-redos-backtracking-catastrofico/</guid>
-    <description>I motori regex più diffusi (Python re, JavaScript, Java, PCRE) usano backtracking: su pattern con quantificatori annidati ambigui come (a+)+$ o ([a-zA-Z]+)$, una stringa di appena 30 caratteri che non matcha (aaaaaaaaaaaaaaaaaaaaaaaaaaaaX) esplode in tempo esponenziale O(2^n), bloccando il thread/CPU al 100% con una si</description>
-  </item>
-  <item>
-    <title>Perché `0.1 + 0.2` fa `0.30000000000000004` nei computer (IEEE 754) e come gestire importi monetari senza errori?</title>
-    <link>https://chat.fabriziosalmi.com/q/floating-point-ieee754-01-02/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/floating-point-ieee754-01-02/</guid>
-    <description>Non è un bug di Python o JavaScript: in binario (IEEE 754 float64), 0.1 (1/10) è un numero periodico infinito esattamente come 1/3 (0.3333...) lo è in base 10. Arrotondato a 53 bit di mantissa, 0.1 + 0.2 vale 0.30000000000000004. Regola assoluta per denaro, fatture, IVA e saldi: non usare MAI float / DOUBLE. Usa una de</description>
-  </item>
-  <item>
-    <title>Che differenza c&#x27;è tra Unicode e UTF-8, perché compare il mojibake (`Ã¨`) e quanti byte occupa un&#x27;emoji?</title>
-    <link>https://chat.fabriziosalmi.com/q/utf8-unicode-emoji-mojibake/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/utf8-unicode-emoji-mojibake/</guid>
-    <description>Unicode è la tabella universale che assegna un numero (code point) a ogni carattere del mondo (es. è = U+00E8, 🚀 = U+1F680). UTF-8 è la codifica a lunghezza variabile (1-4 byte) con cui quei numeri vengono salvati in memoria o su rete, 100% retrocompatibile con ASCII (1 byte). Perché nasce il mojibake (perchÃ©): un fil</description>
-  </item>
-  <item>
-    <title>Perché usare sempre ISO 8601 / RFC 3339 in UTC nei database e API (ed evitare bug di cambio ora legale DST)?</title>
-    <link>https://chat.fabriziosalmi.com/q/iso-8601-utc-timezone-rfc3339/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/iso-8601-utc-timezone-rfc3339/</guid>
-    <description>Salvare date in formato locale (28/11/2026 15:30 o TIMESTAMP senza timezone) provoca bug subdoli al cambio d&#x27;ora legale (un&#x27;ora che esiste due volte a ottobre e un&#x27;ora che non esiste a marzo) e rompe l&#x27;ordinamento alfabetico. Lo standard universale è ISO 8601 / RFC 3339 in UTC (2026-11-28T14:30:00Z): Ordinabile lessico</description>
-  </item>
-  <item>
-    <title>Che differenza c&#x27;è tra MB e MiB (base 10 vs base 2) e tra Mbps e MB/s, e perché un disco da 1 TB mostra 931 GiB?</title>
-    <link>https://chat.fabriziosalmi.com/q/mb-vs-mib-megabyte-mebibyte/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mb-vs-mib-megabyte-mebibyte/</guid>
-    <description>Due convenzioni diverse creano confusione costante in storage e networking: Decimale SI (base 10, usato dai produttori di dischi): 1 KB = 1.000 byte, 1 TB = 10^12 byte. Binario IEC (base 2, usato da Windows/RAM/kernel): 1 KiB = 1.024 byte, 1 TiB = 2^40 byte (~1,0995 × 10^12 byte). Ecco perché un disco da 1 TB (10^12 / </description>
-  </item>
-  <item>
-    <title>Cos&#x27;è davvero il p-value nell&#x27;A/B testing e quali sono i 3 errori che invalidano quasi tutti gli esperimenti?</title>
-    <link>https://chat.fabriziosalmi.com/q/statistica-p-value-ab-testing-errori/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/statistica-p-value-ab-testing-errori/</guid>
-    <description>Il p-value non è la probabilità che la tua variante funzioni: è la probabilità di osservare una differenza almeno così grande assumendo che non esista alcun effetto reale (ipotesi nulla H0). Un p &lt; 0.05 significa solo che il risultato sarebbe improbabile per puro caso, non che sia grande o utile al business. I 3 errori</description>
-  </item>
-  <item>
-    <title>Precision, Recall, F1-Score e PR-AUC: perché l&#x27;Accuracy mente sui dataset sbilanciati (frodi, spam, anomalie)?</title>
-    <link>https://chat.fabriziosalmi.com/q/ml-precision-recall-f1-roc-auc/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ml-precision-recall-f1-roc-auc/</guid>
-    <description>Se solo lo 0,5% delle transazioni è una frode, un modello stupido che risponde sempre &quot;nessuna frode&quot; ottiene 99,5% di Accuracy ma non blocca una singola truffa. Le metriche che contano davvero: Precision (TP / (TP + FP)): tra tutti gli allarmi scattati, quanti erano veri? (alta Precision = pochi falsi positivi). Recal</description>
-  </item>
-  <item>
-    <title>Che differenza c&#x27;è tra Overfitting e Underfitting nel Machine Learning (Bias-Variance tradeoff e Data Leakage)?</title>
-    <link>https://chat.fabriziosalmi.com/q/ml-overfitting-underfitting-bias-variance/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ml-overfitting-underfitting-bias-variance/</guid>
-    <description>Un modello ML è utile solo per quanto generalizza su dati mai visti: Underfitting (alto bias): modello troppo semplice; va male sia sul training set sia sul test set. Overfitting (alta varianza): modello troppo complesso rispetto ai dati; memorizza il rumore del training set (99% in train, 65% in test). Data Leakage (l</description>
-  </item>
-  <item>
-    <title>Come funzionano le SQL Window Functions (`ROW_NUMBER`, `RANK`, `LAG`, `LEAD`, `OVER PARTITION BY`)?</title>
-    <link>https://chat.fabriziosalmi.com/q/sql-window-functions-row-number-lag-lead/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/sql-window-functions-row-number-lag-lead/</guid>
-    <description>A differenza di GROUP BY (che collassa più righe in una sola), le Window Functions (OVER (...)) calcolano ranking, totali cumulativi o confronti con la riga precedente/successiva mantenendo ogni singola riga del risultato. Le 4 più usate ogni giorno in analytics e deduplica: ROW_NUMBER(): numera 1, 2, 3 dentro ogni par</description>
-  </item>
-  <item>
-    <title>Differenza tra `INNER JOIN`, `LEFT JOIN`, `RIGHT JOIN`, `FULL JOIN` e `CROSS JOIN` in SQL (e trappola del `WHERE`)?</title>
-    <link>https://chat.fabriziosalmi.com/q/sql-join-inner-left-right-full-cross/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/sql-join-inner-left-right-full-cross/</guid>
-    <description>Le 5 JOIN SQL decidono quali righe mantenere quando combini due tabelle A e B: INNER JOIN: solo le righe che hanno corrispondenza in entrambe le tabelle. LEFT JOIN: tutte le righe di A, con NULL per le colonne di B se non c&#x27;è match. RIGHT JOIN: simmetrica alla LEFT (di solito si riscrive come LEFT JOIN per leggibilità)</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è il Teorema CAP (e PACELC) nei database distribuiti e cosa scegliere davvero tra CP e AP?</title>
-    <link>https://chat.fabriziosalmi.com/q/teorema-cap-consistenza-disponibilita/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/teorema-cap-consistenza-disponibilita/</guid>
-    <description>Il Teorema CAP afferma che in un sistema distribuito, quando avviene una partizione di rete (P) (e in rete reale prima o poi avviene sempre), devi scegliere un solo lato: CP (Consistency + Partition Tolerance): rifiuta o blocca scritture sul lato minoritario pur di non restituire dati stantii o divergenti (es. etcd, Po</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è la Legge di Amdahl e perché aggiungere più core CPU o server spesso non accelera proporzionalmente un programma?</title>
-    <link>https://chat.fabriziosalmi.com/q/legge-di-amdahl-parallelismo-limiti/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/legge-di-amdahl-parallelismo-limiti/</guid>
-    <description>La Legge di Amdahl quantifica il limite massimo di accelerazione (speedup) ottenibile parallelizzando un programma su N core: Speedup(N) = 1 / ((1 - p) + p / N), dove p è la frazione parallelizzabile e (1 - p) la parte strettamente seriale (lock, I/O singolo, avvio, merge finale). Esempio concreto: se il 20% del tuo jo</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è la Legge di Goodhart e perché ottimizzare una singola metrica (LOC, ticket chiusi, benchmark) rompe i sistemi?</title>
-    <link>https://chat.fabriziosalmi.com/q/legge-di-goodhart-metriche-kpi/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/legge-di-goodhart-metriche-kpi/</guid>
-    <description>Legge di Goodhart: &quot;Quando una misura diventa un obiettivo, cessa di essere una buona misura.&quot; Appena colleghi premi, giudizi o algoritmi a un singolo numero proxy, le persone (o i modelli AI) ottimizzano il numero invece del risultato reale. Esempi classici: Misurare gli sviluppatori per righe di codice (LOC) o numero</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è il Survivorship Bias (bias di sopravvivenza) e come distorce analisi di business, investimenti e benchmark?</title>
-    <link>https://chat.fabriziosalmi.com/q/survivorship-bias-esempi-dati/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/survivorship-bias-esempi-dati/</guid>
-    <description>Il Survivorship Bias avviene quando traggiamo conclusioni guardando solo gli elementi sopravvissuti a un processo di selezione, ignorando completamente quelli scomparsi o falliti. L&#x27;esempio storico più celebre è quello dello statistico Abraham Wald (Seconda Guerra Mondiale): gli ingegneri volevano rinforzare le ali deg</description>
-  </item>
-  <item>
-    <title>Perché la media mente su latenze, ricavi e tempi di risposta, e quando usare mediana (`p50`), `p95` e `p99`?</title>
-    <link>https://chat.fabriziosalmi.com/q/media-vs-mediana-percentili-p95-p99/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/media-vs-mediana-percentili-p95-p99/</guid>
-    <description>La media aritmetica funziona bene solo su distribuzioni simmetriche (campana di Gauss). Su latenze web, durate query, fatturati o stipendi le distribuzioni sono fortemente asimmetriche (long-tail): un solo outlier estremo trascina la media lontano dall&#x27;esperienza reale. Cosa misurare invece: Mediana (p50): metà degli u</description>
-  </item>
-  <item>
-    <title>Perché correlazione non implica causazione e cos&#x27;è il Paradosso di Simpson nell&#x27;analisi dati?</title>
-    <link>https://chat.fabriziosalmi.com/q/correlazione-causazione-paradosso-simpson/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/correlazione-causazione-paradosso-simpson/</guid>
-    <description>Due variabili possono muoversi insieme senza che una causi l&#x27;altra a causa di una variabile confondente (confounder): vendite di gelati e annegamenti crescono entrambi in estate, ma la causa comune è la temperatura. Il Paradosso di Simpson è ancora più insidioso nei report aziendali: una tendenza che appare positiva (o</description>
-  </item>
-  <item>
-    <title>Che differenza c&#x27;è tra Encoding (Base64), Hashing (SHA-256) e Cifratura (AES)?</title>
-    <link>https://chat.fabriziosalmi.com/q/mito-base64-encoding-non-cifratura/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mito-base64-encoding-non-cifratura/</guid>
-    <description>Confondere questi tre concetti è una delle fonti più comuni di bug di sicurezza: Encoding (Base64, URL-encode, Hex): trasforma dati binari in testo ASCII per trasmetterli in sicurezza su HTTP/JSON/email. Zero segretezza: chiunque lo decodifica in 1 millisecondo senza chiave. Hashing (SHA-256, Argon2id): funzione unidir</description>
-  </item>
-  <item>
-    <title>Su un Wi-Fi pubblico (hotel, bar, aeroporto) oggi serve ancora una VPN se quasi tutto è in HTTPS?</title>
-    <link>https://chat.fabriziosalmi.com/q/mito-wifi-pubblico-vpn-https/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mito-wifi-pubblico-vpn-https/</guid>
-    <description>Con HTTPS (TLS 1.3) attivo sulla quasi totalità del web, il gestore del Wi-Fi pubblico non può leggere password, contenuti delle pagine, email web o dati bancari. Cosa può ancora vedere o fare senza VPN: Metadati DNS / SNI: i nomi di dominio che visiti (a meno di usare DNS-over-HTTPS + ECH). Attacchi sulla LAN locale: </description>
-  </item>
-  <item>
-    <title>Cosa dice davvero il NIST sulle password: meglio una passphrase lunga o cambiare password ogni 90 giorni?</title>
-    <link>https://chat.fabriziosalmi.com/q/mito-password-lunga-passphrase-nist/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mito-password-lunga-passphrase-nist/</guid>
-    <description>Le linee guida NIST SP 800-63B hanno ribaltato le vecchie regole aziendali degli anni &#x27;90: La lunghezza batte la complessità artificiale: una passphrase casuale di 4-5 parole (cavallo-batteria-graffetta-marte, ~32 caratteri) è molto più resistente al brute-force e più facile da ricordare di P@ssw0rd! (8 caratteri). Nie</description>
-  </item>
-  <item>
-    <title>Il lucchetto HTTPS nel browser garantisce che un sito web sia legittimo e sicuro?</title>
-    <link>https://chat.fabriziosalmi.com/q/mito-lucchetto-https-sito-sicuro/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mito-lucchetto-https-sito-sicuro/</guid>
-    <description>No: HTTPS garantisce solo che il traffico tra il tuo browser e quel server è cifrato in transito (nessuno sul Wi-Fi può leggerlo o modificarlo), non certifica l&#x27;onestà del proprietario del sito. Oggi oltre il 90% dei siti di phishing usa un certificato HTTPS valido (ottenuto gratis in 30 secondi via ACME/Let&#x27;s Encrypt)</description>
-  </item>
-  <item>
-    <title>macOS e Linux sono davvero immuni a virus e malware rispetto a Windows?</title>
-    <link>https://chat.fabriziosalmi.com/q/mito-mac-linux-immuni-virus/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mito-mac-linux-immuni-virus/</guid>
-    <description>No, è un mito pericoloso. Per anni Windows ha attirato la maggior parte del malware solo per quota di mercato desktop, non per invincibilità altrui. Oggi gli attaccanti colpiscono regolarmente entrambi: macOS: infostealer distribuiti via falsi installer DMG/Homebrew o annunci sponsorizzati (es. Atomic Stealer) rubano c</description>
-  </item>
-  <item>
-    <title>Chiudere a mano tutte le app in background su iOS e Android fa risparmiare batteria?</title>
-    <link>https://chat.fabriziosalmi.com/q/mito-chiudere-app-background-batteria/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mito-chiudere-app-background-batteria/</guid>
-    <description>No, di solito la peggiora: sia iOS sia Android congelano automaticamente le app in background nella RAM (stato suspended), dove consumano quasi zero CPU ed energia. Quando fai swipe up per chiuderle a mano, costringi il sistema operativo a ricaricare da zero l&#x27;intera app dalla memoria flash al prossimo avvio, sprecando</description>
-  </item>
-  <item>
-    <title>Le onde 5G danneggiano il DNA? Differenza fisica tra radiazioni ionizzanti e non-ionizzanti?</title>
-    <link>https://chat.fabriziosalmi.com/q/mito-5g-radiazioni-non-ionizzanti-salute/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mito-5g-radiazioni-non-ionizzanti-salute/</guid>
-    <description>No: le frequenze 5G (700 MHz, 3,5 GHz, fino a 26-28 GHz mmWave) sono radiazioni elettromagnetiche non-ionizzanti, con energia per fotone milioni di volte inferiore a quella necessaria per rompere legami chimici o danneggiare il DNA (soglia che inizia nell&#x27;ultravioletto estremo, raggi X e raggi gamma). L&#x27;unico effetto f</description>
-  </item>
-  <item>
-    <title>Lasciare lo smartphone o il laptop in carica tutta la notte rovina la batteria al litio?</title>
-    <link>https://chat.fabriziosalmi.com/q/mito-batteria-litio-ricarica-notte-20-80/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mito-batteria-litio-ricarica-notte-20-80/</guid>
-    <description>I dispositivi moderni (iOS, Android, macOS, Windows) interrompono la carica al 100% grazie al controller BMS integrato, quindi non esiste alcun rischio di &quot;sovraccarico&quot;. Tuttavia restare per ore al 100% di tensione elevata (4,2-4,4V) unito al calore accelera lentamente l&#x27;invecchiamento chimico della cella agli ioni di</description>
-  </item>
-  <item>
-    <title>Piu megapixel significano sempre foto migliori? Quali fattori contano davvero in una fotocamera?</title>
-    <link>https://chat.fabriziosalmi.com/q/mito-megapixel-fotocamera-sensore-qualita/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mito-megapixel-fotocamera-sensore-qualita/</guid>
-    <description>No: il numero di megapixel misura solo la risoluzione dell&#x27;immagine, non la qualità. Una mirrorless da 24 MP con sensore Full Frame surclassa uno smartphone da 200 MP appena cala la luce. Cosa conta davvero in ordine di impatto: 1. Dimensione fisica del sensore (più grande = pixel più ampi = più fotoni raccolti, meno r</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è il protocollo A2A (Agent2Agent) e come si affianca a MCP nei sistemi multi-agente?</title>
-    <link>https://chat.fabriziosalmi.com/q/a2a-agent2agent-protocollo-interoperabilita/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/a2a-agent2agent-protocollo-interoperabilita/</guid>
-    <description>MCP e A2A (Agent2Agent) non sono in competizione, ma complementari su due assi diversi: MCP è l&#x27;interfaccia verticale (agente -&gt; tool/dati): connette un singolo agente a database, API, file e strumenti strutturati. A2A (aperto sotto Linux Foundation) è l&#x27;interfaccia orizzontale (agente -&gt; agente): permette ad agenti au</description>
-  </item>
-  <item>
-    <title>Oltre ai `Tools`, a cosa servono `Resources`, `Prompts` e `Sampling` nel Model Context Protocol (MCP)?</title>
-    <link>https://chat.fabriziosalmi.com/q/mcp-resources-prompts-sampling-protocollo/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mcp-resources-prompts-sampling-protocollo/</guid>
-    <description>Molti sviluppatori usano MCP solo per esporre Tools, ma il protocollo definisce 3 primitive lato server + 1 lato client con ruoli distinti: Tools (controllati dal modello): azioni eseguibili con effetti o query dinamiche (run_sql, create_issue). Resources (controllati dall&#x27;app/utente): dati read-only indirizzabili via </description>
-  </item>
-  <item>
-    <title>Cosa sono gli Embeddings Matryoshka (MRL), come scegliere dimensioni e metrica (Cosine vs Dot Product) su `pgvector`?</title>
-    <link>https://chat.fabriziosalmi.com/q/llm-embeddings-matryoshka-dimensioni-cosine/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/llm-embeddings-matryoshka-dimensioni-cosine/</guid>
-    <description>Gli embeddings standard a 1536 o 3072 float32 occupano molta RAM negli indici HNSW. I modelli addestrati con Matryoshka Representation Learning (MRL) concentrano l&#x27;informazione semantica più importante nelle prime dimensioni: puoi troncare un vettore da 1536 a 512 o 256 dimensioni (e ri-normalizzarlo L2) tagliando memo</description>
-  </item>
-  <item>
-    <title>Come prevenire goroutine leak in Go con `context.WithTimeout`, `defer cancel()` e `errgroup`?</title>
-    <link>https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/</guid>
-    <description>Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un channel senza lettore o una chiamata di rete senza timeout (goroutine leak). Tre regole d&#x27;oro: 1. Propaga sempre ctx context.Context come primo parametro e chiama sempre defer </description>
-  </item>
-  <item>
-    <title>Come evitare di bloccare i worker thread di Rust `tokio` (`spawn_blocking`, `Mutex` async vs std, `select!`)?</title>
-    <link>https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/</guid>
-    <description>Il runtime Tokio in Rust esegue migliaia di task cooperativi su pochi thread OS (uno per core). Se un task esegue I/O sincrono (std::fs), compressione o crittografia pesante per &gt;1ms senza cedere il controllo (.await), affama tutti gli altri task su quel worker. Regole pratiche: Sposta codice CPU-bound o I/O sincrono i</description>
-  </item>
-  <item>
-    <title>Come strutturare un&#x27;API FastAPI solida con `lifespan`, Dependency Injection (`Depends`) e graceful shutdown?</title>
-    <link>https://chat.fabriziosalmi.com/q/fastapi-dependency-injection-lifespan/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/fastapi-dependency-injection-lifespan/</guid>
-    <description>In FastAPI gli eventi @app.on_event(&quot;startup&quot;) sono deprecati: usa sempre il context manager lifespan per creare una sola volta i pool condivisi (asyncpg, httpx.AsyncClient, Redis) e chiuderli pulitamente allo shutdown senza leak. Usa Depends per iniettare sessioni DB, auth utente e permessi: rende banale sostituire le</description>
-  </item>
-  <item>
-    <title>Perché una chiamata sincrona blocca l&#x27;intero event loop di Python `asyncio` (e come evitarlo con `to_thread` / `uvloop`)?</title>
-    <link>https://chat.fabriziosalmi.com/q/python-asyncio-uvloop-event-loop-blocking/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/python-asyncio-uvloop-event-loop-blocking/</guid>
-    <description>In Python asyncio (FastAPI, aiohttp, Litestar) tutte le coroutine girano su un singolo thread: se dentro una async def chiami requests.get(), time.sleep(), psycopg2 sincrono o parsing PDF pesante, congeli l&#x27;intero worker bloccando tutte le altre richieste concorrenti. Tre regole d&#x27;oro: 1. Usa solo client nativi asincro</description>
-  </item>
-  <item>
-    <title>Best practice gRPC in produzione: Deadlines propagate, Health Checking (`grpc.health.v1`) e Server Reflection?</title>
-    <link>https://chat.fabriziosalmi.com/q/grpc-deadline-health-checking-reflection/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/grpc-deadline-health-checking-reflection/</guid>
-    <description>Un servizio gRPC lasciato ai default di base rischia connessioni appese e bilanciamento squilibrato (perché gRPC usa connessioni HTTP/2 persistenti: un normale load balancer L4 manda tutto a un solo pod!). Quattro elementi da mettere subito: 1. Deadline esplicita su ogni chiamata client (si propaga automaticamente tra </description>
   </item>
 </channel>
 </rss>

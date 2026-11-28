@@ -24827,6 +24827,889 @@
         "mito-5g-radiazioni-non-ionizzanti-salute",
         "mito-megapixel-fotocamera-sensore-qualita"
       ]
+    },
+    {
+      "id": "repo-uglyfeed-pipeline-rss-llm",
+      "slug": "uglyfeed-pipeline-rss-riscrittura-llm",
+      "question": "Come funziona la pipeline di UglyFeed per aggregare e riscrivere feed RSS con LLM?",
+      "vertical": "ai",
+      "keywords": [
+        "uglyfeed",
+        "rss",
+        "llm",
+        "aggregazione",
+        "streamlit",
+        "xml",
+        "ollama",
+        "gemini",
+        "pipeline uglyfeed",
+        "uglyfeed riscrivere feed rss",
+        "uglyfeed rss llm"
+      ],
+      "answers": [
+        "**UglyFeed** esegue una pipeline in tre fasi sequenziali (`main.py` -> `llm_processor.py` -> `json2rss.py`): scarica i feed RSS da `feeds.txt`, aggrega gli articoli per similarità, li riscrive tramite API LLM, applica una moderazione post-filtro e genera `uglyfeed.xml` servibile via HTTP (porta `8001`) o pubblicabile su GitHub/GitLab.",
+        "Supporta OpenAI, Anthropic, Google Gemini, Groq, Ollama e qualsiasi endpoint **OpenAI-compatible** modificando il parametro URL in `config.yaml`. Include una UI Streamlit sulla porta `8501`, prompt pronti (inclusa traduzione) e script opzionali di valutazione della qualità del testo generato."
+      ],
+      "suggest": [
+        "uglyfeed-avvio-docker-e-configurazione",
+        "proxxx-server-mcp-e-sicurezza-default",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-uglyfeed-avvio-docker",
+      "slug": "uglyfeed-avvio-docker-e-configurazione",
+      "question": "Come si avvia UglyFeed in Docker con i propri feed e config.yaml?",
+      "vertical": "ai",
+      "keywords": [
+        "uglyfeed",
+        "docker",
+        "config.yaml",
+        "feeds.txt",
+        "porta 8501",
+        "porta 8001",
+        "agpl3"
+      ],
+      "answers": [
+        "Monta i tuoi `feeds.txt` e `config.yaml` nel container ufficiale esponendo `8501` (UI Streamlit) e `8001` (server HTTP per `uglyfeed.xml`):\n\n```bash\ndocker run -p 8001:8001 -p 8501:8501 \\\n  -v /path/to/local/feeds.txt:/app/input/feeds.txt \\\n  -v /path/to/local/config.yaml:/app/config.yaml \\\n  fabriziosalmi/uglyfeed:latest\n```",
+        "In alternativa UglyFeed è installabile via pip (`uglypy`) o eseguibile in automazione tramite GitHub Actions. Licenza **AGPL-3.0**; la documentazione include una nota esplicita sull'uso responsabile per evitare generazione di contenuti ingannevoli."
+      ],
+      "suggest": [
+        "uglyfeed-pipeline-rss-riscrittura-llm",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-blacklists-formati-e-scope",
+      "slug": "blacklists-domini-formati-pihole-unbound-rpz",
+      "question": "Cosa contiene la blocklist DNS di blacklists, in quali formati esce e cosa blocca oltre a malware e ads?",
+      "vertical": "security",
+      "keywords": [
+        "blacklists",
+        "dns",
+        "pihole",
+        "adguard",
+        "unbound",
+        "rpz",
+        "bind9",
+        "malware",
+        "blocklist dns di blacklists",
+        "blacklists formati",
+        "cosa contiene blacklists"
+      ],
+      "answers": [
+        "**blacklists** aggrega e deduplica ogni giorno (mezzanotte UTC) **39 sorgenti upstream** in oltre **5,6 milioni di domini** (con ~2.000 domini in whitelist) e pubblica tre formati pronti all'uso nelle GitHub Releases `latest`: `blacklist.txt` (Pi-hole, AdGuard, uBlock Origin, Squid), `unbound_blacklist.txt` (Unbound) e `rpz_blacklist.txt` (BIND9, PowerDNS RPZ).",
+        "**Nota di trasparenza esplicita:** è una lista unica, non modulare. Oltre ad ads, tracking, malware e phishing, include circa **6% di gambling/piracy/streaming** e **2,7% (~143.000 domini) di contenuti adult** (misurati contro la lista UT1 Capitole). Se vuoi filtrare solo minacce security pure senza categorie di contenuto, oggi non è la lista giusta."
+      ],
+      "suggest": [
+        "blacklists-licenza-gpl3-only-e-attribuzione",
+        "patterns-copertura-reale-owasp-crs",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-blacklists-licenza-gpl3-only",
+      "slug": "blacklists-licenza-gpl3-only-e-attribuzione",
+      "question": "Perché la blocklist generata da blacklists ha licenza GPL-3.0-only e cosa implica ridistribuirla?",
+      "vertical": "security",
+      "keywords": [
+        "blacklists",
+        "gpl-3.0-only",
+        "licenza",
+        "notices.txt",
+        "sources.md",
+        "ridistribuzione",
+        "open source"
+      ],
+      "answers": [
+        "Sia gli script di aggregazione sia i file generati (`blacklist.txt`, `unbound_blacklist.txt`, `rpz_blacklist.txt`) sono distribuiti sotto **GPL-3.0-only**. Poiché le 39 sorgenti vengono fuse e deduplicate in un file unico indivisibile (combined work) e dodici sorgenti upstream sono `GPL-3.0-only`, la licenza risultante è strettamente `only` e non `or later`.",
+        "Usare la lista sul proprio DNS/resolver non impone alcun obbligo. Ridistribuirla invece richiede di mantenere la stessa licenza, conservare le attribuzioni e distribuire insieme il file `NOTICES.txt` generato con la release (mappa completa in `SOURCES.md` e `LICENSING.md`)."
+      ],
+      "suggest": [
+        "blacklists-domini-formati-pihole-unbound-rpz",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-caddy-mib-ban-errori-ripetuti",
+      "slug": "caddy-mib-ban-ip-errori-http-caddy",
+      "question": "Come funziona caddy-mib per bannare automaticamente gli IP che generano errori 404/401/500 su Caddy?",
+      "vertical": "security",
+      "keywords": [
+        "caddy-mib",
+        "caddy",
+        "xcaddy",
+        "404",
+        "ban ip",
+        "rate limiting",
+        "sliding window",
+        "429",
+        "caddy-mib bannare",
+        "caddy-mib errori 404",
+        "bannare ip errori caddy-mib"
+      ],
+      "answers": [
+        "**Caddy MIB** (Middleware IP Ban) è un modulo HTTP custom in Go per Caddy v2.9+ (compilabile via `xcaddy`) che conta gli errori HTTP specifici generati da ogni IP client (`error_codes 404 500 401`). Superata la soglia `max_error_count`, banna temporaneamente l'IP rispondendo `403` o `429` con corpo e header personalizzabili.",
+        "Supporta moltiplicatore esponenziale sui recidivi (`ban_duration_multiplier`), whitelist IP/CIDR (`whitelist`), ban statici per subnet (`cidr_bans`) e **override per singolo percorso** (`per_path /login`, `per_path /api`) con soglie più strette rispetto alla policy globale."
+      ],
+      "suggest": [
+        "caddy-mib-error-count-timeout-sliding-window",
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-caddy-mib-sliding-window-e-build",
+      "slug": "caddy-mib-error-count-timeout-sliding-window",
+      "question": "A cosa serve error_count_timeout in caddy-mib e come si compila e configura con xcaddy?",
+      "vertical": "security",
+      "keywords": [
+        "caddy-mib",
+        "error_count_timeout",
+        "sliding window",
+        "xcaddy",
+        "caddyfile",
+        "brute force",
+        "go",
+        "per_path"
+      ],
+      "answers": [
+        "`error_count_timeout` (introdotto in v1.1.0, es. `1h` o `30m`) attiva una **finestra scorrevole**: se tra un errore e il successivo passa più tempo del timeout impostato, il contatore dell'IP si azzera a `1`. Senza timeout (default `0`), gli errori si accumulano per sempre e, scaduto il ban, basta 1 solo errore per far scattare subito un nuovo ban. I blocchi `per_path` ereditano il valore globale se non lo sovrascrivono.\n\n```bash\n# Richiede Go 1.20+ e Caddy v2.9.0+\nxcaddy build --with github.com/fabriziosalmi/caddy-mib=./\n./caddy version\n```",
+        "In produzione conviene combinare `error_count_timeout`, `whitelist` sulle reti interne (per evitare auto-ban), `ban_status_code 429` e soglie dedicate sugli endpoint sensibili come `/login`:\n\n```caddyfile\ncaddy_mib {\n    error_codes 404 401 500\n    max_error_count 10\n    ban_duration 10m\n    ban_duration_multiplier 1.5\n    error_count_timeout 1h\n    whitelist 127.0.0.1 ::1 192.168.1.0/24\n    ban_status_code 429\n    per_path /login {\n        error_codes 401 404\n        max_error_count 5\n        ban_duration 15m\n        ban_duration_multiplier 2\n        error_count_timeout 15m\n    }\n}\n```\n\nPer verificare ban e scadenza in locale è incluso `python3 test.py`, mentre nei log di Caddy (`http.handlers.caddy_mib`) compaiono `client_ip`, `error_code` e `ban_expires`."
+      ],
+      "suggest": [
+        "caddy-mib-ban-ip-errori-http-caddy",
+        "caddy-waf-installazione-xcaddy-o-docker",
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-caddy-waf-fasi-ispezione",
+      "slug": "caddy-waf-fasi-ispezione-anomaly-scoring",
+      "question": "Come ispeziona le richieste caddy-waf e come funziona l'anomaly scoring?",
+      "vertical": "security",
+      "keywords": [
+        "anomaly scoring",
+        "fasi",
+        "re2",
+        "http.handlers.waf",
+        "caddy-waf fasi",
+        "caddy-waf ispezione",
+        "caddy-waf anomaly scoring"
+      ],
+      "answers": [
+        "**caddy-waf** (`http.handlers.waf`) ispeziona il traffico HTTP in **4 fasi**: Fase 1 (allowlist IP, blacklist IP/DNS, rate limit, GeoIP/ASN/Tor, URL e header richiesta), Fase 2 (body richiesta), Fase 3 (header risposta) e Fase 4 (body risposta). Ogni regola in match somma il proprio `score` al totale della richiesta: al raggiungimento di `anomaly_threshold` la richiesta viene bloccata con `403` prima di toccare l'app.",
+        "Le regex usano il motore Go standard (`regexp` / RE2) con garanzia di **tempo lineare**: zero rischio di catastrophic backtracking (ReDoS). I contatori per regola usano `atomic.Int64` in `sync.Map` (wait-free) e la redazione dei dati sensibili nei log (`redact_sensitive_data`) è attiva di default."
+      ],
+      "suggest": [
+        "caddy-waf-installazione-xcaddy-o-docker",
+        "caddy-waf-limiti-memoria-body-e-geoip",
+        "cos-e-un-waf-web-application-firewall"
+      ],
+      "ref3p": {
+        "label": "Caddy Module Registry: http.handlers.waf",
+        "url": "https://caddyserver.com/docs/modules/http.handlers.waf"
+      }
+    },
+    {
+      "id": "repo-caddy-waf-installazione-xcaddy-docker",
+      "slug": "caddy-waf-installazione-xcaddy-o-docker",
+      "question": "Come si installa caddy-waf in produzione: xcaddy, Docker, binario precompilato o caddy add-package?",
+      "vertical": "security",
+      "keywords": [
+        "xcaddy build",
+        "docker",
+        "add-package",
+        "ghcr",
+        "installazione",
+        "agpl",
+        "sha256sums",
+        "caddy-waf installazione",
+        "caddy-waf docker",
+        "installa caddy-waf"
+      ],
+      "answers": [
+        "Per ambienti riproducibili e automatizzati le scelte consigliate sono tre: **build con `xcaddy`** (richiede Go **1.26.0+** e Caddy **v2.11+**), **immagine Docker multi-arch su GHCR** (`linux/amd64` e `linux/arm64`, tag senza prefisso `v`, es. `0.4.18`), oppure il **binario precompilato** allegato alle release da `v0.4.18` (Linux, macOS e Windows) con `SHA256SUMS` e build provenance attestation.\n\n```bash\n# Opzione 1: xcaddy (consigliata per build custom con altri plugin)\nxcaddy build --with github.com/fabriziosalmi/caddy-waf\n./caddy list-modules | grep waf   # atteso: http.handlers.waf\n\n# Opzione 2: Docker GHCR (pinna sempre la versione esatta, senza prefisso v)\ndocker pull ghcr.io/fabriziosalmi/caddy-waf:0.4.18\ndocker run --rm -p 8080:8080 ghcr.io/fabriziosalmi/caddy-waf:0.4.18\n```",
+        "Sebbene il modulo sia nel registry ufficiale di Caddy (`caddy add-package github.com/fabriziosalmi/caddy-waf`), quel comando dipende dal build server condiviso di Caddy ed è in discussione upstream per la rimozione dal core (`caddyserver/caddy#7010`): evitalo in CI/CD e produzione.\n\nConfigurazione minima nel `Caddyfile` dentro `route {}`:\n\n```caddyfile\nroute {\n    waf {\n        metrics_endpoint   /waf_metrics\n        rule_file          rules.json\n        ip_blacklist_file  ip_blacklist.txt\n        dns_blacklist_file dns_blacklist.txt\n    }\n}\n```\n\nNote operative critiche: solo l'ultima release riceve fix di sicurezza (versioni `<= v0.3.3` sono affette da `GHSA-gfj3-cmff-q8wh`, CVSS 7.5 DoS su buffering risposta, risolto da `v0.3.4`) e la licenza è **AGPL-3.0**."
+      ],
+      "suggest": [
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "caddy-waf-hot-reload-regole-e-metriche",
+        "caddy-waf-limiti-memoria-body-e-geoip",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-caddy-waf-memoria-body-streaming",
+      "slug": "caddy-waf-limiti-memoria-body-e-geoip",
+      "question": "Come evita caddy-waf di saturare la RAM su upload o risposte grandi?",
+      "vertical": "security",
+      "keywords": [
+        "memoria",
+        "ram",
+        "max_request_body_size",
+        "max_response_body_size",
+        "streaming",
+        "geoip_fail_open",
+        "caddy-waf saturare ram",
+        "caddy-waf memoria ram",
+        "caddy-waf upload risposte grandi",
+        "caddy-waf streaming",
+        "caddy-waf body"
+      ],
+      "answers": [
+        "I body delle richieste sono letti tramite `io.LimitReader` con limite `max_request_body_size` (default **10 MiB**) e poi ricostruiti con `io.MultiReader` così l'upstream riceve il payload integro senza doppie copie inutili. Il body di risposta viene bufferizzato **solo** se esistono regole di Fase 4, mai oltre `max_response_body_size` (10 MiB).",
+        "Appena l'upstream fa flush o si supera la soglia, il WAF rilascia il buffer e passa in streaming puro: il consumo di RAM non cresce con la dimensione dei download. Inoltre `geoip_fail_open` funge da circuit breaker per decidere se un errore sul database MaxMind deve bloccare o lasciar passare il traffico."
+      ],
+      "suggest": [
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "caddy-waf-hot-reload-regole-e-metriche",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-caddy-waf-hot-reload-metriche",
+      "slug": "caddy-waf-hot-reload-regole-e-metriche",
+      "question": "caddy-waf supporta hot reload delle regole e un endpoint di metriche?",
+      "vertical": "security",
+      "keywords": [
+        "hot reload",
+        "fsnotify",
+        "waf_metrics",
+        "metriche",
+        "blacklist",
+        "prometheus",
+        "caddy-waf hot reload",
+        "caddy-waf metriche",
+        "caddy-waf fsnotify"
+      ],
+      "answers": [
+        "Sì: **caddy-waf** usa watcher `fsnotify` sui file delle regole (`rules.json`), della IP blacklist (`ip_blacklist.txt`, memorizzata in una prefix trie IPv4/IPv6) e della DNS blacklist (`dns_blacklist.txt`), ricaricandoli a caldo senza riavviare Caddy.",
+        "Le metriche sono esposte in formato JSON sul path configurato in `metrics_endpoint` (es. `/waf_metrics`) e possono essere raccolte verso Prometheus/Grafana. I log girano su canale asincrono bufferizzato con fallback sincrono se il buffer si riempie, evitando blocchi sulle richieste normali."
+      ],
+      "suggest": [
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "caddy-waf-installazione-xcaddy-o-docker",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-certmate-47-day-ari",
+      "slug": "certmate-certificati-47-giorni-e-ari",
+      "question": "Come gestisce CertMate i certificati a 47 giorni e ACME ARI?",
+      "vertical": "security",
+      "keywords": [
+        "certmate",
+        "47 giorni",
+        "ari",
+        "rinnovo automatico",
+        "sc-081",
+        "let's encrypt",
+        "160 ore",
+        "ipv4"
+      ],
+      "answers": [
+        "**CertMate** è progettato fin dall'origine per la riduzione della durata dei certificati pubblici (CA/Browser Forum SC-081: 200 giorni dal 2026, 100 dal 2027, **47 giorni dal 2029**). Ogni certificato mantiene la propria data `renews_at` e rispetta **ACME ARI** (Renewal Information), così è la CA stessa a segnalare quando anticipare il rinnovo.\n\nSupporta già oggi i profili brevi di Let's Encrypt (45 giorni e 160 ore, inclusi i certificati per **indirizzi IPv4 pubblici**).",
+        "Sul piano architetturale, rinnovare un certificato non basta: CertMate separa il ciclo in **emissione -> deploy hook / webhook -> deployment probe**. La probe verifica sul serio che il servizio remoto stia servendo il nuovo certificato, evitando il classico guasto silenzioso di certificato rinnovato su disco ma mai ricaricato dal proxy."
+      ],
+      "suggest": [
+        "certmate-istanza-singola-alta-disponibilita",
+        "certmate-avvio-rapido-docker",
+        "cos-e-un-waf-web-application-firewall"
+      ],
+      "ref3p": {
+        "label": "RFC 9773: ACME Renewal Information (ARI)",
+        "url": "https://www.rfc-editor.org/rfc/rfc9773"
+      }
+    },
+    {
+      "id": "repo-certmate-quick-start-docker",
+      "slug": "certmate-avvio-rapido-docker",
+      "question": "Come si avvia CertMate con Docker Compose in produzione?",
+      "vertical": "security",
+      "keywords": [
+        "certmate",
+        "docker",
+        "docker compose",
+        "installazione",
+        "env",
+        "behind_proxy",
+        "porta 8000",
+        "avvia certmate",
+        "certmate docker compose",
+        "certmate in produzione"
+      ],
+      "answers": [
+        "Bastano il `docker-compose.yml` ufficiale e un file `.env` con permessi `600` contenente i tre segreti obbligatori (`API_BEARER_TOKEN`, `SECRET_KEY`, `CERTMATE_BACKUP_PASSPHRASE`). Il servizio ascolta di default su `127.0.0.1:8000`.\n\n```bash\n# Genera i tre segreti obbligatori e avvia CertMate su 127.0.0.1:8000\nprintf 'API_BEARER_TOKEN=%s\\nSECRET_KEY=%s\\nCERTMATE_BACKUP_PASSPHRASE=%s\\n' \\\n  \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" > .env\nchmod 600 .env && docker compose up -d\n```",
+        "Per l'accesso remoto metti sempre un reverse proxy davanti a `127.0.0.1:8000` e imposta `BEHIND_PROXY=true` in `.env`. Senza `CERTMATE_BACKUP_PASSPHRASE` i backup cifrati automatici non possono essere ripristinati: salvala subito nel tuo secrets manager."
+      ],
+      "suggest": [
+        "certmate-istanza-singola-alta-disponibilita",
+        "certmate-server-mcp-agenti-ai",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-certmate-single-instance-ha",
+      "slug": "certmate-istanza-singola-alta-disponibilita",
+      "question": "Perché CertMate gira come istanza singola e come si gestisce l'alta disponibilità?",
+      "vertical": "security",
+      "keywords": [
+        "certmate",
+        "single instance",
+        "ha",
+        "alta disponibilita",
+        "helm",
+        "failover",
+        "scheduler"
+      ],
+      "answers": [
+        "**CertMate gira intenzionalmente come istanza singola**: lo scheduler dei rinnovi vive dentro il processo web, quindi una seconda replica attiva in parallelo lancerebbe rinnovi duplicati contro le stesse CA. Anche il chart Helm (`oci://ghcr.io/fabriziosalmi/charts/certmate`) rifiuta per design di renderizzare più di una replica.",
+        "Si scala in verticale (scale up), non in orizzontale. Per la continuità operativa si usa un modello **active/standby su storage condiviso** (oppure replica dei certificati su Vault, Infisical, AWS Secrets Manager, Azure Key Vault o S3), così i servizi consumer continuano a funzionare anche se il control plane è in manutenzione."
+      ],
+      "suggest": [
+        "certmate-avvio-rapido-docker",
+        "certmate-server-acme-interno-mtls",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-certmate-acme-server-interno",
+      "slug": "certmate-server-acme-interno-mtls",
+      "question": "CertMate può fare da server ACME interno per nomi privati e indirizzi IPv4?",
+      "vertical": "security",
+      "keywords": [
+        "certmate",
+        "acme server",
+        "ca privata",
+        "mtls",
+        "eab",
+        "certbot",
+        "cert-manager",
+        "rete interna"
+      ],
+      "answers": [
+        "Sì: **CertMate** integra una **CA privata e un server ACME** dedicato ai nomi interni e agli indirizzi IPv4 privati. Client standard come `certbot`, `lego`, `acme.sh` e `cert-manager` possono richiedere certificati (default 45 giorni con supporto ARI) via `http-01`, `dns-01` o `tls-alpn-01`.",
+        "L'accesso al server ACME interno è governato da chiavi **EAB (External Account Binding)** che vincolano quali nomi DNS e quali subnet ogni client è autorizzato a richiedere. Oltre ai certificati server, la CA interna emette anche **certificati client per mTLS e VPN** con supporto OCSP e CRL."
+      ],
+      "suggest": [
+        "certmate-certificati-47-giorni-e-ari",
+        "certmate-server-mcp-agenti-ai",
+        "cos-e-un-waf-web-application-firewall"
+      ],
+      "ref3p": {
+        "label": "RFC 8555: Automatic Certificate Management Environment (ACME)",
+        "url": "https://www.rfc-editor.org/rfc/rfc8555"
+      }
+    },
+    {
+      "id": "repo-certmate-mcp-agenti",
+      "slug": "certmate-server-mcp-agenti-ai",
+      "question": "Come funziona il server MCP di CertMate per gli agenti AI?",
+      "vertical": "ai",
+      "keywords": [
+        "certmate",
+        "certmate mcp",
+        "audit chain",
+        "is_agent",
+        "api key",
+        "16 tool",
+        "server mcp certmate"
+      ],
+      "answers": [
+        "CertMate include un **server MCP nativo** con **16 tool** (inventario, emissione, rinnovo, deploy) che passa esattamente attraverso le stesse API REST, gli stessi ruoli RBAC e la stessa **audit chain tamper-evident** dell'interfaccia web.",
+        "La best practice prevista dal codice è creare una API key dedicata con scope ristretto ai domini consentiti e flag `is_agent: true`: in questo modo la catena di audit registra in modo distinto e verificabile quali azioni sono state eseguite da un agente AI rispetto a un operatore umano."
+      ],
+      "suggest": [
+        "certmate-avvio-rapido-docker",
+        "proxxx-server-mcp-e-sicurezza-default",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-cf-box-toolkit-multi-account",
+      "slug": "cf-box-toolkit-multi-account-cloudflare",
+      "question": "Cosa fa cf-box per gestire più account Cloudflare e perché esistono due generazioni di script nel repo?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "cf-box",
+        "cloudflare",
+        "multi-account",
+        "ip list",
+        "graphql",
+        "export",
+        "aiohttp",
+        "agpl",
+        "cf-box multi account",
+        "cf-box gestire piu account",
+        "cf-box due generazioni"
+      ],
+      "answers": [
+        "**cf-box** è una suite Python asincrona (`aiohttp`, Pydantic, SQLAlchemy, `structlog`) con tre strumenti principali per gestire più account Cloudflare tramite `CLOUDFLARE_API_TOKEN` e `config.yaml`: **`cf-ip-manager`** (IP access rules centralizzate via YAML), **`cf-data-export`** (export zone, DNS e impostazioni in JSON, CSV, Excel e PDF via WeasyPrint) e **`cf-analytics`** (analytics aggregate via GraphQL).",
+        "Nel repository convivono due generazioni: il **package `cf_box/`** (entry point `cf-data-export`, Docker/Compose, coperto da `pytest`, percorso supportato) e i **tre script root legacy** (`cloudflare_*.py` con `requirements.txt`), tenuti vivi perché ancora usati dai workflow GitHub Actions schedulati. Licenza **AGPL-3.0** per coprire l'esecuzione come servizio schedulato."
+      ],
+      "suggest": [
+        "zonecontrol-yaml-multi-dominio-cloudflare",
+        "certmate-avvio-rapido-docker",
+        "cos-e-gitops"
+      ]
+    },
+    {
+      "id": "repo-lws-cli-unificata-proxmox-lxc-docker",
+      "slug": "lws-cli-unificata-proxmox-lxc-docker",
+      "question": "Cosa gestisce lws e come unifica Proxmox, LXC e Docker da riga di comando?",
+      "vertical": "proxmox",
+      "keywords": [
+        "lws",
+        "proxmox",
+        "lxc",
+        "docker",
+        "cli",
+        "rest api",
+        "scale-check",
+        "snapshot"
+      ],
+      "answers": [
+        "**lws** (Linux Web Services CLI) è uno strumento Python (3.10+) con sintassi ispirata ad `aws-cli` per gestire da un unico comando host Proxmox (`lws px`), container LXC (`lws lxc`: creazione, start/stop, snapshot, backup, scaling, `scale-check`), app Docker dentro i container (`lws app`) e controlli di sicurezza (`lws sec`).",
+        "Include anche un server REST API (`api.py`, in ascolto di default su `127.0.0.1:8080` con `X-API-Key` obbligatoria e Swagger su `/api/v1/docs`) e una web UI servita direttamente dall'API. Nota operativa: `lws lxc exec` esegue il comando senza shell, quindi per pipe o `&&` va incapsulato in `sh -c '...'`."
+      ],
+      "suggest": [
+        "lws-modello-sicurezza-credenziali-ssh",
+        "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-lws-sicurezza-ssh-e-api",
+      "slug": "lws-modello-sicurezza-credenziali-ssh",
+      "question": "Quali limiti di sicurezza ha lws su SSH e come va protetto config.yaml?",
+      "vertical": "security",
+      "keywords": [
+        "lws",
+        "sshpass",
+        "config.yaml",
+        "api_key",
+        "hardening",
+        "command injection",
+        "loopback",
+        "limiti sicurezza lws ssh",
+        "lws config.yaml",
+        "lws sshpass"
+      ],
+      "answers": [
+        "Come dichiarato esplicitamente nella documentazione, **lws** oggi supporta solo autenticazione SSH via password (`sshpass`) letta in chiaro da `config.yaml`, senza supporto chiavi SSH né vault/env indirection. Tratta quindi `config.yaml` come file di credenziali: fuori da git (e già in `.gitignore`), permessi `600` e password non riutilizzate.",
+        "Sul lato superficie di attacco, gli ID container sono validati come numerici, nomi/CIDR/porte e opzioni di `lxc run` passano da allow-list e shell quoting per chiudere la command injection, e `api.py` rifiuta di avviarsi se `api_key` e vuota o placeholder (bind solo su `127.0.0.1` di default)."
+      ],
+      "suggest": [
+        "lws-cli-unificata-proxmox-lxc-docker",
+        "proxmox-vm-autoscale-dry-run-prometheus",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-patterns-copertura-misurata",
+      "slug": "patterns-copertura-reale-owasp-crs",
+      "question": "Cosa blocca davvero Patterns rispetto a ModSecurity e quali sono i suoi limiti misurati?",
+      "vertical": "security",
+      "keywords": [
+        "patterns",
+        "owasp crs",
+        "nginx",
+        "modsecurity",
+        "falsi positivi",
+        "url decode",
+        "waf",
+        "haproxy",
+        "patterns rispetto a modsecurity",
+        "patterns limiti misurati",
+        "cosa blocca patterns"
+      ],
+      "answers": [
+        "**Patterns** compila le regole OWASP Core Rule Set (CRS) e le liste bad-bot nella sintassi nativa di **Nginx, Apache, Traefik, HAProxy ed Envoy**, testando ogni target contro il server reale su un corpus di **164 richieste ordinarie** e **21 attacchi**. Su Nginx blocca **0/164** richieste legittime, **17/21** attacchi in chiaro e **6/21** attacchi percent-encoded.",
+        "Il divario tra chiaro ed encoded dipende dal motore target: una `map` Nginx non esegue le catene di trasformazione (`t:urlDecodeUni`, `t:htmlEntityDecode`) né accumula anomaly score. HAProxy (`url_dec`) sale a **14/21** encoded e Apache+ModSecurity a **17/21**. Le regole in chain (127), gli operatori libinjection (`@detectSQLi`, `@detectXSS`) e le regole che bloccano traffico legittimo vengono scartate esplicitamente: è un primo filtro leggero, non un sostituto di un WAF stateful come `caddy-waf` o ModSecurity."
+      ],
+      "suggest": [
+        "patterns-installazione-archivi-firmati",
+        "patterns-bad-bot-e-traefik",
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "cos-e-un-waf-web-application-firewall"
+      ],
+      "ref3p": {
+        "label": "OWASP Core Rule Set (CRS)",
+        "url": "https://coreruleset.org/"
+      }
+    },
+    {
+      "id": "repo-patterns-deploy-rapido",
+      "slug": "patterns-installazione-archivi-firmati",
+      "question": "Come si scaricano e si compilano le regole WAF di Patterns?",
+      "vertical": "security",
+      "keywords": [
+        "patterns",
+        "nginx_waf.zip",
+        "compilazione",
+        "owasp2json",
+        "github release",
+        "envoy",
+        "traefik",
+        "scaricano compilano patterns",
+        "compilare regole waf patterns",
+        "patterns archivi"
+      ],
+      "answers": [
+        "La via più veloce è scaricare l'archivio pre-compilato e firmato dalla release GitHub (aggiornata ogni notte solo se tutti i test sui server reali passano): `nginx_waf.zip`, `apache_waf.zip`, `traefik_waf.zip`, `haproxy_waf.zip` o `envoy_waf.zip`.\n\n```bash\ncurl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/nginx_waf.zip\nunzip nginx_waf.zip -d /etc/nginx/waf_patterns\n```",
+        "Per compilare da sorgente (Python 3.11+) la pipeline è deterministica byte per byte: `owasp2json.py` genera l'IR JSON (`owasp_rules.json`), `python3 -m patterns build --all` compila tutti i backend in `waf_patterns/<platform>/` e `python3 -m patterns build --all --check` verifica in CI l'assenza di drift."
+      ],
+      "suggest": [
+        "patterns-copertura-reale-owasp-crs",
+        "patterns-bad-bot-e-traefik",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-patterns-badbots-traefik",
+      "slug": "patterns-bad-bot-e-traefik",
+      "question": "Come gestisce Patterns i bad bot su Traefik e perché copre solo lo User-Agent rispetto a Nginx o HAProxy?",
+      "vertical": "security",
+      "keywords": [
+        "patterns",
+        "traefik",
+        "bad bot",
+        "user-agent",
+        "crawler",
+        "monitor",
+        "blockuseragent",
+        "waf"
+      ],
+      "answers": [
+        "Su **Traefik**, Patterns genera una configurazione middleware TOML per il plugin `traefik-plugin-blockuseragent` (testato in CI contro Traefik reale con il plugin non modificato). Poiché quel plugin ispeziona **solo lo header `User-Agent`**, delle 748 regole OWASP CRS solo **3** risultano traducibili per Traefik (1 piena + 2 approssimate, mentre 562 vengono scartate perché lavorano su URI/args/body): il grosso della protezione su Traefik arriva dalle **liste bad-bot**.\n\n```bash\ncurl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/traefik_waf.zip\nunzip traefik_waf.zip -d /etc/traefik/waf_patterns\n```",
+        "**Politica anti-falsi positivi verificata sui 5 server reali:** motori di ricerca, link preview e monitor di uptime sono esclusi intenzionalmente dal blocco (`#78`), mentre librerie HTTP grezze e scanner (`curl`, `python-requests`, `OkHttp`) vengono rifiutati di proposito.\n\n**Quando spostarsi su un altro layer (scelta architetturale):** se su Traefik ti serve filtrare anche SQLi, XSS, LFI o richieste percent-encoded su URI/parametri, il blocco solo `User-Agent` non basta: metti davanti HAProxy (14/21 attacchi encoded), Nginx/Envoy con gli archivi di Patterns, oppure un WAF stateful completo come **caddy-waf** o ModSecurity."
+      ],
+      "suggest": [
+        "patterns-copertura-reale-owasp-crs",
+        "patterns-installazione-archivi-firmati",
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-pve-lxc-autoscale-cgroup-e-limiti",
+      "slug": "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+      "question": "Come misura la CPU proxmox-lxc-autoscale e quali limiti reali ha in produzione?",
+      "vertical": "proxmox",
+      "keywords": [
+        "proxmox-lxc-autoscale",
+        "cgroup",
+        "lxc",
+        "proxmox",
+        "rollback",
+        "rest api",
+        "ignore_lxc",
+        "asyncio",
+        "misura cpu proxmox-lxc-autoscale",
+        "proxmox-lxc-autoscale limiti produzione",
+        "proxmox-lxc-autoscale cgroup"
+      ],
+      "answers": [
+        "**proxmox-lxc-autoscale** (v2.0, `asyncio` + config Pydantic) legge il consumo CPU e RAM dei container direttamente dai **cgroup lato host** (v2/v1), senza eseguire `pct exec` dentro i container e senza dipendere da LXCFS, allineandosi ai valori della UI Proxmox. Richiede Proxmox VE 8.x/9.x e Python 3.10+ (PVE 7 con Python 3.9 non e più supportato).",
+        "Tre limiti operativi dichiarati nel codice: **nessuna REST API** (`backend: api` è stato rimosso e rifiutato all'avvio; da remoto usa solo SSH + `pct`), **nessun rollback automatico** (`--rollback` è stato rimosso in 2.0.5 perché non salvava backup reali) e **cloning orizzontale sperimentale**. Usa sempre `ignore_lxc` per limitare il blast radius durante la valutazione."
+      ],
+      "suggest": [
+        "proxmox-lxc-autoscale-cpu-pinning-tier",
+        "proxmox-vm-autoscale-numa-hotplug",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-pve-lxc-autoscale-cpu-pinning",
+      "slug": "proxmox-lxc-autoscale-cpu-pinning-tier",
+      "question": "Come funziona il CPU pinning per tier in proxmox-lxc-autoscale e perché disabilita lo scaling CPU?",
+      "vertical": "proxmox",
+      "keywords": [
+        "proxmox-lxc-autoscale",
+        "cpu_pinning",
+        "l3",
+        "ccd",
+        "numa",
+        "p-cores",
+        "cpuset",
+        "tier"
+      ],
+      "answers": [
+        "Nei tier YAML puoi impostare `cpu_pinning` con target auto-rilevati dal kernel senza hardcodare gli indici core: `l3:N` (un singolo CCD/CCX su AMD, ideale per isolare un database dai job in background), `numa:N`, `p-cores`/`e-cores` su Intel ibridi, oppure range espliciti (`0-11`).",
+        "**Vincolo verificato su Proxmox VE 9.1:** impostare `cpu_pinning` su un tier **disabilita lo scaling CPU** per quei container. Proxmox applica `cores` solo se il file di configurazione non contiene una riga `cpuset` esplicita; una volta scritta dal pinning, `cores` non ha più effetto. Scegli o pinning o scaling CPU sullo stesso tier, mai entrambi."
+      ],
+      "suggest": [
+        "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+        "proxmox-vm-autoscale-numa-hotplug",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-pve-vm-autoscale-come-funziona",
+      "slug": "proxmox-vm-autoscale-numa-hotplug",
+      "question": "Come funziona proxmox-vm-autoscale e quali prerequisiti servono per scalare VM a caldo?",
+      "vertical": "proxmox",
+      "keywords": [
+        "proxmox-vm-autoscale",
+        "numa",
+        "hotplug",
+        "qm set",
+        "pvesh",
+        "cpu",
+        "ram",
+        "ssh",
+        "funziona proxmox-vm-autoscale",
+        "proxmox-vm-autoscale prerequisiti",
+        "proxmox-vm-autoscale scalare vm"
+      ],
+      "answers": [
+        "**proxmox-vm-autoscale** è un servizio systemd Python che si collega ai nodi Proxmox VE via SSH (usando `qm` e `pvesh`, senza agenti dentro i guest e senza token API). Ogni `check_interval` verifica prima che l'host abbia margine (`host_limits`), poi confronta CPU e RAM della VM con le soglie e aggiunge/rimuove **1 core o 512 MB** nel rispetto dei limiti e di `scale_cooldown`.",
+        "Per applicare le modifiche a una VM accesa sono obbligatori sia **NUMA** (richiede un riavvio del guest la prima volta) sia **Hotplug CPU e Memory** (attivabili anche con `auto_configure_hotplug: true`), con `min_ram_mb >= 1024` perché NUMA si comporta male sotto 1 GB. Non fa scaling orizzontale, non scala dischi/GPU, non gestisce LXC e non fa predizioni."
+      ],
+      "suggest": [
+        "proxmox-vm-autoscale-dry-run-prometheus",
+        "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-pve-vm-autoscale-dry-run-metriche",
+      "slug": "proxmox-vm-autoscale-dry-run-prometheus",
+      "question": "Come si testa proxmox-vm-autoscale in dry-run e come si espongono le metriche Prometheus?",
+      "vertical": "proxmox",
+      "keywords": [
+        "proxmox-vm-autoscale",
+        "proxmox-vm-autoscale dry_run",
+        "prometheus",
+        "porta 9808",
+        "config.yaml",
+        "systemd",
+        "hardening"
+      ],
+      "answers": [
+        "Imposta `dry_run: true` in `/usr/local/bin/vm_autoscale/config.yaml`: il servizio valuta ogni ciclo e registra nei log (`journalctl -u vm_autoscale.service -f`) il comando `qm set` che avrebbe eseguito senza toccare le VM. L'intero YAML viene validato all'avvio e rifiuta di partire su errori di tipo, range o chiavi rotte.",
+        "Per il monitoraggio può esporre un endpoint Prometheus opzionale (spento di default, in ascolto solo su `127.0.0.1:9808`): esporta durata cicli, CPU/RAM per VM, azioni di scaling e fallimenti, omettendo la metrica (invece di scrivere zero) se una lettura fallisce. Proteggi sempre `config.yaml` con `chmod 600` perché contiene credenziali SSH verso `root`."
+      ],
+      "suggest": [
+        "proxmox-vm-autoscale-numa-hotplug",
+        "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-proxxx-architettura-quickstart",
+      "slug": "proxxx-cockpit-proxmox-quickstart",
+      "question": "Cos'è proxxx e come si configura al primo avvio su Proxmox VE e PBS?",
+      "vertical": "proxmox",
+      "keywords": [
+        "proxxx",
+        "proxmox",
+        "pbs",
+        "tui",
+        "cli",
+        "rust",
+        "homebrew",
+        "init",
+        "token bootstrap",
+        "proxxx primo avvio",
+        "configura proxxx",
+        "proxxx pve pbs"
+      ],
+      "answers": [
+        "**proxxx** è un cockpit terminale (TUI + CLI + MCP server) scritto in Rust per **Proxmox VE e Proxmox Backup Server**: un singolo binario statico, nessun agente da installare sul cluster, parla direttamente con le API REST di PVE/PBS e SSH.\n\n```bash\n# Installazione via Homebrew e configurazione guidata con validazione live\nbrew install fabriziosalmi/proxxx/proxxx\nproxxx init --interactive && proxxx ls nodes\n```",
+        "Se hai accesso SSH root a un nodo, `proxxx token bootstrap --yes` crea il token API tramite `pveum` (ruolo `PVEAuditor` di default, `--role PVEAdmin` per operare sui guest) e salva il segreto nel Keychain o in un file `0600` senza mai stamparlo a terminale."
+      ],
+      "suggest": [
+        "proxxx-gitops-state-export-diff-apply",
+        "proxxx-hitl-telegram-e-incident-freeze",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-proxxx-gitops-state-reconcile",
+      "slug": "proxxx-gitops-state-export-diff-apply",
+      "question": "Come funziona la modalità GitOps (state export/diff/apply e reconcile) in proxxx?",
+      "vertical": "proxmox",
+      "keywords": [
+        "proxxx",
+        "gitops",
+        "state export",
+        "diff",
+        "apply",
+        "reconcile",
+        "drift",
+        "proxmox"
+      ],
+      "answers": [
+        "Con `proxxx state export`, `diff` e `apply` gestisci la configurazione del cluster Proxmox come codice in TOML ordinato e deterministico su **10 famiglie di stato**: pool, ACL, storage, backup job, firewall di cluster, notification matcher, regole e risorse HA, e mapping PCI/USB (passthrough-as-code).",
+        "Il controller `proxxx reconcile` rileva il drift (`reconcile run`, usabile come gate in CI) e converge lo stato (`reconcile converge`). Il **pre-flight risk gate** rifiuta automaticamente modifiche Severe (es. eliminazione pool non vuoto, ACL root, storage condiviso o mapping passthrough) senza `--allow-risk`, e la modalità automatica `auto_converge` non applica mai da sola un cambio Severe."
+      ],
+      "suggest": [
+        "proxxx-hitl-telegram-e-incident-freeze",
+        "proxxx-audit-log-hmac-e-doctor",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-proxxx-sicurezza-hitl-freeze",
+      "slug": "proxxx-hitl-telegram-e-incident-freeze",
+      "question": "Come funzionano il gate HITL via Telegram e l'incident freeze in proxxx?",
+      "vertical": "proxmox",
+      "keywords": [
+        "proxxx",
+        "hitl",
+        "telegram",
+        "incident freeze",
+        "thaw",
+        "pre-flight",
+        "read_only",
+        "exit code"
+      ],
+      "answers": [
+        "Per operazioni rischiose definite da policy (per tag, `vmid` o wildcard), **proxxx** blocca l'esecuzione dietro un **gate HITL (Human-in-the-Loop) su Telegram** con **deny-on-timeout a 120 secondi**: se nessuno approva o manca il canale configurato, il comando non parte. Durante un incidente, `proxxx incident freeze --reason \"...\" --ttl 4h` blocca tutte le mutazioni (`POST`/`PUT`/`DELETE`, exit code 8) lasciando attive le letture diagnostiche fino a `thaw`.",
+        "Puoi anche marcare un profilo con `read_only = true` lato client (in coppia con un token `PVEAuditor` lato server) per osservare la produzione in sicurezza e scrivere solo sul cluster di test. La vista `proxxx fleet` aggrega tutti i profili configurati in una sola schermata read-only."
+      ],
+      "suggest": [
+        "proxxx-server-mcp-e-sicurezza-default",
+        "proxxx-audit-log-hmac-e-doctor",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-proxxx-mcp-sicurezza",
+      "slug": "proxxx-server-mcp-e-sicurezza-default",
+      "question": "Come espone proxxx il server MCP agli agenti AI in modo sicuro?",
+      "vertical": "ai",
+      "keywords": [
+        "proxxx",
+        "mcp",
+        "stdio",
+        "streamable http",
+        "fail-closed",
+        "loopback",
+        "proxxx agenti ai"
+      ],
+      "answers": [
+        "Lo stesso binario `proxxx` integra un **server MCP** (sia `stdio` JSON-RPC sia Streamable HTTP/SSE) con un registro di **25 tool fissato a compile-time** e pinnato via SHA-256 per l'audit della supply chain.",
+        "I default sono **fail-closed**: tutti i tool distruttivi vengono rifiutati a meno che una policy `[[policies]]` li instradi attraverso approvazione umana HITL, e `serve-http` fa bind solo su loopback (rifiuta bind esterni senza `mcp_token`)."
+      ],
+      "suggest": [
+        "proxxx-hitl-telegram-e-incident-freeze",
+        "certmate-server-mcp-agenti-ai",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-proxxx-audit-hmac-doctor",
+      "slug": "proxxx-audit-log-hmac-e-doctor",
+      "question": "Come verifica l'integrità operativa proxxx con audit log HMAC e proxxx doctor?",
+      "vertical": "security",
+      "keywords": [
+        "proxxx",
+        "audit verify",
+        "hmac",
+        "sqlite",
+        "doctor",
+        "nis2",
+        "secretstring",
+        "siem",
+        "proxxx audit log hmac",
+        "proxxx doctor",
+        "integrita operativa proxxx"
+      ],
+      "answers": [
+        "Ogni mutazione PVE/SSH in `proxxx` viene scritta write-ahead in un database SQLite append-only concatenato con **HMAC-SHA256** (con redazione automatica dei parametri segreti). Il comportamento è fail-closed: se il log non è scrivibile o verificabile, la mutazione viene rifiutata con exit code 8 prima ancora di inviare la richiesta.\n\n```bash\n# Diagnostica completa di cluster, SSH, PBS e integrità della catena HMAC\nproxxx doctor && proxxx audit verify\n```",
+        "Puoi esportare l'audit verso SIEM (`proxxx audit export --export-format json` o `csv`). Tutti i segreti in memoria vivono in `SecretString` (zeroized on drop, nessun `Display`/`Serialize` a compile-time) e i file chiave con permessi più larghi di `0600` vengono rifiutati."
+      ],
+      "suggest": [
+        "proxxx-cockpit-proxmox-quickstart",
+        "proxxx-hitl-telegram-e-incident-freeze",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-wildbox-architettura-moduli",
+      "slug": "wildbox-architettura-piattaforma-sicurezza",
+      "question": "Come è architettata Wildbox e quali servizi di sicurezza integra in self-hosting?",
+      "vertical": "security",
+      "keywords": [
+        "wildbox",
+        "siem",
+        "soar",
+        "openresty",
+        "cspm",
+        "osquery",
+        "threat intelligence",
+        "self-hosted",
+        "architettata wildbox",
+        "wildbox servizi sicurezza",
+        "wildbox architettura"
+      ],
+      "answers": [
+        "**Wildbox** è una piattaforma self-hosted di security operations (pre-1.0, licenza MIT) composta da 10 servizi dietro un unico gateway HTTPS OpenResty (`open-security-gateway`): Identity (RBAC, API key con scope, revoca JWT lato server), **52 security tool** via API, Threat Intelligence (7 feed pubblici, default `abuse.ch` Feodo Tracker senza API key), **22 check CSPM su AWS** (GCP e Azure non sono supportati e vengono rifiutati), vulnerability management (`guardian`), playbook YAML (`responder`), telemetria `osquery` (`sensor`) e report AI con Claude (`agents`).",
+        "Sul piano sicurezza di rete, tutto entra solo dal gateway HTTPS: i backend ascoltano esclusivamente su `127.0.0.1`, **PostgreSQL 15 e Redis 7 non pubblicano alcuna porta**, e ogni backend (eccetto `identity`) rifiuta qualsiasi richiesta priva del segreto `proof-of-origin` iniettato dal gateway solo dopo autenticazione."
+      ],
+      "suggest": [
+        "wildbox-deploy-docker-backup-restore",
+        "certmate-avvio-rapido-docker",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-wildbox-avvio-e-operazioni",
+      "slug": "wildbox-deploy-docker-backup-restore",
+      "question": "Come si avvia Wildbox con Docker Compose e come si verificano backup e restore?",
+      "vertical": "security",
+      "keywords": [
+        "wildbox",
+        "docker compose",
+        "generate-secrets",
+        "make backup",
+        "restore-drill",
+        "prometheus",
+        "health",
+        "avvia wildbox docker compose",
+        "wildbox backup restore",
+        "wildbox docker compose"
+      ],
+      "answers": [
+        "Servono Docker 23+ (Compose 2.24.4+), 8 GB RAM minimo (16 GB consigliati) e 20 GB liberi. I target `make` generano e validano i segreti prima di alzare lo stack:\n\n```bash\nmake generate-secrets && make validate-secrets\ndocker compose up -d --wait\ncurl --cacert open-security-gateway/ssl/wildbox.crt https://localhost/health\n```",
+        "Per la gestione quotidiana Wildbox include profili opzionali (`--profile automations` per n8n, `--profile monitoring` per Prometheus/Alertmanager su `127.0.0.1:9090/9093`, `--profile backup`), overlay di produzione (`make start-prod`) e soprattutto `make backup` + `make restore-drill` che eseguono backup e prova reale di ripristino di PostgreSQL e Redis direttamente dentro i container."
+      ],
+      "suggest": [
+        "wildbox-architettura-piattaforma-sicurezza",
+        "certmate-avvio-rapido-docker",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-zonecontrol-yaml-multi-dominio",
+      "slug": "zonecontrol-yaml-multi-dominio-cloudflare",
+      "question": "Come automatizza ZoneControl le impostazioni di più zone Cloudflare con un solo file YAML?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "zonecontrol",
+        "cloudflare",
+        "yaml",
+        "github actions",
+        "ssl",
+        "http3",
+        "brotli",
+        "free plan",
+        "automatizza zonecontrol",
+        "zonecontrol file yaml",
+        "zonecontrol zone cloudflare"
+      ],
+      "answers": [
+        "**ZoneControl** (precedentemente Flared, licenza AGPL-3.0) gestisce in modo dichiarativo le impostazioni di più domini Cloudflare tramite un unico `config/cloudflare.yaml`. La sezione `cloudflare.default` definisce i parametri comuni (es. `ssl: full`, `min_tls_version: 1.2`, `http3: true`, `brotli: on`, TTL cache) mentre ogni voce in `cloudflare.zones` eredita tutto e applica solo gli override specifici (es. `ssl: strict`, `min_tls_version: 1.3`).",
+        "È compatibile out-of-the-box con il **piano Free** di Cloudflare, salta eventuali parametri non supportati senza interrompere il job e si integra con GitHub Actions (cron giornaliero o `workflow_dispatch`) leggendo `CLOUDFLARE_API_TOKEN` dai GitHub Secrets e salvando lo snapshot applicato in `output/`."
+      ],
+      "suggest": [
+        "cf-box-toolkit-multi-account-cloudflare",
+        "cos-e-gitops"
+      ]
     }
   ],
   "fallbacks": [
