@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="it" data-base="../../">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-C1XxiAB50WoFcpRIq2ffeBLrECSVD9P9+X76B0ow4EY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f8f7f4">
+<script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme"),m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(k==="obsidian"||k==="dark"){m.content="dark";document.documentElement.dataset.skin="obsidian";if(t)t.content="#0b0c0e";}else if(k==="eink"){m.content="light";document.documentElement.dataset.skin="eink";if(t)t.content="#f4f3ee";}else if(k==="paper"||k==="light"){m.content="light";document.documentElement.dataset.skin="paper";if(t)t.content="#f8f7f4";}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="fab-index-v" content="fa0c2fac">
+<title>Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)? | FabGPT-FAQ</title>
+<meta name="description" content="Prima ancora di ricorrere a Docker per isolare un demone Linux, systemd integra un sandbox kernel basato su mount namespaces, capabilities e filtri seccomp…">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://chat.fabriziosalmi.com/q/systemd-sandboxing-hardening-servizi-linux/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?">
+<meta property="og:description" content="Prima ancora di ricorrere a Docker per isolare un demone Linux, systemd integra un sandbox kernel basato su mount namespaces, capabilities e filtri seccomp…">
+<meta property="og:url" content="https://chat.fabriziosalmi.com/q/systemd-sandboxing-hardening-servizi-linux/">
+<meta property="og:image" content="https://chat.fabriziosalmi.com/og/q/systemd-sandboxing-hardening-servizi-linux.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:site_name" content="FabGPT-FAQ">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?">
+<meta name="twitter:description" content="Prima ancora di ricorrere a Docker per isolare un demone Linux, systemd integra un sandbox kernel basato su mount namespaces, capabilities e filtri seccomp…">
+<meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/q/systemd-sandboxing-hardening-servizi-linux.png">
+<link rel="stylesheet" href="../../style.css?v=933cdf73">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?", "description": "Prima ancora di ricorrere a Docker per isolare un demone Linux, systemd integra un sandbox kernel basato su mount namespaces, capabilities e filtri seccomp…", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi"}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/"}, "inLanguage": "it", "articleSection": "Cybersecurity"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?", "acceptedAnswer": {"@type": "Answer", "text": "Prima ancora di ricorrere a Docker per isolare un demone Linux, systemd integra un sandbox kernel basato su mount namespaces, capabilities e filtri seccomp con overhead praticamente nullo. Con systemd-analyze security nome.service ottieni subito un punteggio di esposizione da 0.0 (blindato) a 10.0 (esposto). Un profilo solido per un servizio web o API monta l'intero filesystem in sola lettura (ProtectSystem=strict), nasconde /home, impedisce privilege escalation (NoNewPrivileges=yes), crea un utente effimero (DynamicUser=yes) e limita le syscall al minimo necessario. [Service] DynamicUser=yes NoNewPrivileges=yes ProtectSystem=strict ProtectHome=yes PrivateTmp=yes ReadWritePaths=/var/lib/myapp CapabilityBoundingSet=CAP_NET_BIND_SERVICE SystemCallFilter=@system-service Applica sempre le modifiche tramite drop-in (systemctl edit nome.service) così gli aggiornamenti di apt non sovrascrivono mai il tuo hardening."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/systemd-sandboxing-hardening-servizi-linux/"}]}]</script>
+</head>
+<body>
+<div class="read-progress" aria-hidden="true"></div>
+<header class="topbar topbar-unified">
+  <a class="brand" href="../../" style="text-decoration:none;color:inherit">
+    <span class="brand-dot">F</span>
+    <span class="brand-name">FabGPT</span>
+    <span class="brand-tag">FAQ</span>
+  </a>
+  <nav class="statnav topbar-links" aria-label="Sezioni"><a href="../../percorsi/" title="Percorsi">Percorsi</a><a href="../../comandi/" title="Comandi">Comandi</a><a href="../../tools/" title="Tools">Tools</a><a href="../../porta/" title="Porte">Porte</a><a href="../../q/" title="Tutte le domande" class="on" aria-current="page">Domande</a></nav>
+  <nav class="topnav" aria-label="Azioni rapide"><button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><kbd>⌘K</kbd></button><button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Cambia skin: Paper · Obsidian · E-Ink"><span class="skin-dot" aria-hidden="true"></span><span class="skin-lbl" id="skin-label">Paper</span></button><a href="../../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+</header>
+<main class="page">
+  <article itemscope itemtype="https://schema.org/TechArticle">
+    <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../../q/">Tutte le domande</a> › <span itemprop="articleSection">Cybersecurity</span></nav>
+    <h1 id="page-question" itemprop="headline">Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?</h1>
+    <div class="page-meta">
+      <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
+      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
+      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+    </div>
+    
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>Prima ancora di ricorrere a Docker per isolare un demone Linux, <strong>systemd</strong> integra un sandbox kernel basato su mount namespaces, capabilities e filtri seccomp con overhead praticamente nullo. Con <code>systemd-analyze security nome.service</code> ottieni subito un punteggio di esposizione da <code>0.0</code> (blindato) a <code>10.0</code> (esposto).</p><p>Un profilo solido per un servizio web o API monta l&#x27;intero filesystem in sola lettura (<code>ProtectSystem=strict</code>), nasconde <code>/home</code>, impedisce privilege escalation (<code>NoNewPrivileges=yes</code>), crea un utente effimero (<code>DynamicUser=yes</code>) e limita le syscall al minimo necessario.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">INI</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-ini has-lines"><span class="cl">[Service]</span>
+<span class="cl">DynamicUser=yes</span>
+<span class="cl">NoNewPrivileges=yes</span>
+<span class="cl">ProtectSystem=strict</span>
+<span class="cl">ProtectHome=yes</span>
+<span class="cl">PrivateTmp=yes</span>
+<span class="cl">ReadWritePaths=/var/lib/myapp</span>
+<span class="cl">CapabilityBoundingSet=CAP_NET_BIND_SERVICE</span>
+<span class="cl">SystemCallFilter=@system-service</span></code></pre></div><p>Applica sempre le modifiche tramite drop-in (<code>systemctl edit nome.service</code>) così gli aggiornamenti di <code>apt</code> non sovrascrivono mai il tuo hardening.</p><figure class="diagram" aria-label="Schema: Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?"><button type="button" class="copy-diagram-btn" aria-label="Copia codice SVG dello schema"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>SVG</span></button><svg class='diagram-svg' viewBox='0 0 680 228' width='100%' role='img' xmlns='http://www.w3.org/2000/svg' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif'><defs><marker id='sc-ah' markerWidth='7' markerHeight='7' refX='6' refY='3.5' orient='auto'><path d='M0,0.5 L6.5,3.5 L0,6.5 Z' fill='var(--accent)'/></marker><marker id='sc-ah-dim' markerWidth='7' markerHeight='7' refX='6' refY='3.5' orient='auto'><path d='M0,0.5 L6.5,3.5 L0,6.5 Z' fill='var(--text-dim)'/></marker></defs><text x='340.0' y='22' text-anchor='middle' font-size='12' font-weight='600' fill='var(--accent)'>Isolamento kernel nativo a 4 strati senza overhead di container</text><rect x='70' y='38' width='540' height='38' rx='10' fill='var(--bg-soft)' stroke='var(--border)' stroke-width='1.3'/><text x='340.0' y='55' text-anchor='middle' font-size='9.5' font-weight='700' fill='var(--accent)'>IDENTITY</text><text x='340.0' y='59.3' text-anchor='middle' font-size='12.5' font-weight='600' fill='var(--text)'>DynamicUser + NoNewPrivileges</text><text x='340.0' y='74.3' text-anchor='middle' font-size='10.5' fill='var(--text-dim)'>UID effimero, blocco setuid/escalation</text><line x1='340.0' y1='76.0' x2='340.0' y2='82.0' stroke='var(--text-dim)' stroke-width='1.5' stroke-dasharray='5 4' class='dg-flow' marker-end='url(#sc-ah-dim)'/><rect x='70' y='84' width='540' height='38' rx='10' fill='var(--bg-soft)' stroke='var(--accent)' stroke-width='2'/><text x='340.0' y='101' text-anchor='middle' font-size='9.5' font-weight='700' fill='var(--accent)'>MOUNT NS</text><text x='340.0' y='105.3' text-anchor='middle' font-size='12.5' font-weight='600' fill='var(--text)'>ProtectSystem=strict + PrivateTmp</text><text x='340.0' y='120.3' text-anchor='middle' font-size='10.5' fill='var(--text-dim)'>Filesystem RO tranne ReadWritePaths</text><line x1='340.0' y1='122.0' x2='340.0' y2='128.0' stroke='var(--accent)' stroke-width='1.5' stroke-dasharray='5 4' class='dg-flow' marker-end='url(#sc-ah)'/><rect x='70' y='130' width='540' height='38' rx='10' fill='var(--bg-soft)' stroke='var(--border)' stroke-width='1.3'/><text x='340.0' y='147' text-anchor='middle' font-size='9.5' font-weight='700' fill='var(--accent)'>CAPS</text><text x='340.0' y='151.3' text-anchor='middle' font-size='12.5' font-weight='600' fill='var(--text)'>CapabilityBoundingSet</text><text x='340.0' y='166.3' text-anchor='middle' font-size='10.5' fill='var(--text-dim)'>Solo CAP_NET_BIND_SERVICE</text><line x1='340.0' y1='168.0' x2='340.0' y2='174.0' stroke='var(--text-dim)' stroke-width='1.5' stroke-dasharray='5 4' class='dg-flow' marker-end='url(#sc-ah-dim)'/><rect x='70' y='176' width='540' height='38' rx='10' fill='var(--bg-soft)' stroke='var(--border)' stroke-width='1.3'/><text x='340.0' y='193' text-anchor='middle' font-size='9.5' font-weight='700' fill='var(--accent)'>SECCOMP</text><text x='340.0' y='197.3' text-anchor='middle' font-size='12.5' font-weight='600' fill='var(--text)'>SystemCallFilter=@system-service</text><text x='340.0' y='212.3' text-anchor='middle' font-size='10.5' fill='var(--text-dim)'>Filtro seccomp BPF nel kernel</text></svg></figure></div>
+    <div class="qa-actions">
+      <button type="button" class="copy-qa-btn" id="copy-page-btn" aria-label="Copia domanda e risposta">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        <span>Copia Q&A</span>
+      </button>
+      <button type="button" class="share-btn" id="copy-link-btn" aria-label="Copia link della scheda"><span>Copia link</span></button>
+      <a class="share-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//chat.fabriziosalmi.com/q/systemd-sandboxing-hardening-servizi-linux/" target="_blank" rel="noopener" aria-label="Condividi su LinkedIn">LinkedIn ↗</a>
+      <a class="share-btn" href="https://x.com/intent/tweet?text=Come%20si%20blinda%20un%20servizio%20Linux%20con%20il%20sandboxing%20nativo%20di%20systemd%20%28%60ProtectSystem%60%2C%20%60DynamicUser%60%2C%20%60NoNewPrivileges%60%29%3F%20%7C%20FabGPT-FAQ&url=https%3A//chat.fabriziosalmi.com/q/systemd-sandboxing-hardening-servizi-linux/" target="_blank" rel="noopener" aria-label="Condividi su X">X ↗</a>
+      <a class="ask" href="../../?q=systemd-sandboxing-hardening"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Apri nella chat interattiva</a>
+    </div>
+    
+    <nav class="page-nav" aria-label="Navigazione tra domande"><a class="page-nav-card prev" href="../nftables-avanzato-sets-rate-limiting-nat/"><span class="nav-dir">← Precedente</span><span class="nav-title">Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?</span></a><div class="page-nav-card placeholder"></div></nav>
+    <section class="ask-box">
+      <div class="ask-box-header">
+        <span class="ask-box-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+        <div>
+          <h3>Hai una domanda specifica su questo tema?</h3>
+          <p>Interroga direttamente il motore FabGPT-FAQ con risposta in tempo reale.</p>
+        </div>
+      </div>
+      <form class="ask-box-form" action="../../" method="get">
+        <input type="text" name="q" value="Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?" placeholder="Chiedi qualcosa a FabGPT-FAQ…" aria-label="Chiedi qualcosa" autocomplete="off">
+        <button type="submit">Chiedi in chat →</button>
+      </form>
+    </section>
+    <div class="related">
+      <h2>Domande correlate</h2>
+      <ul><li><a href="../systemd-timers-vs-cron-produzione/">Meglio systemd timers o cron per pianificare job in produzione su Linux?</a></li><li><a href="../gestire-servizi-linux-con-systemctl/">Come si gestiscono i servizi Linux con systemctl?</a></li><li><a href="../auditd-linux-regole-forensi/">Come si configura il sottosistema auditd su Linux per tracciare chiamate di sistema sospette?</a></li><li><a href="../cos-e-un-waf-web-application-firewall/">Cos&#x27;è un WAF (Web Application Firewall) e a cosa serve?</a></li><li><a href="../cos-e-un-reverse-proxy/">Cos&#x27;è un reverse proxy e a cosa serve?</a></li><li><a href="../come-funziona-lets-encrypt-acme/">Come funziona Let&#x27;s Encrypt e il protocollo ACME?</a></li></ul>
+    </div>
+  </article>
+</main>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<script src="../../page.js?v=93030a9e" defer></script>
+<script src="../../palette.js?v=21bf78b4" defer></script>
+</body>
+</html>

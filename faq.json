@@ -442,7 +442,8 @@
         "differenza-container-lxc-e-vm",
         "self-hosting-pro-e-contro",
         "cluster-proxmox-e-quorum",
-        "packer-golden-images-infrastruttura-immutabile-proxmox"
+        "packer-golden-images-infrastruttura-immutabile-proxmox",
+        "linux-bonding-lacp-8023ad-vs-active-backup"
       ]
     },
     {
@@ -3640,7 +3641,9 @@
       "suggest": [
         "podman-vs-docker-rootless",
         "cos-e-caddy",
-        "cos-e-netdata"
+        "cos-e-netdata",
+        "linux-network-namespaces-ip-netns-veth",
+        "linux-policy-routing-ip-rule-multi-wan"
       ]
     },
     {
@@ -7736,7 +7739,9 @@
       "suggest": [
         "cos-e-un-attacco-ddos",
         "cos-e-l-anycast",
-        "cloudflare-o-self-hosted"
+        "cloudflare-o-self-hosted",
+        "linux-tcp-time-wait-porte-effimere",
+        "linux-tcpdump-filtri-bpf-ring-buffer-produzione"
       ]
     },
     {
@@ -10885,7 +10890,8 @@
       "suggest": [
         "wireguard-o-openvpn",
         "wireguard-e-mesh-vpn",
-        "cattura-pacchetti-remota-pcap"
+        "cattura-pacchetti-remota-pcap",
+        "linux-path-mtu-discovery-blackhole"
       ]
     },
     {
@@ -14756,7 +14762,9 @@
       "suggest": [
         "impedire-esecuzione-script-cartelle-upload-file-webserver",
         "rotazione-automatica-chiavi-sessione-token-servizio-zero-downtime",
-        "sicurezza-agenti-ai-scrittura-repository-pipeline-ci-cd"
+        "sicurezza-agenti-ai-scrittura-repository-pipeline-ci-cd",
+        "nftables-avanzato-sets-rate-limiting-nat",
+        "linux-conntrack-table-full-tuning"
       ]
     },
     {
@@ -15079,7 +15087,8 @@
       "suggest": [
         "nat-statico-dinamico-e-pat",
         "esporre-servizi-senza-aprire-porte",
-        "come-funziona-il-dhcp"
+        "come-funziona-il-dhcp",
+        "linux-ipv6-slaac-dhcpv6-ndp"
       ]
     },
     {
@@ -15230,7 +15239,10 @@
       "suggest": [
         "dove-sono-i-log-su-linux",
         "cron-la-sintassi-spiegata",
-        "utenti-gruppi-e-sudo-su-linux"
+        "utenti-gruppi-e-sudo-su-linux",
+        "systemd-sandboxing-hardening-servizi-linux",
+        "systemd-timers-vs-cron-produzione",
+        "systemd-journald-persistenza-rotazione"
       ]
     },
     {
@@ -20035,7 +20047,9 @@
       "suggest": [
         "io-scheduler-mq-deadline-kyber",
         "hugepages-transparent-hugepages-db",
-        "nvme-over-fabrics-tcp-rdma"
+        "nvme-over-fabrics-tcp-rdma",
+        "linux-http3-quic-udp-buffer-tuning",
+        "linux-tc-traffic-control-netem-fq-codel"
       ]
     },
     {
@@ -20189,7 +20203,9 @@
       "suggest": [
         "oom-killer-ha-ucciso-un-processo",
         "kernel-sysctl-somaxconn-backlog",
-        "block-size-align-4k-write-amplification"
+        "block-size-align-4k-write-amplification",
+        "linux-psi-pressure-stall-information",
+        "linux-io-uring-async-io-sicurezza"
       ]
     },
     {
@@ -21305,6 +21321,374 @@
         "blue-green-vs-canary-vs-rolling-deployment",
         "opentofu-terraform-moduli-vs-workspaces-ambienti",
         "cos-e-una-pipeline-ci-cd"
+      ]
+    },
+    {
+      "id": "nftables-sets-rate-limiting-nat",
+      "slug": "nftables-avanzato-sets-rate-limiting-nat",
+      "vertical": "security",
+      "question": "Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?",
+      "keywords": [
+        "nftables sets rate limiting",
+        "nftables meter dynamic set",
+        "nftables masquerade nat",
+        "regole avanzate nftables",
+        "rate limit ssh nftables",
+        "nftables drop brute force",
+        "named sets nftables",
+        "rate limiting dinamico nftables",
+        "nat in nftables"
+      ],
+      "answers": [
+        "`nftables` sostituisce `iptables`, `ip6tables` e `ipset` con un'unica sintassi atomica (`nft -f /etc/nftables.conf` ricarica l'intero ruleset senza finestre scoperte). La vera marcia in più rispetto a `iptables` sono i **set nativi (anche dinamici con timeout)** che permettono di fare rate-limiting per singolo IP a livello kernel senza processi userspace.\n\nCon la tabella `inet` applichi le stesse regole a IPv4 e IPv6 contemporaneamente; per il NAT usi invece una tabella `ip nat` dedicata.\n\n```nginx\ntable inet filter {\n  set ssh_limit { type ipv4_addr; flags dynamic,timeout; timeout 5m; }\n  chain input {\n    type filter hook input priority 0; policy drop;\n    ct state established,related accept\n    tcp dport 22 ct state new add @ssh_limit { ip saddr limit rate 6/minute burst 10 packets } accept\n  }\n}\n```\n\nValida sempre la sintassi prima di applicare con `nft -c -f /etc/nftables.conf` e verifica i contatori live con `nft list ruleset`."
+      ],
+      "suggest": [
+        "configurare-firewall-host-default-deny-nftables-ufw",
+        "linux-conntrack-table-full-tuning",
+        "iptables-tagliato-fuori-dal-server"
+      ]
+    },
+    {
+      "id": "systemd-sandboxing-hardening",
+      "slug": "systemd-sandboxing-hardening-servizi-linux",
+      "vertical": "security",
+      "question": "Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?",
+      "keywords": [
+        "systemd sandboxing hardening",
+        "systemd-analyze security",
+        "protectsystem strict systemd",
+        "dynamicuser systemd",
+        "nonewprivileges systemd",
+        "hardening unit systemd"
+      ],
+      "answers": [
+        "Prima ancora di ricorrere a Docker per isolare un demone Linux, **systemd** integra un sandbox kernel basato su mount namespaces, capabilities e filtri seccomp con overhead praticamente nullo. Con `systemd-analyze security nome.service` ottieni subito un punteggio di esposizione da `0.0` (blindato) a `10.0` (esposto).\n\nUn profilo solido per un servizio web o API monta l'intero filesystem in sola lettura (`ProtectSystem=strict`), nasconde `/home`, impedisce privilege escalation (`NoNewPrivileges=yes`), crea un utente effimero (`DynamicUser=yes`) e limita le syscall al minimo necessario.\n\n```ini\n[Service]\nDynamicUser=yes\nNoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nReadWritePaths=/var/lib/myapp\nCapabilityBoundingSet=CAP_NET_BIND_SERVICE\nSystemCallFilter=@system-service\n```\n\nApplica sempre le modifiche tramite drop-in (`systemctl edit nome.service`) così gli aggiornamenti di `apt` non sovrascrivono mai il tuo hardening."
+      ],
+      "suggest": [
+        "systemd-timers-vs-cron-produzione",
+        "gestire-servizi-linux-con-systemctl",
+        "auditd-linux-regole-forensi"
+      ]
+    },
+    {
+      "id": "systemd-timers-vs-cron",
+      "slug": "systemd-timers-vs-cron-produzione",
+      "vertical": "tools",
+      "question": "Meglio systemd timers o cron per pianificare job in produzione su Linux?",
+      "keywords": [
+        "systemd timers vs cron",
+        "systemd timer persistent",
+        "randomizeddelaysec systemd",
+        "oncalendar systemd timer",
+        "sostituire cron con systemd",
+        "systemd-analyze calendar",
+        "systemd timers o cron",
+        "pianificare job systemd"
+      ],
+      "answers": [
+        "Per job di produzione su Linux, i **systemd timers** superano `cron` su quasi ogni fronte operativo:\n\n- **Logging strutturato automatico**: tutto l'output finisce in `journald` interrogabile per unit (`journalctl -u backup.service`), zero email locali perse.\n- **Anti-overlap nativo**: se il job precedente sta ancora girando, systemd non ne avvia un secondo duplicato.\n- **Recupero job persi (`Persistent=true`)**: se il server era spento all'orario previsto, il job parte appena torna online.\n- **Jitter anti-thundering-herd (`RandomizedDelaySec=15m`)**: spalma il carico tra più server.\n\n```ini\n# /etc/systemd/system/db-backup.timer\n[Timer]\nOnCalendar=Mon..Fri 03:00:00\nPersistent=true\nRandomizedDelaySec=10m\n[Install]\nWantedBy=timers.target\n```\n\nVerifica la sintassi di `OnCalendar` prima di attivarlo con `systemd-analyze calendar 'Mon..Fri 03:00:00'` e controlla le prossime esecuzioni con `systemctl list-timers`."
+      ],
+      "suggest": [
+        "systemd-sandboxing-hardening-servizi-linux",
+        "cron-la-sintassi-spiegata",
+        "systemd-journald-persistenza-rotazione"
+      ]
+    },
+    {
+      "id": "linux-conntrack-table-tuning",
+      "slug": "linux-conntrack-table-full-tuning",
+      "vertical": "proxmox",
+      "question": "Perché compare `nf_conntrack: table full, dropping packet` su Linux e come si dimensiona la tabella conntrack?",
+      "keywords": [
+        "nf_conntrack table full",
+        "conntrack dropping packet",
+        "dimensionare nf_conntrack_max",
+        "conntrack sysctl tuning",
+        "tabella conntrack piena",
+        "conntrack -S linux"
+      ],
+      "answers": [
+        "Quando un server Linux fa da reverse proxy, firewall, host Docker/Kubernetes o subisce un picco di traffico/DDoS, il kernel traccia ogni connessione stateful nella tabella **`nf_conntrack`**. Se la tabella raggiunge `nf_conntrack_max` (spesso `65536` o `262144` di default), il kernel inizia a scartare silenziosamente i nuovi pacchetti loggando `nf_conntrack: table full, dropping packet`.\n\nOgni entry consuma circa 300-350 byte di RAM kernel non swappabile: `1.048.576` entry occupano ~350 MB. Regola `nf_conntrack_max` e la relativa hash table (`hashsize = max / 4`), e riduci i timeout troppo lunghi per connessioni `ESTABLISHED`/`TIME_WAIT`.\n\n```bash\n# Controllo saturazione attuale\nsysctl net.netfilter.nf_conntrack_count net.netfilter.nf_conntrack_max\n\n# /etc/sysctl.d/99-conntrack.conf\nnet.netfilter.nf_conntrack_max = 1048576\nnet.netfilter.nf_conntrack_tcp_timeout_established = 1800\nnet.netfilter.nf_conntrack_tcp_timeout_time_wait = 30\n```\n\nPer traffico DNS o healthcheck ad altissimo PPS su firewall dedicati, valuta il bypass con `notrack` nella chain `raw` di `nftables`."
+      ],
+      "suggest": [
+        "nftables-avanzato-sets-rate-limiting-nat",
+        "linux-tcp-time-wait-porte-effimere",
+        "kernel-sysctl-somaxconn-backlog"
+      ]
+    },
+    {
+      "id": "linux-network-namespaces-veth",
+      "slug": "linux-network-namespaces-ip-netns-veth",
+      "vertical": "tools",
+      "question": "Come funzionano i Linux Network Namespaces (`ip netns`) e le coppie `veth` per isolare la rete?",
+      "keywords": [
+        "linux network namespaces",
+        "ip netns veth",
+        "veth pair linux",
+        "isolare rete linux netns",
+        "come funziona rete container",
+        "ip netns exec"
+      ],
+      "answers": [
+        "Un **Network Namespace (`netns`)** è uno stack di rete Linux completamente indipendente: ha le proprie interfacce, indirizzi IP, tabella di routing e regole `nftables`. È esattamente la primitiva kernel su cui poggiano container Docker, Pod Kubernetes e VPN isolate.\n\nPer collegare un namespace all'host (o a un bridge) si crea una **coppia `veth` (virtual ethernet)**: un cavo virtuale a due estremità dove tutto ciò che entra in `veth0` esce istantaneamente da `veth1`.\n\n```bash\nip netns add lab1\nip link add veth-host type veth peer name veth-lab1\nip link set veth-lab1 netns lab1\nip addr add 10.99.0.1/30 dev veth-host && ip link set veth-host up\nip netns exec lab1 ip addr add 10.99.0.2/30 dev veth-lab1\nip netns exec lab1 ip link set veth-lab1 up\nip netns exec lab1 ping -c 2 10.99.0.1\n```\n\nUtile sia per fare test riproducibili di firewall/routing su una singola macchina, sia per forzare una sola applicazione a uscire esclusivamente dentro un tunnel WireGuard dedicato."
+      ],
+      "suggest": [
+        "linux-policy-routing-ip-rule-multi-wan",
+        "linux-tc-traffic-control-netem-fq-codel",
+        "cos-e-docker"
+      ]
+    },
+    {
+      "id": "linux-lacp-bonding-8023ad",
+      "slug": "linux-bonding-lacp-8023ad-vs-active-backup",
+      "vertical": "proxmox",
+      "question": "Link Aggregation su Linux e Proxmox: quando usare LACP `802.3ad` vs `active-backup`?",
+      "keywords": [
+        "lacp 802.3ad linux",
+        "bonding linux active-backup",
+        "proxmox bond lacp",
+        "xmit_hash_policy layer3+4",
+        "link aggregation server",
+        "bond0 lacp switch",
+        "link aggregation linux proxmox",
+        "lacp 802.3ad active-backup"
+      ],
+      "answers": [
+        "Unirne due schede di rete in un **bond** su Linux/Proxmox aumenta resilienza e banda aggregata, ma scegliere la modalità sbagliata crea micro-disconnessioni o banda bloccata su un solo link:\n\n- **`active-backup` (mode 1)**: zero configurazione lato switch, funziona anche su due switch non in stack/MLAG. Offre failover puro (banda = 1 sola NIC).\n- **`802.3ad` (LACP, mode 4)**: aggrega la banda di più link verso switch che supportano LACP/MLAG. Ricorda che un singolo flusso TCP non supera mai 1 link: imposta **`xmit_hash_policy layer3+4`** per distribuire i flussi su IP+porta.\n\n```ini\n# /etc/network/interfaces (Proxmox / Debian)\nauto bond0\niface bond0 inet manual\n  bond-slaves eno1 eno2\n  bond-mode 802.3ad\n  bond-miimon 100\n  bond-xmit-hash-policy layer3+4\n```\n\nVerifica lo stato LACP reale con `cat /proc/net/bonding/bond0`: entrambe le interfacce devono mostrare lo stesso `Aggregator ID` e `Partner Mac Address` non nullo."
+      ],
+      "suggest": [
+        "linux-path-mtu-discovery-blackhole",
+        "cos-e-proxmox-ve",
+        "segmentare-la-rete-con-vlan"
+      ]
+    },
+    {
+      "id": "linux-tcp-time-wait-ephemeral-ports",
+      "slug": "linux-tcp-time-wait-porte-effimere",
+      "vertical": "tools",
+      "question": "Come si risolvono l'accumulo di socket `TIME_WAIT` e l'esaurimento delle porte effimere su Linux?",
+      "keywords": [
+        "tcp time_wait linux",
+        "esaurimento porte effimere",
+        "ip_local_port_range",
+        "tcp_tw_reuse sysctl",
+        "cannot assign requested address",
+        "socket time_wait proxy"
+      ],
+      "answers": [
+        "Quando un reverse proxy, un load balancer o un microservizio apre migliaia di connessioni brevi verso un backend (es. HTTP/1.1 senza keepalive), i socket chiusi restano in stato **`TIME_WAIT`** per 60 secondi (2 MSL). Se finiscono le porte effimere disponibili per quella tupla `(src_ip, src_port, dst_ip, dst_port)`, compaiono errori `EADDRNOTAVAIL (Cannot assign requested address)`.\n\nLa soluzione strutturale numero 1 è abilitare **HTTP keepalive / connection pooling** verso gli upstream (es. `keepalive 64;` in Nginx o PgBouncer su PostgreSQL). Lato kernel, allarga `ip_local_port_range` e abilita `tcp_tw_reuse = 1` (sicuro per connessioni in uscita; non toccare mai il vecchio `tcp_tw_recycle`, rimosso dal kernel 4.12 perché rompeva il NAT).\n\n```bash\n# Conta socket per stato\nss -tan | awk 'NR>1 {++s[$1]} END {for (k in s) print k, s[k]}'\n\n# /etc/sysctl.d/99-ports.conf\nnet.ipv4.ip_local_port_range = 10240 65535\nnet.ipv4.tcp_tw_reuse = 1\n```\n\nVerifica anche `ulimit -n` / `LimitNOFILE` del servizio per non saturare prima i file descriptor."
+      ],
+      "suggest": [
+        "linux-conntrack-table-full-tuning",
+        "kernel-sysctl-somaxconn-backlog",
+        "pgbouncer-connection-pooling-postgresql"
+      ]
+    },
+    {
+      "id": "linux-path-mtu-discovery-blackhole",
+      "slug": "linux-path-mtu-discovery-blackhole",
+      "vertical": "tools",
+      "question": "Cos'è un Path MTU Discovery (PMTUD) blackhole e come si diagnostica con `ping -M do`?",
+      "keywords": [
+        "pmtud blackhole",
+        "path mtu discovery",
+        "ping -m do mtu",
+        "tcp mss clamping",
+        "connessione si blocca dopo handshake",
+        "mtu frammentazione icmp"
+      ],
+      "answers": [
+        "Sintomo classico di un **PMTUD blackhole**: `ping` funziona, l'handshake TCP/SSH/TLS parte, ma appena passa un pacchetto grande (es. `ls -la`, certificato TLS o risposta HTTP) la connessione si congela. Succede quando lungo il percorso c'è un tunnel con MTU ridotta (PPPoE 1492, WireGuard 1420, GRE/VXLAN) e un firewall intermedio blocca i messaggi **ICMP Fragmentation Needed (Type 3 Code 4)** (o ICMPv6 Packet Too Big).\n\nPer trovare l'MTU reale end-to-end su Linux usa `ping` con flag Don't Fragment (`-M do`), ricordando di sommare 28 byte di header IP+ICMP al payload `-s`:\n\n```bash\n# Test MTU 1500 (1472 + 28) e poi MTU 1420 (1392 + 28)\nping -M do -s 1472 -c 3 1.1.1.1\nping -M do -s 1392 -c 3 1.1.1.1\n\n# Fix sul router/gateway con nftables MSS clamping\nnft add rule inet filter forward tcp flags syn tcp option maxseg size set rt mtu\n```\n\nRegola di rete: non bloccare mai ICMPv4 Type 3 Code 4 né ICMPv6 Type 2 sui tuoi firewall."
+      ],
+      "suggest": [
+        "mtu-e-mss-nelle-vpn",
+        "nftables-avanzato-sets-rate-limiting-nat",
+        "linux-ipv6-slaac-dhcpv6-ndp"
+      ]
+    },
+    {
+      "id": "linux-ipv6-slaac-dhcpv6-ndp",
+      "slug": "linux-ipv6-slaac-dhcpv6-ndp",
+      "vertical": "tools",
+      "question": "Come funzionano NDP, SLAAC e DHCPv6 su Linux (e come gestire il firewall dual-stack)?",
+      "keywords": [
+        "ipv6 slaac dhcpv6",
+        "ndp neighbor discovery ipv6",
+        "ipv6 firewall icmpv6",
+        "ipv6 linux dual stack",
+        "privacy extensions ipv6",
+        "ip -6 neigh",
+        "ndp slaac dhcpv6",
+        "firewall dual-stack ipv6",
+        "firewall dual-stack",
+        "slaac dhcpv6 linux"
+      ],
+      "answers": [
+        "In IPv6 non esiste ARP né broadcast: tutto passa per **NDP (Neighbor Discovery Protocol)** sopra **ICMPv6**. Se sul firewall blocchi ICMPv6 in blocco, IPv6 smette istantaneamente di funzionare (niente risoluzione MAC, niente Router Advertisement, niente Path MTU Discovery).\n\nPer l'assegnazione degli indirizzi convivono due meccanismi: **SLAAC** (il router annuncia il prefisso `/64` via Router Advertisement e l'host si auto-configura) e **DHCPv6** (assegnazione stateful centrale). Sui server usa indirizzi statici o token stabili (`addrgenmode stable-privacy`) evitando indirizzi temporanei rotanti sui servizi esposti.\n\n```bash\n# Diagnostica IPv6 essenziale su Linux\nip -6 addr show\nip -6 route show\nip -6 neigh show\n\n# Regola minima nftables: consenti ICMPv6 vitale (NDP + PMTUD)\nmeta l4proto ipv6-icmp icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, packet-too-big } accept\n```\n\nIn ambiente dual-stack usa sempre tabelle `inet` in `nftables` così ogni policy di sicurezza copre sia IPv4 sia IPv6 senza buchi."
+      ],
+      "suggest": [
+        "differenza-ipv4-e-ipv6",
+        "nftables-avanzato-sets-rate-limiting-nat",
+        "linux-path-mtu-discovery-blackhole"
+      ]
+    },
+    {
+      "id": "linux-http3-quic-udp-tuning",
+      "slug": "linux-http3-quic-udp-buffer-tuning",
+      "vertical": "cloudflare",
+      "question": "Come si abilita e ottimizza HTTP/3 (QUIC) su Linux (UDP buffer tuning e fallback TCP)?",
+      "keywords": [
+        "http3 quic linux",
+        "udp buffer tuning quic",
+        "rmem_max quic caddy nginx",
+        "alt-svc http3",
+        "udp 443 http3",
+        "quic head of line blocking"
+      ],
+      "answers": [
+        "**HTTP/3** sostituisce TCP+TLS con **QUIC sopra UDP/443**, integrando TLS 1.3 nell'handshake (1-RTT, 0-RTT su ripresa), eliminando il *head-of-line blocking* a livello di trasporto e permettendo la **connection migration** quando uno smartphone passa da Wi-Fi a 5G senza interrompere il download.\n\nPer attivarlo su Caddy, Nginx o Cloudflare assicurati di aprire **UDP/443** sul firewall (oltre a TCP/443 per il fallback automatico e la discovery iniziale tramite header `Alt-Svc`) e alza i buffer UDP del kernel Linux per evitare drop su connessioni veloci.\n\n```bash\n# /etc/sysctl.d/99-quic.conf (raccomandato da quic-go / Caddy / Nginx)\nnet.core.rmem_max = 7500000\nnet.core.wmem_max = 7500000\n\n# Verifica supporto HTTP/3 con curl\ncurl --http3-only -I https://chat.fabriziosalmi.com/\n```\n\nNota di sicurezza: abilita `0-RTT` solo su richieste strettamente idempotenti (`GET`/`HEAD`) perché i pacchetti 0-RTT sono esposti a replay attack."
+      ],
+      "suggest": [
+        "tcp-bbr-vs-cubic-latenza",
+        "dns-over-quic-doq-vs-doh-dot",
+        "differenza-http-https-tls"
+      ]
+    },
+    {
+      "id": "linux-policy-routing-ip-rule",
+      "slug": "linux-policy-routing-ip-rule-multi-wan",
+      "vertical": "tools",
+      "question": "Come funziona il policy-based routing su Linux (`ip rule`) per server multi-homed o doppia WAN?",
+      "keywords": [
+        "policy based routing linux",
+        "ip rule add table",
+        "server doppia wan linux",
+        "routing asimmetrico multi homed",
+        "ip route table rt_tables",
+        "source based routing linux"
+      ],
+      "answers": [
+        "Un server Linux con due interfacce di rete (`eth0` WAN1 e `eth1` WAN2) può avere una sola default route attiva nella tabella `main`: se arriva traffico su `eth1`, le risposte escono dalla default route di `eth0`, causando **routing asimmetrico** e drop da parte del firewall o di `rp_filter`.\n\nIl **Policy-Based Routing (PBR)** risolve il problema scegliendo una tabella di routing separata in base all'IP sorgente (o a un `fwmark` di `nftables`) tramite `ip rule`.\n\n```bash\n# Tabella 200 dedicata a WAN2 (198.51.100.10 via gw 198.51.100.1)\nip route add 198.51.100.0/24 dev eth1 table 200\nip route add default via 198.51.100.1 dev eth1 table 200\nip rule add from 198.51.100.10/32 table 200 priority 100\n\n# Verifica ordine delle regole\nip rule show\nip route get 1.1.1.1 from 198.51.100.10\n```\n\nCon `ip route get <dest> from <src>` verifichi istantaneamente quale interfaccia e gateway userà il kernel per quel pacchetto."
+      ],
+      "suggest": [
+        "linux-network-namespaces-ip-netns-veth",
+        "linux-bonding-lacp-8023ad-vs-active-backup",
+        "cos-e-il-subnetting-e-il-cidr"
+      ]
+    },
+    {
+      "id": "linux-io-uring-async-io",
+      "slug": "linux-io-uring-async-io-sicurezza",
+      "vertical": "tools",
+      "question": "Cos'è `io_uring` su Linux, quando accelera l'I/O e quali attenzioni di sicurezza richiede?",
+      "keywords": [
+        "io_uring linux",
+        "io_uring prestazioni",
+        "io_uring seccomp sicurezza",
+        "asynchronous io linux",
+        "submission completion queue io_uring",
+        "io_uring_disabled sysctl"
+      ],
+      "answers": [
+        "**`io_uring`** (introdotto da Linux 5.1) è l'interfaccia di I/O asincrono moderna del kernel: usa due ring buffer condivisi in memoria tra userspace e kernel (**Submission Queue** e **Completion Queue**), permettendo di inviare batch di letture/scritture su disco e rete riducendo drasticamente syscall e context switch.\n\nDatabase moderni (PostgreSQL 18+, RocksDB, ScyllaDB), proxy e motori storage su NVMe ottengono guadagni sensibili di IOPS e latenza p99 rispetto a `epoll` + `pread`/`pwrite`.\n\nLato sicurezza, però, `io_uring` ha avuto una superficie di attacco kernel ampia: su host multi-tenant o container non fidati dove non serve, Docker/Kubernetes lo bloccano di default via seccomp e puoi disabilitarlo a livello kernel via sysctl.\n\n```bash\n# 0 = abilitato, 1 = solo root/CAP_SYS_ADMIN, 2 = disabilitato per tutti\nsysctl kernel.io_uring_disabled\nsysctl -w kernel.io_uring_disabled=1\n```\n\nRegola pragmatica: abilitalo su nodi dedicati a database/storage fidati (kernel aggiornati >= 6.6 LTS), tienilo ristretto su sandbox multi-tenant."
+      ],
+      "suggest": [
+        "linux-psi-pressure-stall-information",
+        "parametri-sysctl-hardening-kernel-linux",
+        "nvme-over-fabrics-tcp-rdma"
+      ]
+    },
+    {
+      "id": "linux-psi-pressure-stall-info",
+      "slug": "linux-psi-pressure-stall-information",
+      "vertical": "tools",
+      "question": "Cos'è Linux PSI (Pressure Stall Information `/proc/pressure/*`) e perché è migliore del load average?",
+      "keywords": [
+        "linux psi pressure stall",
+        "/proc/pressure/memory",
+        "/proc/pressure/cpu",
+        "/proc/pressure/io",
+        "psi vs load average",
+        "misurare saturazione linux psi",
+        "pressure stall information",
+        "proc pressure linux"
+      ],
+      "answers": [
+        "Il classico `load average` mescola CPU e I/O senza dirti quanti millisecondi reali i tuoi processi stanno aspettando una risorsa. **PSI (Pressure Stall Information)** espone direttamente in `/proc/pressure/{cpu,memory,io}` la percentuale di tempo negli ultimi 10s, 60s e 300s in cui i task sono rimasti **fermi in attesa** di CPU, memoria o disco:\n\n- **`some`**: almeno un task è bloccato (segnale precoce di degradazione).\n- **`full`**: **tutti** i task sono bloccati (stallo totale del sistema, es. thrashing RAM/I/O).\n\n```bash\nhead /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io\n# Esempio output:\n# some avg10=12.40 avg60=8.15 avg300=4.02 total=9128341\n# full avg10=1.20  avg60=0.45 avg300=0.10 total=412031\n```\n\nPSI è il segnale su cui si basa `systemd-oomd` per prevenire freeze da memoria prima dell'OOM killer ed è esportato nativamente da Prometheus `node_exporter` per alert di saturazione privi di rumore."
+      ],
+      "suggest": [
+        "cgroups-v2-memory-qos-oomd",
+        "oom-killer-ha-ucciso-un-processo",
+        "prometheus-vs-victoriametrics-metriche"
+      ]
+    },
+    {
+      "id": "linux-tcpdump-bpf-filters-produzione",
+      "slug": "linux-tcpdump-filtri-bpf-ring-buffer-produzione",
+      "vertical": "tools",
+      "question": "Come si usa `tcpdump` in produzione in sicurezza con filtri BPF e ring buffer (`-C`/`-W`)?",
+      "keywords": [
+        "tcpdump produzione ring buffer",
+        "tcpdump filtri bpf",
+        "tcpdump -C -W pcap",
+        "catturare pacchetti senza riempire disco",
+        "tshark analizzare pcap",
+        "tcpdump syn rst"
+      ],
+      "answers": [
+        "Lanciare `tcpdump -i any -w dump.pcap` senza limiti su un server carico può saturare il disco in pochi secondi. In produzione applica sempre tre regole: `-nn` (niente lookup DNS/porte), un **filtro BPF** stretto (eseguito direttamente nel kernel prima di copiare i pacchetti in userspace) e un **ring buffer** con `-C` (MB per file) e `-W` (numero massimo di file a rotazione).\n\n```bash\n# Ring buffer max 5 file da 50MB (250MB totali) filtrando solo traffico HTTPS verso un host\ntcpdump -nn -i eth0 -s 0 -C 50 -W 5 -w /tmp/cap.pcap 'host 10.20.0.15 and tcp port 443'\n\n# Cattura solo pacchetti SYN o RST (diagnosi connessioni rifiutate/timeout)\ntcpdump -nn -i any 'tcp[tcpflags] & (tcp-syn|tcp-rst) != 0 and port 5432'\n```\n\nPer ispezionare un `.pcap` da terminale senza scaricarlo usa `tshark -r cap.pcap -Y 'http.response.code >= 500'`."
+      ],
+      "suggest": [
+        "linux-path-mtu-discovery-blackhole",
+        "handshake-tcp-e-syn-flood",
+        "bpftrace-ebpf-troubleshooting-linux-produzione"
+      ]
+    },
+    {
+      "id": "linux-tc-traffic-control-netem",
+      "slug": "linux-tc-traffic-control-netem-fq-codel",
+      "vertical": "tools",
+      "question": "Come si usano Linux `tc` (Traffic Control) e `netem` per simulare latenza/packet loss e combattere il bufferbloat?",
+      "keywords": [
+        "linux tc netem",
+        "simulare latenza packet loss linux",
+        "tc qdisc fq_codel cake",
+        "traffic control linux",
+        "bufferbloat fq_codel",
+        "tc qdisc add netem"
+      ],
+      "answers": [
+        "Il sottosistema **`tc` (Traffic Control)** del kernel Linux gestisce le code di trasmissione (`qdisc`) delle interfacce di rete con due usi chiave in ingegneria:\n\n1. **Anti-bufferbloat in produzione**: sostituire le vecchie code FIFO (`pfifo_fast`) con **`fq_codel`** o **`cake`** mantiene bassa la latenza interattiva (SSH, DNS, VoIP) anche quando un backup o download satura la banda.\n2. **Chaos testing con `netem`**: iniettare latenza, jitter o packet loss controllati in staging per verificare timeout, retry e circuit breaker prima del rilascio.\n\n```bash\n# Simula 80ms +-15ms di latenza e 2% packet loss su eth0 in staging\ntc qdisc add dev eth0 root netem delay 80ms 15ms loss 2%\n\n# Rimuovi subito la simulazione\ntc qdisc del dev eth0 root\n\n# Verifica la qdisc attiva\ntc qdisc show dev eth0\n```\n\nNon eseguire mai `netem` su una sessione SSH remota senza un timer di rollback automatico (`at` o `systemd-run --on-active=120`) in caso di parametri errati."
+      ],
+      "suggest": [
+        "tcp-bbr-vs-cubic-latenza",
+        "linux-network-namespaces-ip-netns-veth",
+        "linux-tcpdump-filtri-bpf-ring-buffer-produzione"
+      ]
+    },
+    {
+      "id": "linux-journald-persistent-rotation",
+      "slug": "systemd-journald-persistenza-rotazione",
+      "vertical": "tools",
+      "question": "Come si configura `systemd-journald` in produzione (persistenza, `SystemMaxUse` e rate limiting)?",
+      "keywords": [
+        "systemd-journald configurazione",
+        "journald.conf systemmaxuse",
+        "journalctl vacuum-size",
+        "persistenza log journald",
+        "journald rate limit burst",
+        "log disco pieno journald",
+        "configura systemd-journald",
+        "journald persistenza systemmaxuse",
+        "journald rate limiting"
+      ],
+      "answers": [
+        "Di default su alcune distribuzioni i log di `journald` vivono solo in RAM (`/run/log/journal`) e spariscono al reboot, oppure crescono fino a gigabyte su disco (`/var/log/journal`) senza un tetto chiaro. In produzione configura un drop-in in `/etc/systemd/journald.conf.d/99-prod.conf` con `Storage=persistent`, un cap esplicito su spazio (`SystemMaxUse`) e retention (`MaxRetentionSec`).\n\n```ini\n# /etc/systemd/journald.conf.d/99-prod.conf\n[Journal]\nStorage=persistent\nCompress=yes\nSystemMaxUse=1G\nMaxRetentionSec=14day\nRateLimitIntervalSec=30s\nRateLimitBurst=10000\n```\n\nApplica con `systemctl restart systemd-journald`. Se il disco è già pieno recupera spazio immediatamente con `journalctl --vacuum-size=500M` e controlla l'occupazione reale con `journalctl --disk-usage`."
+      ],
+      "suggest": [
+        "dove-sono-i-log-su-linux",
+        "systemd-timers-vs-cron-produzione",
+        "grafana-alloy-loki-tempo-stack"
       ]
     }
   ],

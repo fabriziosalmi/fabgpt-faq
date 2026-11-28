@@ -4172,6 +4172,160 @@
         "supply-chain-sbom-cyclonedx-spdx",
         "cos-e-la-supply-chain-security"
       ]
+    },
+    {
+      "id": "systemd_analyze_security",
+      "group": "systemd-journal",
+      "q": "Come controllo il livello di esposizione e sandboxing di un servizio systemd?",
+      "keywords": [
+        "systemd-analyze security",
+        "punteggio sicurezza systemd",
+        "audit sandboxing systemd",
+        "controllare hardening servizio"
+      ],
+      "cmd": "systemd-analyze security nginx.service",
+      "note": "Restituisce un report riga per riga delle protezioni attive/mancanti e uno score da 0.0 (sicuro) a 10.0 (esposto).",
+      "related": [
+        "systemd-sandboxing-hardening-servizi-linux",
+        "gestire-servizi-linux-con-systemctl"
+      ]
+    },
+    {
+      "id": "journalctl_vacuum_size",
+      "group": "systemd-journal",
+      "q": "Come libero spazio dai log di journald mantenendo solo gli ultimi 500MB?",
+      "keywords": [
+        "journalctl vacuum-size",
+        "pulire log journald",
+        "ridurre spazio journald",
+        "journalctl disk-usage"
+      ],
+      "cmd": "sudo journalctl --vacuum-size=500M",
+      "note": "Elimina i file di journal archiviati più vecchi finché l'occupazione scende sotto 500MB; controlla prima con `journalctl --disk-usage`.",
+      "related": [
+        "systemd-journald-persistenza-rotazione",
+        "dove-sono-i-log-su-linux"
+      ]
+    },
+    {
+      "id": "nft_validate_ruleset",
+      "group": "firewall-ssh",
+      "q": "Come valido la sintassi di `/etc/nftables.conf` senza applicarlo?",
+      "keywords": [
+        "nft -c -f",
+        "validare nftables.conf",
+        "testare sintassi nftables",
+        "dry run nftables"
+      ],
+      "cmd": "sudo nft -c -f /etc/nftables.conf",
+      "note": "`-c` (check) controlla tutto il ruleset senza modificare il firewall attivo; applica poi atomicamente con `nft -f /etc/nftables.conf`.",
+      "related": [
+        "nftables-avanzato-sets-rate-limiting-nat",
+        "configurare-firewall-host-default-deny-nftables-ufw"
+      ]
+    },
+    {
+      "id": "conntrack_usage_check",
+      "group": "rete",
+      "q": "Come controllo quanto è piena la tabella `nf_conntrack` su Linux?",
+      "keywords": [
+        "nf_conntrack_count",
+        "verificare tabella conntrack",
+        "quanto e piena conntrack",
+        "sysctl nf_conntrack"
+      ],
+      "cmd": "sysctl net.netfilter.nf_conntrack_count net.netfilter.nf_conntrack_max",
+      "note": "Se `count` si avvicina a `max`, il kernel droppa pacchetti; vedi le statistiche drop con `conntrack -S`.",
+      "related": [
+        "linux-conntrack-table-full-tuning",
+        "nftables-avanzato-sets-rate-limiting-nat"
+      ]
+    },
+    {
+      "id": "ss_tcp_states_count",
+      "group": "rete",
+      "q": "Come conto le connessioni TCP raggruppate per stato (`ESTABLISHED`, `TIME_WAIT`, `SYN-RECV`)?",
+      "keywords": [
+        "contare stati tcp ss",
+        "quanti time_wait attivi",
+        "ss -tan stati",
+        "contare connessioni time_wait"
+      ],
+      "cmd": "ss -tan | awk 'NR>1 {++s[$1]} END {for (k in s) print k, s[k]}'",
+      "note": "Istantaneo anche con 100.000 socket (usa netlink, molto più veloce di `netstat`).",
+      "related": [
+        "linux-tcp-time-wait-porte-effimere",
+        "kernel-sysctl-somaxconn-backlog"
+      ]
+    },
+    {
+      "id": "ping_pmtud_check",
+      "group": "rete",
+      "q": "Come testo l'MTU effettivo lungo un percorso di rete senza frammentazione?",
+      "keywords": [
+        "ping -M do -s",
+        "testare mtu percorso",
+        "scoprire mtu effettivo",
+        "ping dont fragment"
+      ],
+      "cmd": "ping -M do -s 1472 -c 3 1.1.1.1",
+      "note": "Aggiungi 28 byte (20 IP + 8 ICMP) a `-s`: `1472` verifica MTU 1500, `1392` verifica MTU 1420 (tipico WireGuard).",
+      "related": [
+        "linux-path-mtu-discovery-blackhole",
+        "mtu-e-mss-nelle-vpn"
+      ]
+    },
+    {
+      "id": "ip_route_get_from",
+      "group": "rete",
+      "q": "Come verifico quale gateway e interfaccia userà Linux per un pacchetto da un IP sorgente specifico?",
+      "keywords": [
+        "ip route get from",
+        "verificare routing sorgente",
+        "quale gateway usa linux",
+        "debug policy routing"
+      ],
+      "cmd": "ip route get 1.1.1.1 from 198.51.100.10",
+      "note": "Interroga direttamente il motore di policy routing del kernel mostrando `via`, `dev` e `table` selezionati.",
+      "related": [
+        "linux-policy-routing-ip-rule-multi-wan",
+        "linux-network-namespaces-ip-netns-veth"
+      ]
+    },
+    {
+      "id": "tcpdump_ring_buffer",
+      "group": "rete",
+      "q": "Come catturo pacchetti con `tcpdump` a rotazione fissa senza rischiare di riempire il disco?",
+      "keywords": [
+        "tcpdump -C -W",
+        "tcpdump ring buffer",
+        "cattura tcpdump sicura",
+        "tcpdump rotazione file"
+      ],
+      "cmd": "sudo tcpdump -nn -i eth0 -s 0 -C 50 -W 5 -w /tmp/cap.pcap 'tcp port 443'",
+      "note": "Mantiene al massimo 5 file da 50MB (250MB totali) sovrascrivendo il più vecchio; `-nn` disabilita risoluzioni DNS lente.",
+      "related": [
+        "linux-tcpdump-filtri-bpf-ring-buffer-produzione",
+        "handshake-tcp-e-syn-flood"
+      ]
+    },
+    {
+      "id": "psi_pressure_check",
+      "group": "linux-performance-storage",
+      "q": "Come leggo la saturazione reale di CPU, RAM e I/O con Linux PSI (`/proc/pressure`)?",
+      "keywords": [
+        "cat /proc/pressure",
+        "leggere linux psi",
+        "controllare pressure stall",
+        "proc pressure memory",
+        "head /proc/pressure"
+      ],
+      "cmd": "head /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io",
+      "note": "`some` indica almeno un task in attesa, `full` indica stallo totale del sistema (valori `avg10`/`avg60`/`avg300` in %).",
+      "related": [
+        "linux-psi-pressure-stall-information",
+        "cgroups-v2-memory-qos-oomd"
+      ]
     }
   ]
 }

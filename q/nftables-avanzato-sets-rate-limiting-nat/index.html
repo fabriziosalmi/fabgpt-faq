@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="it" data-base="../../">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-C1XxiAB50WoFcpRIq2ffeBLrECSVD9P9+X76B0ow4EY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f8f7f4">
+<script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme"),m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(k==="obsidian"||k==="dark"){m.content="dark";document.documentElement.dataset.skin="obsidian";if(t)t.content="#0b0c0e";}else if(k==="eink"){m.content="light";document.documentElement.dataset.skin="eink";if(t)t.content="#f4f3ee";}else if(k==="paper"||k==="light"){m.content="light";document.documentElement.dataset.skin="paper";if(t)t.content="#f8f7f4";}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="fab-index-v" content="fa0c2fac">
+<title>Come si usano i named sets, il rate limiting dinamico e il NAT in nftables? | FabGPT-FAQ</title>
+<meta name="description" content="nftables sostituisce iptables, ip6tables e ipset con un&#x27;unica sintassi atomica (nft -f /etc/nftables.conf ricarica l&#x27;intero ruleset senza finestre…">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://chat.fabriziosalmi.com/q/nftables-avanzato-sets-rate-limiting-nat/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?">
+<meta property="og:description" content="nftables sostituisce iptables, ip6tables e ipset con un&#x27;unica sintassi atomica (nft -f /etc/nftables.conf ricarica l&#x27;intero ruleset senza finestre…">
+<meta property="og:url" content="https://chat.fabriziosalmi.com/q/nftables-avanzato-sets-rate-limiting-nat/">
+<meta property="og:image" content="https://chat.fabriziosalmi.com/og/q/nftables-avanzato-sets-rate-limiting-nat.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:site_name" content="FabGPT-FAQ">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?">
+<meta name="twitter:description" content="nftables sostituisce iptables, ip6tables e ipset con un&#x27;unica sintassi atomica (nft -f /etc/nftables.conf ricarica l&#x27;intero ruleset senza finestre…">
+<meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/q/nftables-avanzato-sets-rate-limiting-nat.png">
+<link rel="stylesheet" href="../../style.css?v=933cdf73">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?", "description": "nftables sostituisce iptables, ip6tables e ipset con un'unica sintassi atomica (nft -f /etc/nftables.conf ricarica l'intero ruleset senza finestre…", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi"}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/"}, "inLanguage": "it", "articleSection": "Cybersecurity"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?", "acceptedAnswer": {"@type": "Answer", "text": "nftables sostituisce iptables, ip6tables e ipset con un'unica sintassi atomica (nft -f /etc/nftables.conf ricarica l'intero ruleset senza finestre scoperte). La vera marcia in più rispetto a iptables sono i set nativi (anche dinamici con timeout) che permettono di fare rate-limiting per singolo IP a livello kernel senza processi userspace. Con la tabella inet applichi le stesse regole a IPv4 e IPv6 contemporaneamente; per il NAT usi invece una tabella ip nat dedicata. table inet filter { set ssh_limit { type ipv4_addr; flags dynamic,timeout; timeout 5m; } chain input { type filter hook input priority 0; policy drop; ct state established,related accept tcp dport 22 ct state new add @ssh_limit { ip saddr limit rate 6/minute burst 10 packets } accept } } Valida sempre la sintassi prima di applicare con nft -c -f /etc/nftables.conf e verifica i contatori live con nft list ruleset."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/nftables-avanzato-sets-rate-limiting-nat/"}]}]</script>
+</head>
+<body>
+<div class="read-progress" aria-hidden="true"></div>
+<header class="topbar topbar-unified">
+  <a class="brand" href="../../" style="text-decoration:none;color:inherit">
+    <span class="brand-dot">F</span>
+    <span class="brand-name">FabGPT</span>
+    <span class="brand-tag">FAQ</span>
+  </a>
+  <nav class="statnav topbar-links" aria-label="Sezioni"><a href="../../percorsi/" title="Percorsi">Percorsi</a><a href="../../comandi/" title="Comandi">Comandi</a><a href="../../tools/" title="Tools">Tools</a><a href="../../porta/" title="Porte">Porte</a><a href="../../q/" title="Tutte le domande" class="on" aria-current="page">Domande</a></nav>
+  <nav class="topnav" aria-label="Azioni rapide"><button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><kbd>⌘K</kbd></button><button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Cambia skin: Paper · Obsidian · E-Ink"><span class="skin-dot" aria-hidden="true"></span><span class="skin-lbl" id="skin-label">Paper</span></button><a href="../../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a></nav>
+</header>
+<main class="page">
+  <article itemscope itemtype="https://schema.org/TechArticle">
+    <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../../q/">Tutte le domande</a> › <span itemprop="articleSection">Cybersecurity</span></nav>
+    <h1 id="page-question" itemprop="headline">Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?</h1>
+    <div class="page-meta">
+      <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
+      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
+      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+    </div>
+    
+    <div class="answer" id="page-answer" itemprop="articleBody"><p><code>nftables</code> sostituisce <code>iptables</code>, <code>ip6tables</code> e <code>ipset</code> con un&#x27;unica sintassi atomica (<code>nft -f /etc/nftables.conf</code> ricarica l&#x27;intero ruleset senza finestre scoperte). La vera marcia in più rispetto a <code>iptables</code> sono i <strong>set nativi (anche dinamici con timeout)</strong> che permettono di fare rate-limiting per singolo IP a livello kernel senza processi userspace.</p><p>Con la tabella <code>inet</code> applichi le stesse regole a IPv4 e IPv6 contemporaneamente; per il NAT usi invece una tabella <code>ip nat</code> dedicata.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">NGINX</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-nginx has-lines"><span class="cl">table inet filter {</span>
+<span class="cl">  set ssh_limit { type ipv4_addr; flags dynamic,timeout; timeout 5m; }</span>
+<span class="cl">  chain input {</span>
+<span class="cl">    type filter hook input priority 0; policy drop;</span>
+<span class="cl">    ct state established,related accept</span>
+<span class="cl">    tcp dport 22 ct state new add @ssh_limit { ip saddr limit rate 6/minute burst 10 packets } accept</span>
+<span class="cl">  }</span>
+<span class="cl">}</span></code></pre></div><p>Valida sempre la sintassi prima di applicare con <code>nft -c -f /etc/nftables.conf</code> e verifica i contatori live con <code>nft list ruleset</code>.</p><figure class="diagram" aria-label="Schema: Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?"><button type="button" class="copy-diagram-btn" aria-label="Copia codice SVG dello schema"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>SVG</span></button><svg class='diagram-svg' viewBox='0 0 680 240' width='100%' role='img' xmlns='http://www.w3.org/2000/svg' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif'><defs><marker id='sc-ah' markerWidth='7' markerHeight='7' refX='6' refY='3.5' orient='auto'><path d='M0,0.5 L6.5,3.5 L0,6.5 Z' fill='var(--accent)'/></marker><marker id='sc-ah-dim' markerWidth='7' markerHeight='7' refX='6' refY='3.5' orient='auto'><path d='M0,0.5 L6.5,3.5 L0,6.5 Z' fill='var(--text-dim)'/></marker></defs><text x='340.0' y='22' text-anchor='middle' font-size='12' font-weight='600' fill='var(--accent)'>Filtraggio stateful e rate-limit per singolo IP direttamente nel kernel</text><rect x='22' y='78' width='136' height='74' rx='10' fill='var(--bg-soft)' stroke='var(--border)' stroke-width='1.3'/><text x='90.0' y='95' text-anchor='middle' font-size='9.5' font-weight='700' fill='var(--accent)'>INGRESS</text><text x='90.0' y='119.4' text-anchor='middle' font-size='12.5' font-weight='600' fill='var(--text)'>Pacchetto NIC</text><text x='90.0' y='134.4' text-anchor='middle' font-size='10.5' fill='var(--text-dim)'>IPv4 / IPv6 (inet)</text><line x1='158.0' y1='115.0' x2='186.0' y2='115.0' stroke='var(--text-dim)' stroke-width='1.5' stroke-dasharray='5 4' class='dg-flow' marker-end='url(#sc-ah-dim)'/><text x='172.0' y='108.0' text-anchor='middle' font-size='10' fill='var(--text-dim)'>hook input</text><rect x='188' y='78' width='136' height='74' rx='10' fill='var(--bg-soft)' stroke='var(--border)' stroke-width='1.3'/><text x='256.0' y='95' text-anchor='middle' font-size='9.5' font-weight='700' fill='var(--accent)'>FAST PATH</text><text x='256.0' y='119.4' text-anchor='middle' font-size='12.5' font-weight='600' fill='var(--text)'>Conntrack</text><text x='256.0' y='134.4' text-anchor='middle' font-size='10.5' fill='var(--text-dim)'>established accept</text><line x1='324.0' y1='115.0' x2='352.0' y2='115.0' stroke='var(--accent)' stroke-width='1.5' stroke-dasharray='5 4' class='dg-flow' marker-end='url(#sc-ah)'/><text x='338.0' y='108.0' text-anchor='middle' font-size='10' fill='var(--text-dim)'>ct new</text><rect x='354' y='78' width='136' height='74' rx='10' fill='var(--bg-soft)' stroke='var(--accent)' stroke-width='2'/><text x='422.0' y='95' text-anchor='middle' font-size='9.5' font-weight='700' fill='var(--accent)'>RATE LIMIT</text><text x='422.0' y='119.4' text-anchor='middle' font-size='12.5' font-weight='600' fill='var(--text)'>@ssh_limit Set</text><text x='422.0' y='134.4' text-anchor='middle' font-size='10.5' fill='var(--text-dim)'>6/min burst 10 (5m)</text><line x1='490.0' y1='115.0' x2='518.0' y2='115.0' stroke='var(--accent)' stroke-width='1.5' stroke-dasharray='5 4' class='dg-flow' marker-end='url(#sc-ah)'/><text x='504.0' y='108.0' text-anchor='middle' font-size='10' fill='var(--text-dim)'>supera soglia</text><rect x='520' y='78' width='136' height='74' rx='10' fill='var(--bg-soft)' stroke='var(--border)' stroke-width='1.3'/><text x='588.0' y='95' text-anchor='middle' font-size='9.5' font-weight='700' fill='var(--accent)'>DEFAULT</text><text x='588.0' y='119.4' text-anchor='middle' font-size='12.5' font-weight='600' fill='var(--text)'>Policy Drop</text><text x='588.0' y='134.4' text-anchor='middle' font-size='10.5' fill='var(--text-dim)'>Zero userspace CPU</text><text x='340.0' y='216' text-anchor='middle' font-size='11' fill='var(--text-dim)'>Un solo ruleset atomico per IPv4 e IPv6 con nft -c -f</text></svg></figure></div>
+    <div class="qa-actions">
+      <button type="button" class="copy-qa-btn" id="copy-page-btn" aria-label="Copia domanda e risposta">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        <span>Copia Q&A</span>
+      </button>
+      <button type="button" class="share-btn" id="copy-link-btn" aria-label="Copia link della scheda"><span>Copia link</span></button>
+      <a class="share-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//chat.fabriziosalmi.com/q/nftables-avanzato-sets-rate-limiting-nat/" target="_blank" rel="noopener" aria-label="Condividi su LinkedIn">LinkedIn ↗</a>
+      <a class="share-btn" href="https://x.com/intent/tweet?text=Come%20si%20usano%20i%20named%20sets%2C%20il%20rate%20limiting%20dinamico%20e%20il%20NAT%20in%20nftables%3F%20%7C%20FabGPT-FAQ&url=https%3A//chat.fabriziosalmi.com/q/nftables-avanzato-sets-rate-limiting-nat/" target="_blank" rel="noopener" aria-label="Condividi su X">X ↗</a>
+      <a class="ask" href="../../?q=nftables-sets-rate-limiting-nat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Apri nella chat interattiva</a>
+    </div>
+    
+    <nav class="page-nav" aria-label="Navigazione tra domande"><a class="page-nav-card prev" href="../slsa-provenance-attestazioni-build-verificabili/"><span class="nav-dir">← Precedente</span><span class="nav-title">Cos&#x27;è SLSA Provenance e come si generano attestazioni di build verificabili in CI/CD?</span></a><a class="page-nav-card next" href="../systemd-sandboxing-hardening-servizi-linux/"><span class="nav-dir">Successiva →</span><span class="nav-title">Come si blinda un servizio Linux con il sandboxing nativo di systemd (`ProtectSystem`, `DynamicUser`, `NoNewPrivileges`)?</span></a></nav>
+    <section class="ask-box">
+      <div class="ask-box-header">
+        <span class="ask-box-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+        <div>
+          <h3>Hai una domanda specifica su questo tema?</h3>
+          <p>Interroga direttamente il motore FabGPT-FAQ con risposta in tempo reale.</p>
+        </div>
+      </div>
+      <form class="ask-box-form" action="../../" method="get">
+        <input type="text" name="q" value="Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?" placeholder="Chiedi qualcosa a FabGPT-FAQ…" aria-label="Chiedi qualcosa" autocomplete="off">
+        <button type="submit">Chiedi in chat →</button>
+      </form>
+    </section>
+    <div class="related">
+      <h2>Domande correlate</h2>
+      <ul><li><a href="../configurare-firewall-host-default-deny-nftables-ufw/">Come si imposta il firewall dell&#x27;host (tramite ufw o regole native nftables) secondo il principio di default deny su tutto il traffico?</a></li><li><a href="../linux-conntrack-table-full-tuning/">Perché compare `nf_conntrack: table full, dropping packet` su Linux e come si dimensiona la tabella conntrack?</a></li><li><a href="../iptables-tagliato-fuori-dal-server/">Ti sei tagliato fuori dal server con iptables? Come rientrare (e non rifarlo mai più)</a></li><li><a href="../cos-e-un-waf-web-application-firewall/">Cos&#x27;è un WAF (Web Application Firewall) e a cosa serve?</a></li><li><a href="../cos-e-un-reverse-proxy/">Cos&#x27;è un reverse proxy e a cosa serve?</a></li><li><a href="../come-funziona-lets-encrypt-acme/">Come funziona Let&#x27;s Encrypt e il protocollo ACME?</a></li></ul>
+    </div>
+  </article>
+</main>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<script src="../../page.js?v=93030a9e" defer></script>
+<script src="../../palette.js?v=21bf78b4" defer></script>
+</body>
+</html>
