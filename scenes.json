@@ -2279,5 +2279,365 @@
         ]
       }
     ]
+  },
+  "cos-e-un-waf": {
+    "archetype": "PipelineFlow",
+    "title": "WAF (Web Application Firewall) Layer 7",
+    "caption": "Ispeziona richieste HTTP/HTTPS prima dell'app bloccando SQLi, XSS, bot e flood",
+    "nodes": [
+      {
+        "label": "Traffico HTTP/S",
+        "sub": "Utenti + bot + payload SQLi",
+        "badge": "L7",
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "WAF (Caddy / CF)",
+        "sub": "Regole CRS + rate limit",
+        "badge": "Block",
+        "highlight": true,
+        "lines": [
+          4,
+          7
+        ]
+      },
+      {
+        "label": "Backend App",
+        "sub": "Riceve solo richieste pulite",
+        "badge": "Safe",
+        "highlight": true,
+        "lines": [
+          8,
+          8
+        ]
+      }
+    ]
+  },
+  "cos-e-un-reverse-proxy": {
+    "archetype": "ArchitectureStack",
+    "title": "Reverse Proxy davanti ai Servizi",
+    "caption": "Unico ingresso TLS 443: termina HTTPS, inoltra X-Real-IP e isola le porte locali",
+    "nodes": [
+      {
+        "label": "Client Internet",
+        "sub": "HTTPS porta 443",
+        "badge": "TLS 1.3",
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "Reverse Proxy",
+        "sub": "Caddy / Nginx · ACME auto",
+        "badge": "Edge",
+        "highlight": true,
+        "lines": [
+          3,
+          5
+        ]
+      },
+      {
+        "label": "App su 127.0.0.1",
+        "sub": "Porta interna non esposta",
+        "badge": "Local",
+        "highlight": true,
+        "lines": [
+          3,
+          4
+        ]
+      }
+    ]
+  },
+  "zero-trust": {
+    "archetype": "DecisionRouter",
+    "title": "Modello Zero Trust: Never Trust, Always Verify",
+    "caption": "L'IP di rete non da mai fiducia: ogni richiesta valida identita, device e sessione breve",
+    "nodes": [
+      {
+        "label": "Richiesta Accesso",
+        "sub": "LAN, VPN o Internet pubblico",
+        "badge": "Untrusted",
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "Policy Engine",
+        "sub": "SSO + Device + mTLS (8h TTL)",
+        "badge": "Verify",
+        "highlight": true,
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "label": "Risorsa Protetta",
+        "sub": "Accesso minimo per servizio",
+        "badge": "Allow/Deny",
+        "highlight": true,
+        "lines": [
+          5,
+          5
+        ]
+      }
+    ]
+  },
+  "hardening-ssh": {
+    "archetype": "ConceptSpotlight",
+    "title": "Hardening SSH Essenziale",
+    "caption": "Via root login e password: solo chiavi Ed25519/FIDO2, AllowUsers e MaxAuthTries 3",
+    "nodes": [
+      {
+        "label": "No Password / Root",
+        "sub": "Blocca 99% brute-force",
+        "badge": "Deny",
+        "highlight": true,
+        "lines": [
+          2,
+          4
+        ]
+      },
+      {
+        "label": "Solo Pubkey",
+        "sub": "Ed25519 / YubiKey / CA",
+        "badge": "Auth",
+        "highlight": true,
+        "lines": [
+          5,
+          5
+        ]
+      },
+      {
+        "label": "AllowUsers + Limiti",
+        "sub": "MaxAuthTries 3 · utente ops",
+        "badge": "Scope",
+        "lines": [
+          6,
+          7
+        ]
+      }
+    ]
+  },
+  "spf-dkim-dmarc": {
+    "archetype": "PipelineFlow",
+    "title": "Triade Autenticazione Email: SPF + DKIM + DMARC",
+    "caption": "SPF autorizza gli IP, DKIM firma il messaggio, DMARC allinea il From e decide la policy",
+    "nodes": [
+      {
+        "label": "SPF (TXT)",
+        "sub": "IP autorizzati a inviare",
+        "badge": "IP Check",
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "DKIM (_domainkey)",
+        "sub": "Firma crittografica body/header",
+        "badge": "Signature",
+        "highlight": true,
+        "lines": [
+          4,
+          4
+        ]
+      },
+      {
+        "label": "DMARC (_dmarc)",
+        "sub": "Allineamento + p=reject",
+        "badge": "Policy",
+        "highlight": true,
+        "lines": [
+          3,
+          3
+        ]
+      }
+    ]
+  },
+  "dnssec": {
+    "archetype": "TimelineSequence",
+    "title": "Catena di Fiducia DNSSEC",
+    "caption": "Dalla Root Zone tramite DS + DNSKEY + RRSIG fino al flag 'ad' del resolver",
+    "nodes": [
+      {
+        "label": "Root & TLD (.it)",
+        "sub": "Record DS sul registrar",
+        "badge": "Chain",
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "Zona Autoritativa",
+        "sub": "Firma risposte con RRSIG",
+        "badge": "Signed",
+        "highlight": true,
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "Resolver (delv)",
+        "sub": "Valida firma -> flag ad",
+        "badge": "Verified",
+        "highlight": true,
+        "lines": [
+          3,
+          3
+        ]
+      }
+    ]
+  },
+  "wireguard-mesh": {
+    "archetype": "ArchitectureStack",
+    "title": "Tunnel VPN WireGuard (UDP 51820)",
+    "caption": "Crittografia moderna nel kernel Linux, silenzioso a riposo, instradamento per AllowedIPs",
+    "nodes": [
+      {
+        "label": "Peer Client",
+        "sub": "10.66.0.2/32 · chiave privata",
+        "badge": "wg0",
+        "lines": [
+          7,
+          9
+        ]
+      },
+      {
+        "label": "Tunnel UDP 51820",
+        "sub": "Noise / ChaCha20-Poly1305",
+        "badge": "Encrypted",
+        "highlight": true,
+        "lines": [
+          4,
+          5
+        ]
+      },
+      {
+        "label": "Peer Server",
+        "sub": "10.66.0.1/24 · AllowedIPs",
+        "badge": "Gateway",
+        "highlight": true,
+        "lines": [
+          2,
+          5
+        ]
+      }
+    ]
+  },
+  "cos-e-rag": {
+    "archetype": "PipelineFlow",
+    "title": "Retrieval-Augmented Generation (RAG)",
+    "caption": "Cerca i documenti pertinenti nella KB e li passa all'LLM per risposte ancorate e citate",
+    "nodes": [
+      {
+        "label": "Query Utente",
+        "sub": "Hybrid search su KB",
+        "badge": "Retrieve",
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "Top-K Chunk",
+        "sub": "Contesto verificato + fonti",
+        "badge": "Augment",
+        "highlight": true,
+        "lines": [
+          3,
+          3
+        ]
+      },
+      {
+        "label": "Prompt -> LLM",
+        "sub": "Risposta ancorata con fonti",
+        "badge": "Generate",
+        "highlight": true,
+        "lines": [
+          4,
+          4
+        ]
+      }
+    ]
+  },
+  "cloudflare-tunnel": {
+    "archetype": "ArchitectureStack",
+    "title": "Cloudflare Tunnel (Zero Porte Aperte)",
+    "caption": "Connessione solo in uscita da cloudflared verso l'edge: firewall in ingresso chiuso al 100%",
+    "nodes": [
+      {
+        "label": "Utente HTTPS",
+        "sub": "app.esempio.it su Edge CF",
+        "badge": "443",
+        "lines": [
+          5,
+          5
+        ]
+      },
+      {
+        "label": "Tunnel Outbound",
+        "sub": "cloudflared -> Edge (no NAT)",
+        "badge": "Zero-Port",
+        "highlight": true,
+        "lines": [
+          2,
+          4
+        ]
+      },
+      {
+        "label": "Servizio Locale",
+        "sub": "http://127.0.0.1:8000",
+        "badge": "Private",
+        "highlight": true,
+        "lines": [
+          6,
+          7
+        ]
+      }
+    ]
+  },
+  "sql-injection": {
+    "archetype": "CompareSplit",
+    "title": "Difesa SQL Injection: Prepared Statements",
+    "caption": "I placeholder separano codice SQL e dati utente a livello di protocollo del database",
+    "nodes": [
+      {
+        "label": "Query Template",
+        "sub": "WHERE email = %s (compilata)",
+        "badge": "Code",
+        "highlight": true,
+        "lines": [
+          3,
+          3
+        ]
+      },
+      {
+        "label": "Parametro Dati",
+        "sub": "Passato separatamente (tupla)",
+        "badge": "Data",
+        "highlight": true,
+        "lines": [
+          4,
+          4
+        ]
+      },
+      {
+        "label": "Payload Inerte",
+        "sub": "' OR 1=1 trattato come testo",
+        "badge": "Safe",
+        "lines": [
+          2,
+          5
+        ]
+      }
+    ]
   }
 }
