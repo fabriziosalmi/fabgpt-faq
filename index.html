@@ -7,7 +7,7 @@
   <script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <meta name="fab-data-v" content="faq=d8f440aa&diagrams=0e13b16c&scenes=f93d14d4&ports=7b7f8891&commands=eac979c2&ground=61ebb49e&dialog=b73fea8c&guard=006c2da0">
+  <meta name="fab-data-v" content="faq=1837eb58&diagrams=0e13b16c&scenes=f93d14d4&ports=7b7f8891&commands=eac979c2&ground=61ebb49e&dialog=b73fea8c&guard=006c2da0">
 <meta name="fab-index-v" content="6f262b9e">
   <meta name="description" content="FabGPT-FAQ: chiedimi qualsiasi cosa su cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi. Risposte verificate, zero allucinazioni.">
   <meta name="robots" content="index,follow,max-image-preview:large">
@@ -26,12 +26,12 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
   <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","name":"FabGPT-FAQ","alternateName":["FabGPT","chat.fabriziosalmi.com"],"url":"https://chat.fabriziosalmi.com/","sameAs":["https://github.com/fabriziosalmi/fabgpt-faq","https://fabriziosalmi.github.io/fabgpt-faq/"],"inLanguage":"it","description":"chat.fabriziosalmi.com è la nuova sede canonica di FabGPT-FAQ: assistente tecnico deterministico di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura (ecosistema FabGPT insieme a FabGPT-coder su code.fabriziosalmi.com). Risposte verificate, zero allucinazioni.","potentialAction":{"@type":"SearchAction","target":"https://chat.fabriziosalmi.com/?q={search_term_string}","query-input":"required name=search_term_string"}},{"@context":"https://schema.org","@type":"Person","name":"Fabrizio Salmi","url":"https://github.com/fabriziosalmi","sameAs":["https://github.com/fabriziosalmi","https://www.linkedin.com/in/fabriziosalmi","https://fabriziosalmi.github.io/identity/"]}]</script>
-  <link rel="stylesheet" href="style.css?v=3c3dba45">
+  <link rel="stylesheet" href="style.css?v=91877acc">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
   <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 </head>
-<body>
+<body class="is-empty">
   <header class="topbar">
     <div class="brand">
       <span class="brand-dot">F</span>
@@ -63,34 +63,59 @@
 
   <main id="chat" class="chat" aria-live="polite">
     <section class="hero-card" id="hero-card" aria-label="Panoramica">
-      <div class="hero-pill"><span class="hero-dot" aria-hidden="true"></span><span id="hero-count">866 risposte verificate</span> · 0 allucinazioni · 0 tracking</div>
-      <h1>Il motore di risposte tecniche <em>che non inventa mai.</em></h1>
-      <p class="hero-sub">Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare e infrastruttura. Deterministico, open source, verificato da 12 quality gate.</p>
-      <div class="hero-try" aria-label="Esempi rapidi">
-        <button type="button" data-q="10.0.0.0/22"><code>10.0.0.0/22</code> Calcolo CIDR</button>
-        <button type="button" data-q="*/15 * * * *"><code>*/15 * * * *</code> Spiega cron</button>
-        <button type="button" data-q="Cos'è un WAF?">Schema WAF</button>
-        <button type="button" data-fill="Come si configura "><code>Come si configura ...</code> Personalizza</button>
-      </div>
+      <a href="trasparenza/" class="hero-pill" title="13/13 quality gate verificati">
+        <span class="gate-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span id="hero-count">866 risposte verificate</span> · 13/13 gate · 0 tracking
+      </a>
+      <h1>Il motore tecnico <em>che non inventa mai.</em></h1>
+      <p class="hero-sub">Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare e infrastruttura. Deterministico, open source, verificato da 13 quality gate.</p>
     </section>
   </main>
 
   <footer class="composer">
     <button type="button" id="jump-bottom" class="jump-bottom" hidden aria-label="Torna in fondo alla conversazione">↓ Torna in basso</button>
     <div id="suggestbox" class="suggestbox" role="listbox" aria-label="Domande corrispondenti" hidden></div>
+    <button type="button" id="omnibar" class="omnibar" hidden aria-live="polite"></button>
     <form id="composer-form" class="composer-inner" autocomplete="off">
       <textarea id="input" rows="1" placeholder="" aria-label="Scrivi un messaggio o cerca tra le domande" spellcheck="false" role="combobox" aria-controls="suggestbox" aria-expanded="false" aria-autocomplete="list"></textarea>
       <button id="send" type="submit" aria-label="Invia" disabled>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
       </button>
     </form>
+    <div class="starter-grid" id="starter-grid" aria-label="Esempi rapidi">
+      <button type="button" class="starter-card" data-q="10.0.0.0/22">
+        <span class="sc-main"><code>10.0.0.0/22</code><span class="sc-peek">1.022 host · /22</span></span>
+        <span class="sc-lbl">Calcolo CIDR →</span>
+      </button>
+      <button type="button" class="starter-card" data-q="*/15 * * * *">
+        <span class="sc-main"><code>*/15 * * * *</code><span class="sc-peek">Ogni 15 min</span></span>
+        <span class="sc-lbl">Spiega cron →</span>
+      </button>
+      <button type="button" class="starter-card" data-q="Cos'è un WAF?">
+        <span class="sc-main">
+          <strong>Schema WAF</strong>
+          <svg class="sc-mini-svg" width="54" height="14" viewBox="0 0 54 14" fill="none" aria-hidden="true">
+            <rect x="1" y="3" width="10" height="8" rx="2" stroke="currentColor" stroke-width="1.2"/>
+            <line x1="11" y1="7" x2="21" y2="7" stroke="currentColor" stroke-width="1.2" class="sc-mini-pulse"/>
+            <rect x="21" y="2" width="12" height="10" rx="2" stroke="var(--accent)" stroke-width="1.4"/>
+            <line x1="33" y1="7" x2="43" y2="7" stroke="currentColor" stroke-width="1.2" class="sc-mini-pulse"/>
+            <rect x="43" y="3" width="10" height="8" rx="2" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+        </span>
+        <span class="sc-lbl">Diagramma →</span>
+      </button>
+      <button type="button" class="starter-card" data-q="Come funziona l'autoscaling di VM e LXC su Proxmox?">
+        <span class="sc-main"><strong>Proxmox LXC</strong><span class="sc-peek">CPU · RAM · tiers</span></span>
+        <span class="sc-lbl">Autoscaling →</span>
+      </button>
+    </div>
     <p class="composer-hint" aria-hidden="true">Invio invia · Shift+Invio a capo · ↑ modifica ultimo · ⌘K cerca tutto</p>
     <p class="composer-note" id="composer-note"></p>
   </footer>
 
   <script src="tools.js?v=1fefa07c"></script>
   <script src="scenes.js?v=e1d04f14" defer></script>
-  <script src="app.js?v=3379231a"></script>
+  <script src="app.js?v=c270b68b"></script>
   <script src="palette.js?v=92846cc7" defer></script>
 </body>
 </html>
