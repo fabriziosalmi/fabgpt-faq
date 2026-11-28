@@ -131,8 +131,9 @@ def _prep_kw(raw):
     return (kw, False, ())
 
 
-def score_entry(entry, input_norm, input_tokens, explain=None):
+def score_entry(entry, input_norm, input_tokens, explain=None, allow_spaceless=False):
     it = input_tokens if type(input_tokens) is tuple else tuple(input_tokens)
+    input_nosp = input_norm.replace(" ", "") if (allow_spaceless and input_norm) else ""
     score = 0.0
     for raw in entry["keywords"]:
         prep = _prep_kw(raw)
@@ -142,12 +143,19 @@ def score_entry(entry, input_norm, input_tokens, explain=None):
         if is_multi:
             # Multi-word keyword: exact substring wins (but only for phrases of
             # at least 5 chars: "up d" must not match inside "backup di");
-            # otherwise every unique content word must be present.
+            # spaceless match runs only in Pass 2 fallback (fused words like "come tichiami").
             if len(kw) >= 5 and kw in input_norm:
                 score += 2
                 if explain is not None:
                     explain.append(f"  +2.00 phrase '{kw}'")
                 continue
+            if allow_spaceless:
+                kw_nosp = kw.replace(" ", "")
+                if len(kw_nosp) >= 6 and kw_nosp in input_nosp:
+                    score += 2
+                    if explain is not None:
+                        explain.append(f"  +2.00 spaceless-phrase '{kw}'")
+                    continue
             if len(words) < 2:
                 continue
             total, all_found = 0.0, True
@@ -417,9 +425,14 @@ def match(db, text, ctx=None, commands=None, ground=None, guard=False):
     input_tokens = tokens(text)
     best, best_score = None, 0.0
     for entry in pool(db):
-        s = score_entry(entry, input_norm, input_tokens)
+        s = score_entry(entry, input_norm, input_tokens, allow_spaceless=False)
         if s > best_score:
             best_score, best = s, entry
+    if best is None:
+        for entry in pool(db):
+            s = score_entry(entry, input_norm, input_tokens, allow_spaceless=True)
+            if s > best_score:
+                best_score, best = s, entry
     # Score direct command cards early so a confident command query (e.g. "cosa fa rm -rf / ?")
     # is never hijacked by the previous turn's contextual rescue.
     bc, sc = None, 0.0

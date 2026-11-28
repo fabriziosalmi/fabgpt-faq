@@ -230,6 +230,22 @@ try {
   check(rCiao.ciaoChips.length === 4 && rCiao.ciaoChips.some(c => /Risolvi un problema/i.test(c)), 'Home ciao: opens 4 multi-turn intent branches', JSON.stringify(rCiao.ciaoChips));
   check(rCiao.hasStep1 && rCiao.hasStep2, 'Home live runbook: Tappa 1/6 -> "avanti" -> Tappa 2/6 works', JSON.stringify(rCiao));
 
+  // Interactive regression test 5: Fused Italian words ("come tichiami ?") match st-identita & hide stale crumb
+  const rFused = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    const form = document.getElementById('composer-form');
+    inp.value = 'come tichiami ?';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise(r => setTimeout(r, 200));
+    const msgs = Array.from(document.querySelectorAll('.msg-bot .body')).map(b => b.innerText);
+    const last = msgs[msgs.length - 1] || '';
+    const crumbHidden = document.getElementById('ctxcrumb').hidden;
+    return { last, crumbHidden };
+  })()`);
+  check(/FabGPT/i.test(rFused.last) && !/Nessuna voce verificata/i.test(rFused.last), 'Home fused words: "come tichiami ?" matches identity (no fallback)', rFused.last.slice(0, 120));
+  check(rFused.crumbHidden, 'Home smalltalk/fallback: stale ctxcrumb is hidden');
+
   ws.close();
 } finally {
   chrome.kill();

@@ -45,8 +45,45 @@
       .trim();
   }
 
+  const VOCAB = new Set();
+
+  function buildVocab() {
+    VOCAB.clear();
+    const sources = (DB && DB.entries ? DB.entries : [])
+      .concat(DB && DB.smalltalk ? DB.smalltalk : [])
+      .concat(COMMANDS || []);
+    for (const item of sources) {
+      for (const kw of (item.keywords || [])) {
+        for (const w of norm(kw).split(' ')) if (w.length >= 3 && !STOPWORDS.has(w)) VOCAB.add(w);
+      }
+      if (item.question) {
+        for (const w of norm(item.question).split(' ')) if (w.length >= 3 && !STOPWORDS.has(w)) VOCAB.add(w);
+      }
+    }
+  }
+
   function tokens(s) {
-    return norm(s).split(' ').filter(t => t.length > 1 && !STOPWORDS.has(t));
+    const raw = norm(s).split(' ').filter(t => t.length > 1 && !STOPWORDS.has(t));
+    if (!VOCAB.size) return raw;
+    const out = [];
+    for (const t of raw) {
+      out.push(t);
+      if (t.length >= 6 && !VOCAB.has(t)) {
+        for (let k = 2; k <= t.length - 3; k++) {
+          const left = t.slice(0, k), right = t.slice(k);
+          if (STOPWORDS.has(left) && VOCAB.has(right)) {
+            if (!out.includes(right)) out.push(right);
+            break;
+          }
+          if (k >= 3 && VOCAB.has(left) && VOCAB.has(right)) {
+            if (!out.includes(left)) out.push(left);
+            if (!out.includes(right)) out.push(right);
+            break;
+          }
+        }
+      }
+    }
+    return out;
   }
 
   function bigrams(w) {
@@ -105,16 +142,21 @@
     return best;
   }
 
-  function scoreEntry(entry, inputNorm, inputTokens) {
+  function scoreEntry(entry, inputNorm, inputTokens, allowSpaceless) {
     let score = 0;
+    const inputNoSp = (allowSpaceless && inputNorm) ? inputNorm.replace(/ /g, '') : '';
     for (const raw of entry.keywords) {
       const kw = norm(raw);
       if (!kw) continue;
       if (kw.includes(' ')) {
         // Multi-word keyword: exact substring wins (but only for phrases of
         // at least 5 chars: "up d" must not match inside "backup di");
-        // otherwise every unique content word must be present.
+        // spaceless match runs only in Pass 2 fallback (fused words like "come tichiami").
         if (kw.length >= 5 && inputNorm.includes(kw)) { score += 2; continue; }
+        if (allowSpaceless) {
+          const kwNoSp = kw.replace(/ /g, '');
+          if (kwNoSp.length >= 6 && inputNoSp.includes(kwNoSp)) { score += 2; continue; }
+        }
         const words = [...new Set(kw.split(' ').filter(w => w.length > 1 && !STOPWORDS.has(w)))];
         if (words.length < 2) continue;
         let total = 0, all = true;
@@ -171,8 +213,17 @@
     const pool = DB.entries.concat(DB.smalltalk || []);
     let best = null, bestScore = 0;
     for (const entry of pool) {
-      const s = scoreEntry(entry, inputNorm, inputTokens);
+      const s = scoreEntry(entry, inputNorm, inputTokens, false);
       if (s > bestScore) { bestScore = s; best = entry; }
+    }
+    // Pass 2 (fused-word rescue): only when Pass 1 found no match, retry with spaceless
+    // phrase matching so fused Italian queries ("come tichiami ?", "cosèunwaf") resolve
+    // cleanly with zero interference on normal queries.
+    if (!best) {
+      for (const entry of pool) {
+        const s = scoreEntry(entry, inputNorm, inputTokens, true);
+        if (s > bestScore) { bestScore = s; best = entry; }
+      }
     }
     // Pre-score direct command cards so a confident command query (e.g. "rm -rf /")
     // is never hijacked by the previous turn's contextual rescue (mirrored in qa.py).
@@ -554,13 +605,11 @@
       '</svg>';
   }
 
-  const GATE_TICKS_HTML = '<span class="gate-meter" title="13/13 quality gate superati · risposta verificata" aria-hidden="true">' + '<i></i>'.repeat(13) + '</span>';
-
   function addBotRow(layerLabel) {
     const row = document.createElement('div');
     row.className = 'msg msg-bot';
     const pill = layerLabel
-      ? '<div class="layer-pill">' + GATE_TICKS_HTML + escapeHtml(layerLabel) + '</div>'
+      ? '<div class="layer-pill">' + escapeHtml(layerLabel) + '</div>'
       : '';
     row.innerHTML = '<div class="avatar">' + signalSvg() + '</div><div class="content">' + pill + '<div class="body"></div></div>';
     chatEl.appendChild(row);
@@ -1625,7 +1674,11 @@
   };
 
   function crumbForEntry(entry) {
-    if (!entry) return;
+    if (!entry || (!entry.slug && entry.kind !== 'command')) {
+      const cb = document.getElementById('ctxcrumb');
+      if (cb) cb.hidden = true;
+      return;
+    }
     if (entry.kind === 'command' && entry.group && entry.cardId) {
       updateCrumb('cmd', entry.question, 'comandi/' + entry.group + '/#' + entry.cardId);
     } else if (entry.slug) {
@@ -1710,6 +1763,7 @@
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();
     bySlug = Object.create(null);
     for (const e of DB.entries) bySlug[e.slug] = e;
+    buildVocab();
 
     const heroCard = document.getElementById('hero-card');
     const heroCount = document.getElementById('hero-count');
@@ -1727,7 +1781,8 @@
         chatEl.querySelectorAll('.msg').forEach(el => el.remove());
         if (heroCard) heroCard.classList.remove('dismissed');
         document.body.classList.add('is-empty');
-        if (ctxCrumb) ctxCrumb.hidden = true;
+        const cb = document.getElementById('ctxcrumb');
+        if (cb) cb.hidden = true;
         if (jumpBtn) jumpBtn.hidden = true;
         sessionTurns.length = 0;
         lastEntry = null;
