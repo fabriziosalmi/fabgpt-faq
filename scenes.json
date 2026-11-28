@@ -2639,5 +2639,220 @@
         ]
       }
     ]
+  },
+  "teorema-cap-pacelc": {
+    "archetype": "DecisionRouter",
+    "title": "Teorema CAP: Partizione di Rete (CP vs AP)",
+    "caption": "Quando la rete si divide (P), scegli tra coerenza forte (CP) o disponibilita continua (AP)",
+    "nodes": [
+      {
+        "label": "Partizione di Rete (P)",
+        "sub": "Link tra nodi interrotto",
+        "badge": "Failure",
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "CP (Consistenza)",
+        "sub": "etcd · Postgres sync · blocca minoranza",
+        "badge": "Strong",
+        "highlight": true,
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "AP (Disponibilita)",
+        "sub": "DNS · Cassandra · CF KV (eventual)",
+        "badge": "Always-On",
+        "highlight": true,
+        "lines": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "media-vs-mediana-percentili": {
+    "archetype": "CompareSplit",
+    "title": "Media vs Percentili (p50, p95, p99)",
+    "caption": "Gli outlier nascondono la latenza reale nella media: misura sempre p95 e p99 su istogrammi",
+    "nodes": [
+      {
+        "label": "Mediana (p50)",
+        "sub": "Esperienza tipica del 50%",
+        "badge": "Typical",
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "Tail p95 / p99",
+        "sub": "5% e 1% peggiore degli utenti",
+        "badge": "SLO",
+        "highlight": true,
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "label": "Outlier & Media",
+        "sub": "Distorce medie e medie di medie",
+        "badge": "Trap",
+        "lines": [
+          1,
+          5
+        ]
+      }
+    ]
+  },
+  "sql-join-differenze": {
+    "archetype": "ConceptSpotlight",
+    "title": "SQL JOIN & Trappola del WHERE su LEFT JOIN",
+    "caption": "Filtrare la tabella destra nel WHERE scarta i NULL: sposta sempre la condizione dentro ON",
+    "nodes": [
+      {
+        "label": "Tabella Sinistra (A)",
+        "sub": "users · tutte le righe tenute",
+        "badge": "LEFT",
+        "highlight": true,
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "Clausola ON",
+        "sub": "o.user_id = u.id AND status='paid'",
+        "badge": "Safe Filter",
+        "highlight": true,
+        "lines": [
+          3,
+          3
+        ]
+      },
+      {
+        "label": "Aggregazione",
+        "sub": "count(o.id) preserva 0 ordini",
+        "badge": "GROUP BY",
+        "lines": [
+          1,
+          4
+        ]
+      }
+    ]
+  },
+  "licenze-open-source-confronto": {
+    "archetype": "CompareSplit",
+    "title": "Spettro Licenze: Permissive vs Copyleft vs BSL",
+    "caption": "MIT/Apache 2.0 per massima adozione; AGPLv3 per reciprocita SaaS; BSL per source-available",
+    "nodes": [
+      {
+        "label": "MIT / Apache 2.0",
+        "sub": "Uso chiuso OK + patent grant",
+        "badge": "Permissive",
+        "highlight": true,
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "GPLv3 / AGPLv3",
+        "sub": "Derivati open (AGPL copre SaaS)",
+        "badge": "Copyleft",
+        "highlight": true,
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "BSL / SSPL",
+        "sub": "Codice visibile · no SaaS rivale",
+        "badge": "Source-Av.",
+        "lines": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "mito-lucchetto-https-phishing": {
+    "archetype": "DecisionRouter",
+    "title": "HTTPS Cifra il Trasporto, Non Verifica l'Onesta",
+    "caption": "Anche oltre il 90% dei siti di phishing usa TLS valido: controlla il dominio e usa Passkey",
+    "nodes": [
+      {
+        "label": "Connessione TLS",
+        "sub": "Cifra i pacchetti sul Wi-Fi",
+        "badge": "Transport",
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "Dominio Reale",
+        "sub": "Verifica registrable domain",
+        "badge": "Check",
+        "highlight": true,
+        "lines": [
+          1,
+          1
+        ]
+      },
+      {
+        "label": "Passkey / Manager",
+        "sub": "Non compila su domini fasulli",
+        "badge": "Anti-Phish",
+        "highlight": true,
+        "lines": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "iso-8601-utc-timezone": {
+    "archetype": "PipelineFlow",
+    "title": "Date nei Sistemi: UTC dentro, Timezone fuori",
+    "caption": "Salva istanti in ISO 8601 UTC (TIMESTAMPTZ) e converti in Europe/Rome solo nella UI",
+    "nodes": [
+      {
+        "label": "Input / API",
+        "sub": "2026-11-28T14:30:00Z",
+        "badge": "ISO 8601",
+        "highlight": true,
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "Database UTC",
+        "sub": "TIMESTAMPTZ · zero bug DST",
+        "badge": "Storage",
+        "highlight": true,
+        "lines": [
+          1,
+          2
+        ]
+      },
+      {
+        "label": "UI Utente",
+        "sub": "Render in IANA Europe/Rome",
+        "badge": "Display",
+        "lines": [
+          2,
+          2
+        ]
+      }
+    ]
   }
 }
