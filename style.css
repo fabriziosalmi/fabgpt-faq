@@ -1830,41 +1830,59 @@ body:not(.is-empty) .starter-grid {
   color: var(--accent);
 }
 
-/* 2x2 Whisper-Quiet Ghost Starter Grid (composer stays the visual focal point) */
+/* Single-row minimal monochrome starter micro-pills (composer stays 100% focal point) */
 .starter-grid {
   max-width: 840px;
   margin: 14px auto 4px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-@media (max-width: 540px) {
-  .starter-grid { grid-template-columns: 1fr; }
-}
-.starter-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.4;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: none;
-  opacity: 0.72;
-  transition: border-color var(--t), background-color var(--t), opacity var(--t);
+  justify-content: center;
+  gap: 6px 10px;
 }
-.starter-card:hover,
-.starter-card:focus-visible {
-  opacity: 1;
+.starter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font: 500 13px/1.3 var(--font-sans);
+  cursor: pointer;
+  transition: color var(--t), border-color var(--t), background-color var(--t);
+}
+.starter-pill svg {
+  flex: 0 0 auto;
+  opacity: 0.7;
+  transition: opacity var(--t), color var(--t);
+}
+.starter-pill code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+}
+.starter-pill:hover,
+.starter-pill:focus-visible {
+  color: var(--text);
   border-color: var(--accent);
   background: var(--bg-soft);
+}
+.starter-pill:hover svg,
+.starter-pill:focus-visible svg {
+  opacity: 1;
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .starter-pill {
+    min-height: 36px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+  }
 }
 .starter-card .sc-main {
   display: inline-flex;
