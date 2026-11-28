@@ -24853,7 +24853,8 @@
       ],
       "suggest": [
         "uglyfeed-avvio-docker-e-configurazione",
-        "proxxx-server-mcp-e-sicurezza-default"
+        "proxxx-server-mcp-e-sicurezza-default",
+        "progetti-open-source-fabrizio-salmi"
       ]
     },
     {
@@ -24875,7 +24876,8 @@
         "In alternativa UglyFeed è installabile via pip (`uglypy`) o eseguibile in automazione tramite GitHub Actions. Licenza **AGPL-3.0**; la documentazione include una nota esplicita sull'uso responsabile per evitare generazione di contenuti ingannevoli."
       ],
       "suggest": [
-        "uglyfeed-pipeline-rss-riscrittura-llm"
+        "uglyfeed-pipeline-rss-riscrittura-llm",
+        "progetti-open-source-fabrizio-salmi"
       ]
     },
     {
@@ -24902,7 +24904,8 @@
       ],
       "suggest": [
         "blacklists-licenza-gpl3-only-e-attribuzione",
-        "patterns-copertura-reale-owasp-crs"
+        "patterns-copertura-reale-owasp-crs",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -24924,7 +24927,8 @@
         "Usare la lista sul proprio DNS/resolver non impone alcun obbligo. Ridistribuirla invece richiede di mantenere la stessa licenza, conservare le attribuzioni e distribuire insieme il file `NOTICES.txt` generato con la release (mappa completa in `SOURCES.md` e `LICENSING.md`)."
       ],
       "suggest": [
-        "blacklists-domini-formati-pihole-unbound-rpz"
+        "blacklists-domini-formati-pihole-unbound-rpz",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -24951,7 +24955,8 @@
       ],
       "suggest": [
         "caddy-mib-error-count-timeout-sliding-window",
-        "caddy-waf-fasi-ispezione-anomaly-scoring"
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -24976,7 +24981,8 @@
       "suggest": [
         "caddy-mib-ban-ip-errori-http-caddy",
         "caddy-waf-installazione-xcaddy-o-docker",
-        "caddy-waf-fasi-ispezione-anomaly-scoring"
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -24985,13 +24991,13 @@
       "question": "Come ispeziona le richieste caddy-waf e come funziona l'anomaly scoring?",
       "vertical": "security",
       "keywords": [
-        "caddy-waf",
-        "waf",
-        "caddy",
         "anomaly scoring",
         "fasi",
         "re2",
-        "http.handlers.waf"
+        "http.handlers.waf",
+        "caddy-waf fasi",
+        "caddy-waf ispezione",
+        "caddy-waf anomaly scoring"
       ],
       "answers": [
         "**caddy-waf** (`http.handlers.waf`) ispeziona il traffico HTTP in **4 fasi**: Fase 1 (allowlist IP, blacklist IP/DNS, rate limit, GeoIP/ASN/Tor, URL e header richiesta), Fase 2 (body richiesta), Fase 3 (header risposta) e Fase 4 (body risposta). Ogni regola in match somma il proprio `score` al totale della richiesta: al raggiungimento di `anomaly_threshold` la richiesta viene bloccata con `403` prima di toccare l'app.",
@@ -24999,7 +25005,8 @@
       ],
       "suggest": [
         "caddy-waf-installazione-xcaddy-o-docker",
-        "caddy-waf-limiti-memoria-body-e-geoip"
+        "caddy-waf-limiti-memoria-body-e-geoip",
+        "cos-e-un-waf-web-application-firewall"
       ],
       "ref3p": {
         "label": "Caddy Module Registry: http.handlers.waf",
@@ -25012,14 +25019,16 @@
       "question": "Come si installa caddy-waf in produzione: xcaddy, Docker, binario precompilato o caddy add-package?",
       "vertical": "security",
       "keywords": [
-        "caddy-waf",
-        "xcaddy",
+        "xcaddy build",
         "docker",
         "add-package",
         "ghcr",
         "installazione",
         "agpl",
-        "sha256sums"
+        "sha256sums",
+        "caddy-waf installazione",
+        "caddy-waf docker",
+        "installa caddy-waf"
       ],
       "answers": [
         "Per ambienti riproducibili e automatizzati le scelte consigliate sono tre: **build con `xcaddy`** (richiede Go **1.26.0+** e Caddy **v2.11+**), **immagine Docker multi-arch su GHCR** (`linux/amd64` e `linux/arm64`, tag senza prefisso `v`, es. `0.4.18`), oppure il **binario precompilato** allegato alle release da `v0.4.18` (Linux, macOS e Windows) con `SHA256SUMS` e build provenance attestation.\n\n```bash\n# Opzione 1: xcaddy (consigliata per build custom con altri plugin)\nxcaddy build --with github.com/fabriziosalmi/caddy-waf\n./caddy list-modules | grep waf   # atteso: http.handlers.waf\n\n# Opzione 2: Docker GHCR (pinna sempre la versione esatta, senza prefisso v)\ndocker pull ghcr.io/fabriziosalmi/caddy-waf:0.4.18\ndocker run --rm -p 8080:8080 ghcr.io/fabriziosalmi/caddy-waf:0.4.18\n```",
@@ -25028,7 +25037,8 @@
       "suggest": [
         "caddy-waf-fasi-ispezione-anomaly-scoring",
         "caddy-waf-hot-reload-regole-e-metriche",
-        "caddy-waf-limiti-memoria-body-e-geoip"
+        "caddy-waf-limiti-memoria-body-e-geoip",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25037,7 +25047,6 @@
       "question": "Come evita caddy-waf di saturare la RAM su upload o risposte grandi?",
       "vertical": "security",
       "keywords": [
-        "caddy-waf",
         "memoria",
         "ram",
         "max_request_body_size",
@@ -25046,7 +25055,9 @@
         "geoip_fail_open",
         "caddy-waf saturare ram",
         "caddy-waf memoria ram",
-        "caddy-waf upload risposte grandi"
+        "caddy-waf upload risposte grandi",
+        "caddy-waf streaming",
+        "caddy-waf body"
       ],
       "answers": [
         "I body delle richieste sono letti tramite `io.LimitReader` con limite `max_request_body_size` (default **10 MiB**) e poi ricostruiti con `io.MultiReader` così l'upstream riceve il payload integro senza doppie copie inutili. Il body di risposta viene bufferizzato **solo** se esistono regole di Fase 4, mai oltre `max_response_body_size` (10 MiB).",
@@ -25054,7 +25065,8 @@
       ],
       "suggest": [
         "caddy-waf-fasi-ispezione-anomaly-scoring",
-        "caddy-waf-hot-reload-regole-e-metriche"
+        "caddy-waf-hot-reload-regole-e-metriche",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25063,13 +25075,15 @@
       "question": "caddy-waf supporta hot reload delle regole e un endpoint di metriche?",
       "vertical": "security",
       "keywords": [
-        "caddy-waf",
         "hot reload",
         "fsnotify",
         "waf_metrics",
         "metriche",
         "blacklist",
-        "prometheus"
+        "prometheus",
+        "caddy-waf hot reload",
+        "caddy-waf metriche",
+        "caddy-waf fsnotify"
       ],
       "answers": [
         "Sì: **caddy-waf** usa watcher `fsnotify` sui file delle regole (`rules.json`), della IP blacklist (`ip_blacklist.txt`, memorizzata in una prefix trie IPv4/IPv6) e della DNS blacklist (`dns_blacklist.txt`), ricaricandoli a caldo senza riavviare Caddy.",
@@ -25077,7 +25091,8 @@
       ],
       "suggest": [
         "caddy-waf-fasi-ispezione-anomaly-scoring",
-        "caddy-waf-installazione-xcaddy-o-docker"
+        "caddy-waf-installazione-xcaddy-o-docker",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25101,7 +25116,8 @@
       ],
       "suggest": [
         "certmate-istanza-singola-alta-disponibilita",
-        "certmate-avvio-rapido-docker"
+        "certmate-avvio-rapido-docker",
+        "cos-e-un-waf-web-application-firewall"
       ],
       "ref3p": {
         "label": "RFC 9773: ACME Renewal Information (ARI)",
@@ -25131,7 +25147,8 @@
       ],
       "suggest": [
         "certmate-istanza-singola-alta-disponibilita",
-        "certmate-server-mcp-agenti-ai"
+        "certmate-server-mcp-agenti-ai",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25154,7 +25171,8 @@
       ],
       "suggest": [
         "certmate-avvio-rapido-docker",
-        "certmate-server-acme-interno-mtls"
+        "certmate-server-acme-interno-mtls",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25178,7 +25196,8 @@
       ],
       "suggest": [
         "certmate-certificati-47-giorni-e-ari",
-        "certmate-server-mcp-agenti-ai"
+        "certmate-server-mcp-agenti-ai",
+        "cos-e-un-waf-web-application-firewall"
       ],
       "ref3p": {
         "label": "RFC 8555: Automatic Certificate Management Environment (ACME)",
@@ -25207,7 +25226,8 @@
       ],
       "suggest": [
         "certmate-avvio-rapido-docker",
-        "proxxx-server-mcp-e-sicurezza-default"
+        "proxxx-server-mcp-e-sicurezza-default",
+        "progetti-open-source-fabrizio-salmi"
       ]
     },
     {
@@ -25234,7 +25254,8 @@
       ],
       "suggest": [
         "zonecontrol-yaml-multi-dominio-cloudflare",
-        "certmate-avvio-rapido-docker"
+        "certmate-avvio-rapido-docker",
+        "cos-e-gitops"
       ]
     },
     {
@@ -25258,7 +25279,8 @@
       ],
       "suggest": [
         "lws-modello-sicurezza-credenziali-ssh",
-        "proxmox-lxc-autoscale-cgroup-e-sicurezza"
+        "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+        "cos-e-proxmox-ve"
       ]
     },
     {
@@ -25284,7 +25306,8 @@
       ],
       "suggest": [
         "lws-cli-unificata-proxmox-lxc-docker",
-        "proxmox-vm-autoscale-dry-run-prometheus"
+        "proxmox-vm-autoscale-dry-run-prometheus",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25312,7 +25335,8 @@
       "suggest": [
         "patterns-installazione-archivi-firmati",
         "patterns-bad-bot-e-traefik",
-        "caddy-waf-fasi-ispezione-anomaly-scoring"
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "cos-e-un-waf-web-application-firewall"
       ],
       "ref3p": {
         "label": "OWASP Core Rule Set (CRS)",
@@ -25342,7 +25366,8 @@
       ],
       "suggest": [
         "patterns-copertura-reale-owasp-crs",
-        "patterns-bad-bot-e-traefik"
+        "patterns-bad-bot-e-traefik",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25367,7 +25392,8 @@
       "suggest": [
         "patterns-copertura-reale-owasp-crs",
         "patterns-installazione-archivi-firmati",
-        "caddy-waf-fasi-ispezione-anomaly-scoring"
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25394,7 +25420,8 @@
       ],
       "suggest": [
         "proxmox-lxc-autoscale-cpu-pinning-tier",
-        "proxmox-vm-autoscale-numa-hotplug"
+        "proxmox-vm-autoscale-numa-hotplug",
+        "cos-e-proxmox-ve"
       ]
     },
     {
@@ -25418,7 +25445,8 @@
       ],
       "suggest": [
         "proxmox-lxc-autoscale-cgroup-e-sicurezza",
-        "proxmox-vm-autoscale-numa-hotplug"
+        "proxmox-vm-autoscale-numa-hotplug",
+        "cos-e-proxmox-ve"
       ]
     },
     {
@@ -25445,7 +25473,8 @@
       ],
       "suggest": [
         "proxmox-vm-autoscale-dry-run-prometheus",
-        "proxmox-lxc-autoscale-cgroup-e-sicurezza"
+        "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+        "cos-e-proxmox-ve"
       ]
     },
     {
@@ -25468,7 +25497,8 @@
       ],
       "suggest": [
         "proxmox-vm-autoscale-numa-hotplug",
-        "proxmox-lxc-autoscale-cgroup-e-sicurezza"
+        "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+        "cos-e-proxmox-ve"
       ]
     },
     {
@@ -25496,7 +25526,8 @@
       ],
       "suggest": [
         "proxxx-gitops-state-export-diff-apply",
-        "proxxx-hitl-telegram-e-incident-freeze"
+        "proxxx-hitl-telegram-e-incident-freeze",
+        "cos-e-proxmox-ve"
       ]
     },
     {
@@ -25520,7 +25551,8 @@
       ],
       "suggest": [
         "proxxx-hitl-telegram-e-incident-freeze",
-        "proxxx-audit-log-hmac-e-doctor"
+        "proxxx-audit-log-hmac-e-doctor",
+        "cos-e-proxmox-ve"
       ]
     },
     {
@@ -25544,7 +25576,8 @@
       ],
       "suggest": [
         "proxxx-server-mcp-e-sicurezza-default",
-        "proxxx-audit-log-hmac-e-doctor"
+        "proxxx-audit-log-hmac-e-doctor",
+        "cos-e-proxmox-ve"
       ]
     },
     {
@@ -25567,7 +25600,8 @@
       ],
       "suggest": [
         "proxxx-hitl-telegram-e-incident-freeze",
-        "certmate-server-mcp-agenti-ai"
+        "certmate-server-mcp-agenti-ai",
+        "progetti-open-source-fabrizio-salmi"
       ]
     },
     {
@@ -25594,7 +25628,8 @@
       ],
       "suggest": [
         "proxxx-cockpit-proxmox-quickstart",
-        "proxxx-hitl-telegram-e-incident-freeze"
+        "proxxx-hitl-telegram-e-incident-freeze",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25621,7 +25656,8 @@
       ],
       "suggest": [
         "wildbox-deploy-docker-backup-restore",
-        "certmate-avvio-rapido-docker"
+        "certmate-avvio-rapido-docker",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25647,7 +25683,8 @@
       ],
       "suggest": [
         "wildbox-architettura-piattaforma-sicurezza",
-        "certmate-avvio-rapido-docker"
+        "certmate-avvio-rapido-docker",
+        "cos-e-un-waf-web-application-firewall"
       ]
     },
     {
@@ -25673,7 +25710,8 @@
         "È compatibile out-of-the-box con il **piano Free** di Cloudflare, salta eventuali parametri non supportati senza interrompere il job e si integra con GitHub Actions (cron giornaliero o `workflow_dispatch`) leggendo `CLOUDFLARE_API_TOKEN` dai GitHub Secrets e salvando lo snapshot applicato in `output/`."
       ],
       "suggest": [
-        "cf-box-toolkit-multi-account-cloudflare"
+        "cf-box-toolkit-multi-account-cloudflare",
+        "cos-e-gitops"
       ]
     }
   ],
