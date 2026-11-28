@@ -1704,6 +1704,36 @@ https://chat.fabriziosalmi.com/q/cilium-cni-ebpf-kube-proxy-replacement/
 
 Cilium (progetto CNCF Graduated) è una CNI per Kubernetes basata su eBPF che gestisce networking, load balancing, sicurezza e observability direttamente nel kernel Linux senza generare migliaia di regole iptables sequenziali (che degradano al crescere dei Service). Vantaggi concreti in produzione: kube-proxy replacement: routing L4 in O(1) tramite mappe eBPF invece di catene iptables O(N). Sicurezza L3/L4/L7 + cifratura trasparente: NetworkPolicy identity-aware (anche su path HTTP/DNS) e crittografia nodo-a-nodo con WireGuard attivabile con un flag. Hubble: mappa live del traffico di rete tra Pod, DNS lookup e drop di policy. cilium status --wait hubble observe --namespace prod --verdict DROPPED Richiede kernel Linux recente (5.10+ consigliato) ed è ormai la scelta predefinita su cluster moderni (incluso Talos e GKE Dataplane V2).
 
+## Come funziona l'autenticazione OIDC keyless da GitHub Actions verso AWS e GCP senza chiavi statiche?
+https://chat.fabriziosalmi.com/q/github-actions-oidc-keyless-aws-gcp/
+
+Salvare AWS_ACCESS_KEY_ID o file JSON di Service Account nei secrets di GitHub è un rischio evitabile: se un token statico trapela resta valido finché qualcuno lo ruota. Con OpenID Connect (OIDC), GitHub emette un JWT firmato a vita brevissima (pochi minuti) legato al singolo repository, branch o environment. AWS IAM (Identity Provider OIDC) e GCP (Workload Identity Federation) verificano la firma del JWT e le condizioni sul claim sub (es. repo:org/app:ref:refs/heads/main) e rilasciano credenziali temporanee STS solo per quel job. permissions: id-token: write contents: read steps: uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d4db1c3be92 with: role-to-assume: arn:aws:iam::123456789012:role/ci-deploy-prod aws-region: eu-south-1 Regola d'oro: nella trust policy del ruolo cloud limita sempre sia il repository sia il branch o l'environment protetto, mai un wildcard sull'intera organizzazione.
+
+## Perché fare il pinning delle GitHub Actions per commit SHA completo invece del tag v4?
+https://chat.fabriziosalmi.com/q/github-actions-pinning-commit-sha-supply-chain/
+
+Un tag Git come @v4 è mutabile: se l'account del maintainer di una Action di terze parti viene compromesso (come nell'incidente tj-actions/changed-files del 2025), l'attaccante può spostare il tag v4 su un commit malevolo che esfiltra tutti i secrets dei tuoi workflow. Fare il pinning sul commit SHA completo a 40 caratteri rende il riferimento immutabile (Git verifica l'hash crittografico dell'albero). Aggiungi il tag umano come commento a fianco così Dependabot o Renovate continuano a proporre gli aggiornamenti in PR. steps: uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2 uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0 Abilita in parallelo l'opzione di organizzazione/repo che permette solo Actions verificate o pinnate a SHA, e combina permissions: contents: read di default in testa al file.
+
+## Renovate vs Dependabot: quale scegliere per automatizzare gli aggiornamenti delle dipendenze?
+https://chat.fabriziosalmi.com/q/renovate-vs-dependabot-aggiornamento-dipendenze/
+
+Entrambi aprono Pull Request automatiche quando escono nuove versioni di librerie, immagini Docker o GitHub Actions, ma Renovate offre un controllo molto più granulare per team e infrastrutture multi-repo: Dependabot: zero setup su GitHub, integrato con GitHub Security Advisories, ottimo per repo piccoli; meno flessibile nel raggruppare PR e nel gestire digest Docker o regex custom. Renovate: gira su GitHub, GitLab self-hosted e Gitea; supporta minimumReleaseAge (cooldown di 3-7 giorni per evitare di installare subito un pacchetto compromesso appena pubblicato), raggruppamento intelligente (groupName), automerge solo su patch/digest con CI verde e regex manager per file custom. { "extends": ["config:recommended", "helpers:pinGitHubActionDigests"], "minimumReleaseAge": "5 days", "packageRules": [ { "matchUpdateTypes": ["patch", "digest"], "automerge": true } ] } Il cooldown di 3-7 giorni è oggi una delle difese più efficaci contro gli attacchi supply chain zero-day su npm e PyPI.
+
+## Come si configurano pre-commit hooks locali e CI gates con gitleaks, ruff, shellcheck e hadolint?
+https://chat.fabriziosalmi.com/q/pre-commit-hooks-gitleaks-ruff-shellcheck-hadolint/
+
+Fermare una chiave API o un bug di sintassi prima che entri nella history Git costa 1 secondo; revocare una chiave dopo il push costa ore di incident response. Usa il framework pre-commit con hook versionati per eseguire controlli deterministici in locale e replicali identici in CI (perché in locale un dev può sempre passare --no-verify). Il quartetto minimo ad altissimo ROI per repo infrastrutturali: gitleaks (secrets), ruff (Python), shellcheck (Bash) e hadolint (Dockerfile). # .pre-commit-config.yaml repos: repo: https://github.com/gitleaks/gitleaks rev: v8.24.2 hooks: [{ id: gitleaks }] repo: https://github.com/koalaman/shellcheck-precommit rev: v0.10.0 hooks: [{ id: shellcheck }] Attivalo con pre-commit install e in CI esegui pre-commit run --all-files (oppure gitleaks git --redact) come gate bloccante sulla PR.
+
+## Come si firmano e verificano le immagini container con Sigstore Cosign (keyless OIDC)?
+https://chat.fabriziosalmi.com/q/sigstore-cosign-firmare-verificare-immagini-container/
+
+Un tag Docker come myapp:latest o myapp:1.2 può essere sovrascritto da chiunque comprometta il registry. Sigstore Cosign permette di firmare crittograficamente il digest SHA-256 dell'immagine subito dopo la build in CI, senza dover gestire chiavi private a lunga durata (modalità keyless). In CI, Cosign usa il token OIDC di GitHub/GitLab per ottenere da Fulcio un certificato X.509 valido 10 minuti, firma il digest e registra la prova nel log pubblico di trasparenza Rekor. # Firma keyless in CI sul digest immutabile cosign sign --yes ghcr.io/org/app@sha256:9f86d081884c... # Verifica prima del deploy (o via Kyverno/Policy Controller) cosign verify ghcr.io/org/app@sha256:9f86d081884c... \ --certificate-oidc-issuer https://token.actions.githubusercontent.com \ --certificate-identity-regexp '^https://github\.com/org/app/' In Kubernetes applica una policy Kyverno/OPA che rifiuta qualsiasi Pod la cui immagine non supera la verifica Cosign.
+
+## Cos'è SLSA Provenance e come si generano attestazioni di build verificabili in CI/CD?
+https://chat.fabriziosalmi.com/q/slsa-provenance-attestazioni-build-verificabili/
+
+SLSA (Supply-chain Levels for Software Artifacts) definisce livelli progressivi di integrità per garantire che un binario o container sia davvero uscito dal tuo repository e dalla tua CI, senza manomissioni lungo il percorso. La SLSA Provenance è un documento JSON firmato (formato in-toto) che lega crittograficamente l'hash dell'artefatto prodotto al commit Git sorgente, al workflow CI esatto e al runner che lo ha compilato. Su GitHub Actions puoi generarla in 3 righe con l'azione ufficiale actions/attest-build-provenance. permissions: id-token: write attestations: write steps: uses: actions/attest-build-provenance@c074443f1aee8d4aeeae555aebba3282517141b2 with: subject-path: dist/myapp-linux-amd64 Chiunque scarichi la release può verificarne l'origine autentica con gh attestation verify dist/myapp-linux-amd64 --owner fabriziosalmi.
+
 # AI e LLM
 
 ## Cos'è la prompt injection e come ci si difende?
@@ -3128,6 +3158,11 @@ https://chat.fabriziosalmi.com/q/zfs-special-vdev-metadata-tuning/
 
 Uno Special VDEV in ZFS è un vdev separato (tipicamente un mirror di NVMe enterprise) dedicato ai metadati del pool, agli elenchi directory e opzionalmente ai blocchi piccoli (special_small_blocks) sotto una soglia scelta (es. 32K o 64K). Effetto pratico su un pool di HDD meccanici: ls, find, rsync, backup incrementali e accesso a milioni di file piccoli diventano velocissimi come su SSD, lasciando i file grandi sui dischi rotativi economici. zpool add tank special mirror /dev/disk/by-id/nvme-A /dev/disk/by-id/nvme-B zfs set special_small_blocks=32K tank/vmdata Attenzione critica: lo Special VDEV non è una cache rimovibile come L2ARC. Se perdi lo Special VDEV perdi l'intero pool! Deve avere sempre almeno la stessa ridondanza del pool principale (minimo mirror a 2 o 3 vie con SSD dotati di PLP).
 
+## Come si costruiscono Golden Images con Packer per infrastruttura immutabile su Proxmox e Cloud?
+https://chat.fabriziosalmi.com/q/packer-golden-images-infrastruttura-immutabile-proxmox/
+
+Installare pacchetti e patchare manualmente una VM dopo il boot introduce drift e tempi di avvio lenti. Con HashiCorp Packer (HCL2) automatizzi la creazione di Golden Images: parti da una ISO o cloud image Debian/Ubuntu verificata via SHA-256, applichi hardening CIS/Ansible, installi qemu-guest-agent e cloud-init, pulisci machine-id e chiavi SSH host, e congeli il template. Quando serve un aggiornamento di sicurezza non patchi in-place: ricompili la Golden Image in CI e ricrei le VM con OpenTofu. source "proxmox-iso" "debian12" { proxmox_url = "https://pve.internal:8006/api2/json" node = "pve01" vm_id = 9000 template_name = "debian12-golden-2026" qemu_agent = true cloud_init = true } Esegui packer validate . e packer build . su base mensile (o ad ogni CVE critica del kernel) per avere sempre template freschi e tracciati.
+
 # Cloudflare
 
 ## Cos'è GitOps e perché conviene?
@@ -4211,6 +4246,61 @@ Questi tre stati coprono quasi tutti i blocchi quotidiani dei Pod Kubernetes. Se
 https://chat.fabriziosalmi.com/q/kubernetes-resources-requests-limits-qos/
 
 Su Kubernetes requests serve allo scheduler per trovare un nodo con spazio libero, mentre limits impone il tetto runtime tramite cgroups: Memoria (incomprimibile): imposta sempre requests.memory == limits.memory per i servizi critici. Se un Pod supera il limit viene ucciso subito (OOMKilled); se manca il request, finisce in classe BestEffort (il primo a essere sfrattato sotto pressione). CPU (comprimibile): imposta sempre requests.cpu realistici (es. 200m), ma valuta bene se mettere limits.cpu troppo stretti: il CFS quota del kernel può causare CPU throttling pesante e picchi di latenza p99 anche quando il nodo ha core liberi. resources: requests: { cpu: "250m", memory: "512Mi" } limits: { memory: "512Mi" } Usa kubectl top pods o VPA (Vertical Pod Autoscaler) in modalità Off per leggere i consumi p95 reali prima di fissare i numeri.
+
+## Come si gestisce il remote state di OpenTofu/Terraform con state locking e cifratura?
+https://chat.fabriziosalmi.com/q/opentofu-terraform-remote-state-locking-cifratura/
+
+Il file terraform.tfstate contiene la mappa completa delle risorse create e spesso valori sensibili in chiaro: non va mai committato in Git né lasciato su un laptop. In produzione usa sempre un remote backend con versioning, cifratura at-rest e state locking per impedire che due apply simultanei corrompano lo stato. Su S3 (AWS o compatibile) abilita versioning, SSE-KMS e il lock nativo (use_lockfile = true in OpenTofu 1.10+ / Terraform 1.10+, senza più dover mantenere una tabella DynamoDB dedicata). OpenTofu aggiunge inoltre la cifratura client-side dello state con chiavi KMS o PBKDF2 prima ancora dell'upload. terraform { backend "s3" { bucket = "infra-tfstate-prod" key = "network/terraform.tfstate" region = "eu-south-1" encrypt = true use_lockfile = true } } Regola operativa: separa sempre lo state per ambiente e blast radius (rete, database, app) così un errore in staging non tocca mai la produzione.
+
+## Come funziona la drift detection e come si importano risorse esistenti in OpenTofu/Terraform?
+https://chat.fabriziosalmi.com/q/opentofu-terraform-drift-detection-import-block/
+
+Il configuration drift nasce quando qualcuno modifica una risorsa dalla console web o via CLI fuori da OpenTofu/Terraform. Per intercettarlo prima che un apply successivo sovrascriva modifiche critiche, schedula in CI un controllo giornaliero in sola lettura con tofu plan -detailed-exitcode: codice 0 nessun drift, 2 drift rilevato (notifica su Slack/Telegram/GitLab issue), 1 errore. Per portare sotto IaC risorse create a mano senza ricrearle, usa il blocco dichiarativo import (revisionabile in PR, superiore al vecchio comando imperativo) e il blocco removed quando vuoi sganciare una risorsa dallo state senza distruggerla. import { to = cloudflare_record.api id = "zone_id/record_id" } removed { from = aws_s3_bucket.legacy lifecycle { destroy = false } } Genera lo scheletro HCL automaticamente con tofu plan -generate-config-out=imported.tf, poi ripulisci e committa.
+
+## Meglio moduli con directory separate o Workspaces per gestire dev, staging e prod in OpenTofu/Terraform?
+https://chat.fabriziosalmi.com/q/opentofu-terraform-moduli-vs-workspaces-ambienti/
+
+Per separare dev, staging e prod in modo sicuro, directory separate che richiamano moduli versionati battono quasi sempre i Terraform Workspaces. I Workspaces condividono lo stesso codice, lo stesso backend e le stesse credenziali: basta un tofu workspace select dimenticato per distruggere la produzione. Con directory isolate (envs/dev, envs/staging, envs/prod), ogni ambiente ha il proprio file backend.tf, il proprio account/ruolo IAM e può puntare a una versione specifica del modulo (?ref=v1.4.2) per promuovere i cambiamenti in modo progressivo. # envs/prod/main.tf module "vpc" { source = "git::https://git.internal/infra/tf-vpc.git?ref=v1.4.2" cidr = "10.20.0.0/16" az_count = 3 } Usa i Workspaces solo per ambienti effimeri identici di breve durata (es. preview per singola Pull Request) dentro un account sandbox isolato.
+
+## Come si velocizzano le pipeline GitHub Actions con concurrency, caching e path filters?
+https://chat.fabriziosalmi.com/q/ottimizzare-github-actions-concurrency-cache-matrix/
+
+Tre leve tagliano del 60-80% il tempo e i minuti consumati su GitHub Actions senza ridurre la copertura dei test: concurrency con cancel-in-progress: true: se fai due push rapidi sullo stesso branch PR, cancella automaticamente la run obsoleta (mai abilitarlo sui job di deploy su main). Trigger puliti: usa push solo su main e pull_request sui branch di lavoro per evitare la doppia esecuzione identica a ogni push in PR; aggiungi paths-ignore per .md dove sensato. Caching nativo + job paralleli: spezza lint/unit test dai benchmark lenti in job paralleli e attiva il cache nativo su setup-python/setup-node/uv. concurrency: group: ci-${{ github.workflow }}-${{ github.ref }} cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} Usa fetch-depth: 1 su actions/checkout (default) e limita i processi paralleli interni al numero reale di vCPU del runner (4 su ubuntu-latest) per evitare OOM kill.
+
+## Come si configurano i GitLab CI Runner in produzione (Docker executor, cache e autoscaling)?
+https://chat.fabriziosalmi.com/q/gitlab-ci-runner-docker-executor-cache-autoscaling/
+
+Per un GitLab self-hosted o SaaS, evita lo shell executor (sporca l'host e mescola dipendenze tra job): usa sempre l'executor docker con immagini leggere pinnate per digest, limiti di memoria espliciti e privileged = false (ricorri a Kaniko o Buildah per costruire container senza Docker-in-Docker privilegiato). Per condividere la cache tra più runner abilita una cache distribuita su S3/MinIO nel config.toml; se hai picchi di carico usa il driver docker-autoscaler (o Kubernetes executor) che crea runner effimeri on-demand e li distrugge a fine job. [[runners]] name = "docker-runner-01" executor = "docker" [runners.docker] image = "python:3.12-slim" privileged = false memory = "4g" disable_cache = false Tieni sempre runner separati per i job protetti (deploy/release con tag prod) rispetto ai runner generici delle Merge Request.
+
+## Come si strutturano pipeline GitLab CI veloci con DAG (`needs`), `rules` e `artifacts`?
+https://chat.fabriziosalmi.com/q/gitlab-ci-needs-dag-rules-artifacts/
+
+Una pipeline GitLab CI classica a stage sequenziali blocca tutto finché il job più lento dello stage precedente non termina. Usando needs: trasformi la pipeline in un DAG (Directed Acyclic Graph): ogni job parte appena le sue dipendenze esatte sono verdi, tagliando il wall-clock anche del 50%. Sostituisci i vecchi only/except con rules: per controllare con precisione quando girare in MR, su main o sui tag, e imposta sempre expire_in sugli artifacts per non saturare il disco del server GitLab. test_api: stage: test needs: [build_wheel] script: ["pytest -n auto"] artifacts: when: always expire_in: 7 days reports: { junit: report.xml } rules: if: $CI_PIPELINE_SOURCE == "merge_request_event" if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH Centralizza lint, gitleaks e build in un repo ci-templates richiamato via include: project: pinnato a tag.
+
+## Come si scrive Ansible da produzione con idempotenza reale, `check_mode` e Roles?
+https://chat.fabriziosalmi.com/q/ansible-produzione-idempotenza-roles-check-mode/
+
+Il principio cardine di Ansible è l'idempotenza: rieseguire lo stesso playbook 10 volte sullo stesso server deve produrre changed=0 dalla seconda volta in poi. Se usi shell o command ovunque, perdi sia l'idempotenza sia il dry-run (--check --diff). Preferisci sempre i moduli nativi (apt, template, systemd_service, lineinfile) e, quando un comando shell è inevitabile, dichiara sempre creates: o changed_when:. Organizza il codice in Roles atomici e pinna le Collections in requirements.yml. name: Validate nginx config before reload ansible.builtin.command: nginx -t changed_when: false notify: Reload nginx Prima di ogni esecuzione in produzione lancia ansible-playbook site.yml --check --diff --limit web01 e passa tutti i playbook sotto ansible-lint in CI.
+
+## Come si usano Ansible Vault e il Dynamic Inventory (Proxmox/Cloud) in sicurezza?
+https://chat.fabriziosalmi.com/q/ansible-vault-secrets-dynamic-inventory-proxmox/
+
+In Ansible non salvare mai password, chiavi API o certificati in chiaro dentro group_vars/: usa Ansible Vault (o meglio ancora sops con community.sops) per cifrare i singoli valori sensibili con ansible-vault encrypt_string, lasciando in chiaro i nomi delle chiavi così i diff in Git restano leggibili. Quando il parco VM cresce su Proxmox o cloud, abbandona il file hosts.ini statico e passa al Dynamic Inventory (es. community.proxmox.proxmox): Ansible interroga l'API via token in sola lettura e raggruppa automaticamente gli host per tag. # inventory.proxmox.yml plugin: community.proxmox.proxmox url: https://pve.internal:8006 user: ansible@pve token_id: inventory token_secret: "{{ lookup('env', 'PROXMOX_TOKEN') }}" keyed_groups: key: proxmox_tags_parsed prefix: tag In CI passa la master password di Vault via variabile d'ambiente effimera (ANSIBLE_VAULT_PASSWORD_FILE temporaneo) e mai committata.
+
+## Blue-Green, Canary o Rolling deployment: quali differenze e come gestire il rollback?
+https://chat.fabriziosalmi.com/q/blue-green-vs-canary-vs-rolling-deployment/
+
+Scegliere la strategia di rilascio decide quanto rischio esponi agli utenti e quanto è rapido il rollback: Rolling update: sostituisce le istanze a lotti (default Kubernetes/Docker). Zero costi extra di infrastruttura, ma due versioni convivono durante il rollout e il rollback richiede un nuovo giro. Blue-Green: mantieni due ambienti completi (Blue live, Green nuova versione). Dopo i smoke test su Green, sposti il 100% del traffico sul load balancer in un istante; rollback in 1 secondo rispostando su Blue. Costa il doppio di compute durante il rilascio. Canary: instradi il 5-10% del traffico sulla nuova versione, monitori error rate e latenza p99 (SLO) e aumenti gradualmente fino al 100%. # Gateway API HTTPRoute: Canary 90/10 backendRefs: { name: api-v1, port: 80, weight: 90 } { name: api-v2, port: 80, weight: 10 } Attenzione al database: con tutte e tre le strategie, ogni migrazione schema deve essere retrocompatibile (pattern Expand-and-Contract).
+
+## A cosa servono Nix Flakes e Devbox per avere ambienti di sviluppo e CI riproducibili?
+https://chat.fabriziosalmi.com/q/nix-flakes-devbox-ambienti-riproducibili-ci/
+
+Docker risolve la riproducibilità in produzione ma spesso appesantisce lo sviluppo locale (mount lenti, IDE scollegato). Nix Flakes e Devbox (un wrapper ergonomico sopra Nix) fissano in un lockfile (flake.lock o devbox.lock) le versioni esatte, hash per hash, di compilatori, CLI (tofu, kubectl, python, node, jq) e librerie di sistema. Lo stesso identico ambiente che usi sul tuo Mac/Linux gira dentro GitHub Actions o GitLab CI senza drift tra Homebrew, apt e immagini base. { "packages": ["python@3.12", "uv@latest", "opentofu@1.9", "shellcheck@0.10"], "shell": { "init_hook": ["echo 'Devbox ready'"] } } Abbinato a direnv (use devbox o use flake), entrare nella cartella del progetto carica automaticamente le versioni esatte degli strumenti e li scarica appena esci.
+
+## Come si realizzano ambienti di preview effimeri per ogni Pull Request (e come si smontano automaticamente)?
+https://chat.fabriziosalmi.com/q/ambienti-preview-effimeri-per-pull-request/
+
+Un ephemeral preview environment (o Review App) crea un'istanza completa e isolata dell'applicazione per ogni Pull Request aperta (pr-142.preview.example.com) e la distrugge automaticamente al merge o alla chiusura della PR. Elimina la coda sull'unico ambiente di staging condiviso e permette a QA e stakeholder di provare le modifiche sul vivo. Il pattern funziona bene a tre scale: Cloudflare Pages/Workers per frontend statici/edge, Docker Compose con Traefik/Caddy su un host di test per team snelli, oppure namespace dedicati Kubernetes (pr-142) con Helm/Argo CD ApplicationSet. on: pull_request: types: [opened, synchronize, closed] jobs: cleanup: if: github.event.action == 'closed' runs-on: ubuntu-latest steps: run: kubectl delete namespace pr-${{ github.event.number }} --ignore-not-found Non dimenticare mai un job di garbage collection giornaliero (TTL 7 giorni) per rimuovere eventuali preview orfane e contenere i costi.
 
 # Musica e creatività
 

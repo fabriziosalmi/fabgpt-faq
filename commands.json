@@ -3979,6 +3979,199 @@
         "tcp-bbr-vs-cubic-latenza",
         "parametri-sysctl-hardening-kernel-linux"
       ]
+    },
+    {
+      "id": "tofu_plan_drift",
+      "group": "git-security",
+      "q": "Come controllo il drift OpenTofu/Terraform in CI con exit code dedicato?",
+      "keywords": [
+        "tofu plan detailed exitcode",
+        "terraform drift exitcode",
+        "controllo drift tofu",
+        "plan exitcode ci",
+        "drift opentofu exit code",
+        "tofu plan refresh only"
+      ],
+      "cmd": "tofu plan -refresh-only -detailed-exitcode",
+      "note": "Exit 0 = nessun drift, exit 2 = drift rilevato senza applicare modifiche, exit 1 = errore.",
+      "related": [
+        "opentofu-terraform-drift-detection-import-block",
+        "opentofu-terraform-remote-state-locking-cifratura"
+      ]
+    },
+    {
+      "id": "tofu_state_list",
+      "group": "git-security",
+      "q": "Come elenco le risorse tracciate nello state di OpenTofu/Terraform?",
+      "keywords": [
+        "tofu state list",
+        "terraform state list",
+        "risorse nello state terraform",
+        "elencare tfstate"
+      ],
+      "cmd": "tofu state list",
+      "note": "Mostra gli indirizzi delle risorse gestite; usa `tofu state show <indirizzo>` per ispezionarne gli attributi.",
+      "related": [
+        "opentofu-terraform-remote-state-locking-cifratura",
+        "cos-e-terraform-opentofu"
+      ]
+    },
+    {
+      "id": "ansible_check_diff",
+      "group": "git-security",
+      "q": "Come eseguo un dry-run Ansible mostrando esattamente le modifiche sui file?",
+      "keywords": [
+        "ansible check diff",
+        "ansible dry run",
+        "simulare playbook ansible",
+        "ansible-playbook check"
+      ],
+      "cmd": "ansible-playbook site.yml --check --diff --limit web01",
+      "note": "Non applica cambiamenti reali ma mostra il diff di template e configurazioni su un singolo host prima del rollout.",
+      "related": [
+        "ansible-produzione-idempotenza-roles-check-mode",
+        "cos-e-ansible"
+      ]
+    },
+    {
+      "id": "ansible_vault_encrypt_str",
+      "group": "git-security",
+      "q": "Come cifro una singola variabile segreta con Ansible Vault?",
+      "keywords": [
+        "ansible-vault encrypt_string",
+        "cifrare stringa ansible vault",
+        "encrypt_string ansible",
+        "segreto singolo ansible"
+      ],
+      "cmd": "ansible-vault encrypt_string 'super-secret' --name 'db_password'",
+      "note": "Produce un blocco YAML `!vault` incollabile in `group_vars/`, lasciando visibili i nomi delle chiavi nei diff Git.",
+      "related": [
+        "ansible-vault-secrets-dynamic-inventory-proxmox",
+        "come-gestire-i-secrets"
+      ]
+    },
+    {
+      "id": "sops_age_encrypt",
+      "group": "git-security",
+      "q": "Come cifro un file YAML/JSON di secrets con SOPS e chiave age?",
+      "keywords": [
+        "sops encrypt age",
+        "cifrare yaml con sops",
+        "comando sops age",
+        "sops -e -i"
+      ],
+      "cmd": "sops --encrypt --in-place --age age1xxxxxxxxxxxxxxxx secrets.yaml",
+      "note": "Cifra solo i valori mantenendo in chiaro le chiavi YAML; in CI decifra con `SOPS_AGE_KEY` da variabile effimera.",
+      "related": [
+        "git-crypt-vs-sops-age",
+        "come-gestire-i-secrets"
+      ]
+    },
+    {
+      "id": "cosign_verify_keyless",
+      "group": "git-security",
+      "q": "Come verifico la firma keyless Sigstore Cosign di un'immagine container?",
+      "keywords": [
+        "cosign verify keyless",
+        "verificare firma cosign",
+        "comando cosign verify",
+        "controllare firma container"
+      ],
+      "cmd": "cosign verify ghcr.io/org/app@sha256:DIGEST --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\\.com/org/app/'",
+      "note": "Verifica certificato Fulcio, identità OIDC del repo sorgente e inclusione nel transparency log Rekor.",
+      "related": [
+        "sigstore-cosign-firmare-verificare-immagini-container",
+        "cos-e-la-supply-chain-security"
+      ]
+    },
+    {
+      "id": "gh_attestation_verify",
+      "group": "git-security",
+      "q": "Come verifico la SLSA provenance di un binario rilasciato su GitHub?",
+      "keywords": [
+        "gh attestation verify",
+        "verificare provenance slsa",
+        "comando gh attestation",
+        "controllare attestazione build",
+        "gh attestation verify owner",
+        "verificare binario gh attestation"
+      ],
+      "cmd": "gh attestation verify ./dist/app-linux-amd64 --owner orgname",
+      "note": "Controlla crittograficamente che il file sia stato compilato dal workflow GitHub Actions autentico dell'organizzazione.",
+      "related": [
+        "slsa-provenance-attestazioni-build-verificabili",
+        "cos-e-la-supply-chain-security"
+      ]
+    },
+    {
+      "id": "gitleaks_git_scan",
+      "group": "git-security",
+      "q": "Come scansiono l'intera history Git per cercare secrets esposti con gitleaks?",
+      "keywords": [
+        "gitleaks git redact",
+        "scansionare secrets git",
+        "trovare password nella history git",
+        "comando gitleaks"
+      ],
+      "cmd": "gitleaks git --redact --verbose .",
+      "note": "`--redact` evita di stampare i segreti reali nei log CI; se trova un leak, ruota subito la credenziale oltre a riscrivere la history.",
+      "related": [
+        "pre-commit-hooks-gitleaks-ruff-shellcheck-hadolint",
+        "come-gestire-i-secrets"
+      ]
+    },
+    {
+      "id": "shellcheck_lint",
+      "group": "git-security",
+      "q": "Come analizzo tutti gli script Bash del repository con ShellCheck?",
+      "keywords": [
+        "shellcheck script bash",
+        "lint script bash",
+        "comando shellcheck",
+        "controllare errori bash",
+        "shellcheck warning",
+        "eseguire shellcheck"
+      ],
+      "cmd": "shellcheck -S warning scripts/*.sh",
+      "note": "Individua variabili non quotate, word splitting, exit code ignorati e bashism prima che rompano la produzione.",
+      "related": [
+        "pre-commit-hooks-gitleaks-ruff-shellcheck-hadolint",
+        "bash-scripting-le-basi-che-servono"
+      ]
+    },
+    {
+      "id": "trivy_image_scan",
+      "group": "git-security",
+      "q": "Come scansiono un'immagine container per CVE critiche bloccando la CI con Trivy?",
+      "keywords": [
+        "trivy image scan",
+        "scansionare cve docker trivy",
+        "trivy exit-code 1",
+        "vulnerabilita immagine container"
+      ],
+      "cmd": "trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 myapp:1.2.0",
+      "note": "Esce con codice 1 solo se esistono CVE HIGH/CRITICAL con fix disponibile, evitando falsi blocchi su pacchetti senza patch.",
+      "related": [
+        "cos-e-la-supply-chain-security",
+        "supply-chain-sbom-cyclonedx-spdx"
+      ]
+    },
+    {
+      "id": "syft_sbom_cyclonedx",
+      "group": "git-security",
+      "q": "Come genero un SBOM CycloneDX JSON da un'immagine container con Syft?",
+      "keywords": [
+        "syft sbom cyclonedx",
+        "generare sbom docker",
+        "comando syft cyclonedx",
+        "sbom immagine container"
+      ],
+      "cmd": "syft myapp:1.2.0 -o cyclonedx-json=sbom.cdx.json",
+      "note": "Estrae pacchetti OS e dipendenze applicative in formato CycloneDX pronto per compliance NIS2 e scansione Grype/Trivy.",
+      "related": [
+        "supply-chain-sbom-cyclonedx-spdx",
+        "cos-e-la-supply-chain-security"
+      ]
     }
   ]
 }
