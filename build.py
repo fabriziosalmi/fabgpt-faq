@@ -933,6 +933,160 @@ TOOLS = [
   inEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
 })();""",
     },
+    {
+        "slug": "calcolatore-zfs", "fn": "custom", "icon": "calc",
+        "title": "Calcolatore ZFS Pool e ARC",
+        "tagline": "Calcola capacita usabile reale, soglia 80% ZFS, tolleranza guasti e limiti zfs_arc_max per Proxmox VE. Tutto in locale nel browser.",
+        "related": ["perche-usare-zfs-su-proxmox", "zfs-ashift-recordsize-tuning", "zfs-slog-optane-sync-writes", "zfs-special-vdev-metadata-tuning"],
+        "custom_html": """<div class="tool-box">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px">
+    <label style="font-size:12.5px;color:var(--text-dim)">Dischi nel vdev<br><input id="zfs-n" type="number" min="1" max="24" value="4" style="margin-top:4px"></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Taglia disco (TB)<br><input id="zfs-tb" type="number" min="0.25" max="30" step="0.25" value="4" style="margin-top:4px"></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Topologia<br><select id="zfs-raid" style="margin-top:4px;width:100%"><option value="mirror">Mirror (2-way pairs)</option><option value="raidz1">RAIDZ1 (1 parita)</option><option value="raidz2" selected>RAIDZ2 (2 parita)</option><option value="raidz3">RAIDZ3 (3 parita)</option><option value="stripe">Stripe (0 ridondanza)</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">RAM host (GB)<br><input id="zfs-ram" type="number" min="4" max="1024" step="4" value="32" style="margin-top:4px"></label>
+  </div>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
+</div>""",
+        "custom_js": """(function () {
+  var nEl = document.getElementById('zfs-n');
+  var tbEl = document.getElementById('zfs-tb');
+  var raidEl = document.getElementById('zfs-raid');
+  var ramEl = document.getElementById('zfs-ram');
+  var out = document.getElementById('tool-out');
+  function calc() {
+    var n = Math.max(1, parseInt(nEl.value, 10) || 1);
+    var tb = Math.max(0.1, parseFloat(tbEl.value) || 1);
+    var mode = raidEl.value;
+    var ram = Math.max(4, parseInt(ramEl.value, 10) || 16);
+    var rawTb = n * tb;
+    var dataDisks = n, tol = '0 dischi (nessuna ridondanza)', err = '';
+    if (mode === 'mirror') {
+      if (n < 2 || n % 2 !== 0) err = 'Per mirror a coppie usa un numero pari di dischi (almeno 2).';
+      dataDisks = Math.floor(n / 2); tol = '1 disco per ogni coppia mirror';
+    } else if (mode === 'raidz1') {
+      if (n < 3) err = 'RAIDZ1 richiede almeno 3 dischi.';
+      dataDisks = Math.max(0, n - 1); tol = '1 disco guasto';
+    } else if (mode === 'raidz2') {
+      if (n < 4) err = 'RAIDZ2 richiede almeno 4 dischi.';
+      dataDisks = Math.max(0, n - 2); tol = '2 dischi guasti simultanei';
+    } else if (mode === 'raidz3') {
+      if (n < 5) err = 'RAIDZ3 richiede almeno 5 dischi.';
+      dataDisks = Math.max(0, n - 3); tol = '3 dischi guasti simultanei';
+    }
+    if (err) { out.innerHTML = '<p class="dns-diff">' + err + '</p>'; return; }
+    var usableTiB = dataDisks * tb * 0.90949 * 0.968;
+    var safe80 = usableTiB * 0.80;
+    var arcGb = Math.max(2, Math.min(Math.floor(ram * 0.25), ram - 6));
+    var arcBytes = arcGb * 1024 * 1024 * 1024;
+    out.innerHTML =
+      '<table>' +
+      '<tr><th>Capacita grezza (raw)</th><td><b>' + rawTb.toFixed(2) + ' TB</b></td></tr>' +
+      '<tr><th>Capacita usabile stimata (TiB, dopo slop 3.2%)</th><td><b>' + usableTiB.toFixed(2) + ' TiB</b></td></tr>' +
+      '<tr><th>Soglia consigliata 80% (performance ZFS)</th><td><b>' + safe80.toFixed(2) + ' TiB</b></td></tr>' +
+      '<tr><th>Tolleranza ai guasti</th><td>' + tol + '</td></tr>' +
+      '<tr><th>ARC max suggerito su Proxmox (' + ram + ' GB RAM)</th><td><b>' + arcGb + ' GiB</b></td></tr>' +
+      '</table>' +
+      '<p style="margin:12px 0 6px;font-size:13px;color:var(--text-dim)">Snippet pronto per <code>/etc/modprobe.d/zfs.conf</code>:</p>' +
+      '<pre><code>options zfs zfs_arc_max=' + arcBytes + '</code></pre>';
+  }
+  [nEl, tbEl, raidEl, ramEl].forEach(function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
+  calc();
+})();""",
+    },
+    {
+        "slug": "calcolatore-vram-llm", "fn": "custom", "icon": "calc",
+        "title": "Calcolatore VRAM e RAM per LLM locali",
+        "tagline": "Stima memoria reale necessaria per modelli LLM locali (pesi + KV cache) su Apple Silicon e GPU NVIDIA in base a parametri, quantizzazione e context window.",
+        "related": ["apple-silicon-o-gpu-nvidia-per-ai", "quanta-ram-vram-serve-per-un-llm", "quantizzazione-modelli-gguf", "cos-e-ollama"],
+        "custom_html": """<div class="tool-box">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px">
+    <label style="font-size:12.5px;color:var(--text-dim)">Parametri modello (B)<br><input id="llm-b" type="number" min="0.5" max="680" step="0.5" value="8" style="margin-top:4px"></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Quantizzazione<br><select id="llm-q" style="margin-top:4px;width:100%"><option value="2.0">FP16 / BF16 (16-bit)</option><option value="1.05">Q8_0 / MLX 8-bit</option><option value="0.82">Q6_K (6-bit)</option><option value="0.60" selected>Q4_K_M / MLX 4-bit</option><option value="0.45">Q3_K_M (3-bit)</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Context window<br><select id="llm-ctx" style="margin-top:4px;width:100%"><option value="4096">4K token</option><option value="8192" selected>8K token</option><option value="16384">16K token</option><option value="32768">32K token</option><option value="65536">64K token</option><option value="131072">128K token</option></select></label>
+  </div>
+  <div class="tool-ex"><button type="button" class="ex" data-b="8" data-q="0.60" data-c="8192">Llama/Qwen 8B Q4</button><button type="button" class="ex" data-b="14" data-q="0.60" data-c="16384">Qwen 14B Q4 16K</button><button type="button" class="ex" data-b="32" data-q="0.60" data-c="16384">Qwen 32B Q4</button><button type="button" class="ex" data-b="70" data-q="0.60" data-c="8192">Llama 70B Q4</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
+</div>""",
+        "custom_js": """(function () {
+  var bEl = document.getElementById('llm-b');
+  var qEl = document.getElementById('llm-q');
+  var cEl = document.getElementById('llm-ctx');
+  var out = document.getElementById('tool-out');
+  function calc() {
+    var b = Math.max(0.5, parseFloat(bEl.value) || 8);
+    var bpp = parseFloat(qEl.value) || 0.6;
+    var ctx = parseInt(cEl.value, 10) || 8192;
+    var weightsGb = b * bpp;
+    // Heuristic KV cache (GQA modern models ~0.12-0.25 MB/token scaled by sqrt(B)) + runtime overhead
+    var kvGb = (ctx / 1024) * 0.045 * Math.sqrt(b);
+    var overheadGb = 0.8 + b * 0.02;
+    var totalGb = weightsGb + kvGb + overheadGb;
+    var macMin = totalGb <= 10.5 ? 'Mac 16 GB (con margine OS)' : totalGb <= 22 ? 'Mac 32 GB' : totalGb <= 48 ? 'Mac 64 GB' : totalGb <= 96 ? 'Mac 128 GB' : 'Cluster / Mac Studio 192+ GB';
+    var gpuMin = totalGb <= 7.5 ? 'GPU 8 GB VRAM' : totalGb <= 11.5 ? 'GPU 12 GB VRAM' : totalGb <= 15.5 ? 'GPU 16 GB VRAM' : totalGb <= 23.5 ? 'GPU 24 GB (RTX 3090/4090)' : totalGb <= 47 ? '2x 24 GB o 48 GB VRAM' : 'Multi-GPU 80+ GB VRAM';
+    out.innerHTML =
+      '<table>' +
+      '<tr><th>Peso modello stimato</th><td><b>' + weightsGb.toFixed(1) + ' GB</b></td></tr>' +
+      '<tr><th>KV cache (' + (ctx / 1024) + 'K ctx) + overhead</th><td><b>' + (kvGb + overheadGb).toFixed(1) + ' GB</b></td></tr>' +
+      '<tr><th>Memoria totale richiesta</th><td><b style="color:var(--accent)">' + totalGb.toFixed(1) + ' GB</b></td></tr>' +
+      '<tr><th>Apple Silicon consigliato</th><td>' + macMin + '</td></tr>' +
+      '<tr><th>GPU NVIDIA consigliata</th><td>' + gpuMin + '</td></tr>' +
+      '</table>';
+  }
+  [bEl, qEl, cEl].forEach(function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
+  document.querySelectorAll('.tool-ex .ex').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      bEl.value = btn.getAttribute('data-b');
+      qEl.value = btn.getAttribute('data-q');
+      cEl.value = btn.getAttribute('data-c');
+      calc();
+    });
+  });
+  calc();
+})();""",
+    },
+    {
+        "slug": "linter-docker-compose", "fn": "custom", "icon": "lock",
+        "title": "Docker Compose Security Linter",
+        "tagline": "Incolla il tuo docker-compose.yml per un audit di sicurezza istantaneo su 9 controlli critici (privileged, socket, porte 0.0.0.0, tag :latest, limiti RAM). Tutto gira in locale nel browser.",
+        "related": ["cos-e-docker-compose", "cos-e-docker", "distroless-scratch-container-hardening", "vincolare-i-database-a-localhost"],
+        "custom_html": """<div class="tool-box">
+  <textarea id="dc-in" rows="9" placeholder="Incolla qui il tuo docker-compose.yml..." spellcheck="false" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)" aria-label="Contenuto docker-compose.yml"></textarea>
+  <div class="tool-ex" style="margin-top:8px"><button type="button" class="ex" id="dc-sample">Carica esempio vulnerabile</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Incolla un file Compose o carica l'esempio per avviare l'audit locale.</p></div>
+</div>""",
+        "custom_js": """(function () {
+  var inp = document.getElementById('dc-in');
+  var out = document.getElementById('tool-out');
+  var sampleBtn = document.getElementById('dc-sample');
+  var SAMPLE = "services:\\n  app:\\n    image: nginx:latest\\n    privileged: true\\n    ports:\\n      - \\"8080:80\\"\\n    volumes:\\n      - /var/run/docker.sock:/var/run/docker.sock\\n";
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function audit() {
+    var txt = inp.value;
+    if (!txt.trim()) { out.innerHTML = '<p class="tool-empty">Incolla un file Compose o carica l\\'esempio per avviare l\\'audit locale.</p>'; return; }
+    var findings = [];
+    var score = 100;
+    function add(sev, pts, title, fix) { score = Math.max(0, score - pts); findings.push({ sev: sev, title: title, fix: fix }); }
+    if (/privileged\\s*:\\s*true/i.test(txt)) add('CRITICO', 25, 'Container privilegiato (privileged: true)', 'Rimuovi privileged: true e concedi solo le singole Linux capabilities necessarie con cap_add.');
+    if (/docker\\.sock/i.test(txt)) add('CRITICO', 25, 'Docker socket montato nel container', 'Dare accesso a /var/run/docker.sock equivale a root sull\\'host: usa un socket-proxy read-only se indispensabile.');
+    if (/network_mode\\s*:\\s*['"]?host/i.test(txt)) add('ALTO', 15, 'network_mode: host attivo', 'Usa una bridge network dedicata per isolare i servizi e non esporre porte interne.');
+    if (/image\\s*:\\s*[^\\s#]+:latest\\b/i.test(txt)) add('MEDIO', 10, 'Tag mutabile :latest rilevato', 'Pinna una versione esplicita o il digest @sha256:... per deploy riproducibili.');
+    if (/^\\s*-\\s*['"]?\\d+:\\d+/m.test(txt)) add('MEDIO', 10, 'Porta pubblicata su 0.0.0.0 (tutte le interfacce)', 'Vincola a localhost ("127.0.0.1:8080:80") se il servizio sta dietro reverse proxy.');
+    if (!/no-new-privileges/i.test(txt)) add('BASSO', 5, 'Manca security_opt: no-new-privileges:true', 'Aggiungi security_opt: [no-new-privileges:true] per impedire privilege escalation via setuid.');
+    if (!/cap_drop/i.test(txt)) add('BASSO', 5, 'Manca cap_drop: [ALL]', 'Rimuovi tutte le capabilities di default con cap_drop: [ALL] e aggiungi solo quelle strettamente necessarie.');
+    if (!/read_only\\s*:\\s*true/i.test(txt)) add('INFO', 3, 'Filesystem root scrivibile', 'Valuta read_only: true con tmpfs su /tmp per bloccare modifiche runtime.');
+    if (!/(mem_limit|limits:\\s*\\n\\s*memory)/i.test(txt)) add('INFO', 2, 'Nessun limite di memoria dichiarato', 'Imposta mem_limit o deploy.resources.limits.memory per evitare OOM sull\\'host.');
+    var cls = score >= 80 ? 'dns-ok' : 'dns-diff';
+    var rows = findings.length
+      ? '<table><tr><th>Livello</th><th>Controllo</th><th>Fix consigliato</th></tr>' + findings.map(function (f) {
+          return '<tr><td><b>' + esc(f.sev) + '</b></td><td>' + esc(f.title) + '</td><td>' + esc(f.fix) + '</td></tr>';
+        }).join('') + '</table>'
+      : '<p class="dns-ok">Nessun problema rilevato sui 9 controlli di sicurezza.</p>';
+    out.innerHTML = '<p class="' + cls + '">Punteggio sicurezza Compose: <b>' + score + '/100</b> (' + findings.length + ' rilievi)</p>' + rows;
+  }
+  inp.addEventListener('input', audit);
+  sampleBtn.addEventListener('click', function () { inp.value = SAMPLE; audit(); });
+})();""",
+    },
 ]
 
 # entry id -> (relative url from q/<slug>/, banner label)
@@ -943,6 +1097,11 @@ TOOL_BANNERS = {
     "porte-tcp-udp": ("../../porta/", "plug", "Le porte well-known, una per una: rischi e comandi"),
     "dhcp": ("../../tools/calcolatore-subnet/", "calc", "Calcola le tue subnet col calcolatore CIDR"),
     "log-linux": ("../../tools/timestamp-unix/", "history", "Converti un timestamp Unix dei log"),
+    "zfs-proxmox": ("../../tools/calcolatore-zfs/", "calc", "Calcola capacita usabile e zfs_arc_max"),
+    "zfs-arc-tuning-ram-proxmox-ve-guida": ("../../tools/calcolatore-zfs/", "calc", "Calcola zfs_arc_max per la tua RAM"),
+    "apple-silicon-o-gpu-nvidia": ("../../tools/calcolatore-vram-llm/", "calc", "Calcola VRAM e RAM per il tuo LLM locale"),
+    "ram-vram-llm": ("../../tools/calcolatore-vram-llm/", "calc", "Calcola VRAM e RAM per il tuo LLM locale"),
+    "docker-compose": ("../../tools/linter-docker-compose/", "lock", "Controlla la sicurezza del tuo docker-compose.yml"),
 }
 
 

@@ -20444,7 +20444,7 @@
       "suggest": [
         "pgbouncer-connection-pooling-postgresql",
         "postgresql-backup-pitr-pgbackrest-wal",
-        "distroless-scratch-container-hardening"
+        "kubernetes-networkpolicy-zero-trust"
       ]
     },
     {
@@ -20552,8 +20552,262 @@
       ],
       "suggest": [
         "sqlite-produzione-wal-mode-litestream",
-        "redis-valkey-maxmemory-eviction-policy",
-        "redis-valkey-persistenza-rdb-vs-aof"
+        "opentelemetry-otel-collector-traces-metrics-logs",
+        "redis-valkey-maxmemory-eviction-policy"
+      ]
+    },
+    {
+      "id": "obs-opentelemetry-intro",
+      "slug": "opentelemetry-otel-collector-traces-metrics-logs",
+      "question": "Cos'è OpenTelemetry (OTel) e come funziona l'OTel Collector per traces, metriche e log?",
+      "vertical": "tools",
+      "keywords": [
+        "opentelemetry",
+        "otel collector",
+        "otlp",
+        "distributed tracing",
+        "strumentazione opentelemetry"
+      ],
+      "answers": [
+        "**OpenTelemetry (OTel)** è lo standard CNCF vendor-neutral per generare, raccogliere ed esportare **metriche, log e distributed traces** dalle applicazioni senza legarsi a un fornitore proprietario (Datadog, New Relic, Grafana, OpenObserve).\n\nIl cuore dell'architettura è l'**OTel Collector**: le app inviano telemetria su protocollo **OTLP** (gRPC `4317` o HTTP `4318`) al Collector locale o centralizzato, che filtra PII, fa batching/sampling e smista i segnali verso più backend contemporaneamente.\n\n```yaml\nreceivers:\n  otlp:\n    protocols: { grpc: {}, http: {} }\nexporters:\n  otlphttp: { endpoint: \"https://otel.internal\" }\nservice:\n  pipelines:\n    traces: { receivers: [otlp], exporters: [otlphttp] }\n```\n\nVantaggio decisivo: puoi cambiare backend di observability modificando 3 righe nel Collector senza toccare una riga di codice applicativo."
+      ],
+      "suggest": [
+        "problema-query-n-plus-1-orm-diagnostica",
+        "prometheus-vs-victoriametrics-metriche",
+        "sqlite-produzione-wal-mode-litestream"
+      ]
+    },
+    {
+      "id": "obs-prometheus-victoriametrics",
+      "slug": "prometheus-vs-victoriametrics-metriche",
+      "question": "Prometheus vs VictoriaMetrics: quale scegliere per metriche e serie temporali?",
+      "vertical": "tools",
+      "keywords": [
+        "victoriametrics",
+        "prometheus victoriametrics",
+        "promql vs metricsql",
+        "cardinalita metriche prometheus",
+        "long term storage prometheus"
+      ],
+      "answers": [
+        "**Prometheus** è lo standard de facto per il monitoraggio a serie temporali (pull-based su `/metrics`, linguaggio **PromQL**), ma su retention lunghe (mesi/anni) o alta cardinalità consuma molta RAM e disco.\n\n**VictoriaMetrics** è un drop-in replacement scritto in Go compatibile con **PromQL** (esteso con MetricsQL), `remote_write`, Grafana e scraping Prometheus, ma con:\n- **3–5x meno RAM e disco** grazie a compressione aggressiva e storage engine ottimizzato.\n- **Single binary** che regge facilmente milioni di serie attive su una piccola VM, con retention di anni senza dover affiancare Thanos o Mimir.\n\n```bash\ndocker run -d -p 8428:8428 -v vmdata:/victoria-metrics-data victoriametrics/victoria-metrics\n```\n\nRegola pratica: se Prometheus ti basta per 15–30 giorni di retention, resta semplice; appena soffri di OOM, alta cardinalità o vuoi 12+ mesi di storico su singolo nodo, passa a **VictoriaMetrics**."
+      ],
+      "suggest": [
+        "opentelemetry-otel-collector-traces-metrics-logs",
+        "grafana-alloy-loki-tempo-stack",
+        "problema-query-n-plus-1-orm-diagnostica"
+      ]
+    },
+    {
+      "id": "obs-grafana-alloy-loki-tempo",
+      "slug": "grafana-alloy-loki-tempo-stack",
+      "question": "Come funziona lo stack Grafana LGTM (Loki, Tempo, Mimir/Prometheus e Grafana Alloy)?",
+      "vertical": "tools",
+      "keywords": [
+        "grafana alloy",
+        "stack lgtm grafana",
+        "grafana tempo",
+        "grafana loki vs elasticsearch",
+        "correlazione log tracce metriche"
+      ],
+      "answers": [
+        "Lo stack **Grafana LGTM** unifica i tre pilastri dell'observability su storage economico (object storage S3/MinIO) correlando tutto tramite `trace_id`:\n\n- **Grafana Alloy** (successore di Promtail e Grafana Agent): collettore unico basato su OpenTelemetry che raccoglie log, metriche e tracce.\n- **Loki** (Log): indicizza solo le *label* (host, servizio, ambiente) e non il full-text dei log, consumando una frazione della RAM di Elasticsearch.\n- **Tempo** (Traces): archivia tracce distribuite OTLP direttamente su S3 senza database di indici pesante.\n- **Prometheus / Mimir** (Metrics): serie temporali e alerting.\n\nTrappola classica con Loki: non mettere mai valori ad **alta cardinalità** (`user_id`, `request_id`, `ip`) dentro le label; tienili nel corpo JSON e filtrali con LogQL (`| json | user_id=\"42\"`)."
+      ],
+      "suggest": [
+        "prometheus-vs-victoriametrics-metriche",
+        "slo-sli-error-budget-alerting",
+        "opentelemetry-otel-collector-traces-metrics-logs"
+      ]
+    },
+    {
+      "id": "obs-slo-error-budget",
+      "slug": "slo-sli-error-budget-alerting",
+      "question": "Cosa sono SLI, SLO ed Error Budget e come eliminano l'alert fatigue?",
+      "vertical": "tools",
+      "keywords": [
+        "error budget",
+        "sli slo",
+        "slo sli error budget",
+        "burn rate alerting",
+        "differenza sla slo sli",
+        "affidabilita sre"
+      ],
+      "answers": [
+        "Inviare un alert ogni volta che la CPU supera l'80% genera solo rumore e **alert fatigue** (nessun utente nota la CPU all'85% se le risposte restano veloci). L'approccio SRE sposta gli alert sui sintomi reali vissuti dagli utenti:\n\n- **SLI (Indicator)**: la metrica misurata (es. % richieste HTTP con status `< 500` e latenza `< 300ms`).\n- **SLO (Objective)**: l'obiettivo interno su finestra mobile (es. `99.9%` su 30 giorni = **43.2 minuti** di downtime tollerabili).\n- **Error Budget**: il margine di errore residuo (`100% - SLO`). Se il budget è sano, si rilascia velocemente; se si brucia troppo in fretta (**burn rate alerting**), si ferma lo sviluppo feature per stabilizzare.\n- **SLA**: il contratto legale/economico esterno con il cliente (sempre più largo dello SLO).\n\nRegola d'oro: sveglia qualcuno di notte solo per **multi-window burn rate** sullo SLO o rischi di perdita dati imminenti."
+      ],
+      "suggest": [
+        "grafana-alloy-loki-tempo-stack",
+        "bpftrace-ebpf-troubleshooting-linux-produzione",
+        "prometheus-vs-victoriametrics-metriche"
+      ]
+    },
+    {
+      "id": "obs-ebpf-bpftrace-debug",
+      "slug": "bpftrace-ebpf-troubleshooting-linux-produzione",
+      "question": "Come si usa bpftrace (eBPF) per diagnosticare latenze e bug di produzione su Linux?",
+      "vertical": "tools",
+      "keywords": [
+        "bpftrace",
+        "ebpf troubleshooting",
+        "diagnostica latenza linux ebpf",
+        "bcc tools linux",
+        "tracciare syscall live"
+      ],
+      "answers": [
+        "Quando `top`, `iostat` e i log applicativi non bastano, **`bpftrace`** e i tool **BCC** (`execsnoop`, `opensnoop`, `biolatency`, `tcplife`) permettono di ispezionare in tempo reale kernel, filesystem, rete e latenze su un server di produzione con overhead minimo e senza riavviare i processi.\n\nEsempi one-liner immediati:\n\n```bash\n# Istogramma latenza delle read() in microsecondi per processo\nsudo bpftrace -e 'tracepoint:syscalls:sys_enter_read { @t[tid] = nsecs; } tracepoint:syscalls:sys_exit_read /@t[tid]/ { @us[comm] = hist((nsecs - @t[tid]) / 1000); delete(@t[tid]); }'\n# Nuovi processi avviati in tempo reale\nsudo execsnoop-bpfcc\n```\n\nSicuro perché il **kernel verifier** blocca cicli infiniti e accessi memoria non validi. Richiede `CAP_BPF`/`root` e kernel Linux recente con BTF abilitato (`/sys/kernel/btf/vmlinux`)."
+      ],
+      "suggest": [
+        "slo-sli-error-budget-alerting",
+        "monitoraggio-sintetico-blackbox-exporter-uptime",
+        "grafana-alloy-loki-tempo-stack"
+      ]
+    },
+    {
+      "id": "obs-synthetic-blackbox",
+      "slug": "monitoraggio-sintetico-blackbox-exporter-uptime",
+      "question": "Cos'è il monitoraggio sintetico (blackbox) e come si configura con Blackbox Exporter?",
+      "vertical": "tools",
+      "keywords": [
+        "blackbox exporter",
+        "monitoraggio sintetico",
+        "whitebox vs blackbox monitoring",
+        "controllo scadenza tls prometheus",
+        "probe http prometheus"
+      ],
+      "answers": [
+        "Il monitoraggio **whitebox** osserva l'interno dei server (CPU, RAM, metriche app); il monitoraggio **blackbox (sintetico)** verifica il servizio **dall'esterno come un utente reale**: risoluzione DNS, handshake TCP/TLS, status HTTP, contenuto della risposta e giorni residui del certificato.\n\nCon **Prometheus Blackbox Exporter** puoi monitorare endpoint HTTPS, TCP e ICMP e ricevere alert automatici 14 giorni prima della scadenza di qualsiasi certificato TLS:\n\n```yaml\n# Regola di alert Prometheus su certificato in scadenza\n- alert: CertificatoTlsInScadenza\n  expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 14\n  for: 10m\n```\n\nCombina sempre probe da **almeno una rete esterna** (per accorgerti di guasti BGP/DNS/Cloudflare invisibili dalla LAN interna) con le metriche interne."
+      ],
+      "suggest": [
+        "bpftrace-ebpf-troubleshooting-linux-produzione",
+        "kubernetes-gateway-api-vs-ingress-nginx",
+        "slo-sli-error-budget-alerting"
+      ]
+    },
+    {
+      "id": "k8s-gateway-api-ingress",
+      "slug": "kubernetes-gateway-api-vs-ingress-nginx",
+      "question": "Kubernetes Gateway API vs Ingress-NGINX: perché migrare e cosa cambia?",
+      "vertical": "tools",
+      "keywords": [
+        "gateway api",
+        "ingress nginx",
+        "gateway api kubernetes",
+        "httproute kubernetes",
+        "migrazione ingress gateway api",
+        "cilium gateway api"
+      ],
+      "answers": [
+        "La risorsa **`Ingress`** di Kubernetes è ferma da anni e ha dovuto riempirsi di decine di annotazioni proprietarie fragili (come quelle di Ingress-NGINX, oggi in fase di dismissione a favore di soluzioni moderne). La **Kubernetes Gateway API** è lo standard ufficiale successore, nativamente espressivo e role-oriented:\n\n- **`GatewayClass` / `Gateway`**: gestiti dal team infrastruttura (porte, TLS, load balancer).\n- **`HTTPRoute` / `GRPCRoute` / `TLSRoute`**: gestiti dai team applicativi (path, header matching, canary traffic splitting con pesi percentuali, redirect) senza annotazioni hacky.\n\n```yaml\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata: { name: api-canary }\nspec:\n  rules:\n    - backendRefs:\n        - { name: api-v1, port: 80, weight: 90 }\n        - { name: api-v2, port: 80, weight: 10 }\n```\n\nImplementazioni mature e veloci: **Envoy Gateway**, **Cilium Gateway API** e **Traefik v3**."
+      ],
+      "suggest": [
+        "monitoraggio-sintetico-blackbox-exporter-uptime",
+        "helm-vs-kustomize-kubernetes",
+        "bpftrace-ebpf-troubleshooting-linux-produzione"
+      ]
+    },
+    {
+      "id": "k8s-helm-vs-kustomize",
+      "slug": "helm-vs-kustomize-kubernetes",
+      "question": "Helm vs Kustomize su Kubernetes: differenze e quando usarli insieme",
+      "vertical": "tools",
+      "keywords": [
+        "helm vs kustomize",
+        "kustomize kubernetes",
+        "helm chart kubernetes",
+        "gestione manifest kubernetes",
+        "helm template kustomize"
+      ],
+      "answers": [
+        "**Helm** e **Kustomize** gestiscono i manifest Kubernetes con filosofie opposte, ma lavorano benissimo insieme:\n\n- **Helm** è un **package manager con templating Go** (`values.yaml` -> manifest YAML). Imbattibile per installare software di terze parti (cert-manager, Prometheus, Cilium, PostgreSQL operator) con versioni e rollback integrati.\n- **Kustomize** (integrato nativamente in `kubectl apply -k`) usa **overlay e patch YAML puri** senza template `{{ ... }}`: definisci una `base/` pulita e applichi patch per `dev/`, `staging/` e `prod/`.\n\n```bash\nkubectl kustomize overlays/prod/ | kubectl diff -f -\nhelm upgrade --install app ./chart -f values-prod.yaml --atomic\n```\n\nPattern consigliato in produzione: usa **Helm** per i componenti terzi e **Kustomize** (eventualmente con `helmCharts` inflator dentro GitOps Argo CD/Flux) per le tue applicazioni interne."
+      ],
+      "suggest": [
+        "kubernetes-gateway-api-vs-ingress-nginx",
+        "kubernetes-debug-crashloopbackoff-oomkilled-imagepull",
+        "monitoraggio-sintetico-blackbox-exporter-uptime"
+      ]
+    },
+    {
+      "id": "k8s-crashloop-oom-debug",
+      "slug": "kubernetes-debug-crashloopbackoff-oomkilled-imagepull",
+      "question": "Come si fa il debug di CrashLoopBackOff, OOMKilled e ImagePullBackOff su Kubernetes?",
+      "vertical": "tools",
+      "keywords": [
+        "crashloopbackoff",
+        "oomkilled kubernetes",
+        "imagepullbackoff",
+        "debug pod kubernetes",
+        "kubectl describe pod"
+      ],
+      "answers": [
+        "Questi tre stati coprono quasi tutti i blocchi quotidiani dei Pod Kubernetes. Sequenza diagnostica esatta in 3 comandi:\n\n```bash\nkubectl describe pod <pod> -n <ns>        # eventi, exit code, imagePullSecrets\nkubectl logs <pod> -n <ns> --previous     # log del container appena crashato\nkubectl get events -n <ns> --sort-by=.lastTimestamp\n```\n\n- **`ImagePullBackOff`**: tag immagine inesistente, typo nel registry o `imagePullSecrets` mancante/scaduto.\n- **`OOMKilled` (Exit Code 137)**: il container ha superato `resources.limits.memory`. Verifica il profilo reale (heap JVM/Node/Python) e dimensiona `requests` e `limits` realistici.\n- **`CrashLoopBackOff`**: l'app esce subito con errore (Exit Code 1/2: env var mancante, DB irraggiungibile, permessi file) oppure fallisce la `livenessProbe` troppo aggressiva prima del boot completo (aggiungi una `startupProbe`)."
+      ],
+      "suggest": [
+        "helm-vs-kustomize-kubernetes",
+        "kubernetes-gateway-api-vs-ingress-nginx",
+        "kubernetes-resources-requests-limits-qos"
+      ]
+    },
+    {
+      "id": "k8s-networkpolicy-zero-trust",
+      "slug": "kubernetes-networkpolicy-zero-trust",
+      "question": "Come si configurano le NetworkPolicy di Kubernetes per isolare i Pod (default-deny)?",
+      "vertical": "security",
+      "keywords": [
+        "networkpolicy kubernetes",
+        "default deny kubernetes",
+        "isolamento pod kubernetes",
+        "cilium network policy",
+        "sicurezza rete kubernetes"
+      ],
+      "answers": [
+        "Di default in Kubernetes la rete è completamente piatta: **qualsiasi Pod in qualsiasi namespace può parlare con qualsiasi altro Pod** (inclusi database e servizi interni). Le **NetworkPolicy** applicano il principio del minimo privilegio a livello L3/L4 (o L7 con **Cilium**).\n\nPrimo passo obbligatorio per ogni namespace sensibile: applicare una policy **default-deny** su ingress (e idealmente egress, lasciando aperta solo la porta `53` verso CoreDNS) e poi aprire solo le rotte esplicite:\n\n```yaml\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: default-deny-ingress, namespace: prod }\nspec:\n  podSelector: {}\n  policyTypes: [Ingress]\n```\n\n**Attenzione:** il CNI deve supportare le NetworkPolicy (Cilium, Calico, Antrea lo fanno; Flannel da solo le ignora silenziosamente!)."
+      ],
+      "suggest": [
+        "cilium-cni-ebpf-kube-proxy-replacement",
+        "postgresql-row-level-security-rls-multitenant",
+        "postgresql-backup-pitr-pgbackrest-wal"
+      ]
+    },
+    {
+      "id": "k8s-requests-limits-qos",
+      "slug": "kubernetes-resources-requests-limits-qos",
+      "question": "Come dimensionare CPU e memoria (requests, limits e QoS) sui Pod Kubernetes?",
+      "vertical": "tools",
+      "keywords": [
+        "requests limits kubernetes",
+        "cpu throttling kubernetes",
+        "qos guaranteed burstable besteffort",
+        "dimensionare pod kubernetes",
+        "memory limit kubernetes"
+      ],
+      "answers": [
+        "Su Kubernetes **`requests`** serve allo scheduler per trovare un nodo con spazio libero, mentre **`limits`** impone il tetto runtime tramite cgroups:\n\n- **Memoria (incomprimibile)**: imposta sempre **`requests.memory == limits.memory`** per i servizi critici. Se un Pod supera il limit viene ucciso subito (`OOMKilled`); se manca il request, finisce in classe `BestEffort` (il primo a essere sfrattato sotto pressione).\n- **CPU (comprimibile)**: imposta sempre `requests.cpu` realistici (es. `200m`), ma valuta bene se mettere `limits.cpu` troppo stretti: il CFS quota del kernel può causare **CPU throttling** pesante e picchi di latenza p99 anche quando il nodo ha core liberi.\n\n```yaml\nresources:\n  requests: { cpu: \"250m\", memory: \"512Mi\" }\n  limits: { memory: \"512Mi\" }\n```\n\nUsa `kubectl top pods` o **VPA (Vertical Pod Autoscaler)** in modalità `Off` per leggere i consumi p95 reali prima di fissare i numeri."
+      ],
+      "suggest": [
+        "kubernetes-debug-crashloopbackoff-oomkilled-imagepull",
+        "helm-vs-kustomize-kubernetes",
+        "kubernetes-gateway-api-vs-ingress-nginx"
+      ]
+    },
+    {
+      "id": "k8s-cilium-cni-ebpf",
+      "slug": "cilium-cni-ebpf-kube-proxy-replacement",
+      "question": "Cos'è Cilium CNI e perché sostituisce kube-proxy e iptables su Kubernetes con eBPF?",
+      "vertical": "security",
+      "keywords": [
+        "cilium cni",
+        "cilium kube-proxy replacement",
+        "hubble cilium",
+        "cni kubernetes ebpf",
+        "sostituire iptables kubernetes"
+      ],
+      "answers": [
+        "**Cilium** (progetto CNCF Graduated) è una CNI per Kubernetes basata su **eBPF** che gestisce networking, load balancing, sicurezza e observability direttamente nel kernel Linux senza generare migliaia di regole `iptables` sequenziali (che degradano al crescere dei Service).\n\nVantaggi concreti in produzione:\n- **kube-proxy replacement**: routing L4 in O(1) tramite mappe eBPF invece di catene `iptables` O(N).\n- **Sicurezza L3/L4/L7 + cifratura trasparente**: NetworkPolicy identity-aware (anche su path HTTP/DNS) e crittografia nodo-a-nodo con **WireGuard** attivabile con un flag.\n- **Hubble**: mappa live del traffico di rete tra Pod, DNS lookup e drop di policy.\n\n```bash\ncilium status --wait\nhubble observe --namespace prod --verdict DROPPED\n```\n\nRichiede kernel Linux recente (5.10+ consigliato) ed è ormai la scelta predefinita su cluster moderni (incluso Talos e GKE Dataplane V2)."
+      ],
+      "suggest": [
+        "kubernetes-networkpolicy-zero-trust",
+        "postgresql-row-level-security-rls-multitenant",
+        "postgresql-backup-pitr-pgbackrest-wal"
       ]
     }
   ],
