@@ -4,42 +4,92 @@
 
   const BASE = document.documentElement.getAttribute('data-base') || '';
 
-  /* ---------- two-state dark/light theme toggle (meta color-scheme) ---------- */
+  /* ---------- 3-skin hardware switcher (Paper / Obsidian / E-Ink, 0ms CSS) ---------- */
   const META = document.querySelector('meta[name="color-scheme"]');
-  const STORAGE_KEY = 'color-scheme';
+  const STORAGE_KEY = 'fab-skin';
+  const SKINS = ['paper', 'obsidian', 'eink'];
+  const SKIN_LABELS = { paper: 'Paper', obsidian: 'Obsidian', eink: 'E-Ink' };
   const mql = window.matchMedia('(prefers-color-scheme: dark)');
 
-  function currentSystem() {
-    return mql.matches ? 'dark' : 'light';
+  function defaultSkin() {
+    return mql.matches ? 'obsidian' : 'paper';
   }
 
-  function applyScheme(stored) {
-    if (!META) return;
-    META.content = stored === 'dark' || stored === 'light' ? stored : 'light dark';
-  }
-
-  function toggleTheme() {
+  function currentSkin() {
+    const attr = document.documentElement.dataset.skin;
+    if (SKINS.includes(attr)) return attr;
     let stored = null;
-    try { stored = localStorage.getItem(STORAGE_KEY); } catch (_) {}
-    const rendered = (stored === 'dark' || stored === 'light') ? stored : currentSystem();
-    const target = rendered === 'dark' ? 'light' : 'dark';
-    const sys = currentSystem();
-    if (target === sys) {
-      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-      applyScheme(null);
-    } else {
-      try { localStorage.setItem(STORAGE_KEY, target); } catch (_) {}
-      applyScheme(target);
+    try { stored = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('color-scheme'); } catch (_) {}
+    if (stored === 'dark') return 'obsidian';
+    if (stored === 'light') return 'paper';
+    if (SKINS.includes(stored)) return stored;
+    return defaultSkin();
+  }
+
+  const SKIN_THEME_COLOR = { paper: '#f8f7f4', obsidian: '#0b0c0e', eink: '#f4f3ee' };
+
+  function updateThemeColor(skin) {
+    const color = SKIN_THEME_COLOR[skin] || '#f8f7f4';
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', color));
+  }
+
+  function applySkin(skin, persist) {
+    const valid = SKINS.includes(skin) ? skin : defaultSkin();
+    document.documentElement.dataset.skin = valid;
+    if (META) META.content = valid === 'obsidian' ? 'dark' : 'light';
+    updateThemeColor(valid);
+    const lbl = document.getElementById('skin-label');
+    if (lbl) lbl.textContent = SKIN_LABELS[valid];
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, valid);
+        localStorage.setItem('color-scheme', valid === 'obsidian' ? 'dark' : 'light');
+      } catch (_) {}
     }
   }
 
+  function cycleSkin(e) {
+    const cur = currentSkin();
+    const next = SKINS[(SKINS.indexOf(cur) + 1) % SKINS.length];
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce && typeof document.startViewTransition === 'function' && e) {
+      const x = e.clientX || window.innerWidth - 40;
+      const y = e.clientY || 26;
+      const endR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      const vt = document.startViewTransition(() => applySkin(next, true));
+      vt.ready.then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endR}px at ${x}px ${y}px)`] },
+          { duration: 280, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      }).catch(() => {});
+      return;
+    }
+    applySkin(next, true);
+  }
+
+  applySkin(currentSkin(), false);
+
   window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY) applyScheme(e.newValue);
+    if (e.key === STORAGE_KEY) applySkin(e.newValue, false);
   });
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#theme-toggle')) toggleTheme();
+    if (e.target.closest('#theme-toggle')) cycleSkin(e);
   });
+
+  /* ---------- zero-line header at rest -> frosted hairline on scroll ---------- */
+  const topbarEl = document.querySelector('.topbar-unified');
+  if (topbarEl) {
+    const chatBox = document.getElementById('chat');
+    const syncScroll = () => {
+      const y = (chatBox ? chatBox.scrollTop : 0) || window.scrollY || 0;
+      topbarEl.classList.toggle('is-scrolled', y > 8);
+    };
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    if (chatBox) chatBox.addEventListener('scroll', syncScroll, { passive: true });
+    syncScroll();
+  }
 
   /* ---------- global Cmd+K / Ctrl+K command palette (native <dialog>) ---------- */
   let INDEX = null;
