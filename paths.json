@@ -783,6 +783,58 @@
           "why": "Misurare l'RTO reale con restore drill periodici su sandbox isolata."
         }
       ]
+    },
+    {
+      "slug": "proxmox-ha-cloudflare-edge-email",
+      "title": "Proxmox HA, Cloudflare Edge e Deliverability Email",
+      "tagline": "Da cluster Proxmox con QDevice, SDN e PBS off-site fino a Cloudflare mTLS/Zero Trust e posta autenticata SPF/DKIM/DMARC/BIMI.",
+      "intro": "Tre pilastri operativi dell'infrastruttura moderna: hypervisor resiliente senza split-brain, perimetro edge protetto con mTLS e Zero Trust, e posta che arriva in inbox rispettando gli standard 2025-2026.",
+      "steps": [
+        {
+          "entry": "proxmox-corosync-qdevice-2-nodi",
+          "why": "Evitare split-brain su cluster a 2 nodi con un arbitro Corosync QDevice."
+        },
+        {
+          "entry": "proxmox-ha-fencing-watchdog",
+          "why": "Configurare hardware watchdog e fencing affidabile prima di attivare l'HA."
+        },
+        {
+          "entry": "proxmox-sdn-vlan-vxlan-evpn",
+          "why": "Isolare le reti VM/LXC centralmente con Proxmox SDN."
+        },
+        {
+          "entry": "proxmox-pbs-sync-prune-gc",
+          "why": "Blindare i backup con Prune GFS, Verify SHA-256 e Pull Sync off-site."
+        },
+        {
+          "entry": "cloudflare-origin-ca-aop-mtls",
+          "why": "Impedire bypass dell'IP origine con Origin CA e Authenticated Origin Pulls mTLS."
+        },
+        {
+          "entry": "cloudflare-waf-custom-rules-rate-limit",
+          "why": "Scrivere regole WAF mirate senza falsi positivi."
+        },
+        {
+          "entry": "cloudflare-zero-trust-access-tokens",
+          "why": "Proteggere pannelli interni e API con Cloudflare Access e Service Tokens."
+        },
+        {
+          "entry": "postfix-hardening-tls-submission",
+          "why": "Mettere in sicurezza Postfix tra porta 25, submission 587 e TLS 1.3."
+        },
+        {
+          "entry": "spf-10-dns-lookup-limit",
+          "why": "Evitare PermError su SPF isolando sottodomini e restando sotto i 10 lookup."
+        },
+        {
+          "entry": "dkim-rotazione-chiavi-selettori",
+          "why": "Ruotare chiavi DKIM RSA 2048/Ed25519 a zero downtime con selettori datati."
+        },
+        {
+          "entry": "email-deliverability-google-yahoo",
+          "why": "Rispettare i requisiti Google/Yahoo/Microsoft (FCrDNS, RFC 8058, spam <0.3%)."
+        }
+      ]
     }
   ]
 }

@@ -1776,5 +1776,292 @@
       "aggrega"
     ],
     "footnote": "Ideale fino a centinaia di GB senza mantenere infrastruttura distribuita"
+  },
+  "proxmox-corosync-qdevice-2-nodi": {
+    "archetype": "ArchitectureStack",
+    "title": "Cluster Proxmox 2 Nodi + QDevice",
+    "caption": "3 voti totali (2 nodi + arbitro leggero): se cade un nodo il quorum resta 2/3 senza split-brain",
+    "nodes": [
+      {
+        "label": "PVE Nodo 1",
+        "sub": "1 voto · VM attive",
+        "badge": "Ring0/1",
+        "highlight": true,
+        "lines": [
+          6,
+          7
+        ]
+      },
+      {
+        "label": "PVE Nodo 2",
+        "sub": "1 voto · Standby/HA",
+        "badge": "Ring0/1",
+        "lines": [
+          6,
+          7
+        ]
+      },
+      {
+        "label": "QDevice Arbiter",
+        "sub": "corosync-qnetd (1 voto)",
+        "badge": "Tie-Break",
+        "highlight": true,
+        "lines": [
+          2,
+          6
+        ]
+      }
+    ]
+  },
+  "proxmox-pbs-sync-prune-gc": {
+    "archetype": "PipelineFlow",
+    "title": "Ciclo PBS Anti-Ransomware",
+    "caption": "Backup locale -> Prune GFS -> GC & Verify SHA-256 -> Pull Sync su PBS remoto read-only",
+    "nodes": [
+      {
+        "label": "PVE -> PBS Locale",
+        "sub": "Chunk deduplicati",
+        "badge": "Push",
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "Prune + GC + Verify",
+        "sub": "Retention GFS & SHA-256",
+        "badge": "Integrity",
+        "highlight": true,
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "label": "PBS Remoto Off-site",
+        "sub": "Sync Pull token RO",
+        "badge": "Immutable",
+        "highlight": true,
+        "lines": [
+          2,
+          4
+        ]
+      }
+    ]
+  },
+  "cloudflare-origin-ca-aop-mtls": {
+    "archetype": "TimelineSequence",
+    "title": "Cloudflare Full (Strict) + mTLS Origin Pull",
+    "caption": "Solo l'edge Cloudflare con certificato client valido raggiunge l'origine; bypass IP bloccato",
+    "nodes": [
+      {
+        "label": "Client Browser",
+        "sub": "TLS 1.3 verso Edge",
+        "badge": "HTTPS",
+        "lines": [
+          1,
+          2
+        ]
+      },
+      {
+        "label": "Cloudflare Edge",
+        "sub": "WAF + Client Cert mTLS",
+        "badge": "Proxy",
+        "highlight": true,
+        "lines": [
+          4,
+          5
+        ]
+      },
+      {
+        "label": "Origine Nginx",
+        "sub": "Origin CA + ssl_verify on",
+        "badge": "mTLS",
+        "highlight": true,
+        "lines": [
+          2,
+          5
+        ]
+      }
+    ]
+  },
+  "spf-10-dns-lookup-limit": {
+    "archetype": "DecisionRouter",
+    "title": "Budget SPF: 10 DNS Lookup Max",
+    "caption": "Oltre 10 query ricorsive scatta PermError: isola i sottodomini per scopo",
+    "nodes": [
+      {
+        "label": "Record v=spf1",
+        "sub": "include / mx / a / redirect",
+        "badge": "RFC 7208",
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "<= 10 Lookup",
+        "sub": "PASS · Sottodomini dedicati",
+        "badge": "OK",
+        "highlight": true,
+        "lines": [
+          2,
+          2
+        ]
+      },
+      {
+        "label": "> 10 Lookup",
+        "sub": "PermError -> DMARC fail",
+        "badge": "ERR",
+        "lines": [
+          2,
+          2
+        ]
+      }
+    ]
+  },
+  "oauth2-pkce-refresh-rotation": {
+    "archetype": "TimelineSequence",
+    "title": "OAuth 2.1 Authorization Code + PKCE S256",
+    "caption": "code_challenge SHA-256 impedisce il riscatto di codici intercettati + Refresh Rotation",
+    "nodes": [
+      {
+        "label": "Client SPA / CLI",
+        "sub": "Genera verifier + S256",
+        "badge": "PKCE",
+        "highlight": true,
+        "lines": [
+          2,
+          3
+        ]
+      },
+      {
+        "label": "Auth Server",
+        "sub": "Verifica hash & emette code",
+        "badge": "OAuth 2.1",
+        "lines": [
+          3,
+          3
+        ]
+      },
+      {
+        "label": "Token + Rotation",
+        "sub": "Reuse detection -> revoke",
+        "badge": "Safe",
+        "highlight": true,
+        "lines": [
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "cors-preflight-options": {
+    "archetype": "TimelineSequence",
+    "title": "CORS Preflight OPTIONS & Allowlist",
+    "caption": "Mai wildcard * con credentials: true; verifica Origin su allowlist server-side + Vary: Origin",
+    "nodes": [
+      {
+        "label": "Browser OPTIONS",
+        "sub": "Invia Origin + metodi richiesti",
+        "badge": "Preflight",
+        "lines": [
+          1,
+          4
+        ]
+      },
+      {
+        "label": "Server Allowlist",
+        "sub": "Riflette Origin esatto + Vary",
+        "badge": "Check",
+        "highlight": true,
+        "lines": [
+          1,
+          5
+        ]
+      },
+      {
+        "label": "Richiesta Reale",
+        "sub": "Autorizzata con cookie/token",
+        "badge": "200 OK",
+        "highlight": true,
+        "lines": [
+          2,
+          4
+        ]
+      }
+    ]
+  },
+  "circuit-breaker-bulkhead": {
+    "archetype": "DecisionRouter",
+    "title": "Circuit Breaker: Closed -> Open -> Half-Open",
+    "caption": "Fail-fast in <1ms quando una dipendenza degrada, evitando cascading failure sui thread",
+    "nodes": [
+      {
+        "label": "Closed (Normale)",
+        "sub": "Timeout espliciti per client",
+        "badge": "OK",
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "label": "Open (Fail-Fast)",
+        "sub": "Blocca chiamate · fallback",
+        "badge": "Tripped",
+        "highlight": true,
+        "lines": [
+          4,
+          5
+        ]
+      },
+      {
+        "label": "Half-Open (Probe)",
+        "sub": "Testa 1 richiesta di recupero",
+        "badge": "Recovery",
+        "highlight": true,
+        "lines": [
+          3,
+          5
+        ]
+      }
+    ]
+  },
+  "websockets-vs-sse-streaming": {
+    "archetype": "CompareSplit",
+    "title": "SSE (HTTP/2) vs WebSockets",
+    "caption": "SSE per streaming LLM e feed unidirezionali; WebSockets solo per full-duplex bidirezionale",
+    "nodes": [
+      {
+        "label": "SSE text/event-stream",
+        "sub": "Server -> Client · auto-reconnect",
+        "badge": "HTTP/2",
+        "highlight": true,
+        "lines": [
+          3,
+          6
+        ]
+      },
+      {
+        "label": "Nginx proxy_buffering off",
+        "sub": "Flush token immediato",
+        "badge": "Proxy",
+        "highlight": true,
+        "lines": [
+          5,
+          7
+        ]
+      },
+      {
+        "label": "WebSockets wss://",
+        "sub": "Full-duplex · chat/trading",
+        "badge": "Bidirez.",
+        "lines": [
+          1,
+          4
+        ]
+      }
+    ]
   }
 }
