@@ -26,7 +26,7 @@
 <meta name="twitter:title" content="Come si verifica l&#x27;integrità crittografica di immagini ISO e binari con SHA-256 e firme GPG?">
 <meta name="twitter:description" content="Verificare l&#x27;integrità e la firma crittografica delle immagini ISO e dei binari prima dell&#x27;installazione protegge da download corrotti o immagini manomesse.…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
-<link rel="stylesheet" href="../../style.css?v=b1b86ea7">
+<link rel="stylesheet" href="../../style.css?v=3c3dba45">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -52,14 +52,14 @@
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
     </div>
     
-    <div class="answer" id="page-answer" itemprop="articleBody"><p>Verificare l&#x27;integrità e la firma crittografica delle immagini ISO e dei binari prima dell&#x27;installazione protegge da download corrotti o immagini manomesse.</p><p>Comandi per piattaforma:</p><ul><li><strong>Linux / macOS</strong>:</li></ul><div class="code-block"><div class="code-header"><span class="code-lang">BASH</span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-bash"><span class="hl-cm"># 1. Calcolo del checksum SHA-256</span>
-  sha256sum ubuntu-24.04.iso  # (su macOS: shasum<span class="hl-flg"> -a</span> 256 ubuntu-24.04.iso)
-
-<span class="hl-cm">  # 2. Importazione della chiave pubblica dello sviluppatore</span>
-  gpg<span class="hl-flg"> --keyserver</span> keyserver.ubuntu.com<span class="hl-flg"> --recv-keys</span> 843938DF228D22F7B3742BC0D94AA3F0EFE21092
-
-<span class="hl-cm">  # 3. Verifica della firma crittografica detached</span>
-  gpg<span class="hl-flg"> --verify</span> SHA256SUMS.gpg SHA256SUMS</code></pre></div><p>- <strong>Windows (PowerShell)</strong>:<br>  <code>Get-FileHash .\ubuntu-24.04.iso -Algorithm SHA256</code></p><p>Se l&#x27;output di GPG riporta <code>Good signature from...</code> e l&#x27;hash combacia esattamente, il file è integro e autentico al 100%.</p></div>
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>Verificare l&#x27;integrità e la firma crittografica delle immagini ISO e dei binari prima dell&#x27;installazione protegge da download corrotti o immagini manomesse.</p><p>Comandi per piattaforma:</p><ul><li><strong>Linux / macOS</strong>:</li></ul><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">BASH</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-bash has-lines"><span class="cl"><span class="hl-cm"># 1. Calcolo del checksum SHA-256</span></span>
+<span class="cl">  sha256sum ubuntu-24.04.iso  # (su macOS: shasum<span class="hl-flg"> -a</span> 256 ubuntu-24.04.iso)</span>
+<span class="cl"></span>
+<span class="cl"><span class="hl-cm">  # 2. Importazione della chiave pubblica dello sviluppatore</span></span>
+<span class="cl">  gpg<span class="hl-flg"> --keyserver</span> keyserver.ubuntu.com<span class="hl-flg"> --recv-keys</span> 843938DF228D22F7B3742BC0D94AA3F0EFE21092</span>
+<span class="cl"></span>
+<span class="cl"><span class="hl-cm">  # 3. Verifica della firma crittografica detached</span></span>
+<span class="cl">  gpg<span class="hl-flg"> --verify</span> SHA256SUMS.gpg SHA256SUMS</span></code></pre></div><p>- <strong>Windows (PowerShell)</strong>:<br>  <code>Get-FileHash .\ubuntu-24.04.iso -Algorithm SHA256</code></p><p>Se l&#x27;output di GPG riporta <code>Good signature from...</code> e l&#x27;hash combacia esattamente, il file è integro e autentico al 100%.</p></div>
     <div class="qa-actions">
       <button type="button" class="copy-qa-btn" id="copy-page-btn" aria-label="Copia domanda e risposta">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -92,7 +92,7 @@
   </article>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../page.js?v=fa848de2" defer></script>
+<script src="../../page.js?v=93030a9e" defer></script>
 <script src="../../palette.js?v=92846cc7" defer></script>
 </body>
 </html>

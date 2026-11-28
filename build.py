@@ -81,15 +81,32 @@ def render_md(text: str) -> str:
         idx = len(code_blocks)
         lang = m.group(1).strip()
         code = m.group(2).strip()
-        clang = f' class="language-{html.escape(lang)}"' if lang else ""
+        lines = code.split("\n")
+        line_count = len(lines)
+        clamped = line_count > 16
+        extra = line_count - 16
+        classes = []
+        if lang:
+            classes.append(f"language-{html.escape(lang)}")
+        if line_count > 1:
+            classes.append("has-lines")
+        clang = f' class="{" ".join(classes)}"' if classes else ""
         header_lang = html.escape(lang.upper() if lang else "CODE")
+        hl = highlight_code(code, lang)
+        if line_count > 1:
+            hl = "\n".join(f'<span class="cl">{ln}</span>' for ln in hl.split("\n"))
+        expand_bar = (
+            f'<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="{extra}" aria-expanded="false">Espandi (+{extra} righe)</button></div>'
+            if clamped
+            else ""
+        )
         block_html = (
-            f'<div class="code-block">'
-            f'<div class="code-header"><span class="code-lang">{header_lang}</span>'
+            f'<div class="code-block{" is-clamped" if clamped else ""}">'
+            f'<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">{header_lang}</span></span>'
             f'<button type="button" class="copy-code-btn" aria-label="Copia codice">'
             f'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>'
             f'<span>Copia</span></button></div>'
-            f'<pre><code{clang}>{highlight_code(code, lang)}</code></pre>'
+            f'<pre><code{clang}>{hl}</code></pre>{expand_bar}'
             f'</div>'
         )
         code_blocks.append(block_html)

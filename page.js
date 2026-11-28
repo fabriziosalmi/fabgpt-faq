@@ -3,15 +3,28 @@
   'use strict';
 
   document.addEventListener('click', (e) => {
+    const expBtn = e.target.closest('.code-expand-btn');
+    if (expBtn) {
+      const block = expBtn.closest('.code-block');
+      if (block) {
+        const clamped = block.classList.toggle('is-clamped');
+        const extra = expBtn.getAttribute('data-extra') || '';
+        expBtn.setAttribute('aria-expanded', clamped ? 'false' : 'true');
+        expBtn.textContent = clamped ? 'Espandi (+' + extra + ' righe)' : 'Comprimi';
+      }
+      return;
+    }
+
     const copyCodeBtn = e.target.closest('.copy-code-btn');
     if (copyCodeBtn) {
       const block = copyCodeBtn.closest('.code-block');
       const code = block && block.querySelector('code') ? block.querySelector('code').textContent : '';
       if (code && navigator.clipboard) {
         navigator.clipboard.writeText(code).then(() => {
+          if (navigator.vibrate) navigator.vibrate(12);
           copyCodeBtn.classList.add('copied');
           const sp = copyCodeBtn.querySelector('span');
-          if (sp) sp.textContent = 'Copiato!';
+          if (sp) sp.textContent = '✓ Copiato';
           setTimeout(() => {
             copyCodeBtn.classList.remove('copied');
             if (sp) sp.textContent = 'Copia';

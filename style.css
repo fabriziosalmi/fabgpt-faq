@@ -788,7 +788,7 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
    Scoped to p/li so block-card anchors (color: inherit) stay untouched. */
 .page p a, .page li a { color: var(--link); }
 
-/* ---------- Code Blocks with Header ---------- */
+/* ---------- Code Blocks with Header (Two-Speed Code Card) ---------- */
 .code-block {
   margin: 14px 0;
   border: 1px solid var(--border);
@@ -796,39 +796,73 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   background: var(--code-bg);
   box-shadow: var(--elev);
   overflow: hidden;
+  animation: code-card-in 0.16s var(--ease) both;
+}
+@keyframes code-card-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .code-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 12px;
-  background: rgba(0, 0, 0, 0.04);
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 10px 4px 12px;
+  background: light-dark(rgba(15, 23, 42, 0.028), rgba(255, 255, 255, 0.028));
   border-bottom: 1px solid var(--border);
-  font-size: 10.5px;
-  letter-spacing: 0.07em;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 500;
   color: var(--text-dim);
 }
-@media (prefers-color-scheme: dark) {
-  .code-header { background: rgba(255, 255, 255, 0.03); }
+.code-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.code-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-dim);
+  text-transform: lowercase;
+  letter-spacing: 0.01em;
+}
+.code-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.85;
+  flex: 0 0 auto;
+}
+.code-sep { opacity: 0.4; }
+.code-lang {
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.06em;
 }
 .code-header .copy-code-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   color: var(--text-dim);
   font-size: 11px;
   font-family: inherit;
+  font-weight: 500;
   cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 4px;
-  transition: all 0.15s ease;
+  padding: 3px 7px;
+  border-radius: 6px;
+  transition: background var(--t), color var(--t), border-color var(--t);
 }
 .code-header .copy-code-btn:hover {
-  background: var(--border);
+  background: var(--bg-soft);
+  border-color: var(--border);
   color: var(--text);
 }
 .code-header .copy-code-btn.copied {
@@ -840,6 +874,49 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   border-radius: 0 !important;
   background: transparent !important;
   padding: 12px 14px !important;
+}
+.code-block pre code.has-lines {
+  counter-reset: cl;
+}
+.code-block pre code.has-lines .cl::before {
+  counter-increment: cl;
+  content: counter(cl);
+  display: inline-block;
+  width: 2.1em;
+  margin-right: 12px;
+  text-align: right;
+  color: var(--text-dim);
+  opacity: 0.34;
+  user-select: none;
+  -webkit-user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.code-block.is-clamped pre {
+  max-height: 24.5em;
+  overflow-y: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+}
+.code-expand-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 6px 10px 8px;
+  border-top: 1px solid var(--border);
+  background: light-dark(rgba(15, 23, 42, 0.018), rgba(255, 255, 255, 0.02));
+}
+.code-expand-btn {
+  font: 500 11.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text-dim);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: color var(--t), border-color var(--t), background var(--t);
+}
+.code-expand-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
 }
 
 /* ---------- Static Page Enhancements ---------- */

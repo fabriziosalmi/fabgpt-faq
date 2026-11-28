@@ -26,7 +26,7 @@
 <meta name="twitter:title" content="Cos&#x27;è il monitoraggio sintetico (blackbox) e come si configura con Blackbox Exporter?">
 <meta name="twitter:description" content="Il monitoraggio whitebox osserva l&#x27;interno dei server (CPU, RAM, metriche app); il monitoraggio blackbox (sintetico) verifica il servizio dall&#x27;esterno come…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
-<link rel="stylesheet" href="../../style.css?v=b1b86ea7">
+<link rel="stylesheet" href="../../style.css?v=3c3dba45">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -52,10 +52,10 @@
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
     </div>
     
-    <div class="answer" id="page-answer" itemprop="articleBody"><p>Il monitoraggio <strong>whitebox</strong> osserva l&#x27;interno dei server (CPU, RAM, metriche app); il monitoraggio <strong>blackbox (sintetico)</strong> verifica il servizio <strong>dall&#x27;esterno come un utente reale</strong>: risoluzione DNS, handshake TCP/TLS, status HTTP, contenuto della risposta e giorni residui del certificato.</p><p>Con <strong>Prometheus Blackbox Exporter</strong> puoi monitorare endpoint HTTPS, TCP e ICMP e ricevere alert automatici 14 giorni prima della scadenza di qualsiasi certificato TLS:</p><div class="code-block"><div class="code-header"><span class="code-lang">YAML</span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-yaml"><span class="hl-cm"># Regola di alert Prometheus su certificato in scadenza</span>
-- alert: CertificatoTlsInScadenza
-  expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 &lt; 14
-  for: 10m</code></pre></div><p>Combina sempre probe da <strong>almeno una rete esterna</strong> (per accorgerti di guasti BGP/DNS/Cloudflare invisibili dalla LAN interna) con le metriche interne.</p></div>
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>Il monitoraggio <strong>whitebox</strong> osserva l&#x27;interno dei server (CPU, RAM, metriche app); il monitoraggio <strong>blackbox (sintetico)</strong> verifica il servizio <strong>dall&#x27;esterno come un utente reale</strong>: risoluzione DNS, handshake TCP/TLS, status HTTP, contenuto della risposta e giorni residui del certificato.</p><p>Con <strong>Prometheus Blackbox Exporter</strong> puoi monitorare endpoint HTTPS, TCP e ICMP e ricevere alert automatici 14 giorni prima della scadenza di qualsiasi certificato TLS:</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">YAML</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-yaml has-lines"><span class="cl"><span class="hl-cm"># Regola di alert Prometheus su certificato in scadenza</span></span>
+<span class="cl">- alert: CertificatoTlsInScadenza</span>
+<span class="cl">  expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 &lt; 14</span>
+<span class="cl">  for: 10m</span></code></pre></div><p>Combina sempre probe da <strong>almeno una rete esterna</strong> (per accorgerti di guasti BGP/DNS/Cloudflare invisibili dalla LAN interna) con le metriche interne.</p></div>
     <div class="qa-actions">
       <button type="button" class="copy-qa-btn" id="copy-page-btn" aria-label="Copia domanda e risposta">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -88,7 +88,7 @@
   </article>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../page.js?v=fa848de2" defer></script>
+<script src="../../page.js?v=93030a9e" defer></script>
 <script src="../../palette.js?v=92846cc7" defer></script>
 </body>
 </html>
