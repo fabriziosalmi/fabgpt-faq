@@ -205,6 +205,31 @@ try {
   check(rEink.hasLink && rEink.underline.includes('underline'), 'E-Ink /q/cos-e-proxmox-ve/: answer links visibly underlined', rEink.underline);
   check(rEink.hasRef3p && rEink.ref3pTarget === '_blank' && /terze parti/i.test(rEink.ref3pWarn), 'E-Ink /q/cos-e-proxmox-ve/: ref3p link last + new tab + warning tooltip');
 
+  // Interactive regression test 4: Multi-turn ciao -> 4 branches -> live runbook -> "avanti"
+  await go('/', 'obsidian', 1280);
+  const rCiao = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    const form = document.getElementById('composer-form');
+    const sendBtn = document.getElementById('send');
+    const send = async (q) => {
+      inp.value = q;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 150));
+      if (sendBtn.classList.contains('is-stop')) sendBtn.click();
+      await new Promise(r => setTimeout(r, 350));
+    };
+    await send('ciao');
+    const ciaoChips = Array.from(document.querySelectorAll('.chips .chip')).map(c => c.textContent.trim());
+    await send('avvia percorso email-che-arrivano');
+    const step1 = document.getElementById('chat').innerText;
+    await send('avanti');
+    const step2 = document.getElementById('chat').innerText;
+    return { ciaoChips, hasStep1: /Tappa 1\\/6/.test(step1), hasStep2: /Tappa 2\\/6/.test(step2) };
+  })()`);
+  check(rCiao.ciaoChips.length === 4 && rCiao.ciaoChips.some(c => /Risolvi un problema/i.test(c)), 'Home ciao: opens 4 multi-turn intent branches', JSON.stringify(rCiao.ciaoChips));
+  check(rCiao.hasStep1 && rCiao.hasStep2, 'Home live runbook: Tappa 1/6 -> "avanti" -> Tappa 2/6 works', JSON.stringify(rCiao));
+
   ws.close();
 } finally {
   chrome.kill();

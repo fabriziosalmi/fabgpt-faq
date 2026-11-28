@@ -574,29 +574,34 @@
   function renderChips(suggest, contentEl) {
     if (!suggest || !suggest.length || !bySlug) return;
     const picks = [];
-    for (const slug of suggest) {
-      const entry = bySlug[slug];
-      if (entry && !askedSlugs.has(slug)) picks.push(entry);
+    for (const item of suggest) {
+      if (item && typeof item === 'object' && item.label && item.q) {
+        picks.push(item);
+        if (picks.length >= 7) break;
+        continue;
+      }
+      const entry = bySlug[item];
+      if (entry && !askedSlugs.has(item)) picks.push({ label: entry.question, q: entry.question });
       if (picks.length >= 4) break;
     }
     if (!picks.length) return;
     const wrap = document.createElement('div');
     wrap.className = 'chips';
-    for (const entry of picks) {
+    for (const item of picks) {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'chip';
-      chip.textContent = entry.question;
+      chip.className = item.accent ? 'chip chip-accent' : 'chip';
+      chip.textContent = item.label;
       chip.addEventListener('click', () => {
         if (streaming && finishStream) finishStream();
         // once used, the whole chip row is spent: remove it
         wrap.remove();
-        ask(entry.question);
+        ask(item.q);
       });
       wrap.appendChild(chip);
     }
     contentEl.appendChild(wrap);
-    maybeOfferPath(wrap);
+    if (!activeRunbook) maybeOfferPath(wrap);
     scrollToBottom(false);
   }
 
@@ -1052,9 +1057,307 @@
     hideOmnibar();
   }
 
+  let activeRunbook = null; // { path, idx } when running a paths.json runbook live in chat
+  let pathsLoading = null;
+
+  async function ensurePaths() {
+    if (PATHS) return PATHS;
+    if (!pathsLoading) {
+      pathsLoading = fetch('paths.json', { cache: 'no-cache' })
+        .then(r => r.json())
+        .then(data => {
+          const raw = data.paths || [];
+          const byId = {};
+          for (const e of DB.entries) byId[e.id] = e;
+          for (const pt of raw) {
+            const counts = {};
+            for (const st of pt.steps) {
+              const e = byId[st.id];
+              if (e && e.vertical) counts[e.vertical] = (counts[e.vertical] || 0) + 1;
+            }
+            pt._topVert = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+          }
+          PATHS = raw;
+          return PATHS;
+        })
+        .catch(() => []);
+    }
+    return pathsLoading;
+  }
+
+  const CIAO_CHIPS = [
+    { label: 'Risolvi un problema ora →', q: 'diagnostica guidata', accent: true },
+    { label: 'Segui un percorso guidato (18 runbook)', q: 'percorsi guidati' },
+    { label: 'Usa un tool offline (0ms)', q: 'tool offline' },
+    { label: 'Sorprendimi con una perla tecnica', q: 'sorprendimi' },
+  ];
+
+  const TRIAGE_AREAS = {
+    'triage server': {
+      title: 'Server, SSH & Firewall',
+      body: 'Dimmi qual è il sintomo o scegli il punto di ingresso: ti porto subito al runbook verificato con comandi pronti.',
+      chips: [
+        { label: 'Mettere in sicurezza SSH', q: 'Come si mette in sicurezza SSH?' },
+        { label: 'Hardening server Linux esposto', q: 'Come si fa l hardening di un server Linux?' },
+        { label: 'Firewall ufw / nftables', q: 'ufw o nftables su Linux?' },
+        { label: 'Fail2ban e brute-force', q: 'Cos è Fail2ban e come funziona?' },
+        { label: '← Tutte le aree diagnostiche', q: 'diagnostica guidata' },
+      ],
+    },
+    'triage cloudflare': {
+      title: 'Cloudflare, DNS & 5xx',
+      body: 'Su Cloudflare ed Edge il 90% dei problemi è tra origin timeout, SSL mode o propagazione DNS. Da dove partiamo?',
+      chips: [
+        { label: 'Errori 522 / 524 / 525 Cloudflare', q: 'Come si risolvono gli errori 522 e 524 su Cloudflare?' },
+        { label: 'Cloudflare Tunnel (zero porte esposte)', q: 'Cos è Cloudflare Tunnel e come funziona?' },
+        { label: 'Diagnosticare DNS e propagazione', q: 'Come si diagnostica la propagazione DNS?' },
+        { label: 'DNSSEC e protezione zona', q: 'Cos è DNSSEC e come funziona?' },
+        { label: '← Tutte le aree diagnostiche', q: 'diagnostica guidata' },
+      ],
+    },
+    'triage email': {
+      title: 'Email & Deliverability',
+      body: 'Email che finiscono in spam o rimbalzano: partiamo dall\'autenticazione DNS (SPF, DKIM, DMARC) o dal server?',
+      chips: [
+        { label: 'SPF, DKIM e DMARC spiegati bene', q: 'Come funzionano SPF, DKIM e DMARC?' },
+        { label: 'Avvia percorso: Email che arrivano (6 tappe)', q: 'avvia percorso email-che-arrivano', accent: true },
+        { label: '← Tutte le aree diagnostiche', q: 'diagnostica guidata' },
+      ],
+    },
+    'triage docker': {
+      title: 'Docker & Container',
+      body: 'Container che crashano, immagini pesanti o superficie d\'attacco aperta: scegli il fronte.',
+      chips: [
+        { label: 'Hardening container Docker', q: 'Come si mette in sicurezza un container Docker?' },
+        { label: 'Docker Compose in produzione', q: 'Come si usa Docker Compose in produzione?' },
+        { label: 'Avvia percorso: Docker solido (9 tappe)', q: 'avvia percorso docker-solido', accent: true },
+        { label: '← Tutte le aree diagnostiche', q: 'diagnostica guidata' },
+      ],
+    },
+    'triage proxmox': {
+      title: 'Proxmox, ZFS & HA',
+      body: 'Virtualizzazione, storage ZFS, backup PBS o autoscaling: dimmi dove intervenire.',
+      chips: [
+        { label: 'Cluster Proxmox e quorum', q: 'Come funziona un cluster Proxmox e cos è il quorum?' },
+        { label: 'ZFS ARC tuning e RAM', q: 'Come si limita la RAM di ZFS ARC su Proxmox?' },
+        { label: 'Proxmox Backup Server (PBS)', q: 'Cos è Proxmox Backup Server?' },
+        { label: 'Autoscaling VM e LXC', q: 'Come funziona l autoscaling di VM e LXC su Proxmox?' },
+        { label: 'Avvia percorso: Proxmox HA & Edge (11 tappe)', q: 'avvia percorso proxmox-ha-cloudflare-edge-email', accent: true },
+      ],
+    },
+    'triage database': {
+      title: 'Database, TLS & Backup',
+      body: 'Performance PostgreSQL, certificati in scadenza o strategia backup 3-2-1: scegli il punto.',
+      chips: [
+        { label: 'PostgreSQL in produzione', q: 'Come si ottimizza PostgreSQL in produzione?' },
+        { label: 'Certificati TLS automatici (CertMate)', q: 'Cos è CertMate e come gestisce i certificati TLS?' },
+        { label: 'Strategia Backup 3-2-1', q: 'Cos è la regola di backup 3-2-1?' },
+        { label: 'Avvia percorso: PostgreSQL (9 tappe)', q: 'avvia percorso postgresql-in-produzione', accent: true },
+      ],
+    },
+  };
+
+  const PATH_GROUPS = {
+    'percorsi hardening': {
+      title: 'Hardening, Linux & Sysadmin',
+      slugs: ['diventare-sysadmin', 'mettere-in-sicurezza-un-server', 'linux-networking-kernel-produzione'],
+    },
+    'percorsi proxmox': {
+      title: 'Proxmox, Self-Hosting & Storage ZFS',
+      slugs: ['self-hosting-da-zero', 'proxmox-ha-cloudflare-edge-email', 'storage-ad-alte-prestazioni-e-tuning'],
+    },
+    'percorsi docker': {
+      title: 'Docker, Kubernetes, IaC & Supply Chain',
+      slugs: ['docker-solido', 'container-kubernetes-produzione', 'iac-ci-cd-produzione', 'supply-chain-e-gitops-security'],
+    },
+    'percorsi cloudflare': {
+      title: 'Cloudflare, DNS & Email',
+      slugs: ['risolvere-errori-cloudflare', 'architettura-dns-e-diagnostica', 'email-che-arrivano'],
+    },
+    'percorsi ai': {
+      title: 'AI, LLM, Agenti & NIS2',
+      slugs: ['llm-e-agenti-sicuri', 'agenti-ai-in-regola', 'adeguamento-tecnico-nis2'],
+    },
+    'percorsi dati': {
+      title: 'PostgreSQL, Messaging & Disaster Recovery',
+      slugs: ['postgresql-in-produzione', 'dati-messaging-disaster-recovery'],
+    },
+  };
+
+  function serveRunbookStep(path, idx, userText) {
+    const total = path.steps.length;
+    const step = path.steps[idx];
+    const stepKey = step && (step.entry || step.id || step.slug);
+    const entry = stepKey && (DB.entries.find(e => e.id === stepKey || e.slug === stepKey));
+    if (!entry) {
+      activeRunbook = null;
+      streamAnswer('Percorso completato! Vuoi aprirne un altro o fare una domanda libera?', null, CIAO_CHIPS, null, userText, 'Runbook completato');
+      return;
+    }
+    activeRunbook = { path, idx };
+    askedSlugs.add(entry.slug);
+    setCtx(entry);
+    crumbForEntry(entry);
+    const header = `**Tappa ${idx + 1}/${total} · ${path.title}**\n\n`;
+    const body = header + pickAnswer(entry);
+    const chips = [];
+    if (idx + 1 < total) {
+      chips.push({ label: `Prossima tappa (${idx + 2}/${total}) →`, q: 'prossima tappa', accent: true });
+    } else {
+      chips.push({ label: 'Percorso completato! Scegline un altro →', q: 'percorsi guidati', accent: true });
+    }
+    if (entry.answers && entry.answers.length > 1) {
+      chips.push({ label: 'Approfondisci questa tappa', q: 'approfondisci' });
+    }
+    chips.push({ label: 'Comandi correlati', q: 'comandi' });
+    if (idx > 0) chips.push({ label: '← Tappa precedente', q: 'tappa precedente' });
+    chips.push({ label: 'Cambia percorso', q: 'percorsi guidati' });
+    streamAnswer(body, null, chips, entry.id, entry.question, `Runbook live · ${idx + 1}/${total}`);
+  }
+
+  function tryGuidedFlow(text) {
+    const n = norm(text);
+    // 1. Live Runbook navigation (natural Italian continuation: ok / avanti / continua / fatto)
+    if (activeRunbook) {
+      const nextTriggers = new Set(['prossima tappa', 'prossima', 'avanti', 'continua', 'ok', 'fatto', 'step successivo', 'vai', 'prosegui', 'successiva']);
+      const prevTriggers = new Set(['tappa precedente', 'indietro', 'precedente', 'torna indietro']);
+      if (nextTriggers.has(n)) {
+        const nextIdx = activeRunbook.idx + 1;
+        if (nextIdx < activeRunbook.path.steps.length) {
+          serveRunbookStep(activeRunbook.path, nextIdx, text);
+        } else {
+          const doneTitle = activeRunbook.path.title;
+          activeRunbook = null;
+          streamAnswer(`Hai completato tutte le tappe di **${doneTitle}**. Da dove vuoi ripartire?`, null, CIAO_CHIPS, null, text, 'Runbook completato');
+        }
+        return true;
+      }
+      if (prevTriggers.has(n)) {
+        const prevIdx = Math.max(0, activeRunbook.idx - 1);
+        serveRunbookStep(activeRunbook.path, prevIdx, text);
+        return true;
+      }
+      if (n === 'esci dal percorso' || n === 'esci' || n === 'stop percorso') {
+        activeRunbook = null;
+        streamAnswer('Uscito dal percorso guidato. Chiedimi qualsiasi cosa o scegli un nuovo ramo:', null, CIAO_CHIPS, null, text, 'Modalità libera');
+        return true;
+      }
+    }
+
+    // 2. Diagnostic Triage root & sub-areas
+    if (n === 'diagnostica guidata' || n === 'risolvi un problema' || n === 'risolvi un problema ora' || n === 'ho un problema' || n === 'triage') {
+      activeRunbook = null;
+      streamAnswer(
+        'Perfetto, andiamo dritti alla causa. **Su quale area stai intervenendo?**',
+        null,
+        [
+          { label: 'Server, SSH & Firewall', q: 'triage server' },
+          { label: 'Cloudflare, DNS & 5xx', q: 'triage cloudflare' },
+          { label: 'Email & Deliverability', q: 'triage email' },
+          { label: 'Docker & Container', q: 'triage docker' },
+          { label: 'Proxmox, ZFS & HA', q: 'triage proxmox' },
+          { label: 'Database, TLS & Backup', q: 'triage database' },
+        ],
+        null, text, 'Triage diagnostico · 6 aree'
+      );
+      return true;
+    }
+    if (TRIAGE_AREAS[n]) {
+      activeRunbook = null;
+      const area = TRIAGE_AREAS[n];
+      streamAnswer(`**${area.title}**\n\n${area.body}`, null, area.chips, null, text, `Triage · ${area.title}`);
+      return true;
+    }
+
+    // 3. Guided Runbooks (all 18 paths.json live in chat)
+    if (n === 'percorsi guidati' || n === 'segui un percorso guidato' || n === 'segui un percorso' || n === 'runbook' || n === 'fammi un percorso') {
+      activeRunbook = null;
+      ensurePaths();
+      streamAnswer(
+        'Puoi seguire **tutti i 18 percorsi operativi** tappa per tappa direttamente qui in chat (scrivendo anche solo `ok` o `avanti` per passare alla tappa successiva). **Scegli un\'area:**',
+        null,
+        [
+          { label: 'Hardening, Linux & Sysadmin (3)', q: 'percorsi hardening' },
+          { label: 'Proxmox, Self-Hosting & ZFS (3)', q: 'percorsi proxmox' },
+          { label: 'Docker, K8s, IaC & Supply Chain (4)', q: 'percorsi docker' },
+          { label: 'Cloudflare, DNS & Email (3)', q: 'percorsi cloudflare' },
+          { label: 'AI, LLM, Agenti & NIS2 (3)', q: 'percorsi ai' },
+          { label: 'PostgreSQL, Messaging & DR (2)', q: 'percorsi dati' },
+        ],
+        null, text, '18 Runbook live in chat'
+      );
+      return true;
+    }
+    if (PATH_GROUPS[n]) {
+      const grp = PATH_GROUPS[n];
+      ensurePaths().then(paths => {
+        const chips = [];
+        for (const slug of grp.slugs) {
+          const p = paths.find(x => x.slug === slug);
+          if (p) chips.push({ label: `${p.title} (${p.steps.length} tappe) →`, q: `avvia percorso ${p.slug}`, accent: chips.length === 0 });
+        }
+        chips.push({ label: '← Tutte le aree percorsi', q: 'percorsi guidati' });
+        streamAnswer(`**${grp.title}**\n\nScegli il runbook da avviare live in chat:`, null, chips, null, text, 'Runbook live');
+      });
+      return true;
+    }
+    if (n.startsWith('avvia percorso ')) {
+      const slug = n.slice('avvia percorso '.length).trim();
+      ensurePaths().then(paths => {
+        const p = paths.find(x => x.slug === slug || norm(x.slug) === slug);
+        if (p) serveRunbookStep(p, 0, text);
+        else streamAnswer('Percorso non trovato. Scegli una delle aree disponibili:', null, CIAO_CHIPS, null, text, 'Runbook live');
+      });
+      return true;
+    }
+
+    // 4. Offline Tools Launcher
+    if (n === 'tool offline' || n === 'usa un tool offline' || n === 'usa un tool' || n === 'strumenti offline') {
+      activeRunbook = null;
+      streamAnswer(
+        'Tutti questi strumenti girano **in locale nel tuo browser in <1ms** (zero dati inviati in rete). Tocca un esempio per provarlo subito o scrivi il tuo input:',
+        null,
+        [
+          { label: 'Subnet CIDR · 10.0.0.0/22', q: '10.0.0.0/22' },
+          { label: 'Cron · */15 * * * *', q: '*/15 * * * *' },
+          { label: 'Permessi · chmod 640', q: 'chmod 640' },
+          { label: 'Porta · 8006 (Proxmox)', q: '8006' },
+          { label: 'Valida Codice Fiscale', q: 'RSSMRA85M01H501Q' },
+          { label: 'Valida IBAN italiano', q: 'IT60X0542811101000000123456' },
+          { label: 'Genera UUID v4', q: 'uuid' },
+        ],
+        null, text, 'Tool offline · <1ms'
+      );
+      return true;
+    }
+
+    // 5. Surprise me (verified entry with diagram or deep-dive)
+    if (n === 'sorprendimi' || n === 'sorprendimi con una perla tecnica' || n === 'perla tecnica' || n === 'un altra perla') {
+      activeRunbook = null;
+      const pool = DB.entries.filter(e => !askedSlugs.has(e.slug) && ((DIAGRAMS && DIAGRAMS[e.id]) || (e.answers && e.answers.length > 1)));
+      const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : DB.entries[Math.floor(Math.random() * DB.entries.length)];
+      if (pick) {
+        askedSlugs.add(pick.slug);
+        setCtx(pick);
+        crumbForEntry(pick);
+        const chips = [
+          { label: 'Un\'altra perla →', q: 'sorprendimi', accent: true },
+          ...(pick.answers && pick.answers.length > 1 ? [{ label: 'Approfondisci', q: 'approfondisci' }] : []),
+          { label: 'Comandi correlati', q: 'comandi' },
+          ...((pick.suggest || []).slice(0, 2)),
+        ];
+        streamAnswer(pickAnswer(pick), null, chips, pick.id, pick.question, 'Perla tecnica verificata');
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   function ask(text) {
     enterChatMode();
     addUserMessage(text);
+    if (tryGuidedFlow(text)) return;
     const fp = tryFastPath(text);
     if (fp) {
       const pn = fp.kind === 'port' && fp.label.match(/\d+/);
@@ -1108,10 +1411,12 @@
       vertStreak = { v: null, n: 0 };
     }
     // a ground answer with no suggestions of its own bridges back to the hubs
-    const chips = entry
-      ? ((entry.suggest && entry.suggest.length) ? entry.suggest
-         : (entry.kind === 'ground' ? (DB.config.suggest || []) : entry.suggest))
-      : fallbackChips;
+    const chips = (entry && (entry.id === 'st-saluto' || entry.id === 'st-capacita'))
+      ? CIAO_CHIPS
+      : (entry
+          ? ((entry.suggest && entry.suggest.length) ? entry.suggest
+             : (entry.kind === 'ground' ? (DB.config.suggest || []) : entry.suggest))
+          : fallbackChips);
     streamAnswer(answer, null, chips, entry && entry.id, qLabel, codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry));
   }
 
@@ -1480,6 +1785,7 @@
         if (jumpBtn) jumpBtn.hidden = true;
         sessionTurns.length = 0;
         lastEntry = null;
+        activeRunbook = null;
         if (window.location.search) history.replaceState(null, '', window.location.pathname);
         inputEl.value = '';
         inputEl.style.height = 'auto';
