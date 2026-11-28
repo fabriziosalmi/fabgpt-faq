@@ -1,0 +1,217 @@
+#!/usr/bin/env node
+/* Gate UI (inspired by cinquecento/scripts/ui-check.mjs):
+ * Zero-dependency real Chrome CDP audit across Paper / Obsidian / E-Ink skins
+ * at 1280px (desktop) and 375px (mobile).
+ *
+ * Checks:
+ *  - No horizontal overflow (scrollWidth <= innerWidth)
+ *  - Zero browser console errors, page exceptions, or failed requests (incl. CSP)
+ *  - Exactly one <h1> per page
+ *  - Interactive Home regressions: typing '8006' shows ONLY #omnibar BELOW composer
+ *    (zero hero overlap, #suggestbox hidden, single-line textarea without scrollbar);
+ *    typing an IBAN triggers 0ms offline validator
+ *  - E-Ink readability: links inside answers always keep a visible underline
+ *
+ * Run: node uicheck.mjs
+ */
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, existsSync, statSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, extname, resolve } from 'node:path';
+
+const ROOT = resolve(new URL('.', import.meta.url).pathname);
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.xml': 'application/xml',
+  '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon',
+};
+
+function startServer() {
+  return new Promise((res) => {
+    const srv = http.createServer((req, resp) => {
+      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      let file = join(ROOT, urlPath);
+      if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+      if (!file.startsWith(ROOT) || !existsSync(file)) {
+        resp.writeHead(404); resp.end('Not found'); return;
+      }
+      resp.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' });
+      resp.end(readFileSync(file));
+    });
+    srv.listen(0, '127.0.0.1', () => res({ srv, base: `http://127.0.0.1:${srv.address().port}` }));
+  });
+}
+
+const CHROME = process.env.CHROME || [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+].find((p) => existsSync(p));
+
+if (!CHROME) {
+  console.error('SKIP uicheck.mjs: Chrome/Chromium binary not found (set CHROME=/path/to/chrome)');
+  process.exit(0);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { srv, base } = await startServer();
+const profile = mkdtempSync(join(tmpdir(), 'fabgpt-ui-'));
+const chrome = spawn(CHROME, [
+  '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+  '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank',
+], { stdio: 'ignore' });
+
+async function getPort() {
+  const f = join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 100; i++) {
+    if (existsSync(f)) return readFileSync(f, 'utf8').split('\n')[0].trim();
+    await sleep(100);
+  }
+  throw new Error('Chrome CDP port did not appear');
+}
+
+let pass = 0, fail = 0;
+function check(ok, label, extra = '') {
+  if (ok) { pass++; console.log(`  ok   ${label}`); }
+  else { fail++; console.log(`  FAIL ${label}${extra ? ' -- ' + extra : ''}`); }
+}
+
+try {
+  const port = await getPort();
+  const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+
+  let nextId = 1;
+  const pending = new Map();
+  const listeners = [];
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id && pending.has(d.id)) {
+      const { res, rej } = pending.get(d.id); pending.delete(d.id);
+      d.error ? rej(new Error(d.error.message)) : res(d.result);
+    } else if (d.method) for (const l of listeners) l(d.method, d.params);
+  };
+  const send = (method, params = {}) => new Promise((res, rej) => {
+    const id = nextId++; pending.set(id, { res, rej });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+  const ev = async (expr) => {
+    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.text);
+    return r.result.value;
+  };
+
+  let msgs = [], failed = [];
+  listeners.push((m, p) => {
+    if (m === 'Runtime.consoleAPICalled' && ['error', 'assert'].includes(p.type))
+      msgs.push(`console.${p.type}: ${p.args.map((a) => a.value ?? a.description ?? '').join(' ')}`);
+    else if (m === 'Runtime.exceptionThrown')
+      msgs.push(`exception: ${p.exceptionDetails.text}`);
+    else if (m === 'Log.entryAdded' && p.entry.level === 'error')
+      msgs.push(`log.${p.entry.source}: ${p.entry.text}`);
+    else if (m === 'Network.loadingFailed' && !p.canceled)
+      failed.push(`${p.errorText}`);
+  });
+  for (const d of ['Page', 'Runtime', 'Log', 'Network']) await send(`${d}.enable`);
+
+  async function go(path, skin, width) {
+    msgs = []; failed = [];
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 850, deviceScaleFactor: 1, mobile: width < 600 });
+    await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `localStorage.setItem('fabgpt-skin', ${JSON.stringify(skin)});`,
+    });
+    const loaded = new Promise((r) => {
+      const f = (m) => { if (m === 'Page.loadEventFired') { listeners.splice(listeners.indexOf(f), 1); r(); } };
+      listeners.push(f);
+    });
+    await send('Page.navigate', { url: base + path });
+    await Promise.race([loaded, sleep(10000)]);
+    await sleep(300);
+  }
+
+  const pages = ['/', '/q/cos-e-proxmox-ve/', '/q/self-hosting-pro-e-contro/', '/comandi/', '/percorsi/', '/tools/'];
+  for (const [skin, width] of [['paper', 1280], ['obsidian', 1280], ['eink', 1280], ['eink', 375]]) {
+    for (const p of pages) {
+      await go(p, skin, width);
+      const h = await ev(`({
+        sw: document.documentElement.scrollWidth,
+        iw: window.innerWidth,
+        h1: document.querySelectorAll('h1').length,
+        skin: document.documentElement.dataset.skin || ''
+      })`);
+      check(h.sw <= h.iw, `${skin}@${width} ${p}: no horizontal overflow`, `${h.sw}/${h.iw}`);
+      check(msgs.length === 0 && failed.length === 0, `${skin}@${width} ${p}: clean console & network`, [...msgs, ...failed].join(' | '));
+      check(h.h1 === 1, `${skin}@${width} ${p}: single h1`, `h1=${h.h1}`);
+    }
+  }
+
+  // Interactive regression test 1: typing '8006' in Home E-Ink @ 1280px
+  await go('/', 'eink', 1280);
+  await sleep(350); // let faq/ports JSON finish loading
+  const r8006 = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = '8006';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 200));
+    const omni = document.getElementById('omnibar');
+    const sug = document.getElementById('suggestbox');
+    const form = document.getElementById('composer-form');
+    const hero = document.getElementById('hero-card');
+    const ob = omni.getBoundingClientRect();
+    const fb = form.getBoundingClientRect();
+    const hb = hero.getBoundingClientRect();
+    return {
+      omniVisible: !omni.hidden,
+      omniText: omni.textContent,
+      sugHidden: sug.hidden,
+      belowComposer: ob.top >= fb.bottom - 2,
+      noHeroOverlap: ob.top > hb.bottom,
+      noInputScrollbar: inp.scrollHeight <= inp.clientHeight + 2
+    };
+  })()`);
+  check(r8006.omniVisible && /8006/.test(r8006.omniText), 'Home 8006: omnibar detects bare port 8006', r8006.omniText);
+  check(r8006.sugHidden, 'Home 8006: suggestbox hidden (no duplicate bar)');
+  check(r8006.belowComposer && r8006.noHeroOverlap, 'Home 8006: omnibar opens below composer (zero hero overlap)');
+  check(r8006.noInputScrollbar, 'Home 8006: single-line textarea has zero scrollbar');
+
+  // Interactive regression test 2: offline IBAN detection in Home
+  const rIban = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = 'IT60X0542811101000000123456';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 150));
+    const omni = document.getElementById('omnibar');
+    return { visible: !omni.hidden, text: omni.textContent };
+  })()`);
+  check(rIban.visible && /IBAN IT valido/i.test(rIban.text), 'Home IBAN: 0ms offline validator works', rIban.text);
+
+  // Interactive regression test 3: E-Ink links visibly underlined + ref3p present on Proxmox page
+  await go('/q/cos-e-proxmox-ve/', 'eink', 1280);
+  const rEink = await ev(`(() => {
+    const a = document.querySelector('.page .answer a');
+    const r3 = document.querySelector('.ref3p-link');
+    return {
+      hasLink: !!a,
+      underline: a ? getComputedStyle(a).textDecorationLine : '',
+      hasRef3p: !!r3,
+      ref3pTarget: r3 ? r3.getAttribute('target') : '',
+      ref3pWarn: r3 ? r3.getAttribute('data-warn') : ''
+    };
+  })()`);
+  check(rEink.hasLink && rEink.underline.includes('underline'), 'E-Ink /q/cos-e-proxmox-ve/: answer links visibly underlined', rEink.underline);
+  check(rEink.hasRef3p && rEink.ref3pTarget === '_blank' && /terze parti/i.test(rEink.ref3pWarn), 'E-Ink /q/cos-e-proxmox-ve/: ref3p link last + new tab + warning tooltip');
+
+  ws.close();
+} finally {
+  chrome.kill();
+  srv.close();
+  await sleep(150);
+  try { rmSync(profile, { recursive: true, force: true }); } catch (_) {}
+}
+
+console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  UI CDP audit: ${pass}/${pass + fail}`);
+process.exit(fail === 0 ? 0 : 1);

@@ -289,6 +289,159 @@
     return md;
   }
 
+  /* ---------- Italian IDs & IBAN (offline deterministic validators) ---------- */
+
+  var CF_ODD = {
+    '0': 1, '1': 0, '2': 5, '3': 7, '4': 9, '5': 13, '6': 15, '7': 17, '8': 19, '9': 21,
+    A: 1, B: 0, C: 5, D: 7, E: 9, F: 13, G: 15, H: 17, I: 19, J: 21,
+    K: 2, L: 4, M: 18, N: 20, O: 11, P: 3, Q: 6, R: 8, S: 12, T: 14,
+    U: 16, V: 10, W: 22, X: 25, Y: 24, Z: 23,
+  };
+  var CF_MONTHS = { A: 'gennaio', B: 'febbraio', C: 'marzo', D: 'aprile', E: 'maggio', H: 'giugno', L: 'luglio', M: 'agosto', P: 'settembre', R: 'ottobre', S: 'novembre', T: 'dicembre' };
+  var CF_OMOCODIA = { L: '0', M: '1', N: '2', P: '3', Q: '4', R: '5', S: '6', T: '7', U: '8', V: '9' };
+
+  function validateCF(raw) {
+    var cf = String(raw || '').toUpperCase().replace(/\s+/g, '');
+    if (!/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/.test(cf)) return null;
+    var sum = 0;
+    for (var i = 0; i < 15; i++) {
+      var ch = cf[i];
+      if ((i + 1) % 2 === 1) sum += CF_ODD[ch];
+      else sum += (ch >= '0' && ch <= '9') ? (ch.charCodeAt(0) - 48) : (ch.charCodeAt(0) - 65);
+    }
+    var expected = String.fromCharCode(65 + (sum % 26));
+    var valid = expected === cf[15];
+    var dec = function (s) { return s.split('').map(function (c) { return CF_OMOCODIA[c] || c; }).join(''); };
+    var yy = dec(cf.slice(6, 8));
+    var month = CF_MONTHS[cf[8]] || '?';
+    var ddNum = parseInt(dec(cf.slice(9, 11)), 10);
+    var sex = ddNum > 40 ? 'F' : 'M';
+    var day = ddNum > 40 ? ddNum - 40 : ddNum;
+    var belfiore = cf[11] + dec(cf.slice(12, 15));
+    return { cf: cf, valid: valid, expected: expected, day: day, month: month, year: yy, sex: sex, belfiore: belfiore };
+  }
+
+  function cfMd(r) {
+    var md = '**Codice Fiscale `' + r.cf + '`**: ' + (r.valid ? '**valido** (carattere di controllo `' + r.expected + '` corretto)' : '**NON valido** (atteso carattere finale `' + r.expected + '`, trovato `' + r.cf[15] + '`)') + '\n\n';
+    md += '- **Data di nascita**: ' + r.day + ' ' + r.month + ' `' + r.year + '` · **Sesso**: `' + r.sex + '`\n';
+    md += '- **Codice catastale (Belfiore)**: `' + r.belfiore + '`' + (r.belfiore[0] === 'Z' ? ' (Stato estero)' : ' (Comune italiano)') + '\n\n';
+    md += '*Verifica matematica eseguita 100% in locale nel tuo browser: nessun dato viene inviato in rete.*';
+    return md;
+  }
+
+  function validatePIVA(raw) {
+    var s = String(raw || '').toUpperCase().replace(/^IT/, '').replace(/\s+/g, '');
+    if (!/^\d{11}$/.test(s) || /^0{11}$/.test(s)) return null;
+    var x = 0, y = 0;
+    for (var i = 0; i < 10; i++) {
+      var d = s.charCodeAt(i) - 48;
+      if (i % 2 === 0) x += d;
+      else { var t = d * 2; y += t > 9 ? t - 9 : t; }
+    }
+    var expected = (10 - ((x + y) % 10)) % 10;
+    var actual = s.charCodeAt(10) - 48;
+    return { piva: s, valid: expected === actual, expected: expected, office: s.slice(7, 10) };
+  }
+
+  function pivaMd(r) {
+    var md = '**Partita IVA `IT' + r.piva + '`**: ' + (r.valid ? '**formalmente valida** (cifra di controllo `' + r.expected + '` corretta)' : '**NON valida** (cifra di controllo attesa `' + r.expected + '`, trovata `' + r.piva[10] + '`)') + '\n\n';
+    md += '- **Codice ufficio provinciale (cifre 8-10)**: `' + r.office + '`\n';
+    md += '- Nota: la validazione controlla il checksum Luhn ufficiale, non lo stato attivo su VIES/Agenzia delle Entrate.\n\n';
+    md += '*Calcolo eseguito 100% in locale nel browser.*';
+    return md;
+  }
+
+  function validateIBAN(raw) {
+    var iban = String(raw || '').toUpperCase().replace(/\s+/g, '');
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) return null;
+    if (iban.slice(0, 2) === 'IT' && iban.length !== 27) return { iban: iban, country: 'IT', valid: false, reason: 'Un IBAN italiano deve avere esattamente 27 caratteri (trovati ' + iban.length + ').' };
+    var rearr = iban.slice(4) + iban.slice(0, 4);
+    var rem = 0;
+    for (var i = 0; i < rearr.length; i++) {
+      var code = rearr.charCodeAt(i);
+      var digits = (code >= 65 && code <= 90) ? String(code - 55) : rearr[i];
+      for (var j = 0; j < digits.length; j++) rem = (rem * 10 + (digits.charCodeAt(j) - 48)) % 97;
+    }
+    var res = { iban: iban, country: iban.slice(0, 2), valid: rem === 1 };
+    if (res.country === 'IT' && iban.length === 27) {
+      res.cin = iban[4]; res.abi = iban.slice(5, 10); res.cab = iban.slice(10, 15); res.cc = iban.slice(15);
+    }
+    return res;
+  }
+
+  function ibanMd(r) {
+    var md = '**IBAN `' + r.iban.replace(/(.{4})/g, '$1 ').trim() + '`**: ' + (r.valid ? '**valido** (ISO 7064 Mod-97 = 1)' : '**NON valido**' + (r.reason ? ' (' + r.reason + ')' : ' (checksum Mod-97 errato)')) + '\n\n';
+    if (r.abi) md += '- **Paese**: `IT` · **CIN**: `' + r.cin + '` · **ABI**: `' + r.abi + '` · **CAB**: `' + r.cab + '` · **Conto**: `' + r.cc + '`\n';
+    else md += '- **Paese**: `' + r.country + '` · **Lunghezza**: ' + r.iban.length + ' caratteri\n';
+    md += '\n*Verifica Mod-97 eseguita 100% offline nel tuo browser: nessun dato bancario lascia il dispositivo.*';
+    return md;
+  }
+
+  /* ---------- Offline Secret Quick-Scanner ---------- */
+
+  var SECRET_PATTERNS = [
+    { name: 'AWS Access Key ID', re: /\b(AKIA|ASIA)[0-9A-Z]{16}\b/ },
+    { name: 'GitHub Personal Access Token', re: /\b(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,})\b/ },
+    { name: 'Chiave privata PEM (RSA/EC/OpenSSH)', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/ },
+    { name: 'Slack Bot/User Token', re: /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/ },
+    { name: 'API Key prefisso sk- (OpenAI/Stripe/Anthropic)', re: /\bsk-(?:proj-|live-|ant-)?[A-Za-z0-9_-]{20,}\b/ },
+  ];
+
+  function scanSecrets(text) {
+    var t = String(text || '');
+    var hits = [];
+    for (var i = 0; i < SECRET_PATTERNS.length; i++) {
+      var m = t.match(SECRET_PATTERNS[i].re);
+      if (m) {
+        var raw = m[0];
+        var masked = raw.length > 10 ? raw.slice(0, 6) + '…' + raw.slice(-4) : '***';
+        hits.push({ name: SECRET_PATTERNS[i].name, masked: masked });
+      }
+    }
+    return hits.length ? hits : null;
+  }
+
+  function secretMd(hits) {
+    var md = '**Attenzione: possibile segreto esposto rilevato (analisi 100% locale)**\n\n';
+    for (var i = 0; i < hits.length; i++) {
+      md += '- **' + hits[i].name + '**: `' + hits[i].masked + '`\n';
+    }
+    md += '\n**Cosa fare subito**: se questa chiave è reale o è finita in un commit/log, **revocala e ruotala immediatamente** dal provider; non incollare mai credenziali reali in servizi online.\n\n*Nessun byte è stato inviato in rete: controllo eseguito offline nel tuo browser.*';
+    return md;
+  }
+
+  /* ---------- CSPRNG UUID v4 & Base64 ---------- */
+
+  function genUuid() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    var b = new Uint8Array(16);
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') crypto.getRandomValues(b);
+    else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.from(b, function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+
+  function b64Transform(decode, text) {
+    try {
+      if (decode) {
+        var norm = text.trim().replace(/-/g, '+').replace(/_/g, '/');
+        while (norm.length % 4) norm += '=';
+        if (typeof Buffer !== 'undefined') return Buffer.from(norm, 'base64').toString('utf8');
+        var bin = atob(norm);
+        var bytes = Uint8Array.from(bin, function (c) { return c.charCodeAt(0); });
+        return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+      } else {
+        if (typeof Buffer !== 'undefined') return Buffer.from(text, 'utf8').toString('base64');
+        var arr = new TextEncoder().encode(text);
+        var s = '';
+        for (var i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i]);
+        return btoa(s);
+      }
+    } catch (_) { return null; }
+  }
+
   /* ---------- fast-path detector ---------- */
 
   function datetimeMd() {
@@ -305,11 +458,38 @@
     opts = opts || {};
     var t = String(text).trim();
 
+    // Offline Secret Quick-Scanner (first, so accidentally pasted keys get an immediate local warning)
+    var sec = scanSecrets(t);
+    if (sec) {
+      return { kind: 'secret', answer: secretMd(sec), suggest: ['supply-chain-npm-pip-lockfile-hash-pinning', 'jwt-sicurezza-alg-none-jwks-rotazione-revoca'], label: 'Secret Scanner (' + sec[0].name + ')' };
+    }
+
     // JWT (most specific signature first)
     var jwt = t.match(/\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*/);
     if (jwt) {
       var jm = decodeJwt(jwt[0]);
       if (jm) return { kind: 'jwt', answer: jm, suggest: opts.jwtSuggest || [], label: 'Decodifica JWT' };
+    }
+
+    // IBAN (bare or prefixed with "iban")
+    var ibm = t.match(/^(?:iban\s*:?\s*)?([A-Z]{2}\d{2}(?:\s?[A-Z0-9]){11,30})$/i);
+    if (ibm) {
+      var ib = validateIBAN(ibm[1]);
+      if (ib) return { kind: 'iban', answer: ibanMd(ib), suggest: ['gdpr-diritti-interessato-art-15-17-20'], label: 'IBAN ' + ib.country + (ib.valid ? ' valido' : ' non valido') };
+    }
+
+    // Codice Fiscale italiano (bare or prefixed with "cf" / "codice fiscale")
+    var cfm = t.match(/^(?:(?:cf|codice\s+fiscale)\s*:?\s*)?([A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z])$/i);
+    if (cfm) {
+      var cf = validateCF(cfm[1]);
+      if (cf) return { kind: 'cf', answer: cfMd(cf), suggest: ['gdpr-diritti-interessato-art-15-17-20'], label: 'Codice Fiscale ' + (cf.valid ? 'valido' : 'non valido') };
+    }
+
+    // Partita IVA italiana (prefixed with piva / partita iva / IT + 11 digits)
+    var pim = t.match(/^(?:(?:p\.?\s*iva|partita\s+iva)\s*:?\s*(?:IT)?|IT)(\d{11})$/i);
+    if (pim) {
+      var pi = validatePIVA(pim[1]);
+      if (pi) return { kind: 'piva', answer: pivaMd(pi), suggest: ['firma-digitale-pades-cades-xades-italia'], label: 'Partita IVA ' + (pi.valid ? 'valida' : 'non valida') };
     }
 
     // CIDR
@@ -354,6 +534,23 @@
       if (ee) return { kind: 'epoch', answer: ee, suggest: opts.epochSuggest || [], label: 'Timestamp ' + em[0] };
     }
 
+    // CSPRNG UUID v4 generator ("uuid", "genera uuid", "nuovo uuid")
+    if (/^(?:genera\s+|nuovo\s+)?uuid(?:\s*v4)?\s*[?!.]*$/i.test(t)) {
+      var u = genUuid();
+      return { kind: 'uuid', answer: '**UUID v4 (CSPRNG locale)**:\n\n```\n' + u + '\n```\n\nGenerato localmente con `crypto.randomUUID()` (122 bit di entropia crittografica).', suggest: ['csprng-vs-prng-numeri-casuali'], label: 'UUID v4' };
+    }
+
+    // Base64 encode / decode ("base64 <text>" or "base64 -d <b64>")
+    var b64m = t.match(/^base64\s+(-d|--decode|decode)\s+(.+)$/i) || t.match(/^base64\s+(?:encode\s+)?(.+)$/i);
+    if (b64m && t.length <= 512) {
+      var isDec = b64m.length === 3 && /^(-d|--decode|decode)$/i.test(b64m[1]);
+      var payload = isDec ? b64m[2] : b64m[1];
+      var outB64 = b64Transform(isDec, payload);
+      if (outB64 !== null) {
+        return { kind: 'base64', answer: '**Base64 ' + (isDec ? 'decode' : 'encode') + '** (locale):\n\n```\n' + outB64 + '\n```\n\n*Ricorda: Base64 è un encoding, non una cifratura.*', suggest: ['mito-base64-encoding-non-cifratura'], label: 'Base64 ' + (isDec ? 'decode' : 'encode') };
+      }
+    }
+
     // date/time ("che ore sono?", "che giorno è oggi?"): computed from the
     // visitor's own clock - deterministic, and more honest than any LLM guess
     if (/\b(che\s+or[ae]\s+(sono|e|è)|dimmi\s+l'?ora|che\s+giorno\s+(e|è)(\s+oggi)?|data\s+di\s+oggi|oggi\s+che\s+giorno|in\s+che\s+anno\s+siamo|quanti\s+ne\s+abbiamo\s+oggi)\b/i.test(t)) {
@@ -376,6 +573,7 @@
     parseIp: parseIp, fmtIp: fmtIp, subnetInfo: subnetInfo, subnetMd: subnetMd,
     explainCron: explainCron, explainChmod: explainChmod, decodeJwt: decodeJwt,
     explainEpoch: explainEpoch, portMd: portMd, evalArith: evalArith, detect: detect,
-    datetimeMd: datetimeMd,
+    datetimeMd: datetimeMd, validateCF: validateCF, validatePIVA: validatePIVA,
+    validateIBAN: validateIBAN, scanSecrets: scanSecrets, genUuid: genUuid, b64Transform: b64Transform,
   };
 });
