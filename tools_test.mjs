@@ -93,5 +93,41 @@ ok(T.detect('dimmi l\'ora').kind === 'datetime', 'detect dimmi l ora');
 ok(T.detect('a che ora parte il backup?') === null, 'a che ora <cosa> is not datetime');
 ok(T.datetimeMd().includes('Timestamp Unix'), 'datetimeMd carries the epoch');
 
+/* bare known port */
+const ports2 = { '8006': { port: 8006, proto: 'tcp', service: 'Proxmox VE (web UI)', desc: 'x', risk: '', suggest: [] } };
+ok(T.detect('8006', { ports: ports2 }).kind === 'port', 'detect bare known port 8006');
+ok(T.detect('99999', { ports: ports2 }) === null, 'unknown bare port ignored');
+
+/* Italian IDs & IBAN (offline validators) */
+const cfOk = T.validateCF('RSSMRA85M01H501Q');
+ok(cfOk && cfOk.valid && cfOk.day === 1 && cfOk.month === 'agosto' && cfOk.sex === 'M' && cfOk.belfiore === 'H501', 'CF valid checksum + metadata');
+const cfBad = T.validateCF('RSSMRA85M01H501Z');
+ok(cfBad && !cfBad.valid && cfBad.expected === 'Q', 'CF invalid checksum caught');
+ok(T.detect('RSSMRA85M01H501Q').kind === 'cf', 'detect bare CF');
+
+const pivaOk = T.validatePIVA('01234567897');
+ok(pivaOk && pivaOk.valid, 'PIVA valid Luhn checksum');
+const pivaBad = T.validatePIVA('01234567890');
+ok(pivaBad && !pivaBad.valid && pivaBad.expected === 7, 'PIVA invalid checksum caught');
+ok(T.detect('piva 01234567897').kind === 'piva', 'detect prefixed PIVA');
+ok(T.detect('IT01234567897').kind === 'piva', 'detect IT-prefixed PIVA');
+
+const ibOk = T.validateIBAN('IT60X0542811101000000123456');
+ok(ibOk && ibOk.valid && ibOk.abi === '05428' && ibOk.cab === '11101', 'IBAN IT valid Mod-97 + ABI/CAB');
+const ibBad = T.validateIBAN('IT60X0542811101000000123457');
+ok(ibBad && !ibBad.valid, 'IBAN invalid Mod-97 caught');
+ok(T.detect('IT60X0542811101000000123456').kind === 'iban', 'detect bare IBAN');
+
+/* Offline Secret Scanner */
+const awsKey = 'AKIA' + 'IOSFODNN7EXAMPLE';
+const secHit = T.detect('AWS_ACCESS_KEY_ID=' + awsKey);
+ok(secHit && secHit.kind === 'secret' && !secHit.answer.includes(awsKey), 'detect AWS key and mask it');
+ok(T.scanSecrets('testo normale senza chiavi') === null, 'clean text returns null');
+
+/* UUID & Base64 */
+ok(T.detect('uuid').kind === 'uuid', 'detect uuid generator');
+ok(T.b64Transform(false, 'ciao') === 'Y2lhbw==' && T.b64Transform(true, 'Y2lhbw==') === 'ciao', 'base64 roundtrip');
+ok(T.detect('base64 -d Y2lhbw==').kind === 'base64', 'detect base64 decode');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);
