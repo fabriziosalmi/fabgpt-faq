@@ -241,7 +241,8 @@ def icon(name: str, size: int = 14) -> str:
 
 THEME_HEAD = (
     '<meta name="color-scheme" content="light dark">\n'
-    '<script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(k==="obsidian"||k==="dark"){document.querySelector(\'meta[name="color-scheme"]\').content="dark";document.documentElement.dataset.skin="obsidian";}else if(k==="eink"){document.querySelector(\'meta[name="color-scheme"]\').content="light";document.documentElement.dataset.skin="eink";}else if(k==="paper"||k==="light"){document.querySelector(\'meta[name="color-scheme"]\').content="light";document.documentElement.dataset.skin="paper";}}catch(e){}</script>'
+    '<meta name="theme-color" content="#f8f7f4">\n'
+    '<script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme"),m=document.querySelector(\'meta[name="color-scheme"]\'),t=document.querySelector(\'meta[name="theme-color"]\');if(k==="obsidian"||k==="dark"){m.content="dark";document.documentElement.dataset.skin="obsidian";if(t)t.content="#0b0c0e";}else if(k==="eink"){m.content="light";document.documentElement.dataset.skin="eink";if(t)t.content="#f4f3ee";}else if(k==="paper"||k==="light"){m.content="light";document.documentElement.dataset.skin="paper";if(t)t.content="#f8f7f4";}}catch(e){}</script>'
 )
 
 TOPBAR_CONTROLS = (

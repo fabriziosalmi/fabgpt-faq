@@ -2314,6 +2314,33 @@ body.is-empty .composer-note:hover { opacity: 0.85; }
   padding: 2px 5px;
 }
 
+/* Zero-jump geometry: stable scrollbar gutter + reserved SVG scene aspect-ratio + anti-shift copy + 44px touch targets */
+html,
+.chat {
+  scrollbar-gutter: stable;
+}
+.scene-svg {
+  aspect-ratio: 680 / 240;
+}
+button.cmdk-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.copy-qa-btn { min-width: 104px; justify-content: center; }
+.copy-code-btn { min-width: 78px; justify-content: center; }
+@media (pointer: coarse) {
+  .cmdk-btn, .skin-btn, .edit-prompt-btn, #send { position: relative; }
+  .cmdk-btn::after, .skin-btn::after, .edit-prompt-btn::after, #send::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
 @media print {
   .topbar, .statbar, .sitefoot, .qa-actions, .ask, .ask-box, .page-nav,

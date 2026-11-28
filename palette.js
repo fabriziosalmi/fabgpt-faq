@@ -211,11 +211,36 @@
         if (items.length) setActive(activeIdx <= 0 ? items.length - 1 : activeIdx - 1);
       } else if (e.key === 'Enter' && activeIdx >= 0 && items[activeIdx]) {
         e.preventDefault();
-        window.location.href = BASE + items[activeIdx].u;
+        runItem(items[activeIdx]);
       }
     });
 
+    listEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (btn) runItem(items[+btn.getAttribute('data-act')]);
+    });
+
+    listEl.addEventListener('pointerenter', (e) => {
+      const a = e.target.closest('a.cmdk-item');
+      if (!a || !a.href) return;
+      let link = document.getElementById('fab-prefetch');
+      if (!link) {
+        link = document.createElement('link');
+        link.id = 'fab-prefetch';
+        link.rel = 'prefetch';
+        document.head.appendChild(link);
+      }
+      if (link.href !== a.href) link.href = a.href;
+    }, true);
+
     return dialogEl;
+  }
+
+  // Hover-intent prefetch for Cmd+K search index (0ms open)
+  const cmdkBtn = document.getElementById('cmdk-trigger');
+  if (cmdkBtn) {
+    cmdkBtn.addEventListener('pointerenter', () => { ensureIndex(); }, { once: true, passive: true });
+    cmdkBtn.addEventListener('focus', () => { ensureIndex(); }, { once: true, passive: true });
   }
 
   function setActive(idx) {
@@ -229,13 +254,31 @@
     });
   }
 
+  const CMDK_ACTIONS = [
+    { k: 'act', t: 'Skin: Paper (Carta tecnica)', g: 'Tema', act: () => applySkin('paper', true) },
+    { k: 'act', t: 'Skin: Obsidian (Grafite scura)', g: 'Tema', act: () => applySkin('obsidian', true) },
+    { k: 'act', t: 'Skin: E-Ink (Monocromatico)', g: 'Tema', act: () => applySkin('eink', true) },
+    { k: 'act', t: 'Nuova chat (torna alla Home)', g: 'Azione', act: () => { window.location.href = BASE || './'; } },
+    { k: 'act', t: 'Copia link di questa pagina', g: 'Azione', act: () => { if (navigator.clipboard) navigator.clipboard.writeText(window.location.href); } },
+  ];
+
+  function runItem(it) {
+    if (!it) return;
+    if (it.act) {
+      dialogEl.close();
+      it.act();
+      return;
+    }
+    window.location.href = BASE + it.u;
+  }
+
   function renderResults(raw) {
     const q = norm(raw.trim());
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
-    const pool = INDEX || [];
+    const pool = CMDK_ACTIONS.concat(INDEX || []);
     let matched = [];
     if (!terms.length) {
-      matched = pool.filter(x => x.k === 'tool' || x.k === 'path').slice(0, 10);
+      matched = CMDK_ACTIONS.slice(0, 3).concat((INDEX || []).filter(x => x.k === 'tool' || x.k === 'path').slice(0, 8));
     } else {
       for (const item of pool) {
         const hay = item._h || (item._h = norm(item.t + ' ' + item.g));
@@ -247,7 +290,7 @@
           score += pos === 0 ? 4 : (pos < 20 ? 2 : 1);
         }
         if (ok) {
-          if (item.k === 'tool' || item.k === 'path') score += 0.5;
+          if (item.k === 'act' || item.k === 'tool' || item.k === 'path') score += 0.5;
           matched.push([score, item]);
         }
       }
@@ -260,13 +303,19 @@
       listEl.innerHTML = '<div class="cmdk-empty">Nessun risultato per "' + esc(raw.trim()) + '"</div>';
       return;
     }
-    const kindLabel = { q: 'Q&A', cmd: 'Comando', tool: 'Tool', path: 'Percorso', port: 'Porta' };
+    const kindLabel = { q: 'Q&A', cmd: 'Comando', tool: 'Tool', path: 'Percorso', port: 'Porta', act: 'Azione' };
     listEl.innerHTML = items.map((it, i) =>
-      '<a class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" aria-selected="' + (i === 0 ? 'true' : 'false') + '" href="' + BASE + esc(it.u) + '">' +
-        '<span class="cmdk-badge cmdk-k-' + esc(it.k) + '">' + esc(kindLabel[it.k] || it.k) + '</span>' +
-        '<span class="cmdk-title">' + esc(it.t) + '</span>' +
-        '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
-      '</a>'
+      it.act
+        ? '<button type="button" class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" data-act="' + i + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
+            '<span class="cmdk-badge cmdk-k-tool">' + esc(kindLabel[it.k] || it.k) + '</span>' +
+            '<span class="cmdk-title">' + esc(it.t) + '</span>' +
+            '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
+          '</button>'
+        : '<a class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" aria-selected="' + (i === 0 ? 'true' : 'false') + '" href="' + BASE + esc(it.u) + '">' +
+            '<span class="cmdk-badge cmdk-k-' + esc(it.k) + '">' + esc(kindLabel[it.k] || it.k) + '</span>' +
+            '<span class="cmdk-title">' + esc(it.t) + '</span>' +
+            '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
+          '</a>'
     ).join('');
   }
 
