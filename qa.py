@@ -179,7 +179,7 @@ def pool(db):
 CTX_CONFIDENT = 2.0   # pass-1 score at/above which context is never consulted
 CTX_MIN = 2.0         # a contextual candidate must reach this combined score
 CTX_CAP = 24          # max context tokens carried from the previous entry
-CTX_MAX_TOKENS = 2    # context applies only to elliptical inputs (<= this many content words)
+CTX_MAX_TOKENS = 4    # context applies to follow-up inputs (<= this many content words)
 
 
 def ctx_tokens(entry, cap=CTX_CAP):
@@ -420,7 +420,15 @@ def match(db, text, ctx=None, commands=None, ground=None, guard=False):
         s = score_entry(entry, input_norm, input_tokens)
         if s > best_score:
             best_score, best = s, entry
-    if (ctx is not None and best_score < CTX_CONFIDENT
+    # Score direct command cards early so a confident command query (e.g. "cosa fa rm -rf / ?")
+    # is never hijacked by the previous turn's contextual rescue.
+    bc, sc = None, 0.0
+    if commands:
+        for card in commands:
+            s = score_entry(card, input_norm, input_tokens)
+            if s > sc:
+                sc, bc = s, card
+    if (ctx is not None and best_score < CTX_CONFIDENT and sc < CMD_MIN
             and len(input_tokens) <= CTX_MAX_TOKENS):
         extra = [t for t in ctx_tokens(ctx) if t not in input_tokens]
         if extra:

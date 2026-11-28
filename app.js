@@ -135,7 +135,7 @@
   const CTX_CONFIDENT = 2;  // pass-1 score at/above which context is never consulted
   const CTX_MIN = 2;        // a contextual candidate must reach this combined score
   const CTX_CAP = 24;       // max context tokens carried from the previous entry
-  const CTX_MAX_TOKENS = 2; // context applies only to elliptical inputs (<= this many content words)
+  const CTX_MAX_TOKENS = 4; // context applies to follow-up inputs (<= this many content words)
   let ctxEntry = null;      // last knowledge-base entry served (smalltalk excluded)
 
   function ctxTokens(entry) {
@@ -174,10 +174,19 @@
       const s = scoreEntry(entry, inputNorm, inputTokens);
       if (s > bestScore) { bestScore = s; best = entry; }
     }
+    // Pre-score direct command cards so a confident command query (e.g. "rm -rf /")
+    // is never hijacked by the previous turn's contextual rescue (mirrored in qa.py).
+    let bc = null, sc = 0;
+    if (COMMANDS.length) {
+      for (const card of COMMANDS) {
+        const s = scoreEntry(card, inputNorm, inputTokens);
+        if (s > sc) { sc = s; bc = card; }
+      }
+    }
     // Weak direct match + an active thread: retry with the previous entry's
     // tokens added. A contextual candidate counts only if the NEW input
     // contributed (combined score > score from context tokens alone).
-    if (ctxEntry && bestScore < CTX_CONFIDENT && inputTokens.length <= CTX_MAX_TOKENS) {
+    if (ctxEntry && bestScore < CTX_CONFIDENT && sc < CMD_MIN && inputTokens.length <= CTX_MAX_TOKENS) {
       const extra = ctxTokens(ctxEntry).filter(t => !inputTokens.includes(t));
       if (extra.length) {
         const combined = inputTokens.concat(extra);
@@ -210,11 +219,6 @@
       if (s > sg) { sg = s; bg = g; }
     }
     if (COMMANDS.length) {
-      let bc = null, sc = 0;
-      for (const card of COMMANDS) {
-        const s = scoreEntry(card, inputNorm, inputTokens);
-        if (s > sc) { sc = s; bc = card; }
-      }
       // a card answers when it clearly wins, OR as a rescue when the KB has
       // nothing at all (bare tool names: hadolint, composerize...) - but the
       // rescue must also beat the ground-truth candidate
@@ -360,6 +364,17 @@
       idx = (idx + 1) % n;
       answerCursor[ctx.id] = idx;
       ans = T.perche + ctx.answers[idx];
+    } else if (act === 'comandi') {
+      const rel = slug ? COMMANDS.filter(c => (c.related || []).includes(slug)).slice(0, 3) : [];
+      const code = !rel.length ? firstCode(ctx, idx) : null;
+      if (rel.length) {
+        const cards = rel.map(c => '**' + c.q + '**\n```bash\n' + c.cmd + '\n```').join('\n\n');
+        ans = fill(T.comandiList, { q, cards });
+      } else if (code) {
+        ans = fill(T.comandiCode, { q, code });
+      } else {
+        ans = fill(T.comandiNone, { q });
+      }
     } else {
       return null;
     }

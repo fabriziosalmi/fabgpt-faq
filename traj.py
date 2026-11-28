@@ -184,6 +184,16 @@ class Runtime:
             idx = (idx + 1) % n
             self.cursor[ctx["id"]] = idx
             ans = T["perche"] + ctx["answers"][idx]
+        elif act == "comandi":
+            rel = [c for c in self.commands if slug and slug in (c.get("related") or [])][:3]
+            code = first_code(ctx, idx) if not rel else None
+            if rel:
+                cards_md = "\n\n".join(f"**{c['q']}**\n```bash\n{c['cmd']}\n```" for c in rel)
+                ans = fill(T["comandiList"], q=q, cards=cards_md)
+            elif code:
+                ans = fill(T["comandiCode"], q=q, code=code)
+            else:
+                ans = fill(T["comandiNone"], q=q)
         else:
             return None
         self.last = "act/" + act
