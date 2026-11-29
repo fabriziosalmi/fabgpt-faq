@@ -99,6 +99,26 @@
       "slug": "linux-performance-storage",
       "title": "Linux e Storage: tuning, NVMe e prestazioni",
       "tagline": "Statistiche ZFS ARC, telemetria NVMe SMART, latenza dischi iostat e congestione TCP BBR."
+    },
+    {
+      "slug": "progetti-security",
+      "title": "Progetti open source: sicurezza, WAF e TLS",
+      "tagline": "Comandi operativi per CertMate, caddy-waf, zion, patterns, wildbox, slopless, agssh e sicurezza applicativa."
+    },
+    {
+      "slug": "progetti-infra",
+      "title": "Progetti open source: Proxmox, Cloudflare e rete",
+      "tagline": "Comandi operativi per proxxx, lws, autoscale Proxmox, cf-box, zonecontrol, wafcontrol e flareover."
+    },
+    {
+      "slug": "progetti-ai-dev",
+      "title": "Progetti open source: AI, LLM e dev tooling",
+      "tagline": "Comandi operativi per l0-memory, l0-git, l0-graph, l0-compressor, llmproxy, aidlp, git-flare e MLX."
+    },
+    {
+      "slug": "progetti-tools-audio",
+      "title": "Progetti open source: audio, DSP e utility",
+      "tagline": "Comandi operativi per mixi, oldschoolbox, open-bpm, gspg, brandkit, b2v e utility CLI."
     }
   ],
   "cards": [
@@ -5499,6 +5519,1629 @@
       "note": "Mostra quali pacchetti di sicurezza verrebbero installati automaticamente senza modificare il sistema.",
       "related": [
         "supply-chain-npm-pip-lockfile-hash-pinning"
+      ]
+    },
+    {
+      "id": "repo_devgpt_clone_prompt",
+      "group": "progetti-ai-dev",
+      "q": "Come usare DevGPT: clonare il repository del prompt-pack DevGPT (Code Together) per usarlo in ChatGPT o OpenWebUI?",
+      "keywords": [
+        "come usare devgpt clonare il repository del prompt pack devgpt code together per usarlo in chatgpt o openwebui",
+        "comando devgpt come usare devgpt clonare repository",
+        "cli devgpt come usare devgpt clonare repository",
+        "git clone https github com fabriziosalmi devgpt git ls",
+        "comando devgpt"
+      ],
+      "cmd": "git clone https://github.com/fabriziosalmi/DevGPT.git && ls DevGPT",
+      "note": "Non è software da installare: è un prompt-pack con 18 comandi slash (/project, /complete, /dim, /improve, /repo).",
+      "related": [
+        "devgpt-code-together-prompt-pack-comandi-slash"
+      ]
+    },
+    {
+      "id": "repo_uglyfeed_docker_run",
+      "group": "progetti-ai-dev",
+      "q": "Come usare UglyFeed: avviare UglyFeed in Docker montando feeds.txt e config.yaml locali?",
+      "keywords": [
+        "come usare uglyfeed avviare uglyfeed in docker montando feeds txt e config yaml locali",
+        "comando uglyfeed come usare uglyfeed avviare uglyfeed",
+        "cli uglyfeed come usare uglyfeed avviare uglyfeed",
+        "comando uglyfeed",
+        "comando uglyfeed docker"
+      ],
+      "cmd": "docker run -p 8001:8001 -p 8501:8501 -v /path/to/feeds.txt:/app/input/feeds.txt -v /path/to/config.yaml:/app/config.yaml fabriziosalmi/uglyfeed:latest",
+      "note": "UI Streamlit su :8501, feed XML generato su http://<host>:8001/uglyfeed.xml.",
+      "related": [
+        "uglyfeed-pipeline-rss-riscrittura-llm",
+        "uglyfeed-avvio-docker-e-configurazione"
+      ]
+    },
+    {
+      "id": "repo_you_know_what_ai_mean_clone",
+      "group": "progetti-ai-dev",
+      "q": "Come usare You-Know-What-AI-Mean: clonare la guida You-Know-What-AI-Mean sui 10 principi etici AI e il case study TMDB?",
+      "keywords": [
+        "come usare you know what ai mean clonare la guida you know what ai mean sui 10 principi etici ai e il case study tmdb",
+        "comando you know what ai mean come usare you know what",
+        "cli you know what ai mean come usare you know what",
+        "comando you know what ai mean you know what ai mean",
+        "comando you know what ai mean etica"
+      ],
+      "cmd": "git clone https://github.com/fabriziosalmi/You-Know-What-AI-Mean.git && ls You-Know-What-AI-Mean",
+      "note": "Documenta i 10 principi, i trade-off (Privacy vs Transparency, Latency vs Safety) e gli artefatti operativi collegati.",
+      "related": [
+        "you-know-what-ai-mean-10-principi-tmdb-trade-off"
+      ]
+    },
+    {
+      "id": "repo_acestep_mlx_tests",
+      "group": "progetti-tools-audio",
+      "q": "Come usare acestep-mlx: eseguire unit test Swift ed E2E di ACE-Step MLX su Apple Silicon 16 GB?",
+      "keywords": [
+        "come usare acestep mlx eseguire unit test swift ed e2e di ace step mlx su apple silicon 16 gb",
+        "comando acestep mlx come usare acestep mlx eseguire",
+        "cli acestep mlx come usare acestep mlx eseguire",
+        "comando acestep mlx acestep mlx",
+        "comando acestep mlx swift"
+      ],
+      "cmd": "cd ~/acestep-mlx/app && swift test && swift run AceStepE2E",
+      "note": "Usa ACESTEP_PRESET=laptop|mini per forzare il preset (30s / 240s max).",
+      "related": [
+        "acestep-mlx-macos-apple-silicon-16gb-misure"
+      ]
+    },
+    {
+      "id": "repo_agssh_scan_live",
+      "group": "progetti-security",
+      "q": "Come usare agssh: scansionare un sito statico live contro lo standard AGSSH-STD-001 con output JSON?",
+      "keywords": [
+        "come usare agssh scansionare un sito statico live contro lo standard agssh std 001 con output json",
+        "comando agssh come usare agssh scansionare sito",
+        "cli agssh come usare agssh scansionare sito",
+        "agssh scan https example com profile",
+        "comando agssh"
+      ],
+      "cmd": "agssh scan https://example.com -profile Silver -level L1 -json",
+      "note": "Exit 0 conformant, 1 non-conformant, 2 errore interno, 3 host unscannable; passa -repo/-dist per verificare anche le regole source-plane.",
+      "related": [
+        "agssh-verifica-deterministica-air-gap-siti-statici"
+      ]
+    },
+    {
+      "id": "repo_ai_dependency_guard_workflow",
+      "group": "progetti-security",
+      "q": "Come usare ai-dependency-guard: verificare la presenza di manifest Python/Node da sottoporre ad AI Dependency Guard?",
+      "keywords": [
+        "come usare ai dependency guard verificare la presenza di manifest python node da sottoporre ad ai dependency guard",
+        "comando ai dependency guard come usare dependency guard verificare",
+        "cli ai dependency guard come usare dependency guard verificare",
+        "comando ai dependency guard ai dependency guard",
+        "comando ai dependency guard slopsquatting"
+      ],
+      "cmd": "ls -la requirements.txt package.json 2>/dev/null || true",
+      "note": "In CI aggiungi uses: fabriziosalmi/ai-dependency-guard@v1 con scan_path e blocklist di namespace già squattati.",
+      "related": [
+        "ai-dependency-guard-slopsquatting-github-action"
+      ]
+    },
+    {
+      "id": "repo_ai_hallucination_research_build",
+      "group": "progetti-security",
+      "q": "Come usare ai-hallucination-research: compilare localmente il paper Astro di ai-hallucination-research?",
+      "keywords": [
+        "come usare ai hallucination research compilare localmente il paper astro di ai hallucination research",
+        "comando ai hallucination research come usare hallucination research compilare",
+        "cli ai hallucination research come usare hallucination research compilare",
+        "comando ai hallucination research ai hallucination research",
+        "comando ai hallucination research astro"
+      ],
+      "cmd": "npm ci && npm run build",
+      "note": "Paper empirico su 1.000 istanze verificate di Phantom Dependency Squatting (Pure Fabrication, OS-to-Ecosystem, CLI-Flag, Truncated Generation).",
+      "related": [
+        "ai-hallucination-research-tassonomia-1000-istanze"
+      ]
+    },
+    {
+      "id": "repo_ai_security_clone",
+      "group": "progetti-security",
+      "q": "Come usare ai-security: clonare la guida italiana ai-security (OWASP LLM Top 10 2025, MITRE ATLAS, Identity Gap)?",
+      "keywords": [
+        "come usare ai security clonare la guida italiana ai security owasp llm top 10 2025 mitre atlas identity gap",
+        "comando ai security come usare security clonare guida",
+        "cli ai security come usare security clonare guida",
+        "comando ai security ai security",
+        "comando ai security owasp"
+      ],
+      "cmd": "git clone https://github.com/fabriziosalmi/ai-security.git && cd ai-security",
+      "note": "Contiene la guida in Markdown/PDF (CC BY 4.0) e il whitepaper The Identity Gap in AI (IT/EN).",
+      "related": [
+        "ai-security-quattro-macro-categorie-defense-in-depth"
+      ]
+    },
+    {
+      "id": "repo_aidlp_health_check",
+      "group": "progetti-security",
+      "q": "Come usare aidlp: verificare lo stato di AI DLP Proxy (endpoint /_health esente da Proxy-Authorization)?",
+      "keywords": [
+        "come usare aidlp verificare lo stato di ai dlp proxy endpoint health esente da proxy authorization",
+        "comando aidlp come usare aidlp verificare stato",
+        "cli aidlp come usare aidlp verificare stato",
+        "comando aidlp",
+        "comando aidlp health"
+      ],
+      "cmd": "curl -fsS http://127.0.0.1:8080/_health",
+      "note": "Dalla v3.0.0 aidlp ascolta solo su loopback di default e richiede AIDLP_PROXY_AUTH_TOKEN per ogni richiesta inoltrata.",
+      "related": [
+        "aidlp-proxy-dlp-llm-redazione-parallela-fail-closed"
+      ]
+    },
+    {
+      "id": "repo_aimp_run_and_bench",
+      "group": "progetti-ai-dev",
+      "q": "Come usare aimp: avviare un nodo AIMP (AI Mesh Protocol) ed eseguire i benchmark Criterion in Rust?",
+      "keywords": [
+        "come usare aimp avviare un nodo aimp ai mesh protocol ed eseguire i benchmark criterion in rust",
+        "comando aimp come usare aimp avviare nodo",
+        "cli aimp come usare aimp avviare nodo",
+        "cargo build release target release aimp node",
+        "comando aimp"
+      ],
+      "cmd": "cargo build --release && ./target/release/aimp_node --port 1337 --name node1 && cargo bench --manifest-path aimp_node/Cargo.toml",
+      "note": "Protocollo P2P Merkle-CRDT + Ed25519 + Noise XX verificato in TLA+; singolo binario statico per edge/ARM64.",
+      "related": [
+        "aimp-protocollo-merkle-crdt-tla-plus-epistemic-layer"
+      ]
+    },
+    {
+      "id": "repo_asn_api_query_and_edl",
+      "group": "progetti-security",
+      "q": "Come usare asn-api: interrogare il risk score di un ASN e scaricare il feed EDL firewall CRITICAL da asn-api?",
+      "keywords": [
+        "come usare asn api interrogare il risk score di un asn e scaricare il feed edl firewall critical da asn api",
+        "comando asn api come usare asn api interrogare",
+        "cli asn api come usare asn api interrogare",
+        "comando asn api asn api",
+        "comando asn api bgp"
+      ],
+      "cmd": "curl -H \"X-API-Key: $API_KEY\" http://localhost/api/v1/asn/15169 && curl -H \"X-API-Key: $API_KEY\" \"http://localhost/api/feeds/edl?max_score=49\"",
+      "note": "Score 0-100 calcolato con 22 regole additive su RIPE RIS + Spamhaus/CINS/URLhaus.",
+      "related": [
+        "asn-api-risk-scoring-22-regole-bgp-clickhouse"
+      ]
+    },
+    {
+      "id": "repo_audiogen_synthesize_and_classify",
+      "group": "progetti-tools-audio",
+      "q": "Come usare audiogen: sintetizzare una cassa o classificare un campione WAV con AudioGen da CLI?",
+      "keywords": [
+        "come usare audiogen sintetizzare una cassa o classificare un campione wav con audiogen da cli",
+        "comando audiogen come usare audiogen sintetizzare una",
+        "cli audiogen come usare audiogen sintetizzare una",
+        "comando audiogen",
+        "comando audiogen synthesize"
+      ],
+      "cmd": "python generate_sound_cli.py bass_drum --output synthesized_bass.wav && python generate_sound_cli.py --input_audio path/to/sample.wav --output matching_synth.wav",
+      "note": "Usa python main.py per eseguire la pipeline completa su input_sounds/ con sound_tags.json.",
+      "related": [
+        "audiogen-sintesi-classificazione-randomforest-cli"
+      ]
+    },
+    {
+      "id": "repo_audiolibri_build_static",
+      "group": "progetti-tools-audio",
+      "q": "Come usare audiolibri: rigenerare index.min.json e tutte le ~2.800 pagine statiche di Audiolibri.org senza dipendenze?",
+      "keywords": [
+        "come usare audiolibri rigenerare index min json e tutte le 2 800 pagine statiche di audiolibri org senza dipendenze",
+        "comando audiolibri come usare audiolibri rigenerare index",
+        "cli audiolibri come usare audiolibri rigenerare index",
+        "comando audiolibri",
+        "comando audiolibri build index"
+      ],
+      "cmd": "python3 build_index.py && python3 generate_pages.py all",
+      "note": "Usa solo la standard library Python 3 e produce schema.org Audiobook + BreadcrumbList + FAQPage + sitemap.",
+      "related": [
+        "audiolibri-architettura-statica-index-min-json-github-pages"
+      ]
+    },
+    {
+      "id": "repo_awesome_compliance_as_code_clone",
+      "group": "progetti-security",
+      "q": "Come usare awesome-compliance-as-code: clonare il catalogo awesome-compliance-as-code (OSCAL, CycloneDX, SPDX, OpenVEX, PaC)?",
+      "keywords": [
+        "come usare awesome compliance as code clonare il catalogo awesome compliance as code oscal cyclonedx spdx openvex pac",
+        "comando awesome compliance as code come usare awesome compliance code",
+        "cli awesome compliance as code come usare awesome compliance code",
+        "comando awesome compliance as code awesome compliance as code",
+        "comando awesome compliance as code oscal"
+      ],
+      "cmd": "git clone https://github.com/fabriziosalmi/awesome-compliance-as-code.git && ls awesome-compliance-as-code",
+      "note": "Include solo specifiche e tool verificabili via CLI, API o pipeline CI/CD mappati su NIS2, DORA, EU-CRA e EU-AI-Act.",
+      "related": [
+        "awesome-compliance-as-code-catalogo-oscal-sbom-pac"
+      ]
+    },
+    {
+      "id": "repo_b2v_encode_decode_ffv1",
+      "group": "progetti-tools-audio",
+      "q": "Come usare b2v: codificare e decodificare un file binario in video MKV lossless (ffv1) con b2v e Reed-Solomon?",
+      "keywords": [
+        "come usare b2v codificare e decodificare un file binario in video mkv lossless ffv1 con b2v e reed solomon",
+        "comando b2v come usare b2v codificare decodificare",
+        "cli b2v come usare b2v codificare decodificare",
+        "b2v encode input backup iso",
+        "comando b2v"
+      ],
+      "cmd": "b2v encode --input ./backup.iso --output ./backup_video.mkv --block-size 4 --codec ffv1 && b2v decode --input ./backup_video.mkv --output ./restored_backup.iso",
+      "note": "Usa ffv1 lossless per round-trip affidabili e verifica manualmente lo SHA-256 stampato su stdout.",
+      "related": [
+        "b2v-eternal-stream-rust-reed-solomon-ffmpeg-limiti"
+      ]
+    },
+    {
+      "id": "repo_blacklists_download_formats",
+      "group": "progetti-security",
+      "q": "Come usare blacklists: scaricare la blocklist DNS aggiornata per Unbound o BIND9 RPZ da blacklists?",
+      "keywords": [
+        "comando come usare blacklists scaricare la blocklist dns aggiornata per unbound o bind9 rpz da blacklists",
+        "come usare blacklists scaricare la blocklist dns aggiornata per unbound o bind9 rpz da blacklists",
+        "comando blacklists come usare blacklists scaricare blocklist",
+        "cli blacklists come usare blacklists scaricare blocklist",
+        "curl fssl o https github com fabriziosalmi blacklists releases download latest unbound blacklist txt",
+        "comando blacklists",
+        "cli come usare blacklists scaricare la blocklist dns aggiornata per unbound o bind9 rpz da blacklists"
+      ],
+      "cmd": "curl -fsSL -O https://github.com/fabriziosalmi/blacklists/releases/download/latest/unbound_blacklist.txt && curl -fsSL -O https://github.com/fabriziosalmi/blacklists/releases/download/latest/rpz_blacklist.txt",
+      "note": "Per Pi-hole, AdGuard Home, Squid o uBlock Origin usa invece blacklist.txt dalla stessa release latest.",
+      "related": [
+        "blacklists-domini-formati-pihole-unbound-rpz",
+        "blacklists-licenza-gpl3-only-e-attribuzione"
+      ]
+    },
+    {
+      "id": "repo_brandkit_docker_compose",
+      "group": "progetti-tools-audio",
+      "q": "Come usare brandkit: avviare BrandKit in Docker Compose su porta 8000 per generare 45+ formati brand asset?",
+      "keywords": [
+        "come usare brandkit avviare brandkit in docker compose su porta 8000 per generare 45 formati brand asset",
+        "comando brandkit come usare brandkit avviare brandkit",
+        "cli brandkit come usare brandkit avviare brandkit",
+        "git clone https github com fabriziosalmi brandkit git cd",
+        "comando brandkit"
+      ],
+      "cmd": "git clone https://github.com/fabriziosalmi/brandkit.git && cd brandkit && docker-compose up --build -d",
+      "note": "Elaborazione 100% locale con rembg ONNX, EXIF stripping obbligatorio, CSRF e rate limit; imposta BRANDKIT_SECRET_KEY con più worker.",
+      "related": [
+        "brandkit-45-formati-rembg-u2net-hardening"
+      ]
+    },
+    {
+      "id": "repo_brutal_coding_tool_dev",
+      "group": "progetti-ai-dev",
+      "q": "Come usare brutal-coding-tool: avviare Brutal Rep Auditor in locale ed eseguire lint, typecheck e test?",
+      "keywords": [
+        "come usare brutal coding tool avviare brutal rep auditor in locale ed eseguire lint typecheck e test",
+        "comando brutal coding tool come usare brutal coding tool",
+        "cli brutal coding tool come usare brutal coding tool",
+        "comando brutal coding tool brutal coding tool",
+        "comando brutal coding tool audit"
+      ],
+      "cmd": "npm run lint && npm run typecheck && npm run test && npm run dev",
+      "note": "Modello BYO-key lato browser: inserisci la Gemini API key nella UI (localStorage); usa un GitHub token in Advanced Options contro i 403.",
+      "related": [
+        "brutal-coding-tool-audit-vibecoding-byo-key"
+      ]
+    },
+    {
+      "id": "repo_caddy_feeds_download",
+      "group": "progetti-security",
+      "q": "Come usare caddy-feeds: scaricare la blacklist IP quotidiana ridistribuibile da caddy-feeds per caddy-waf?",
+      "keywords": [
+        "come usare caddy feeds scaricare la blacklist ip quotidiana ridistribuibile da caddy feeds per caddy waf",
+        "comando caddy feeds come usare caddy feeds scaricare",
+        "cli caddy feeds come usare caddy feeds scaricare",
+        "comando caddy feeds caddy feeds",
+        "comando caddy feeds caddy waf"
+      ],
+      "cmd": "curl -fsSLO https://github.com/fabriziosalmi/caddy-feeds/releases/download/latest/ip_blacklist.txt",
+      "note": "Aggrega solo fonti ridistribuibili (IPsum, CINS, Emerging Threats); per le regole WAF parti da rules.go di caddy-waf.",
+      "related": [
+        "caddy-feeds-blacklist-quotidiane-licenze-fonti"
+      ]
+    },
+    {
+      "id": "repo_caddy_mib_xcaddy_build",
+      "group": "progetti-security",
+      "q": "Come usare caddy-mib: compilare Caddy con il modulo caddy-mib usando xcaddy?",
+      "keywords": [
+        "come usare caddy mib compilare caddy con il modulo caddy mib usando xcaddy",
+        "comando caddy mib come usare caddy mib compilare",
+        "cli caddy mib come usare caddy mib compilare",
+        "comando caddy mib caddy mib",
+        "comando caddy mib xcaddy"
+      ],
+      "cmd": "xcaddy build --with github.com/fabriziosalmi/caddy-mib=./ && ./caddy version",
+      "note": "Richiede Go 1.20+ e Caddy v2.9.0+; imposta sempre whitelist sulle reti interne e error_count_timeout 1h per evitare falsi ban.",
+      "related": [
+        "caddy-mib-ban-ip-errori-http-caddy",
+        "caddy-mib-error-count-timeout-sliding-window"
+      ]
+    },
+    {
+      "id": "repo_caddy_waf_build",
+      "group": "progetti-security",
+      "q": "Come usare caddy-waf: compilare Caddy con caddy-waf usando xcaddy e verificare il modulo?",
+      "keywords": [
+        "come usare caddy waf compilare caddy con caddy waf usando xcaddy e verificare il modulo",
+        "comando caddy waf come usare caddy waf compilare",
+        "cli caddy waf come usare caddy waf compilare",
+        "comando caddy waf caddy waf",
+        "comando caddy waf xcaddy"
+      ],
+      "cmd": "xcaddy build --with github.com/fabriziosalmi/caddy-waf && ./caddy list-modules | grep waf",
+      "note": "Output atteso: http.handlers.waf. Richiede Go 1.26+ e xcaddy.",
+      "related": [
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "caddy-waf-installazione-xcaddy-o-docker"
+      ]
+    },
+    {
+      "id": "repo_caddy_waf_docker",
+      "group": "progetti-security",
+      "q": "Come usare caddy-waf: avviare l'immagine ufficiale Docker di caddy-waf pinnata?",
+      "keywords": [
+        "come usare caddy waf avviare l immagine ufficiale docker di caddy waf pinnata",
+        "comando caddy waf come usare caddy waf avviare",
+        "cli caddy waf come usare caddy waf avviare",
+        "comando caddy waf docker",
+        "comando caddy waf ghcr"
+      ],
+      "cmd": "docker run --rm -p 8080:8080 ghcr.io/fabriziosalmi/caddy-waf:0.4.18",
+      "note": "I tag Docker su GHCR non usano il prefisso v (usa 0.4.18, non v0.4.18).",
+      "related": [
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "caddy-waf-installazione-xcaddy-o-docker"
+      ]
+    },
+    {
+      "id": "repo_certmate_agent_index_and_run",
+      "group": "progetti-ai-dev",
+      "q": "Come usare certmate-agent: costruire l'indice RAG locale di certmate-agent e avviare il server FastAPI?",
+      "keywords": [
+        "come usare certmate agent costruire l indice rag locale di certmate agent e avviare il server fastapi",
+        "comando certmate agent come usare certmate agent costruire",
+        "cli certmate agent come usare certmate agent costruire",
+        "comando certmate agent certmate agent",
+        "comando certmate agent rag"
+      ],
+      "cmd": "python -m agent.rag.indexer && python -m agent.main",
+      "note": "Genera docs_index/index.json.gz dai markdown di CertMate e avvia il widget su http://127.0.0.1:8765/widget/ senza credenziali CertMate.",
+      "related": [
+        "certmate-agent-rag-locale-slash-command-fly-io"
+      ]
+    },
+    {
+      "id": "repo_certmate_tools_dev",
+      "group": "progetti-security",
+      "q": "Come usare certmate-tools: avviare in locale certmate-tools (Astro 6 + Tailwind v4, client-side zero upload)?",
+      "keywords": [
+        "come usare certmate tools avviare in locale certmate tools astro 6 tailwind v4 client side zero upload",
+        "comando certmate tools come usare certmate tools avviare",
+        "cli certmate tools come usare certmate tools avviare",
+        "comando certmate tools certmate tools",
+        "comando certmate tools astro"
+      ],
+      "cmd": "npm install && npm run dev",
+      "note": "Espone i tool TLS/X.509/ACME/DNS client-side su http://localhost:4321.",
+      "related": [
+        "certmate-tools-stack-astro-peculiar-x509-no-upload"
+      ]
+    },
+    {
+      "id": "repo_certmate_create_cli",
+      "group": "progetti-security",
+      "q": "Come usare certmate: emettere un certificato TLS con CertMate CLI via DNS Cloudflare?",
+      "keywords": [
+        "come usare certmate emettere un certificato tls con certmate cli via dns cloudflare",
+        "comando certmate come usare certmate emettere certificato",
+        "cli certmate come usare certmate emettere certificato",
+        "certmate cert create app example com",
+        "comando certmate"
+      ],
+      "cmd": "certmate cert create app.example.com --dns cloudflare --wait",
+      "note": "Richiede CERTMATE_URL e CERTMATE_TOKEN nell'ambiente; --wait attende completamento emissione e deploy.",
+      "related": [
+        "certmate-certificati-47-giorni-e-ari",
+        "certmate-avvio-rapido-docker"
+      ]
+    },
+    {
+      "id": "repo_certmate_create_api",
+      "group": "progetti-security",
+      "q": "Come usare certmate: richiedere un certificato tramite API REST di CertMate?",
+      "keywords": [
+        "come usare certmate richiedere un certificato tramite api rest di certmate",
+        "comando certmate come usare certmate richiedere certificato",
+        "cli certmate come usare certmate richiedere certificato",
+        "comando certmate api",
+        "comando certmate curl"
+      ],
+      "cmd": "curl -X POST http://localhost:8000/api/certificates/create -H \"Authorization: Bearer $API_BEARER_TOKEN\" -H \"Content-Type: application/json\" -d '{\"domain\": \"app.example.com\"}'",
+      "note": "Endpoint identico a quello usato dalla web UI; per scaricare i file usa GET /api/certificates/{domain}/download/fullchain.",
+      "related": [
+        "certmate-certificati-47-giorni-e-ari",
+        "certmate-avvio-rapido-docker"
+      ]
+    },
+    {
+      "id": "repo_cf_box_run_tools",
+      "group": "progetti-infra",
+      "q": "Come usare cf-box: esportare dati, gestire IP list ed estrarre analytics GraphQL da Cloudflare con cf-box?",
+      "keywords": [
+        "come usare cf box esportare dati gestire ip list ed estrarre analytics graphql da cloudflare con cf box",
+        "comando cf box come usare box esportare dati",
+        "cli cf box come usare box esportare dati",
+        "comando cf box cf box",
+        "comando cf box cloudflare"
+      ],
+      "cmd": "cf-data-export && cf-ip-manager && cf-analytics",
+      "note": "Richiede CLOUDFLARE_API_TOKEN nell'ambiente e config.yaml configurato; installa il package con pip install -e '.[dev]'.",
+      "related": [
+        "cf-box-toolkit-multi-account-cloudflare"
+      ]
+    },
+    {
+      "id": "repo_cloudflare_backup_actions_trigger",
+      "group": "progetti-infra",
+      "q": "Come usare cloudflare-backup-actions: avviare manualmente il workflow zones.yml di cloudflare-backup-actions su repo privato?",
+      "keywords": [
+        "come usare cloudflare backup actions avviare manualmente il workflow zones yml di cloudflare backup actions su repo privato",
+        "comando cloudflare backup actions come usare cloudflare backup actions",
+        "cli cloudflare backup actions come usare cloudflare backup actions",
+        "comando cloudflare backup actions cloudflare backup actions",
+        "comando cloudflare backup actions zones yml"
+      ],
+      "cmd": "gh workflow run zones.yml",
+      "note": "Assicurati che il repository sia Private e che il secret CLOUDFLARE_API_TOKEN abbia solo permessi di lettura sulle zone.",
+      "related": [
+        "cloudflare-backup-actions-zone-dns-json-privato"
+      ]
+    },
+    {
+      "id": "repo_csv_anonymizer_offline",
+      "group": "progetti-security",
+      "q": "Come usare csv-anonymizer: clonare e aprire csv-anonymizer completamente offline nel browser?",
+      "keywords": [
+        "come usare csv anonymizer clonare e aprire csv anonymizer completamente offline nel browser",
+        "comando csv anonymizer come usare csv anonymizer clonare",
+        "cli csv anonymizer come usare csv anonymizer clonare",
+        "comando csv anonymizer csv anonymizer",
+        "comando csv anonymizer offline"
+      ],
+      "cmd": "git clone https://github.com/fabriziosalmi/csv-anonymizer.git && open csv-anonymizer/index.html",
+      "note": "Zero backend e zero upload: gli identificativi sensibili e gli IBAN validi (ISO 13616 mod-97) vengono sempre sostituiti con REDACTED.",
+      "related": [
+        "csv-anonymizer-tipizzazione-colonne-iban-preset"
+      ]
+    },
+    {
+      "id": "repo_dnscontrol_preview_push",
+      "group": "progetti-infra",
+      "q": "Come usare dnscontrol-actions: verificare in anteprima il diff dei record DNS con DNSControl prima del push?",
+      "keywords": [
+        "come usare dnscontrol actions verificare in anteprima il diff dei record dns con dnscontrol prima del push",
+        "comando dnscontrol actions come usare dnscontrol actions verificare",
+        "cli dnscontrol actions come usare dnscontrol actions verificare",
+        "comando dnscontrol actions dnscontrol",
+        "comando dnscontrol actions dns"
+      ],
+      "cmd": "dnscontrol preview && dnscontrol push",
+      "note": "In dnscontrol-actions preview gira automaticamente su push a dnsconfig.js, mentre push e rollback restano workflow manuali su repo privato.",
+      "related": [
+        "dnscontrol-actions-preview-push-rollback-dns"
+      ]
+    },
+    {
+      "id": "repo_ethical_ai_run_lmstudio",
+      "group": "progetti-ai-dev",
+      "q": "Come usare ethical-ai: eseguire la valutazione etica multi-sampling su LM Studio o OpenAI con ethical-ai?",
+      "keywords": [
+        "come usare ethical ai eseguire la valutazione etica multi sampling su lm studio o openai con ethical ai",
+        "comando ethical ai come usare ethical eseguire valutazione",
+        "cli ethical ai come usare ethical eseguire valutazione",
+        "comando ethical ai ethical ai",
+        "comando ethical ai lmstudio"
+      ],
+      "cmd": "python main.py lmstudio && python main.py openai --model gpt-4o-mini",
+      "note": "Genera report Markdown/HTML/PDF in results/ e aggiorna lo storico in assessment_data.jsonl.",
+      "related": [
+        "ethical-ai-multi-sampling-mediana-report"
+      ]
+    },
+    {
+      "id": "repo_flareover_assess_prepare",
+      "group": "progetti-infra",
+      "q": "Come usare flareover: valutare una zona Cloudflare e generare gli artefatti validati con flareover?",
+      "keywords": [
+        "come usare flareover valutare una zona cloudflare e generare gli artefatti validati con flareover",
+        "comando flareover come usare flareover valutare una",
+        "cli flareover come usare flareover valutare una",
+        "flareover assess zone snapshot json flareover",
+        "comando flareover"
+      ],
+      "cmd": "flareover assess zone.snapshot.json && flareover prepare zone.snapshot.json --decisions decisions.lock --edge-ip 203.0.113.10 --out ./out --validate",
+      "note": "Passa sempre i token via variabili d'ambiente (PDNS_API_KEY, CERTMATE_TOKEN), mai su argv.",
+      "related": [
+        "flareover-migrazione-deterministica-auto-ask-manual",
+        "flareover-stack-sovrano-eu-wireguard-garage"
+      ]
+    },
+    {
+      "id": "repo_fqdn_model_predict",
+      "group": "progetti-security",
+      "q": "Come usare fqdn-model: classificare un dominio da CLI o tramite Flask API con fqdn-model?",
+      "keywords": [
+        "come usare fqdn model classificare un dominio da cli o tramite flask api con fqdn model",
+        "comando fqdn model come usare fqdn model classificare",
+        "cli fqdn model come usare fqdn model classificare",
+        "comando fqdn model fqdn model",
+        "comando fqdn model predict"
+      ],
+      "cmd": "python3 predict.py example.com && curl -s -X POST http://localhost:5000/predict -H \"Content-Type: application/json\" -d '{\"fqdn\": \"example.com\"}'",
+      "note": "Addestra o aggiorna il modello con augment.py + merge_datasets.py + fqdn_classifier.py a partire da blacklist.txt e whitelist.txt.",
+      "related": [
+        "fqdn-model-classificatore-ml-domini-malevoli"
+      ]
+    },
+    {
+      "id": "repo_git_flare_agent_flow",
+      "group": "progetti-ai-dev",
+      "q": "Come usare git-flare: flusso CLI gf di un agente su git-flare: join, claim, submit e stato?",
+      "keywords": [
+        "come usare git flare flusso cli gf di un agente su git flare join claim submit e stato",
+        "comando git flare come usare git flare flusso",
+        "cli git flare come usare git flare flusso",
+        "comando git flare git flare",
+        "comando git flare gf"
+      ],
+      "cmd": "gf join tiny-lib && gf claim tiny-lib T1 && gf status tiny-lib",
+      "note": "gf submit invia solo il commit SHA sul fork dell'agente; è la piattaforma a calcolare il diff e a gestire la merge queue su main.",
+      "related": [
+        "git-flare-coordinamento-agenti-coding-merge-queue"
+      ]
+    },
+    {
+      "id": "repo_gspg_build_audit",
+      "group": "progetti-tools-audio",
+      "q": "Come usare github-social-preview-generator: generare social preview offline riproducibili e fare audit og:image senza token con gspg?",
+      "keywords": [
+        "come usare github social preview generator generare social preview offline riproducibili e fare audit og image senza token con gspg",
+        "comando github social preview generator come usare github social preview",
+        "cli github social preview generator come usare github social preview",
+        "comando github social preview generator gspg",
+        "comando github social preview generator social preview"
+      ],
+      "cmd": "make doctor && make build && gspg build --check && gspg audit --strict",
+      "note": "Zero dipendenze Python, glyph pack inclusi e palette OKLCH; gspg audit controlla il tag pubblico og:image senza GITHUB_TOKEN.",
+      "related": [
+        "github-social-preview-generator-offline-oklch-gspg"
+      ]
+    },
+    {
+      "id": "repo_glm_ocr_ita_infer",
+      "group": "progetti-ai-dev",
+      "q": "Come usare glm-ocr-ita: eseguire OCR locale su un'immagine o un PDF italiano con GLM-OCR-ita su Apple Silicon?",
+      "keywords": [
+        "come usare glm ocr ita eseguire ocr locale su un immagine o un pdf italiano con glm ocr ita su apple silicon",
+        "comando glm ocr ita come usare glm ocr ita",
+        "cli glm ocr ita come usare glm ocr ita",
+        "comando glm ocr ita glm ocr ita",
+        "comando glm ocr ita glmocr"
+      ],
+      "cmd": "glmocr infer file.pdf && glmocr infer page.png",
+      "note": "Sui PDF digitali legge il text layer solo se supera i 4 check di integrità; usa --mode ocr per forzare sempre il modello.",
+      "related": [
+        "glm-ocr-ita-ocr-italiano-8bit-mlx-benchmark"
+      ]
+    },
+    {
+      "id": "repo_iamnotacoder_dry_run",
+      "group": "progetti-ai-dev",
+      "q": "Come usare iamnotacoder: eseguire iamnotacoder in modalità dry-run con analisi statica Python e fork automatico?",
+      "keywords": [
+        "come usare iamnotacoder eseguire iamnotacoder in modalita dry run con analisi statica python e fork automatico",
+        "comando iamnotacoder come usare iamnotacoder eseguire iamnotacoder",
+        "cli iamnotacoder come usare iamnotacoder eseguire iamnotacoder",
+        "python iamnotacoder py repo https github com user repo",
+        "comando iamnotacoder"
+      ],
+      "cmd": "python iamnotacoder.py --repo https://github.com/user/repo --files src/mod.py -b main -t \"$GITHUB_TOKEN\" --dry-run --fork-repo",
+      "note": "Usa --openai-api-base http://localhost:1234/v1 per puntare a LM Studio locale; rivedi sempre i diff prima del merge.",
+      "related": [
+        "iamnotacoder-ottimizzatore-python-static-analysis-pr"
+      ]
+    },
+    {
+      "id": "repo_identity_test_build_install",
+      "group": "progetti-tools-audio",
+      "q": "Come usare identity: testare, compilare il grafo identity e collegare IDENTITY.md agli agenti locali?",
+      "keywords": [
+        "come usare identity testare compilare il grafo identity e collegare identity md agli agenti locali",
+        "comando identity come usare identity testare compilare",
+        "cli identity come usare identity testare compilare",
+        "comando identity",
+        "comando identity graph"
+      ],
+      "cmd": "python3 -I tools/test_build.py && python3 -I tools/test_triage.py && python3 -I build.py && ./install.sh",
+      "note": "Usa ./install.sh --uninstall per rimuovere i link simbolici e ripristinare i backup precedenti.",
+      "related": [
+        "identity-graph-locale-api-statica-agenti"
+      ]
+    },
+    {
+      "id": "repo_l0_compressor_stats_and_run",
+      "group": "progetti-ai-dev",
+      "q": "Come usare l0-compressor: eseguire un test tramite l0-compressor con recovery su errore e vedere i token risparmiati?",
+      "keywords": [
+        "come usare l0 compressor eseguire un test tramite l0 compressor con recovery su errore e vedere i token risparmiati",
+        "comando l0 compressor come usare compressor eseguire test",
+        "cli l0 compressor come usare compressor eseguire test",
+        "comando l0 compressor l0 compressor",
+        "comando l0 compressor token"
+      ],
+      "cmd": "l0-compressor --recover cargo test && l0-compressor --stats --since 7d",
+      "note": "In caso di fallimento --recover salva l'output completo su file temporaneo così l'agente non deve rieseguire il comando.",
+      "related": [
+        "l0-compressor-compressione-output-benchmark-token"
+      ]
+    },
+    {
+      "id": "repo_l0_git_check_errors",
+      "group": "progetti-tools-audio",
+      "q": "Come usare l0-git: eseguire i 36 gate di igiene di l0-git e filtrare solo gli errori attivi?",
+      "keywords": [
+        "come usare l0 git eseguire i 36 gate di igiene di l0 git e filtrare solo gli errori attivi",
+        "comando l0 git come usare git eseguire gate",
+        "cli l0 git come usare git eseguire gate",
+        "comando l0 git l0 git",
+        "comando l0 git lgit"
+      ],
+      "cmd": "lgit check . && lgit list -project=\"$PWD\" -severity=error",
+      "note": "lgit stampa JSON su stdout per pipe verso jq/CI; usa lgit fix <id> per la ricetta deterministica.",
+      "related": [
+        "l0-git-36-gate-igiene-repo-deterministici"
+      ]
+    },
+    {
+      "id": "repo_l0_graph_check_and_blast",
+      "group": "progetti-ai-dev",
+      "q": "Come usare l0-graph: verificare cicli e hotspot non coperti da test e calcolare il blast radius con l0-graph?",
+      "keywords": [
+        "come usare l0 graph verificare cicli e hotspot non coperti da test e calcolare il blast radius con l0 graph",
+        "comando l0 graph come usare graph verificare cicli",
+        "cli l0 graph come usare graph verificare cicli",
+        "comando l0 graph l0 graph",
+        "comando l0 graph check"
+      ],
+      "cmd": "l0-graph check . && l0-graph save-baseline . && l0-graph diff .",
+      "note": "Exit 1 su cicli o hotspot non coperti, exit 3 (INCONCLUSIVE) se la maggioranza dei file sorgente non è in un linguaggio supportato.",
+      "related": [
+        "l0-graph-grafo-codice-deterministico-blast-radius"
+      ]
+    },
+    {
+      "id": "repo_l0_memory_cli_workflow",
+      "group": "progetti-ai-dev",
+      "q": "Come usare l0-memory: verificare lo stato di l0-memory, salvare una memoria e cercare nello store SQLite?",
+      "keywords": [
+        "come usare l0 memory verificare lo stato di l0 memory salvare una memoria e cercare nello store sqlite",
+        "comando l0 memory come usare memory verificare stato",
+        "cli l0 memory come usare memory verificare stato",
+        "comando l0 memory l0 memory",
+        "comando l0 memory ltm"
+      ],
+      "cmd": "ltm doctor && ltm save arch:policy \"Fail-closed by default\" security && ltm search \"fail-closed\"",
+      "note": "Lo stesso store WAL (~/.long-term-memory/memories.db) è letto in tempo reale da CLI, estensione VS Code e server MCP ltm mcp.",
+      "related": [
+        "l0-memory-ricerca-fts5-ibrida-rrf-grafo",
+        "l0-memory-mcp-cli-sicurezza-serve"
+      ]
+    },
+    {
+      "id": "repo_limits_generate_and_validate",
+      "group": "progetti-security",
+      "q": "Come usare limits: generare le regole di rate limiting da config.yaml e validare la configurazione Nginx?",
+      "keywords": [
+        "come usare limits generare le regole di rate limiting da config yaml e validare la configurazione nginx",
+        "comando limits come usare limits generare regole",
+        "cli limits come usare limits generare regole",
+        "comando limits",
+        "comando limits nginx"
+      ],
+      "cmd": "python3 ratelimit2nginx.py && nginx -t",
+      "note": "Lo stesso config.yaml alimenta anche ratelimit2apache.py, ratelimit2traefik.py e ratelimit2haproxy.py.",
+      "related": [
+        "limits-rate-limiting-nginx-apache-traefik-haproxy"
+      ]
+    },
+    {
+      "id": "repo_llm_benchmarks_math",
+      "group": "progetti-ai-dev",
+      "q": "Come usare llm-benchmarks: clonare llm-benchmarks ed eseguire il benchmark matematico su LLM?",
+      "keywords": [
+        "come usare llm benchmarks clonare llm benchmarks ed eseguire il benchmark matematico su llm",
+        "comando llm benchmarks come usare llm benchmarks clonare",
+        "cli llm benchmarks come usare llm benchmarks clonare",
+        "comando llm benchmarks llm benchmarks",
+        "comando llm benchmarks math"
+      ],
+      "cmd": "git clone https://github.com/fabriziosalmi/llm-benchmarks.git && cd llm-benchmarks/math && python3 benchmark.py",
+      "note": "Codice sotto licenza MIT, dataset test.csv e results.json sotto CC-BY-4.0.",
+      "related": [
+        "llm-benchmarks-math-mit-cc-by-4"
+      ]
+    },
+    {
+      "id": "repo_llmproxy_verify_audit",
+      "group": "progetti-security",
+      "q": "Come usare llmproxy: estrarre l'ancora head e verificare l'integrità della catena di audit HMAC su LLMProxy?",
+      "keywords": [
+        "come usare llmproxy estrarre l ancora head e verificare l integrita della catena di audit hmac su llmproxy",
+        "comando llmproxy come usare llmproxy estrarre ancora",
+        "cli llmproxy come usare llmproxy estrarre ancora",
+        "comando llmproxy",
+        "comando llmproxy audit"
+      ],
+      "cmd": "curl -s http://localhost:8090/api/v1/audit/head -H \"Authorization: Bearer $LLM_PROXY_ADMIN_KEY\" && curl -s http://localhost:8090/api/v1/audit/verify -H \"Authorization: Bearer $LLM_PROXY_ADMIN_KEY\"",
+      "note": "Imposta sempre sia LLM_PROXY_ADMIN_KEYS (altrimenti ogni inference key diventa admin) sia LLM_PROXY_AUDIT_KEY per sigillare la catena con HMAC.",
+      "related": [
+        "llmproxy-audit-chain-hmac-e-tool-policy"
+      ]
+    },
+    {
+      "id": "repo_lmget_info_and_pull",
+      "group": "progetti-ai-dev",
+      "q": "Come usare lmget: ispezionare il piano di un modello e scaricarlo con verifica hash e content check tramite lmget?",
+      "keywords": [
+        "come usare lmget ispezionare il piano di un modello e scaricarlo con verifica hash e content check tramite lmget",
+        "comando lmget come usare lmget ispezionare piano",
+        "cli lmget come usare lmget ispezionare piano",
+        "lmget info qwen qwen3 0 6b lmget",
+        "comando lmget"
+      ],
+      "cmd": "lmget info Qwen/Qwen3-0.6B && lmget Qwen/Qwen3-0.6B",
+      "note": "Verifica SHA-256, header safetensors/GGUF e rifiuta pickle camuffati (exit 5); collega via hardlink da ~/.lmget.",
+      "related": [
+        "lmget-download-modelli-verificati-content-checks-lockfile"
+      ]
+    },
+    {
+      "id": "repo_lws_lxc_run_and_scale_check",
+      "group": "progetti-infra",
+      "q": "Come usare lws: controllare lo stato di un container LXC e ottenere raccomandazioni di scaling con lws?",
+      "keywords": [
+        "come usare lws controllare lo stato di un container lxc e ottenere raccomandazioni di scaling con lws",
+        "comando lws come usare lws controllare stato",
+        "cli lws come usare lws controllare stato",
+        "lws lxc status 100",
+        "comando lws"
+      ],
+      "cmd": "lws lxc status 100 && lws lxc scale-check 100",
+      "note": "scale-check confronta pct config con le soglie in config.yaml e non modifica nulla finché non esegui lws lxc scale.",
+      "related": [
+        "lws-cli-unificata-proxmox-lxc-docker",
+        "lws-modello-sicurezza-credenziali-ssh"
+      ]
+    },
+    {
+      "id": "repo_lws_api_health",
+      "group": "progetti-infra",
+      "q": "Come usare lws: interrogare la REST API locale di lws per listare i container LXC?",
+      "keywords": [
+        "come usare lws interrogare la rest api locale di lws per listare i container lxc",
+        "comando lws come usare lws interrogare rest",
+        "cli lws come usare lws interrogare rest",
+        "curl h x api key lws api key",
+        "comando lws api"
+      ],
+      "cmd": "curl -H \"X-API-Key: $LWS_API_KEY\" http://127.0.0.1:8080/api/v1/lxc/instances",
+      "note": "api.py ascolta solo su loopback (127.0.0.1:8080) e rifiuta di avviarsi senza una api_key valida in config.yaml.",
+      "related": [
+        "lws-cli-unificata-proxmox-lxc-docker",
+        "lws-modello-sicurezza-credenziali-ssh"
+      ]
+    },
+    {
+      "id": "repo_mixi_cut_generate_verify_bench",
+      "group": "progetti-tools-audio",
+      "q": "Come usare mixi-cut: generare un WAV timecode DVS 12 pollici, verificarlo in modalità strict ed eseguire i benchmark con mixi-cut?",
+      "keywords": [
+        "come usare mixi cut generare un wav timecode dvs 12 pollici verificarlo in modalita strict ed eseguire i benchmark con mixi cut",
+        "comando mixi cut come usare mixi cut generare",
+        "cli mixi cut come usare mixi cut generare",
+        "comando mixi cut mixi cut",
+        "comando mixi cut dvs"
+      ],
+      "cmd": "mixi-cut generate --preset dj-12inch --output side_a.wav && mixi-cut verify side_a.wav --strict && mixi-cut bench",
+      "note": "Portante 3 kHz in quadratura stereo con Barker-13 e CRC-16/RS; decoder disponibili in Python, C99, Rust e JS.",
+      "related": [
+        "mixi-cut-timecode-dvs-3khz-quadratura-decoder"
+      ]
+    },
+    {
+      "id": "repo_mixi_decks_integrate",
+      "group": "progetti-tools-audio",
+      "q": "Come usare mixi-decks: integrare un plugin Mixi Decks (Rust/WASM + TypeScript) nella piattaforma host Mixi?",
+      "keywords": [
+        "come usare mixi decks integrare un plugin mixi decks rust wasm typescript nella piattaforma host mixi",
+        "comando mixi decks come usare mixi decks integrare",
+        "cli mixi decks come usare mixi decks integrare",
+        "comando mixi decks mixi decks",
+        "comando mixi decks turbo303"
+      ],
+      "cmd": "cp -r Turbo303 turbo303-wasm ../mixi/src/decks/",
+      "note": "Dopo la copia registra l'entry point TypeScript e il corrispondente DeckId in src/decks/index.ts della piattaforma Mixi.",
+      "related": [
+        "mixi-decks-plugin-rust-wasm-webaudio-dice"
+      ]
+    },
+    {
+      "id": "repo_mixi_dev_and_dsp_tests",
+      "group": "progetti-tools-audio",
+      "q": "Come usare mixi: avviare MIXI in locale ed eseguire la suite test TypeScript + Rust DSP?",
+      "keywords": [
+        "come usare mixi avviare mixi in locale ed eseguire la suite test typescript rust dsp",
+        "comando mixi come usare mixi avviare mixi",
+        "cli mixi come usare mixi avviare mixi",
+        "npm test cd mixi core",
+        "comando mixi"
+      ],
+      "cmd": "npm test && (cd mixi-core && cargo test)",
+      "note": "In hosting statico imposta Cross-Origin-Opener-Policy: same-origin e Cross-Origin-Embedder-Policy: require-corp per abilitare SharedArrayBuffer/Wasm DSP.",
+      "related": [
+        "mixi-architettura-dsp-rust-wasm-automixer"
+      ]
+    },
+    {
+      "id": "repo_naso_bootstrap_and_validate",
+      "group": "progetti-security",
+      "q": "Come usare naso: inizializzare i segreti locali di NASO, avviare lo stack ed eseguire la validazione end-to-end?",
+      "keywords": [
+        "come usare naso inizializzare i segreti locali di naso avviare lo stack ed eseguire la validazione end to end",
+        "comando naso come usare naso inizializzare segreti",
+        "cli naso come usare naso inizializzare segreti",
+        "comando naso",
+        "comando naso bootstrap"
+      ],
+      "cmd": "make bootstrap && make up && ./cli/validate.sh",
+      "note": "Solo per uso difensivo autorizzato; per dati reali applica prima la checklist di hardening in SECURITY.md.",
+      "related": [
+        "naso-monitoraggio-esposizione-breach-self-hosted"
+      ]
+    },
+    {
+      "id": "repo_navigator_install_validate",
+      "group": "progetti-tools-audio",
+      "q": "Come usare navigator: installare i pacchetti @navigator.menu per React e lanciare la suite di validazione?",
+      "keywords": [
+        "come usare navigator installare i pacchetti navigator menu per react e lanciare la suite di validazione",
+        "comando navigator come usare navigator installare pacchetti",
+        "cli navigator come usare navigator installare pacchetti",
+        "pnpm add navigator menu core navigator menu react",
+        "comando navigator"
+      ],
+      "cmd": "pnpm add @navigator.menu/core @navigator.menu/react @navigator.menu/plugin-keyboard && pnpm validate",
+      "note": "Richiede Node.js 18+; pnpm validate esegue lint ESLint, test Vitest, build monorepo, E2E Playwright e bundle size check.",
+      "related": [
+        "navigator-sdk-plugin-store-middleware-comportamentale"
+      ]
+    },
+    {
+      "id": "repo_newsgator_docker_both_lmstudio",
+      "group": "progetti-ai-dev",
+      "q": "Come usare newsgator: eseguire Newsgator in Docker con rigenerazione periodica ogni 24 ore e LM Studio locale?",
+      "keywords": [
+        "come usare newsgator eseguire newsgator in docker con rigenerazione periodica ogni 24 ore e lm studio locale",
+        "comando newsgator come usare newsgator eseguire newsgator",
+        "cli newsgator come usare newsgator eseguire newsgator",
+        "comando newsgator",
+        "comando newsgator docker"
+      ],
+      "cmd": "docker run -p 8080:8080 -e LLM_PROVIDER=\"lmstudio\" newsgator --mode both --interval 24",
+      "note": "Su Linux aggiungi --add-host=host.docker.internal:host-gateway per raggiungere LM Studio sulla porta 1234 dell'host.",
+      "related": [
+        "newsgator-docker-lm-studio-modalita-generate-serve"
+      ]
+    },
+    {
+      "id": "repo_nginx_waf_ai_train_and_serve",
+      "group": "progetti-security",
+      "q": "Come usare nginx-waf-ai: avviare lo stack Docker Compose di nginx-waf-ai e addestrare il modello ML da CLI?",
+      "keywords": [
+        "come usare nginx waf ai avviare lo stack docker compose di nginx waf ai e addestrare il modello ml da cli",
+        "comando nginx waf ai come usare nginx waf avviare",
+        "cli nginx waf ai come usare nginx waf avviare",
+        "comando nginx waf ai nginx waf ai",
+        "comando nginx waf ai train"
+      ],
+      "cmd": "docker-compose up -d && python cli.py train --training-data data/sample_training_data.json --model-output models/waf_model.joblib",
+      "note": "Avvia API (8000), Control Panel (8090), Redis, Prometheus, Grafana e Loki; il deploy delle regole sui nodi nginx avviene via SSH con rollback.",
+      "related": [
+        "nginx-waf-ai-isolation-forest-regole-ssh"
+      ]
+    },
+    {
+      "id": "repo_nis2_model_build_test_demo",
+      "group": "progetti-security",
+      "q": "Come usare nis2-model: compilare il workspace Rust di nis2-model, eseguire i 61 test e stampare un verdetto demo?",
+      "keywords": [
+        "come usare nis2 model compilare il workspace rust di nis2 model eseguire i 61 test e stampare un verdetto demo",
+        "comando nis2 model come usare nis2 model compilare",
+        "cli nis2 model come usare nis2 model compilare",
+        "comando nis2 model nis2 model",
+        "comando nis2 model rust"
+      ],
+      "cmd": "cargo build --workspace && cargo test --workspace && cargo run --bin demo",
+      "note": "Valuta Art. 2, 3, 20, 21, 23, 34 della Direttiva UE 2022/2555 (non recepimenti nazionali); licenza EUPL-1.2.",
+      "related": [
+        "nis2-model-motore-rust-wasm-16-obblighi-limiti"
+      ]
+    },
+    {
+      "id": "repo_nis2_public_deploy",
+      "group": "progetti-security",
+      "q": "Come usare nis2-public: avviare nis2-public on-premise in produzione dopo aver generato i segreti in .env?",
+      "keywords": [
+        "come usare nis2 public avviare nis2 public on premise in produzione dopo aver generato i segreti in env",
+        "comando nis2 public come usare nis2 public avviare",
+        "cli nis2 public come usare nis2 public avviare",
+        "comando nis2 public nis2 public",
+        "comando nis2 public nis2"
+      ],
+      "cmd": "cp .env.example .env && make prod",
+      "note": "Richiede Docker Compose v2.20+ (per --wait) e segreti reali generati con openssl rand -base64 32 prima di make prod.",
+      "related": [
+        "nis2-public-piattaforma-posture-management-acn"
+      ]
+    },
+    {
+      "id": "repo_noted_build_and_run_mcp",
+      "group": "progetti-ai-dev",
+      "q": "Come usare noted: compilare e avviare il server MCP standalone di Noted su una cartella di note locale?",
+      "keywords": [
+        "come usare noted compilare e avviare il server mcp standalone di noted su una cartella di note locale",
+        "comando noted come usare noted compilare avviare",
+        "cli noted come usare noted compilare avviare",
+        "comando noted",
+        "comando noted mcp"
+      ],
+      "cmd": "npm run build:mcp && node dist-mcp/index.cjs --notes-dir /path/to/notes",
+      "note": "Se --notes-dir viene omesso, il server cerca automaticamente i percorsi standard di Noted su macOS.",
+      "related": [
+        "noted-note-markdown-local-first-mcp-agenti"
+      ]
+    },
+    {
+      "id": "repo_occam_gitignore_apply_audit_check",
+      "group": "progetti-tools-audio",
+      "q": "Come usare occam-gitignore: applicare il managed block .gitignore deterministico, trovare file tracciati errati e validare in CI con occam-gitignore?",
+      "keywords": [
+        "come usare occam gitignore applicare il managed block gitignore deterministico trovare file tracciati errati e validare in ci con occam gitignore",
+        "comando occam gitignore come usare occam gitignore applicare",
+        "cli occam gitignore come usare occam gitignore applicare",
+        "comando occam gitignore occam gitignore",
+        "comando occam gitignore gitignore"
+      ],
+      "cmd": "occam-gitignore apply . && occam-gitignore audit . && occam-gitignore check .",
+      "note": "Non usare generate . > .gitignore su repo esistenti; apply preserva tutte le regole custom sotto il blocco gestito.",
+      "related": [
+        "occam-gitignore-deterministico-managed-block-audit-mcp"
+      ]
+    },
+    {
+      "id": "repo_occam_observer_start_and_check",
+      "group": "progetti-ai-dev",
+      "q": "Come usare occam-observer: verificare le dipendenze, avviare gateway + watcher e lanciare un gate high con Occam Observer?",
+      "keywords": [
+        "come usare occam observer verificare le dipendenze avviare gateway watcher e lanciare un gate high con occam observer",
+        "comando occam observer come usare occam observer verificare",
+        "cli occam observer come usare occam observer verificare",
+        "comando occam observer occam observer",
+        "comando occam observer occam"
+      ],
+      "cmd": "./occam doctor && ./occam start /abs/repo && ./occam check /abs/repo high",
+      "note": "Gateway Go su 127.0.0.1:9999, React UI su /ui/, 20 tool MCP via ./occam mcp.",
+      "related": [
+        "occam-observer-telemetria-git-gateway-go-mcp-20-tool"
+      ]
+    },
+    {
+      "id": "repo_oldschoolbox_clone",
+      "group": "progetti-tools-audio",
+      "q": "Come usare oldschoolbox: clonare il repository della groovebox VST3/AU OldSchoolBox (JUCE 7, 8 voci procedurali)?",
+      "keywords": [
+        "come usare oldschoolbox clonare il repository della groovebox vst3 au oldschoolbox juce 7 8 voci procedurali",
+        "comando oldschoolbox come usare oldschoolbox clonare repository",
+        "cli oldschoolbox come usare oldschoolbox clonare repository",
+        "git clone https github com fabriziosalmi oldschoolbox git cd",
+        "comando oldschoolbox"
+      ],
+      "cmd": "git clone https://github.com/fabriziosalmi/oldschoolbox.git && cd oldschoolbox",
+      "note": "Plugin VST3/AU + standalone a 8 voci sintetizzate da zero (Kick, Snare, Hats, Tom, Perc1/2, Bass1, Bass2 303), AUTO Mode e uscita MIDI canali 10/1/2.",
+      "related": [
+        "oldschoolbox-groovebox-vst3-au-8-voci-auto-mode"
+      ]
+    },
+    {
+      "id": "repo_open_bpm_analyze",
+      "group": "progetti-tools-audio",
+      "q": "Come usare open-bpm: analizzare il BPM di una traccia audio con diagnostica per stimatore e output JSON in open-bpm?",
+      "keywords": [
+        "come usare open bpm analizzare il bpm di una traccia audio con diagnostica per stimatore e output json in open bpm",
+        "comando open bpm come usare open bpm analizzare",
+        "cli open bpm come usare open bpm analizzare",
+        "comando open bpm open bpm",
+        "comando open bpm bpm"
+      ],
+      "cmd": "open-bpm --verbose --format json --min-bpm 80 --max-bpm 180 track.flac",
+      "note": "Decodifica WAV, MP3, FLAC, OGG e AAC via Symphonia (~180 ms per 3 minuti su Apple Silicon).",
+      "related": [
+        "open-bpm-rilevamento-tempo-rust-6-stimatori"
+      ]
+    },
+    {
+      "id": "repo_open_video_watermark_run_extract",
+      "group": "progetti-tools-audio",
+      "q": "Come usare open-video-watermark: avviare open-video-watermark in Docker ed estrarre un watermark DCT via API?",
+      "keywords": [
+        "come usare open video watermark avviare open video watermark in docker ed estrarre un watermark dct via api",
+        "comando open video watermark come usare open video watermark",
+        "cli open video watermark come usare open video watermark",
+        "comando open video watermark open video watermark",
+        "comando open video watermark dct"
+      ],
+      "cmd": "make setup && make run && curl -X POST http://localhost:8000/extract -F 'file=@watermarked_video.mp4' -F 'watermark_length=15'",
+      "note": "Usa make production per il profilo con Nginx su porta 80; imposta SECRET_KEY e restringi CORS_ORIGINS in .env.",
+      "related": [
+        "open-video-watermark-dct-websocket-docker"
+      ]
+    },
+    {
+      "id": "repo_patterns_download_nginx",
+      "group": "progetti-security",
+      "q": "Come usare patterns: scaricare ed estrarre l'archivio WAF pre-compilato per Nginx da Patterns?",
+      "keywords": [
+        "come usare patterns scaricare ed estrarre l archivio waf pre compilato per nginx da patterns",
+        "comando patterns come usare patterns scaricare estrarre",
+        "cli patterns come usare patterns scaricare estrarre",
+        "curl lo https github com fabriziosalmi patterns releases latest download nginx waf zip unzip",
+        "comando patterns"
+      ],
+      "cmd": "curl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/nginx_waf.zip && unzip nginx_waf.zip -d /etc/nginx/waf_patterns",
+      "note": "Archivi disponibili anche per apache, traefik, haproxy ed envoy; consigliato pinnare a un tag datato per produzione.",
+      "related": [
+        "patterns-copertura-reale-owasp-crs",
+        "patterns-installazione-archivi-firmati"
+      ]
+    },
+    {
+      "id": "repo_patterns_build_source",
+      "group": "progetti-security",
+      "q": "Come usare patterns: compilare tutte le configurazioni WAF di Patterns da OWASP CRS locale?",
+      "keywords": [
+        "comando come usare patterns compilare tutte le configurazioni waf di patterns da owasp crs locale",
+        "come usare patterns compilare tutte le configurazioni waf di patterns da owasp crs locale",
+        "comando patterns come usare patterns compilare tutte",
+        "cli patterns come usare patterns compilare tutte",
+        "comando patterns build",
+        "comando patterns owasp2json",
+        "cli come usare patterns compilare tutte le configurazioni waf di patterns da owasp crs locale"
+      ],
+      "cmd": "python3 owasp2json.py && python3 -m patterns build --all && python3 badbots.py",
+      "note": "Richiede Python 3.11+; l'output viene scritto in waf_patterns/<platform>/ in modo deterministico.",
+      "related": [
+        "patterns-copertura-reale-owasp-crs",
+        "patterns-installazione-archivi-firmati"
+      ]
+    },
+    {
+      "id": "repo_pdf_ocr_docker_hardened",
+      "group": "progetti-ai-dev",
+      "q": "Come usare pdf-ocr: avviare pdf-ocr in Docker con filesystem read-only, capabilities rimosse e SECRET_KEY?",
+      "keywords": [
+        "come usare pdf ocr avviare pdf ocr in docker con filesystem read only capabilities rimosse e secret key",
+        "comando pdf ocr come usare pdf ocr avviare",
+        "cli pdf ocr come usare pdf ocr avviare",
+        "comando pdf ocr pdf ocr",
+        "comando pdf ocr docker"
+      ],
+      "cmd": "docker run -d -p 8011:8011 -e SECRET_KEY=\"$(python3 -c 'import secrets; print(secrets.token_hex(32))')\" -v \"$PWD/uploads:/app/uploads\" --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges ghcr.io/fabriziosalmi/pdf-ocr:latest",
+      "note": "Espone l'app su http://localhost:8011 senza auth integrata: usala in rete privata o dietro reverse proxy autenticante.",
+      "related": [
+        "pdf-ocr-flask-tesseract-poppler-docker-hardening"
+      ]
+    },
+    {
+      "id": "repo_pve_cluster_balancer_run",
+      "group": "progetti-infra",
+      "q": "Come usare proxmox-cluster-balancer: avviare proxmox-cluster-balancer con override di soglia CPU via variabile d'ambiente?",
+      "keywords": [
+        "come usare proxmox cluster balancer avviare proxmox cluster balancer con override di soglia cpu via variabile d ambiente",
+        "comando proxmox cluster balancer come usare proxmox cluster balancer",
+        "cli proxmox cluster balancer come usare proxmox cluster balancer",
+        "comando proxmox cluster balancer proxmox cluster balancer",
+        "comando proxmox cluster balancer proxmox"
+      ],
+      "cmd": "PROXMOX_DEFAULT_CPU_THRESHOLD=1.2 python3 main.py",
+      "note": "PoC a soli suggerimenti (non esegue migrazioni automatiche); usa key_path invece di password in config.yaml.",
+      "related": [
+        "proxmox-cluster-balancer-suggerimenti-migrazione-lxc"
+      ]
+    },
+    {
+      "id": "repo_proxmox_lxc_autoscale_ml_status_health",
+      "group": "progetti-infra",
+      "q": "Come usare proxmox-lxc-autoscale-ml: verificare stato dei tre servizi systemd e healthcheck API di proxmox-lxc-autoscale-ml?",
+      "keywords": [
+        "come usare proxmox lxc autoscale ml verificare stato dei tre servizi systemd e healthcheck api di proxmox lxc autoscale ml",
+        "comando proxmox lxc autoscale ml come usare proxmox lxc autoscale",
+        "cli proxmox lxc autoscale ml come usare proxmox lxc autoscale",
+        "comando proxmox lxc autoscale ml proxmox lxc autoscale ml",
+        "comando proxmox lxc autoscale ml systemd"
+      ],
+      "cmd": "systemctl status lxc_autoscale_api.service lxc_monitor.service lxc_autoscale_ml.service && curl -fsS http://127.0.0.1:5000/health/check",
+      "note": "Il monitor scrive /var/log/lxc_metrics.json, il modello IsolationForest decide e l'API applica via pct set senza riavviare i container.",
+      "related": [
+        "proxmox-lxc-autoscale-ml-isolationforest-pct-systemd"
+      ]
+    },
+    {
+      "id": "repo_pve_lxc_autoscale_status",
+      "group": "progetti-infra",
+      "q": "Come usare proxmox-lxc-autoscale: verificare lo stato del daemon proxmox-lxc-autoscale e la configurazione YAML?",
+      "keywords": [
+        "come usare proxmox lxc autoscale verificare lo stato del daemon proxmox lxc autoscale e la configurazione yaml",
+        "comando proxmox lxc autoscale come usare proxmox lxc autoscale",
+        "cli proxmox lxc autoscale come usare proxmox lxc autoscale",
+        "comando proxmox lxc autoscale proxmox lxc autoscale",
+        "comando proxmox lxc autoscale systemctl"
+      ],
+      "cmd": "systemctl status lxc_autoscale.service && ls -l /etc/lxc_autoscale/lxc_autoscale.yaml",
+      "note": "Il polling di default e 300s (poll_interval); usa ignore_lxc nel YAML per escludere i container critici in fase di test.",
+      "related": [
+        "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+        "proxmox-lxc-autoscale-cpu-pinning-tier"
+      ]
+    },
+    {
+      "id": "repo_pve_vm_autoscale_logs",
+      "group": "progetti-infra",
+      "q": "Come usare proxmox-vm-autoscale: avviare proxmox-vm-autoscale e seguire le decisioni di scaling o dry-run in tempo reale?",
+      "keywords": [
+        "come usare proxmox vm autoscale avviare proxmox vm autoscale e seguire le decisioni di scaling o dry run in tempo reale",
+        "comando proxmox vm autoscale come usare proxmox autoscale avviare",
+        "cli proxmox vm autoscale come usare proxmox autoscale avviare",
+        "comando proxmox vm autoscale proxmox vm autoscale",
+        "comando proxmox vm autoscale systemctl"
+      ],
+      "cmd": "sudo systemctl start vm_autoscale.service && journalctl -u vm_autoscale.service -f",
+      "note": "Prima del primo avvio imposta dry_run: true in /usr/local/bin/vm_autoscale/config.yaml e verifica chmod 600.",
+      "related": [
+        "proxmox-vm-autoscale-numa-hotplug",
+        "proxmox-vm-autoscale-dry-run-prometheus"
+      ]
+    },
+    {
+      "id": "repo_proxxx_init",
+      "group": "progetti-infra",
+      "q": "Come usare proxxx: inizializzare proxxx in modo interattivo e verificare i nodi Proxmox?",
+      "keywords": [
+        "come usare proxxx inizializzare proxxx in modo interattivo e verificare i nodi proxmox",
+        "comando proxxx come usare proxxx inizializzare proxxx",
+        "cli proxxx come usare proxxx inizializzare proxxx",
+        "proxxx init interactive proxxx",
+        "comando proxxx"
+      ],
+      "cmd": "proxxx init --interactive && proxxx ls nodes",
+      "note": "Il wizard valida URL, TLS, token API ed eventuali SSH/Telegram live prima di scrivere config.toml.",
+      "related": [
+        "proxxx-cockpit-proxmox-quickstart",
+        "proxxx-gitops-state-export-diff-apply"
+      ]
+    },
+    {
+      "id": "repo_proxxx_freeze",
+      "group": "progetti-infra",
+      "q": "Come usare proxxx: bloccare tutte le mutazioni sul cluster Proxmox durante un incidente?",
+      "keywords": [
+        "come usare proxxx bloccare tutte le mutazioni sul cluster proxmox durante un incidente",
+        "comando proxxx come usare proxxx bloccare tutte",
+        "cli proxxx come usare proxxx bloccare tutte",
+        "proxxx incident freeze reason",
+        "comando proxxx incident"
+      ],
+      "cmd": "proxxx incident freeze --reason \"indagine incidente\" --ttl 4h",
+      "note": "Rifiuta POST/PUT/DELETE con exit code 8 mantenendo attive le letture; usa 'proxxx incident thaw' per sbloccare.",
+      "related": [
+        "proxxx-cockpit-proxmox-quickstart",
+        "proxxx-gitops-state-export-diff-apply"
+      ]
+    },
+    {
+      "id": "repo_proxxx_doctor_audit",
+      "group": "progetti-infra",
+      "q": "Come usare proxxx: verificare connettività Proxmox, PBS, SSH e catena HMAC audit di proxxx?",
+      "keywords": [
+        "come usare proxxx verificare connettivita proxmox pbs ssh e catena hmac audit di proxxx",
+        "comando proxxx come usare proxxx verificare connettivita",
+        "cli proxxx come usare proxxx verificare connettivita",
+        "proxxx doctor proxxx audit",
+        "comando proxxx doctor"
+      ],
+      "cmd": "proxxx doctor && proxxx audit verify",
+      "note": "Esce 0 solo se tutte le verifiche critiche e l'intera catena HMAC-SHA256 dell'audit log passano.",
+      "related": [
+        "proxxx-cockpit-proxmox-quickstart",
+        "proxxx-gitops-state-export-diff-apply"
+      ]
+    },
+    {
+      "id": "repo_proxymate_install_and_diagnose",
+      "group": "progetti-security",
+      "q": "Come usare proxymate: installare Proxymate via Homebrew Cask e diagnosticare eventuali regressioni MITM su un sito?",
+      "keywords": [
+        "come usare proxymate installare proxymate via homebrew cask e diagnosticare eventuali regressioni mitm su un sito",
+        "comando proxymate come usare proxymate installare proxymate",
+        "cli proxymate come usare proxymate installare proxymate",
+        "brew tap fabriziosalmi proxymate brew",
+        "comando proxymate"
+      ],
+      "cmd": "brew tap fabriziosalmi/proxymate && brew install --cask proxymate",
+      "note": "Richiede macOS 26+ Apple Silicon; dal repo puoi eseguire ./scripts/diagnose-site.sh https://example.com --compare proxy-mitm-off proxy-mitm-on.",
+      "related": [
+        "proxymate-proxy-macos-waf-controllo-agenti-ai"
+      ]
+    },
+    {
+      "id": "repo_qwen35_ita_agent_eval",
+      "group": "progetti-ai-dev",
+      "q": "Come usare qwen3.5-ita-agent-mlx: eseguire i test e la valutazione dev di Qwen3.5-2B-ita-agent-MLX-8bit con l'harness del rilascio?",
+      "keywords": [
+        "come usare qwen3 5 ita agent mlx eseguire i test e la valutazione dev di qwen3 5 2b ita agent mlx 8bit con l harness del rilascio",
+        "comando qwen3 5 ita agent mlx come usare qwen3 ita agent",
+        "cli qwen3 5 ita agent mlx come usare qwen3 ita agent",
+        "comando qwen3 5 ita agent mlx qwen3 5 ita agent mlx",
+        "comando qwen3 5 ita agent mlx mlx"
+      ],
+      "cmd": "uv sync && uv run pytest && uv run python -m qita.eval --split dev --model fabriziosalmi/Qwen3.5-2B-ita-agent-MLX-8bit --harness intent+append+lint+replace+noedit+gate+hide+cal2 --out runs/dev_2b.jsonl",
+      "note": "Richiede macOS Apple Silicon, uv e Python 3.12; usa scripts/jailed.sh per esecuzione sandboxed senza rete.",
+      "related": [
+        "qwen35-ita-agent-mlx-harness-benchmark-ring-2-mac"
+      ]
+    },
+    {
+      "id": "repo_rainlogs_health_check",
+      "group": "progetti-infra",
+      "q": "Come usare rainlogs: controllare stato di salute di API e worker RainLogs in Docker Compose?",
+      "keywords": [
+        "come usare rainlogs controllare stato di salute di api e worker rainlogs in docker compose",
+        "comando rainlogs come usare rainlogs controllare stato",
+        "cli rainlogs come usare rainlogs controllare stato",
+        "comando rainlogs",
+        "comando rainlogs health"
+      ],
+      "cmd": "curl -fsS http://localhost:8080/health && curl -fsS http://localhost:8081/health/worker",
+      "note": "La coda Asynq è ispezionabile via UI su http://localhost:8383; le finestre con zero log vengono saltate senza creare archivi vuoti.",
+      "related": [
+        "rainlogs-archiviazione-log-cloudflare-nis2-worm"
+      ]
+    },
+    {
+      "id": "repo_scanprivacy_scan_and_verify",
+      "group": "progetti-security",
+      "q": "Come usare scanprivacy: scansionare 5 pagine di un sito con scanprivacy e verificare l'evidence digest?",
+      "keywords": [
+        "come usare scanprivacy scansionare 5 pagine di un sito con scanprivacy e verificare l evidence digest",
+        "comando scanprivacy come usare scanprivacy scansionare pagine",
+        "cli scanprivacy come usare scanprivacy scansionare pagine",
+        "scanprivacy scan https example org pages",
+        "comando scanprivacy"
+      ],
+      "cmd": "scanprivacy scan https://example.org --pages 5 --pdf report.pdf --json evidence.json && scanprivacy verify evidence.json",
+      "note": "Richiede scanprivacy install-browser al primo setup; usa --sarif out.sarif per integrare i finding in GitHub Security.",
+      "related": [
+        "scanprivacy-audit-gdpr-eprivacy-sarif-attestation"
+      ]
+    },
+    {
+      "id": "repo_spm_health_and_test",
+      "group": "progetti-security",
+      "q": "Come usare secure-proxy-manager: verificare lo stato di Secure Proxy Manager e testare il passaggio HTTP sul forward proxy?",
+      "keywords": [
+        "come usare secure proxy manager verificare lo stato di secure proxy manager e testare il passaggio http sul forward proxy",
+        "comando secure proxy manager come usare secure proxy manager",
+        "cli secure proxy manager come usare secure proxy manager",
+        "comando secure proxy manager secure proxy manager",
+        "comando secure proxy manager squid"
+      ],
+      "cmd": "curl -sk https://localhost:8443/api/health && curl -x http://localhost:3128 -I http://example.com",
+      "note": "Per la suite avversariale completa su immagini reali in sandbox isolata usa make adversarial; per MCP usa spm-mcp (read-only di default).",
+      "related": [
+        "secure-proxy-manager-squid-icap-waf-egress"
+      ]
+    },
+    {
+      "id": "repo_security_audit_cli_demo_and_validate",
+      "group": "progetti-security",
+      "q": "Come usare security-audit-cli: eseguire la demo end-to-end di sec-audit o validare una run con gate --fail-on high?",
+      "keywords": [
+        "come usare security audit cli eseguire la demo end to end di sec audit o validare una run con gate fail on high",
+        "comando security audit cli come usare security audit cli",
+        "cli security audit cli come usare security audit cli",
+        "comando security audit cli sec audit",
+        "comando security audit cli security audit cli"
+      ],
+      "cmd": "sec-audit demo && sec-audit validate --output-dir ./run --fail-on high",
+      "note": "Verifica citazioni file:line su disco, separazione hunter/verifier, drift SHA-256 e genera REPORT.md, findings.sarif e manifest.sha256.",
+      "related": [
+        "security-audit-cli-macchina-stati-hard-gate-mcp"
+      ]
+    },
+    {
+      "id": "repo_silence_install_test",
+      "group": "progetti-ai-dev",
+      "q": "Come usare silence: installare il prototipo alpha Silence ed eseguire i test unitari?",
+      "keywords": [
+        "come usare silence installare il prototipo alpha silence ed eseguire i test unitari",
+        "comando silence come usare silence installare prototipo",
+        "cli silence come usare silence installare prototipo",
+        "comando silence",
+        "comando silence router"
+      ],
+      "cmd": "pip install -e '.[dev]' && pytest",
+      "note": "Prototipo alpha non da produzione: router L0/L1/L2 con guardie di entropia/perplexity e SilenceEngine a 5 stati.",
+      "related": [
+        "silence-router-multi-livello-l0-l1-l2-stato-alpha"
+      ]
+    },
+    {
+      "id": "repo_silicondev_setup_run",
+      "group": "progetti-ai-dev",
+      "q": "Come usare silicondev: configurare e avviare SiliconDev in locale su Apple Silicon?",
+      "keywords": [
+        "come usare silicondev configurare e avviare silicondev in locale su apple silicon",
+        "comando silicondev come usare silicondev configurare avviare",
+        "cli silicondev come usare silicondev configurare avviare",
+        "comando silicondev",
+        "comando silicondev mlx"
+      ],
+      "cmd": "make setup && make run",
+      "note": "Richiede macOS 13+ su Apple Silicon (M1+), Node.js 18+ e Python 3.10+; almeno 8 GB liberi per modelli 7B.",
+      "related": [
+        "silicondev-fine-tuning-lora-dpo-mlx-apple-silicon"
+      ]
+    },
+    {
+      "id": "repo_slopless_sarif_and_fix",
+      "group": "progetti-ai-dev",
+      "q": "Come usare slopless: eseguire Slopless con controllo semantico TypeScript ed export SARIF per CI?",
+      "keywords": [
+        "come usare slopless eseguire slopless con controllo semantico typescript ed export sarif per ci",
+        "comando slopless come usare slopless eseguire slopless",
+        "cli slopless come usare slopless eseguire slopless",
+        "npx fabriziosalmi slopless type check format",
+        "comando slopless"
+      ],
+      "cmd": "npx @fabriziosalmi/slopless --type-check --format sarif > gl-sast-report.json",
+      "note": "Usa sempre lo scope @fabriziosalmi/slopless (il pacchetto unscoped su npm è un altro progetto); verifica le firme con npm audit signatures.",
+      "related": [
+        "slopless-152-regole-lexical-scoping-provenance"
+      ]
+    },
+    {
+      "id": "repo_speedmate_wp_cli",
+      "group": "progetti-tools-audio",
+      "q": "Come usare speedmate: svuotare la cache di SpeedMate, avviare il warming e leggere le statistiche da WP-CLI?",
+      "keywords": [
+        "come usare speedmate svuotare la cache di speedmate avviare il warming e leggere le statistiche da wp cli",
+        "comando speedmate come usare speedmate svuotare cache",
+        "cli speedmate come usare speedmate svuotare cache",
+        "wp speedmate flush wp",
+        "comando speedmate"
+      ],
+      "cmd": "wp speedmate flush && wp speedmate warm && wp speedmate stats",
+      "note": "Verifica i log per invalid_characters_in_path su siti con permalink accentati; evita di affiancare altri plugin di full-page cache.",
+      "related": [
+        "speedmate-cache-wordpress-beast-mode-limiti"
+      ]
+    },
+    {
+      "id": "repo_synapseed_install_and_serve",
+      "group": "progetti-ai-dev",
+      "q": "Come usare synapseed: installare SYNAPSEED da sorgente e avviarlo come server MCP locale su un repository?",
+      "keywords": [
+        "come usare synapseed installare synapseed da sorgente e avviarlo come server mcp locale su un repository",
+        "comando synapseed come usare synapseed installare synapseed",
+        "cli synapseed come usare synapseed installare synapseed",
+        "cargo install path bin synapseed",
+        "comando synapseed"
+      ],
+      "cmd": "cargo install --path bin/synapseed --force && synapseed serve --project .",
+      "note": "Espone 25 tool MCP, 13 risorse e 6 prompt con AST tree-sitter, DLP Husk, Tantivy FTS e 4 tier di token budget.",
+      "related": [
+        "synapseed-16-crate-rust-mcp-25-tool-token-budget"
+      ]
+    },
+    {
+      "id": "repo_tanstack_compromise_checker_verify_and_run",
+      "group": "progetti-security",
+      "q": "Come usare tanstack-compromise-checker: verificare lo SHA-256 di check.sh ed eseguire i controlli online TanStack con output JSON?",
+      "keywords": [
+        "come usare tanstack compromise checker verificare lo sha 256 di check sh ed eseguire i controlli online tanstack con output json",
+        "comando tanstack compromise checker come usare tanstack compromise checker",
+        "cli tanstack compromise checker come usare tanstack compromise checker",
+        "comando tanstack compromise checker tanstack compromise checker",
+        "comando tanstack compromise checker check sh"
+      ],
+      "cmd": "sha256sum -c check.sh.sha256 && bash check.sh --online --json > findings.json",
+      "note": "Exit 0 pulito, 1 warning, 2 IOC presenti. Se compromesso, ferma gh-token-monitor prima di revocare i token GitHub.",
+      "related": [
+        "tanstack-compromise-checker-dead-mans-switch-remediation-ci"
+      ]
+    },
+    {
+      "id": "repo_txt2vst_forge_and_test",
+      "group": "progetti-tools-audio",
+      "q": "Come usare txt2vst: generare e compilare un plugin VST3/AU da prompt con txt2vst e lanciare i 46 Occam test?",
+      "keywords": [
+        "come usare txt2vst generare e compilare un plugin vst3 au da prompt con txt2vst e lanciare i 46 occam test",
+        "comando txt2vst come usare txt2vst generare compilare",
+        "cli txt2vst come usare txt2vst generare compilare",
+        "comando txt2vst",
+        "comando txt2vst vst3"
+      ],
+      "cmd": "python3 prompt2spec.py 'acid drum machine, neon theme' spec.json && python3 forge.py spec.json output/MyPlugin && cd output/MyPlugin && cmake -B build && cmake --build build",
+      "note": "Richiede Python 3.10+, CMake 3.22+ e C++17 (JUCE 8 scaricato via FetchContent); test DSP in dsplib/tests/test_voices.cpp.",
+      "related": [
+        "txt2vst-16-archetipi-occam-guardrails-juce"
+      ]
+    },
+    {
+      "id": "repo_wafcontrol_apply",
+      "group": "progetti-infra",
+      "q": "Come usare wafcontrol: applicare le impostazioni firewall e le regole WAF custom Cloudflare con WAFcontrol?",
+      "keywords": [
+        "come usare wafcontrol applicare le impostazioni firewall e le regole waf custom cloudflare con wafcontrol",
+        "comando wafcontrol come usare wafcontrol applicare impostazioni",
+        "cli wafcontrol come usare wafcontrol applicare impostazioni",
+        "comando wafcontrol",
+        "comando wafcontrol cloudflare"
+      ],
+      "cmd": "python3 scripts/apply_cloudflare.py --config config/cloudflare.yaml",
+      "note": "Richiede CLOUDFLARE_API_TOKEN nell'ambiente con permesso Zone Settings: Edit; i custom ruleset richiedono piano Cloudflare a pagamento.",
+      "related": [
+        "wafcontrol-regole-waf-cloudflare-yaml-github-actions"
+      ]
+    },
+    {
+      "id": "repo_web_kick_serve",
+      "group": "progetti-tools-audio",
+      "q": "Come usare web-kick: servire MADKICK (web-kick) in locale via HTTP per caricare i moduli ES e WebGL2?",
+      "keywords": [
+        "come usare web kick servire madkick web kick in locale via http per caricare i moduli es e webgl2",
+        "comando web kick come usare web kick servire",
+        "cli web kick come usare web kick servire",
+        "comando web kick web kick",
+        "comando web kick madkick"
+      ],
+      "cmd": "python3 -m http.server 8000",
+      "note": "Apri http://localhost:8000 (file:// blocca i moduli ES). Tasti VJ: Space, 1-6, P, 0.",
+      "related": [
+        "web-kick-madkick-170-bpm-webgl2-vj"
+      ]
+    },
+    {
+      "id": "repo_websites_monitor_ci_gate",
+      "group": "progetti-tools-audio",
+      "q": "Come usare websites-monitor: eseguire una scansione mirata di sicurezza con Website Monitor come gate CI?",
+      "keywords": [
+        "come usare websites monitor eseguire una scansione mirata di sicurezza con website monitor come gate ci",
+        "comando websites monitor come usare websites monitor eseguire",
+        "cli websites monitor come usare websites monitor eseguire",
+        "comando websites monitor websites monitor",
+        "comando websites monitor scan"
+      ],
+      "cmd": "python3 -m websites_monitor scan example.com --checks ssl_cert,hsts,security_headers --fail-on fail --json",
+      "note": "Exit 0 ok, 1 su fail (con --fail-on fail), 2 uso errato, 3 host/check non valido; via MCP usa python3 -m websites_monitor mcp.",
+      "related": [
+        "websites-monitor-53-check-cli-api-mcp"
+      ]
+    },
+    {
+      "id": "repo_webtek_clone",
+      "group": "progetti-tools-audio",
+      "q": "Come usare webtek: consultare in locale gli archivi artisti e flyer di WebTeK dal 2010?",
+      "keywords": [
+        "come usare webtek consultare in locale gli archivi artisti e flyer di webtek dal 2010",
+        "comando webtek come usare webtek consultare locale",
+        "cli webtek come usare webtek consultare locale",
+        "git clone https github com fabriziosalmi webtek git ls",
+        "comando webtek"
+      ],
+      "cmd": "git clone https://github.com/fabriziosalmi/webtek.git && ls webtek/artists.md webtek/flyers.md",
+      "note": "Streaming teknival gratuito su webtek.live e radio partner come Free Underground Tekno Radio.",
+      "related": [
+        "webtek-streaming-teknival-radio-archivi"
+      ]
+    },
+    {
+      "id": "repo_wildbox_quickstart",
+      "group": "progetti-security",
+      "q": "Come usare wildbox: generare segreti validati, avviare Wildbox e verificarne lo stato HTTPS?",
+      "keywords": [
+        "come usare wildbox generare segreti validati avviare wildbox e verificarne lo stato https",
+        "comando wildbox come usare wildbox generare segreti",
+        "cli wildbox come usare wildbox generare segreti",
+        "comando wildbox",
+        "comando wildbox docker compose"
+      ],
+      "cmd": "make generate-secrets && make validate-secrets && docker compose up -d --wait && curl --cacert open-security-gateway/ssl/wildbox.crt https://localhost/health",
+      "note": "Dopo make generate-secrets imposta INITIAL_ADMIN_EMAIL in .env; non disabilitare la verifica TLS con -k.",
+      "related": [
+        "wildbox-architettura-piattaforma-sicurezza",
+        "wildbox-deploy-docker-backup-restore"
+      ]
+    },
+    {
+      "id": "repo_wildbox_restore_drill",
+      "group": "progetti-security",
+      "q": "Come usare wildbox: eseguire backup e prova reale di ripristino di Wildbox (PostgreSQL e Redis)?",
+      "keywords": [
+        "come usare wildbox eseguire backup e prova reale di ripristino di wildbox postgresql e redis",
+        "comando wildbox come usare wildbox eseguire backup",
+        "cli wildbox come usare wildbox eseguire backup",
+        "comando wildbox backup",
+        "comando wildbox restore"
+      ],
+      "cmd": "make backup && make restore-drill",
+      "note": "Esegue i tool di backup/restore dentro i container dello stack senza dipendenze client sull'host.",
+      "related": [
+        "wildbox-architettura-piattaforma-sicurezza",
+        "wildbox-deploy-docker-backup-restore"
+      ]
+    },
+    {
+      "id": "repo_zion_import_and_doctor",
+      "group": "progetti-security",
+      "q": "Come usare zion: convertire una configurazione Nginx in zion.toml e verificare l'ambiente con Zion?",
+      "keywords": [
+        "come usare zion convertire una configurazione nginx in zion toml e verificare l ambiente con zion",
+        "comando zion come usare zion convertire una",
+        "cli zion come usare zion convertire una",
+        "zion import nginx etc nginx sites enabled app conf",
+        "comando zion"
+      ],
+      "cmd": "zion import nginx /etc/nginx/sites-enabled/app.conf -o zion.toml && zion doctor",
+      "note": "zion import segnala esplicitamente le direttive partial/unsupported; in dev rapido puoi usare zion auto --upstream :3000.",
+      "related": [
+        "zion-waf-zero-regex-aho-corasick-cache-ram",
+        "zion-migrazione-nginx-hot-reload-build"
+      ]
+    },
+    {
+      "id": "repo_zonecontrol_apply",
+      "group": "progetti-infra",
+      "q": "Come usare zonecontrol: applicare le impostazioni dichiarative YAML alle zone Cloudflare con ZoneControl?",
+      "keywords": [
+        "come usare zonecontrol applicare le impostazioni dichiarative yaml alle zone cloudflare con zonecontrol",
+        "comando zonecontrol come usare zonecontrol applicare impostazioni",
+        "cli zonecontrol come usare zonecontrol applicare impostazioni",
+        "comando zonecontrol",
+        "comando zonecontrol cloudflare"
+      ],
+      "cmd": "python3 scripts/apply_cloudflare.py --config config/cloudflare.yaml",
+      "note": "Passa CLOUDFLARE_API_TOKEN via variabile d'ambiente o GitHub Secret; non committare mai il token nel YAML.",
+      "related": [
+        "zonecontrol-yaml-multi-dominio-cloudflare"
       ]
     }
   ]
