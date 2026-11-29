@@ -25754,7 +25754,8 @@
       "suggest": [
         "routing-multi-tier-llm-thompson-sampling",
         "workflow-sviluppo-ai-deterministico-anti-vibecoding",
-        "progetti-open-source-fabrizio-salmi"
+        "progetti-open-source-fabrizio-salmi",
+        "mixi-architettura-dsp-rust-wasm-automixer"
       ]
     },
     {
@@ -25893,6 +25894,329 @@
         "routing-multi-tier-llm-thompson-sampling",
         "orchestrare-piu-llm-frontier-e-locali-portfolio-repo",
         "come-ridurre-le-allucinazioni"
+      ]
+    },
+    {
+      "id": "repo-aidlp-redazione-parallela-fail-closed",
+      "slug": "aidlp-proxy-dlp-llm-redazione-parallela-fail-closed",
+      "question": "Come redige i dati sensibili AI DLP Proxy senza corrompere i JSON e quali hardening ha introdotto la v3.0?",
+      "vertical": "security",
+      "keywords": [
+        "aidlp redazione parallela",
+        "aidlp flashtext presidio",
+        "aidlp fail closed 500",
+        "aidlp proxy-authorization v3",
+        "aidlp ast json",
+        "dlp proxy per endpoint llm",
+        "ai dlp proxy",
+        "redige i dati sensibili",
+        "corrompere i json",
+        "hardening v3"
+      ],
+      "answers": [
+        "**AI DLP Proxy** (`aidlp`, Python 3.12+ su `mitmproxy`, MIT) intercetta le chiamate verso endpoint LLM (OpenAI, Anthropic) e redige i dati sensibili con un motore parallelo: **FlashText** (regole statiche) e **Presidio/SpaCy** (NLP su worker `asyncio.Queue` limitati per evitare OOM) girano entrambi sul testo originale, fondono gli offset sovrapposti in `O(N log N)` e applicano la sostituzione atomica **dalla fine verso l'inizio** solo sui valori stringa dell'AST JSON, preservando integrità sintattica e contesto NLP.",
+        "Funziona **fail-closed**: su errore del motore DLP restituisce `500` JSON (`DLP Policy Violation`) invece di far passare dati in chiaro, e supporta hot-reload atomico ogni 60s da Vault/file. Dalla **v3.0.0** non esiste più relay anonimo: ascolta solo su loopback di default, rifiuta l'avvio senza `AIDLP_PROXY_AUTH_TOKEN`, rimuove `Proxy-Authorization` prima di inoltrare all'upstream e verifica il TLS upstream di default (dalla v2.0.0)."
+      ],
+      "suggest": [
+        "llmproxy-audit-chain-hmac-e-tool-policy",
+        "cos-e-un-reverse-proxy"
+      ]
+    },
+    {
+      "id": "repo-flareover-contratto-auto-ask-manual",
+      "slug": "flareover-migrazione-deterministica-auto-ask-manual",
+      "question": "Come garantisce flareover una migrazione deterministica da Cloudflare senza sorprese silenziose?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "flareover auto ask manual",
+        "flareover cinque fasi",
+        "flareover decisions lock",
+        "flareover parity gate",
+        "flareover assess prepare present",
+        "garantisce flareover",
+        "sorprese silenziose",
+        "migrazione deterministica da cloudflare"
+      ],
+      "answers": [
+        "**flareover** (binario Go statico, AGPL-3.0-only) legge una zona Cloudflare in sola lettura (`extract`) e classifica ogni impostazione con un contratto netto: **`AUTO`** (equivalente esatto dimostrato -> config generata), **`ASK`** (dettaglio ambiguo -> una domanda sì/no salvata in `decisions.lock`) e **`MANUAL`** (nessun mapping fedele, es. Workers o ML bot-scoring -> documentato e lasciato all'operatore, mai indovinato).",
+        "La generazione è una **funzione pura** di `snapshot + decisions.lock` (due run producono artefatti identici byte per byte, revisionabili in git) lungo 5 fasi: `assess -> prepare -> present -> execute -> guard`. Prima del cutover DNS, `present` confronta l'edge live con lo staged (status, redirect, header, body) bloccando sulle divergenze `HARD`; lo switch dei nameserver e del record DS resta sempre uno step umano esplicito."
+      ],
+      "suggest": [
+        "flareover-stack-sovrano-eu-wireguard-garage",
+        "cos-e-gitops"
+      ]
+    },
+    {
+      "id": "repo-flareover-stack-eu-sovrano",
+      "slug": "flareover-stack-sovrano-eu-wireguard-garage",
+      "question": "Quale stack sovrano UE genera flareover e come distingue i provider europei dagli hyperscaler USA?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "flareover stack sovrano",
+        "flareover wireguard mesh",
+        "flareover garage s3",
+        "flareover cloud act tier",
+        "flareover tier a tier b",
+        "sostituire cloudflare tunnel wireguard",
+        "stack sovrano ue",
+        "genera flareover",
+        "provider europei dagli hyperscaler usa"
+      ],
+      "answers": [
+        "Lo stack target predefinito di **flareover** è interamente self-hosted e open source: **PowerDNS** (DNS autoritativo + DNSSEC), **Caddy + souin + caddy-waf** (reverse proxy, cache edge, WAF), **CertMate** (Let's Encrypt o CA europea **Actalis** via DNS-01), **Garage** per object storage S3/R2 (scelto al posto di MinIO archiviato upstream), **WireGuard mesh** al posto di Cloudflare Tunnel (l'origine resta senza porte inbound) e `secure-proxy-manager` per egress fail-closed.",
+        "Due criteri di onestà tecnica incorporati nello strumento: gli operatori a proprietà UE (Hetzner, OVHcloud, Scaleway, Aruba, Contabo, Leaseweb) sono marcati **sovereign**, mentre le regioni UE di AWS/GCP/Azure sono etichettate esplicitamente come **residenza UE sotto operatore USA (CLOUD Act)**, mai sovrane. Inoltre distingue gli adapter **Tier A** (provati live su servizi reali: PowerDNS, CertMate, Garage, WireGuard, SPM) dai **Tier B** (validati contro API/test ma non ancora provati live)."
+      ],
+      "suggest": [
+        "flareover-migrazione-deterministica-auto-ask-manual",
+        "certmate-avvio-rapido-docker",
+        "caddy-waf-fasi-ispezione-anomaly-scoring",
+        "rainlogs-archiviazione-log-cloudflare-nis2-worm"
+      ]
+    },
+    {
+      "id": "repo-l0-compressor-risparmio-token-benchmark",
+      "slug": "l0-compressor-compressione-output-benchmark-token",
+      "question": "Quanto risparmia davvero l0-compressor sui token LLM e come funziona la sua pipeline streaming?",
+      "vertical": "ai",
+      "keywords": [
+        "l0-compressor benchmark token",
+        "l0-compressor clean-success squelch",
+        "l0-compressor auto-tuning",
+        "l0-compressor safety guard",
+        "l0-compressor recover",
+        "ridurre token output terminale llm",
+        "risparmia davvero l0-compressor",
+        "sui token llm",
+        "pipeline streaming"
+      ],
+      "answers": [
+        "**l0-compressor** (proxy CLI in Rust, MIT) comprime l'output dei comandi shell letti dagli agenti di coding usando **filtri streaming generici** (funziona identico anche su CLI sconosciute o proprietarie): normalizzazione progress bar/JSON giganti, strip ANSI, collasso contesto unified-diff, dedup righe ripetute (`xN`), finestra `head/tail` (`30 + 30` righe) e **clean-success squelch** (su exit `0` senza segnali di errore taglia ulteriormente la coda; appena compare `error`/`fail`/`panic` o exit != 0 ripristina 120 righe di coda).",
+        "Sui benchmark riproducibili con tokenizer reale `o200k_base` risparmia **88-97%** sugli output rumorosi (es. `cargo test` 5.360 -> 189 token, `-96,5%`; log 5.100 righe `-97,1%`) e **50-80%** su sessioni miste. Include **auto-tuning adattivo persistente** (6 regole per bucket `(cmd, args_hash)`), un **safety guard** contro comandi distruttivi testato su 161 casi avversariali, e `--recover` per salvare l'output integrale su file temporaneo in caso di fallimento."
+      ],
+      "suggest": [
+        "context-engineering-ast-slicing-modelli-piccoli",
+        "l0-memory-ricerca-fts5-ibrida-rrf-grafo"
+      ]
+    },
+    {
+      "id": "repo-l0-git-36-gate-deterministici",
+      "slug": "l0-git-36-gate-igiene-repo-deterministici",
+      "question": "Cosa controllano i 36 gate deterministici di l0-git e come gestisce falsi positivi e ricette di fix?",
+      "vertical": "tools",
+      "keywords": [
+        "l0-git 36 gate",
+        "lgit check list fix",
+        "l0-git regole binarie",
+        "l0-git l0git.json override",
+        "l0-git mcp 8 tool",
+        "igiene repository deterministica",
+        "36 gate deterministici",
+        "falsi positivi e ricette di fix",
+        "controllano i 36 gate"
+      ],
+      "answers": [
+        "**l0-git** (`lgit`, singolo binario Go senza CGO, licenza MIT) esegue **36 gate deterministici** su igiene di progetto (`README`, `LICENSE`, `SECURITY`, `CODEOWNERS`, CI), git hygiene (`.gitignore`, merge marker, file grandi, bit eseguibili), sicurezza (secret scan, connection string, opzionalmente `.git` history), container (Dockerfile/Compose lint), frontend a11y/CSS e documentazione. I risultati vivono in uno store SQLite WAL (`0600`) condiviso tra CLI, VS Code e server MCP (`lgit mcp`, 8 tool).\n\n```bash\nlgit check . && lgit list -project=\"$PWD\" -severity=error\n```",
+        "Il principio di design è netto: un gate scatta solo su una **condizione binaria matematicamente non ambigua** su filesystem, git index o parse tree (i default sono calibrati su uno sweep di 220 repository reali). Per 8 gate `lgit fix` stampa i comandi git esatti (e via MCP `findings_remediate` dichiara `confidence: deterministic` o `guided`, senza mai eseguire comandi). Le eccezioni puntuali si dichiarano inline con `# l0git: ignore <gate> reason: ...` emettendo un finding `override_accepted` trasparente."
+      ],
+      "suggest": [
+        "workflow-sviluppo-ai-deterministico-anti-vibecoding",
+        "slopless-152-regole-lexical-scoping-provenance"
+      ]
+    },
+    {
+      "id": "repo-l0-memory-fts5-ibrido-rrf",
+      "slug": "l0-memory-ricerca-fts5-ibrida-rrf-grafo",
+      "question": "Come funzionano la ricerca FTS5, il retrieval ibrido RRF e il knowledge graph in l0-memory?",
+      "vertical": "ai",
+      "keywords": [
+        "l0-memory fts5 bm25",
+        "l0-memory retrieval ibrido rrf",
+        "l0-memory knowledge graph",
+        "l0-memory ltm_embedding_url",
+        "l0-memory staleness_days",
+        "l0-memory sqlite wal"
+      ],
+      "answers": [
+        "**l0-memory** (`ltm`, singolo binario Go senza CGO) memorizza le memorie in un SQLite locale in modalità **WAL** (`~/.long-term-memory/memories.db`) condivisibile contemporaneamente da più host MCP, CLI ed estensione VS Code. Di default non apre porte di rete né usa embedding: la ricerca è pura **SQLite FTS5** (`unicode61`, ranking BM25, fallback `LIKE` su query malformate) con risposte compatte (`snippet` e `size_bytes`) per non sprecare token.",
+        "Impostando `LTM_EMBEDDING_URL` verso un endpoint OpenAI-compatible (Ollama, LM Studio, vLLM, llmproxy) attiva il **retrieval ibrido** che fonde FTS5 e cosine similarity tramite **Reciprocal Rank Fusion (`k=60`)** (`ltm reembed` per backfill). Supporta scope `(scope, key)`, pin esposti come MCP resources (`memory:///<scope>/<key>`), freschezza (`staleness_days`), `memory_supersede` e archi tipizzati esplorabili in BFS con `memory_traverse`."
+      ],
+      "suggest": [
+        "l0-memory-mcp-cli-sicurezza-serve",
+        "memoria-persistente-assistenti-ai",
+        "cos-e-mcp-model-context-protocol",
+        "l0-compressor-compressione-output-benchmark-token"
+      ]
+    },
+    {
+      "id": "repo-l0-memory-mcp-cli-serve",
+      "slug": "l0-memory-mcp-cli-sicurezza-serve",
+      "question": "Come si collega l0-memory a Claude Code o altri client MCP e come protegge l'API locale ltm serve?",
+      "vertical": "ai",
+      "keywords": [
+        "l0-memory claude code mcp",
+        "l0-memory ltm serve token",
+        "l0-memory 14 tool mcp",
+        "l0-memory sessionstart hook",
+        "configurare l0-memory mcp",
+        "l0-memory doctor",
+        "collega l0-memory",
+        "client mcp",
+        "api locale ltm serve"
+      ],
+      "answers": [
+        "`ltm mcp` parla MCP su stdio ed espone **14 tool** (`memory_save`, `memory_get`, `memory_search`, `memory_query` con JSON Pointer RFC 6901, `memory_pin`, `memory_verify`, `memory_supersede`, `memory_link`/`traverse`). Su Claude Code basta registrare il binario e, se si vuole il richiamo automatico a inizio sessione, installare l'hook `SessionStart` + skill `/checkpoint`:\n\n```bash\nclaude mcp add l0-memory /usr/local/bin/ltm mcp\nltm doctor\n```",
+        "Per il browser web clipper e gli script locali esiste `ltm serve` su `127.0.0.1:8080`. Poiché il bind su loopback **non** impedisce a una pagina web malevola di chiamare localhost, ogni rotta (tranne `GET /health`) richiede un **bearer token** obbligatorio (`X-LTM-Token` o `Authorization: Bearer`) generato all'avvio."
+      ],
+      "suggest": [
+        "l0-memory-ricerca-fts5-ibrida-rrf-grafo",
+        "memoria-persistente-assistenti-ai"
+      ]
+    },
+    {
+      "id": "repo-llmproxy-audit-hmac-tool-policy",
+      "slug": "llmproxy-audit-chain-hmac-e-tool-policy",
+      "question": "Come funzionano la catena di audit HMAC e la tool policy di LLMProxy contro le indirect prompt injection?",
+      "vertical": "security",
+      "keywords": [
+        "llmproxy audit chain hmac",
+        "llmproxy benchmark prompt injection",
+        "llmproxy single instance",
+        "llmproxy gdpr erasure",
+        "gateway llm audit log verificabile",
+        "catena di audit hmac",
+        "tool policy di llmproxy",
+        "llmproxy indirect prompt injection"
+      ],
+      "answers": [
+        "**LLMProxy** (gateway OpenAI-compatible self-hosted in Python 3.12, MIT, porta `8090`) registra ogni richiesta in una **hash chain verificabile** (`/api/v1/audit/head` e `/api/v1/audit/verify`). Impostando `LLM_PROXY_AUDIT_KEY` (32+ caratteri conservati fuori dal DB), ogni riga è sigillata con **HMAC-SHA-256**: anche chi ha accesso in scrittura al database SQLite non può alterare o cancellare righe senza rompere la verifica (le cancellazioni GDPR lasciano un record di rimozione nella catena).",
+        "Sul fronte prompt injection il progetto pubblica numeri misurati onesti su **5.147 prompt**: il firewall lessicale + shield ferma il **21%** degli attacchi diretti (0,1% falsi positivi) ma lo **0%** delle istruzioni nascoste nei risultati di un tool (indirect injection). Attivando invece la **`tool_policy`** deterministica (es. solo tool read-only dopo un `tool_result`), la chiamata malevola viene bloccata in **1.054 casi su 1.054** senza leggere il testo. Nota architetturale: va eseguito come **istanza singola** (~1,2k req/s per processo) perché budget giornaliero e scoring di sessione vivono in memoria."
+      ],
+      "suggest": [
+        "aidlp-proxy-dlp-llm-redazione-parallela-fail-closed",
+        "governance-fail-closed-agenti-coding-livelli",
+        "come-ridurre-le-allucinazioni"
+      ]
+    },
+    {
+      "id": "repo-mixi-dsp-rust-wasm-automixer",
+      "slug": "mixi-architettura-dsp-rust-wasm-automixer",
+      "question": "Come funziona il motore DSP Rust/Wasm di MIXI, l'AutoMixer stateless e quali header servono per l'hosting statico?",
+      "vertical": "creative",
+      "keywords": [
+        "mixi rust wasm audioworklet",
+        "mixi sharedarraybuffer coop coep",
+        "mixi automixer ghost mutations",
+        "mixi linkwitz-riley isolator",
+        "mixi open-bpm giantsteps",
+        "workstation dj deterministica browser",
+        "motore dsp rust",
+        "automixer stateless",
+        "hosting statico mixi"
+      ],
+      "answers": [
+        "**MIXI** (`mixidaw.com/app/`, licenza PolyForm NC 1.0.0) è una DJ workstation dual-deck e step sequencer browser-native (anche Electron desktop) senza wrapper di terze parti. Il motore DSP opzionale in **Rust/Wasm (`mixi-core`)** gira dentro un `AudioWorklet` zero-alloc (`128` campioni @ 44,1 kHz in **~10 us/blocco**, `99,6%` di headroom) ricevendo i parametri via `SharedArrayBuffer` da 512 byte, con EQ isolator parallelo Linkwitz-Riley 24 dB/oct, brickwall limiter (`-0,5 dB`, 20:1) e 19 deck pluggable (inclusi `TurboKick` e `TurboBass` con filtro 4-pole diode ladder).",
+        "Due scelte architetturali chiave: React **non tocca mai** `AudioContext` (VU meter e waveform scrivono su Canvas/DOM ref, l'**AutoMixer** è stateless su tick 20 Hz / 50 ms e applica *Ghost Mutations* visibili e verificabili, il rilevamento BPM usa `open-bpm` a 7 stimatori con 68,8% Acc1 su GiantSteps). Per l'hosting statico, `SharedArrayBuffer` richiede gli header `Cross-Origin-Opener-Policy: same-origin` e `Cross-Origin-Embedder-Policy: require-corp`: se mancano, nulla si rompe e MIXI fa fallback pulito sui nodi Web Audio API."
+      ],
+      "suggest": [
+        "progetti-open-source-fabrizio-salmi",
+        "workflow-sviluppo-ai-deterministico-anti-vibecoding"
+      ]
+    },
+    {
+      "id": "repo-rainlogs-archiviazione-nis2-worm",
+      "slug": "rainlogs-archiviazione-log-cloudflare-nis2-worm",
+      "question": "Come archivia RainLogs i log Cloudflare per la conformità NIS2 e GDPR con catena WORM?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "rainlogs nis2 worm chain",
+        "rainlogs cloudflare logpull instant logs",
+        "rainlogs garage hetzner s3",
+        "rainlogs gdpr art 17 20 30",
+        "rainlogs 13 mesi retention",
+        "archiviazione log cloudflare eu",
+        "archivia rainlogs",
+        "log cloudflare per la conformita nis2",
+        "catena worm",
+        "gdpr con catena worm"
+      ],
+      "answers": [
+        "**RainLogs** (Go 1.24 + Echo + Asynq/Redis + PostgreSQL 16, Apache-2.0) risolve il limite di retention di Cloudflare (7 giorni su Logpull) archiviando i log in NDJSON strutturati su object storage S3 **esclusivamente in UE** (Garage, Hetzner, Contabo, con failover multi-provider) per periodi configurabili (es. **13+ mesi / 395 giorni** per NIS2 Art. 21/23). Adatta automaticamente la raccolta al piano Cloudflare: **Logpull** su Enterprise, **Instant Logs** (WebSocket) su Business, **WAF Security Events** su Pro/Free.",
+        "Ogni archivio entra in una **catena crittografica WORM tamper-evident** (`ChainHash = SHA256(prevHash || objectSHA256 || jobID)`), verificabile indipendentemente con `rainlogs-verify`. Integra endpoint GDPR nativi (`DELETE /api/v1/customers/:id` Art. 17, `GET /api/v1/export` Art. 20, `GET /api/v1/audit-log` Art. 30), cifratura AES-256-GCM a riposo per le chiavi Cloudflare e rate limiting a due livelli (60 req/s globale, 30 req/s per tenant)."
+      ],
+      "suggest": [
+        "flareover-stack-sovrano-eu-wireguard-garage",
+        "zonecontrol-yaml-multi-dominio-cloudflare",
+        "cos-e-gitops"
+      ]
+    },
+    {
+      "id": "repo-slopless-152-regole-provenance",
+      "slug": "slopless-152-regole-lexical-scoping-provenance",
+      "question": "Come evita Slopless i falsi positivi con il lexical scoping e come protegge la propria supply chain su npm?",
+      "vertical": "ai",
+      "keywords": [
+        "slopless 152 regole",
+        "slopless lexical scoping",
+        "slopless zero dipendenze",
+        "slopless npm provenance",
+        "slopless mcp lint_text",
+        "slopless type-check sarif",
+        "evita slopless i falsi positivi",
+        "lexical scoping",
+        "supply chain su npm"
+      ],
+      "answers": [
+        "**Slopless** (`@fabriziosalmi/slopless`, MIT) esegue **152 regole** (ognuna dotata di esempi eseguibili `fire` e `quiet` testati a ogni commit) con **lexical scoping**: prima di applicare qualsiasi regola mappa stringhe, commenti e regex (via scanner TypeScript o tokeniser dichiarativo su Python, Go, Rust, Shell, Java, C/C++, Ruby, ecc.), così una regola su `eval()` resta muta nei commenti e una sui link insicuri ignora i regex di validazione. Per TS/JS offre anche `--type-check`, `--fix`, export `--format sarif` e il server MCP `mcp-slopless` (`lint_text` controlla il buffer prima che l'agente scriva il file).",
+        "Sul piano supply chain: **zero dipendenze runtime** (un solo pacchetto bundle-only, CI fallisce se ricompare una dipendenza transitiva), **provenance firmata via OIDC** da GitHub Actions verificabile con `npm audit signatures` (nessun token npm statico), bundle `dist/index.js` riproducibile byte per byte e **zero telemetria**. Attenzione al nome su npm: usa sempre il pacchetto scoped `@fabriziosalmi/slopless`, non `slopless` unscoped."
+      ],
+      "suggest": [
+        "workflow-sviluppo-ai-deterministico-anti-vibecoding",
+        "l0-git-36-gate-igiene-repo-deterministici",
+        "slopless-analisi-statica-vibecoding"
+      ]
+    },
+    {
+      "id": "repo-zion-waf-zero-regex-cache",
+      "slug": "zion-waf-zero-regex-aho-corasick-cache-ram",
+      "question": "Come funzionano il WAF zero-regex Aho-Corasick e la cache RAM a due livelli in Zion?",
+      "vertical": "security",
+      "keywords": [
+        "zion waf zero-regex",
+        "zion aho-corasick",
+        "zion cache ram due livelli",
+        "zion singleflight",
+        "zion shannon entropy",
+        "zion simd-json"
+      ],
+      "answers": [
+        "**Zion** (reverse proxy TLS 1.3 single-binary in Rust, ~107k req/s proxy TLS e 222k req/s da cache su Apple M4) elimina le regex dal percorso critico: il WAF usa uno scanner **Aho-Corasick `O(N)` single-pass** in due profili (`balanced` ~100 pattern ad alta precisione, `aggressive` ~240 ad alto recall), analisi di entropia di Shannon sui body >= 256 byte, validazione strutturale `simd-json` e normalizzazione iterativa (URL/SQL-comment/Unicode).",
+        "La cache in-RAM è a **due livelli**: L1 thread-local (`O(1)` intrusive-LRU) + L2 `DashMap` sharded con coerenza a generazioni e **singleflight** (`N` cache miss concorrenti generano 1 solo fetch verso l'upstream). Rispetta `Cache-Control` (RFC 9111: `Vary`, `304`, `stale-while-revalidate`, `Range` 206 da RAM) ed espone `POST /_zion/cache/purge` (solo loopback di default) per prefisso o `Surrogate-Key`."
+      ],
+      "suggest": [
+        "zion-migrazione-nginx-hot-reload-build",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-zion-migrazione-nginx-hot-reload",
+      "slug": "zion-migrazione-nginx-hot-reload-build",
+      "question": "Come migra Zion una configurazione Nginx e come gestisce hot-reload e build flavors?",
+      "vertical": "security",
+      "keywords": [
+        "zion import nginx",
+        "zion equivalence harness",
+        "zion hot-reload arcswap",
+        "zion build flavors",
+        "zion features fips http3",
+        "migrare nginx a zion"
+      ],
+      "answers": [
+        "`zion import nginx <file.conf> -o zion.toml` traduce il subset reverse-proxy di Nginx in un `zion.toml` validato e stampa un report onesto per ogni direttiva (`convert`, `partial`, `auto`, `unsupported`): ciò che non mappa fedelmente viene segnalato, mai tradotto silenziosamente. Un **equivalence harness** (`./tests/equivalence/run.sh`) avvia Nginx reale e Zion reale fianco a fianco e confronta routing e header `Host` richiesta per richiesta.\n\n```bash\nzion import nginx /etc/nginx/sites-enabled/app.conf -o zion.toml\nzion doctor && ZION_CONFIG=zion.toml zion\n```",
+        "`zion.toml` supporta **hot-reload zero-downtime** via `ArcSwap` (incluso il rebind live delle porte di ascolto con drain delle vecchie connessioni; se il nuovo config è invalido viene rifiutato preservando lo stato attivo). I build flavor Rust sono componibili (`--features dist` include `acme,init,auth`; `--features http3,otel,geo-ita,fips` sono opzionali; attenzione: la provenance SLSA L3/cosign copre i binari di release standard, non le build manuali `--features fips`)."
+      ],
+      "suggest": [
+        "zion-waf-zero-regex-aho-corasick-cache-ram",
+        "cos-e-un-reverse-proxy"
       ]
     }
   ],
