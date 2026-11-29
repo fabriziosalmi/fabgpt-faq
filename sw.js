@@ -2,7 +2,7 @@
  * Zero external deps. Cache version tied 1:1 to build.py content hashes.
  */
 'use strict';
-const CACHE = 'fabgpt-e726661041';
+const CACHE = 'fabgpt-635ee11ee2';
 const CORE = [
   './',
   './index.html',

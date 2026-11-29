@@ -699,17 +699,20 @@
     return md;
   }
 
-  /* ---------- modular plugin registry (airgap & future connected opt-in) ---------- */
+  /* ---------- modular 3-mode plugin registry (airgap / airlock / connected) ---------- */
 
   var PLUGINS = [];
+  var VALID_MODES = { airgap: 1, airlock: 1, connected: 1 };
 
   function register(plugin) {
     if (!plugin || !plugin.id || typeof plugin.detect !== 'function') return;
+    var mode = VALID_MODES[plugin.mode] ? plugin.mode : 'airgap';
     PLUGINS = PLUGINS.filter(function (p) { return p.id !== plugin.id; });
     PLUGINS.push({
       id: plugin.id,
       category: plugin.category || 'general',
-      mode: plugin.mode || 'airgap',
+      mode: mode,
+      requiresData: Array.isArray(plugin.requiresData) ? plugin.requiresData.slice() : [],
       priority: typeof plugin.priority === 'number' ? plugin.priority : 50,
       detect: plugin.detect,
     });
@@ -718,14 +721,22 @@
 
   function listPlugins() {
     return PLUGINS.map(function (p) {
-      return { id: p.id, category: p.category, mode: p.mode, priority: p.priority };
+      return {
+        id: p.id,
+        category: p.category,
+        mode: p.mode,
+        requiresData: p.requiresData.slice(),
+        priority: p.priority,
+      };
     });
   }
 
   function runPlugins(t, opts, minPrio, maxPrio) {
     for (var i = 0; i < PLUGINS.length; i++) {
       var p = PLUGINS[i];
-      if (p.mode !== 'airgap' && !opts.allowConnected) continue;
+      // Fail-closed: 'connected' plugins NEVER execute unless explicitly opted in.
+      // 'airlock' plugins run 100% offline against the locally verified snapshot.
+      if (p.mode === 'connected' && !opts.allowConnected) continue;
       if (p.priority < minPrio || p.priority > maxPrio) continue;
       var hit = p.detect(t, opts);
       if (hit) {

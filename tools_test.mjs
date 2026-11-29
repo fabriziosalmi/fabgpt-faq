@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Gate T6: deterministic micro-tools (tools.js). Run: node tools_test.mjs */
 import { createRequire } from 'module';
+import { readFileSync } from 'fs';
 const require = createRequire(import.meta.url);
 const T = require('./tools.js');
 
@@ -154,7 +155,7 @@ ok(T.detect("quanta vram serve per un llm?") === null, 'VRAM conceptual question
 
 /* Plugin Registry + PKI/TLS Air-Gapped Suite (tools_src/10-pki.js) */
 const plugins = T.listPlugins();
-ok(plugins.length >= 13 && plugins.every(p => p.mode === 'airgap'), 'Registry lists >=13 airgap plugins (PKI + Infra + Net/Dev)');
+ok(plugins.length >= 15 && plugins.every(p => p.mode === 'airgap' || p.mode === 'airlock'), 'Registry lists >=15 offline plugins (airgap/airlock only, zero connected)');
 
 const D5 = '-'.repeat(5);
 const samplePemBad = D5 + 'BEGIN CERTIFICATE' + D5 + '\nnot-valid-base64!!!\n' + D5 + 'END CERTIFICATE' + D5;
@@ -283,6 +284,35 @@ ok(T.detect('meglio ipv4 o ipv6?') === null, 'IPv6 conceptual question falls thr
 const iso = T.detect('2026-11-29T14:30:00Z');
 ok(iso && iso.kind === 'iso_time' && /2026-11-29 14:30:00 UTC/.test(iso.answer) && /1795962600/.test(iso.answer), 'ISO-8601 UTC + exact Unix epoch');
 ok(T.detect('che cos e ntp?') === null, 'Non-ISO query falls through');
+
+/* Aerospace-Grade 3-Mode Airlock Contract & Cryptographic Break-Tests (tools_src/05-airlock.js) */
+ok(T.airlock && T.airlock.getMode() === 'airgap', 'Airlock defaults strictly to airgap mode');
+const diskBundle = JSON.parse(readFileSync('./airlock/snapshot-v1.json', 'utf8'));
+const vDisk = T.airlock.verifyBundle(diskBundle);
+ok(vDisk.ok && vDisk.sha256 === diskBundle.sha256, 'Python-built airlock/snapshot-v1.json passes JS SHA-256 verification byte-for-byte', JSON.stringify(vDisk));
+
+// BREAK-TEST 1: 1-byte tamper MUST fail-closed and preserve active snapshot
+const prevSha = T.airlock.getStatus().sha256;
+const tampered = JSON.parse(JSON.stringify(diskBundle));
+tampered.tables.lts_versions['debian:12'].eol = '2099-01-01';
+const vTamper = T.airlock.verifyBundle(tampered);
+const lTamper = T.airlock.loadBundle(tampered, 'evil-source');
+ok(!vTamper.ok && /SHA-256 mismatch/i.test(vTamper.error), 'Break-test: 1-byte tamper rejected by verifyBundle (fail-closed)');
+ok(!lTamper.ok && T.airlock.getStatus().sha256 === prevSha, 'Break-test: tampered bundle leaves active snapshot untouched');
+
+// BREAK-TEST 2: mode:'connected' plugin MUST NEVER execute in airgap mode
+T.register({ id: '_test_connected_only', category: 'test', mode: 'connected', priority: 99, detect: (q) => q === '__probe_connected__' ? { kind: 'connected_test', answer: 'LEAK' } : null });
+ok(T.detect('__probe_connected__') === null, 'Break-test: connected plugin blocked in airgap mode (fail-closed)');
+ok(T.detect('__probe_connected__', { allowConnected: true })?.kind === 'connected_test', 'Connected plugin runs ONLY with explicit opt-in');
+
+// Functional tests: /airlock status + EOL/LTS lookup
+const alSt = T.detect('/airlock');
+ok(alSt && alSt.kind === 'airlock' && /AIRGAP/.test(alSt.answer) && /VERIFICATO/.test(alSt.answer), '/airlock reports verified AIRGAP status');
+const eolDeb = T.detect('eol debian 12');
+ok(eolDeb && eolDeb.kind === 'eol' && /2028-06-30/.test(eolDeb.answer) && /SHA-256/.test(eolDeb.answer), 'eol debian 12 returns exact verified EOL');
+const ltsPve = T.detect('lts proxmox 8');
+ok(ltsPve && ltsPve.kind === 'eol' && /Proxmox VE 8/.test(ltsPve.answer), 'lts proxmox 8 lookup works');
+ok(T.detect('cos e una versione lts?') === null, 'Conceptual LTS question falls through to KB');
 
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);
