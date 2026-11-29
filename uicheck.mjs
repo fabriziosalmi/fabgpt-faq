@@ -306,6 +306,24 @@ try {
   })()`);
   check(rFam.count >= 3 && /Approfondimenti collegati/i.test(rFam.header), 'Home family chips: "certmate" surfaces >=3 deep-dive pills', JSON.stringify(rFam));
 
+  // Interactive regression test 9: EN->IT routing bridge in live browser
+  const rEn = await ev(`(async () => {
+    const before = document.querySelectorAll('.msg-bot').length;
+    const inp = document.getElementById('input');
+    const form = document.getElementById('composer-form');
+    inp.value = 'my ssl certificate expired what should i do?';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      if (document.querySelectorAll('.msg-bot').length > before) break;
+    }
+    const msgs = Array.from(document.querySelectorAll('.msg-bot .body')).map(b => b.innerText);
+    const last = msgs[msgs.length - 1] || '';
+    return { last: last.slice(0, 180), matched: /scadut|rinnov|certificat/i.test(last) && !/Nessuna voce verificata/i.test(last) };
+  })()`);
+  check(rEn.matched, 'Home EN bridge: "my ssl certificate expired" routes to certificato-scaduto', JSON.stringify(rEn));
+
   ws.close();
 } finally {
   chrome.kill();
