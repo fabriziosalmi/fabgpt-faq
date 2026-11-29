@@ -484,6 +484,17 @@ try {
   })()`);
   check(rB3.v6Ok && rB3.isoOk, 'Home Blocco 3 plugins: IPv6 RFC 5952 + ISO-8601 omnibar 0ms', JSON.stringify(rB3));
 
+  // Interactive regression test 19: Offline-first Service Worker registers and activates cleanly
+  const rSw = await ev(`(async () => {
+    if (!('serviceWorker' in navigator)) return { supported: false };
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise(r => setTimeout(() => r(null), 3000))
+    ]);
+    return { supported: true, active: !!(reg && reg.active), scriptURL: reg && reg.active ? reg.active.scriptURL : '' };
+  })()`);
+  check(rSw.supported && rSw.active && /\/sw\.js$/.test(rSw.scriptURL), 'Offline-first Service Worker: sw.js registers and activates cleanly', JSON.stringify(rSw));
+
   ws.close();
 } finally {
   chrome.kill();

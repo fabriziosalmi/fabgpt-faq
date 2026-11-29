@@ -2021,6 +2021,11 @@
     // Power-user keyboard ergonomics:
     // 1) Type-anywhere autofocus on zero-state
     // 2) Cmd/Ctrl+Shift+C copies latest answer as clean Markdown
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+      const regSw = () => navigator.serviceWorker.register('sw.js').catch(() => {});
+      if (document.readyState === 'complete') regSw();
+      else window.addEventListener('load', regSw, { once: true });
+    }
     document.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
         if (sessionTurns.length && navigator.clipboard) {
