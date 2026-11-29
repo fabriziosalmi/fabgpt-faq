@@ -2104,6 +2104,21 @@ https://chat.fabriziosalmi.com/q/csv-anonymizer-tipizzazione-colonne-iban-preset
 
 CSV Anonymizer (app web statica 100% client-side, AGPL-3.0, usabile anche offline aprendo index.html) tipizza ogni colonna dal nome dell'intestazione usando match su parole intere (mai substring, così provider o width non matchano id, candidate non matcha date e plate_number non matcha lat) in inglese, italiano, spagnolo, francese e tedesco. Gli identificativi sensibili (ssn, iban, codice_fiscale, partita_iva, credit_card, cvv, phone) vengono sempre sostituiti con REDACTED in ogni preset; inoltre un valore che supera il check ISO 13616 mod-97 viene trattato come IBAN sensibile anche se l'intestazione è generica.
 
+## Come calcola il risk score ASN (0-100) asn-api con 22 regole additive, ClickHouse, RIPE RIS e feed EDL?
+https://chat.fabriziosalmi.com/q/asn-api-risk-scoring-22-regole-bgp-clickhouse/
+
+ASN Risk Intelligence Platform (asn-api) (MIT, FastAPI + Celery + PostgreSQL 15 + ClickHouse + Redis 7 + Grafana in Docker Compose) calcola un punteggio di affidabilità 0-100 per gli Autonomous System combinando stream BGP live RIPE RIS e feed threat intelligence (Spamhaus, CINS, URLhaus). Ogni ASN parte da 100 e applica 22 regole additive (20 penalità e 2 bonus: profilo PeeringDB +5, multipli upstream Tier-1 +5) suddivise in 3 sotto-punteggi: hygiene (RPKI invalid -20, route leak -20, bogon -10), threat (Spamhaus DROP -30, C2/malware/phishing) e stability (upstream churn -25, flapping, bad neighborhood). curl -H "X-API-Key: $API_KEY" http://localhost/api/v1/asn/15169 curl -H "X-API-Key: $API_KEY" "http://localhost/api/feeds/edl?max_score=49"
+
+## Quali fonti ridistribuibili usa caddy-feeds per ip_blacklist.txt, dns_blacklist.txt e rules.json e come separa le licenze?
+https://chat.fabriziosalmi.com/q/caddy-feeds-blacklist-quotidiane-licenze-fonti/
+
+caddy-feeds aggiorna e pubblica ogni giorno tramite GitHub Actions gli artefatti per caddy-waf, aggregando solo fonti i cui termini consentono esplicitamente la ridistribuzione (fonti non ridistribuibili come FireHOL Level 1, Spamhaus DROP, BlockList.de, AlienVault OTX sono state rimosse): ip_blacklist.txt (IPsum Unlicense, CI Army List CINS, Emerging Threats GPL-2.0), dns_blacklist.txt (uBlockOrigin/uAssets Badware GPL-3.0) e rules.json (OWASP CRS Apache-2.0 + Naxsi GPL-3.0 + caddy-waf base AGPL-3.0). curl -fsSLO https://github.com/fabriziosalmi/caddy-feeds/releases/download/latest/ip_blacklist.txt curl -fsSLO https://github.com/fabriziosalmi/caddy-feeds/releases/download/latest/dns_blacklist.txt
+
+## Come valuta nis2-model applicabilità, 16 obblighi e sanzioni Art. 34 in Rust/WASM e quali limiti normativi dichiara?
+https://chat.fabriziosalmi.com/q/nis2-model-motore-rust-wasm-16-obblighi-limiti/
+
+NIS2 Compliance Assistant (nis2-model) (Rust 2024 Edition, licenza EUPL-1.2, 7 crate nel workspace con 61 test) unisce un motore a regole booleane deterministiche (nis2-rules) per Direttiva NIS2 (UE 2022/2555) e DORA (UE 2022/2554) a una Web UI VitePress che gira localmente nel browser via WebAssembly senza inviare dati di compliance all'esterno. Espone anche nis2-vectordb (LanceDB + BGE-Small 384-dim), nis2-mcp-server (4 tool stdio JSON-RPC), nis2-api (Axum :8080) e CLI (demo, report, search, bench). cargo build --workspace && cargo test --workspace cargo run --bin demo
+
 # AI e LLM
 
 ## Cos'è la prompt injection e come ci si difende?
@@ -3060,6 +3075,26 @@ pdf-ocr è una web app Flask single-module (app.py, porta 8011, Python 3.11+) ch
 https://chat.fabriziosalmi.com/q/ethical-ai-multi-sampling-mediana-report/
 
 Ethical AI Assessment Tool (ethical-ai, Python + Docker) automatizza la valutazione di modelli LLM su LM Studio, OpenAI, Google Gemini, Anthropic o endpoint OpenAI-compatible usando un set di 100 domande (questions.txt) mappate in 6 categorie (transparency, fairness, safety, reliability, ethics, social_impact in config.json). Per ridurre la variabilità, interroga il modello più volte (num_samples_per_question: 3: primo sample a temperature: 0.0, successivi con temperature casuali in 0.1-0.7), calcola la mediana dei punteggi 0-100 e verifica i punteggi estremi (0 o 100) tramite retry_edge_cases. python main.py lmstudio python main.py openai --model gpt-4o-mini
+
+## Come è organizzato il repository llm-benchmarks (math/benchmark.py, test.csv) e quali licenze separa tra codice e dati?
+https://chat.fabriziosalmi.com/q/llm-benchmarks-math-mit-cc-by-4/
+
+llm-benchmarks raccoglie benchmark replicabili focalizzati sulle capacità matematiche di base degli LLM (dall'aritmetica semplice alle equazioni) per confrontare accuratezza, velocità ed efficienza tra modelli senza affidarsi a stime qualitative. Gli script operativi vivono nella cartella math/ (math/generate_test.py, math/benchmark.py) insieme ai file math/test.csv e math/results.json.
+
+## Come verifica lmget hash, header safetensors/GGUF e blocca pickle malevoli prima di collegare i modelli nello store?
+https://chat.fabriziosalmi.com/q/lmget-download-modelli-verificati-content-checks-lockfile/
+
+lmget (lmget.org, Go, disponibile via script POSIX/PowerShell, uv tool install lmget, Scoop, Docker distroless e GitHub Action con build provenance) scarica modelli aperti da Hugging Face, ModelScope, Ollama registry, OCI (ghcr.io, Docker Hub ai/) e URL HTTPS con plan preventivo, download paralleli resumable (--conns 8) e verifica SHA-256 / git blob id. Salva ogni file una volta sola in uno store content-addressed (~/.lmget) collegandolo via hardlink in --to hf, --to omlx, --to lmstudio, --to ollama, --to jan, --to comfyui o --to dir:PATH. lmget info Qwen/Qwen3-0.6B lmget Qwen/Qwen3-0.6B && lmget qwen --for 4GB --format mlx
+
+## Come funziona Occam Observer con gateway Go (porta 9999), SQLite WAL, 20 tool MCP e file claim multi-agente?
+https://chat.fabriziosalmi.com/q/occam-observer-telemetria-git-gateway-go-mcp-20-tool/
+
+Occam Observer (v0.3.0) osserva un repository Git dall'esterno (telemetry_observer.sh + fswatch/inotifywait, debounce 400 ms) producendo health score, verdetti di severità (critical|high|medium|low), violazioni per riga con git blame e finding da analyzer pluggabili (analyzers/, es. AST Python, Semgrep). Espone tre interfacce: Go HTTP gateway su 127.0.0.1:9999 (/, /analyze, /trend, /healthz, /readyz, /metrics), React dashboard su /ui/ e server MCP stdio (occam-mcp) con 20 tool. ./occam doctor && ./occam start /abs/repo ./occam check /abs/repo high
+
+## Come sono stati addestrati e misurati Qwen3.5-2B/0.8B-ita-agent-MLX-8bit su due Mac mini M4 con harness MCP e test congelato?
+https://chat.fabriziosalmi.com/q/qwen35-ita-agent-mlx-harness-benchmark-ring-2-mac/
+
+qwen3.5-ita-agent-mlx (Apache-2.0, uv + Python 3.12 + MLX) addestra e valuta due piccoli agenti italiani per strumenti MCP e terminale (Qwen3.5-2B-ita-agent-MLX-8bit e 0.8B) interamente su due Mac mini M4 16 GB in ring MLX (scripts/ring.sh), usando solo un teacher open Apache-2.0 (Qwen3.5 <= 4B, zero output di modelli chiusi nei dati) con rejection sampling su ambienti MCP deterministici e sandbox macOS (scripts/jailed.sh). uv sync && uv run pytest uv run python -m qita.eval --split dev --model fabriziosalmi/Qwen3.5-2B-ita-agent-MLX-8bit --harness intent+append+lint+replace+noedit+gate+hide+cal2 --out runs/dev_2b.jsonl
 
 # Proxmox e self-hosting
 
@@ -5608,6 +5643,21 @@ MADKICK (web-kick) (MIT, vanilla JS modulare, zero build step e zero dipendenze)
 https://chat.fabriziosalmi.com/q/webtek-streaming-teknival-radio-archivi/
 
 WebTeK (Worldwide Streaming Teknival) (webtek.live, repository fabriziosalmi/webtek) coordina lo streaming teknival gratuito e aperto ad artisti, collettivi e sound system indipendenti da tutto il mondo, distribuendo i link live durante gli eventi tramite sito, Telegram (t.me/streamingteknival), Reddit (r/WebTek) e social.
+
+## Come funziona ACE-Step MLX su macOS Apple Silicon 16 GB e quali tempi, RAM e preset laptop/mini sono stati misurati?
+https://chat.fabriziosalmi.com/q/acestep-mlx-macos-apple-silicon-16gb-misure/
+
+ACE-Step MLX (acestep-mlx, prototipo v0.4.0 MIT, app SwiftUI + engine Python MLX firmata Developer ID e notarizzata per macOS 14+ su Apple Silicon 16 GB) genera brani WAV (32-bit float) o MP3 320 kbps da una frase in italiano/inglese e testi opzionali. La pipeline combina acestep-5Hz-lm-0.6B (caption/lyrics/metadata), acestep-v15-turbo (DiT 8 step, seed condiviso) e VAE 48 kHz, con pesi scaricati da Hugging Face a revisioni fissate e verificati via SHA-256 (7,71 GB). cd ~/acestep-mlx/app && swift test && swift run AceStepE2E
+
+## Come funziona AudioGen per classificare campioni audio con RandomForest e sintetizzare percussioni da CLI o Python?
+https://chat.fabriziosalmi.com/q/audiogen-sintesi-classificazione-randomforest-cli/
+
+AudioGen (Python 3.8+, MIT) unisce estrazione feature audio (chroma_stft, rmse, spectral_centroid, spectral_bandwidth, rolloff, zero_crossing_rate, MFCC), classificazione con RandomForestClassifier (joblib) e sintesi procedurale di 11 classi percussive (bass_drum, snare_drum, hi_hat, clap, open_hat, crash, ride, rim_shot, low_tom, mid_tom, high_tom). python generate_sound_cli.py bass_drum --output synthesized_bass.wav python generate_sound_cli.py --input_audio path/to/sample.wav --output matching_synth.wav
+
+## Qual è l'architettura statica di Audiolibri.org (build_index.py, generate_pages.py, schema.org) e come si rigenera senza dipendenze?
+https://chat.fabriziosalmi.com/q/audiolibri-architettura-statica-index-min-json-github-pages/
+
+Audiolibri.org (~2.800 audiolibri gratuiti in italiano, streaming diretto senza login né pubblicità) è un sito statico su GitHub Pages in vanilla HTML/CSS/JS compilato da un dataset JSON usando solo la standard library Python 3 (zero dipendenze di build): build_index.py genera l'indice leggero index.min.json per la home, mentre generate_pages.py all compila le ~2.800 pagine /audiolibro/<slug>/ (con dati strutturati schema.org Audiobook + BreadcrumbList + FAQPage), gli hub /genere/, /autore/, /raccolta/, /serie/, sitemap.xml e robots.txt. python3 build_index.py && python3 generate_pages.py all
 
 # FabGPT-FAQ
 
