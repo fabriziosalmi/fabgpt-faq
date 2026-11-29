@@ -2,134 +2,135 @@
   <title id="title">FabGPT-FAQ static build and verification gate architecture</title>
   <desc id="desc">Source JSON datasets compiled by build.py into static HTML surfaces and verified by Python parity gates and Node CDP UI checks.</desc>
   <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="rgba(255,255,255,0.045)"/>
+    </pattern>
     <style>
-      .bg { fill: #0d1117; }
-      .col { fill: #161b22; stroke: #30363d; stroke-width: 1.25; rx: 8; }
-      .col-build { fill: #131d2a; stroke: #58a6ff; stroke-width: 1.4; rx: 8; }
-      .col-gate { fill: #13211b; stroke: #3fb950; stroke-width: 1.4; rx: 8; }
-      .item { fill: #0d1117; stroke: #21262d; stroke-width: 1; rx: 5; }
-      .title { font: 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; }
-      .sub { font: 400 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8b949e; }
-      .head { font: 600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; }
-      .step { font: 700 10px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #8b949e; }
-      .mono { font: 500 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #79c0ff; }
-      .mono-green { font: 500 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #56d364; }
-      .note { font: 400 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8b949e; }
-      .arrow { stroke: #6e7681; stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+      .bg { fill: #0b0c0e; }
+      .col { fill: #121417; stroke: rgba(255,255,255,0.10); stroke-width: 1.25; rx: 10; }
+      .col-accent { fill: #101915; stroke: rgba(52,199,136,0.50); stroke-width: 1.4; rx: 10; }
+      .item { fill: #0b0c0e; stroke: rgba(255,255,255,0.08); stroke-width: 1; rx: 6; }
+      .title { font: 700 16px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #ecece9; }
+      .sub { font: 400 12px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #a8a69e; }
+      .head { font: 600 13px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #ecece9; }
+      .step { font: 600 10px "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace; fill: #a8a69e; }
+      .mono { font: 500 11.5px "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace; fill: #ecece9; }
+      .mono-accent { font: 600 11.5px "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace; fill: #34c788; }
+      .note { font: 400 11px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #a8a69e; }
+      .arrow { stroke: rgba(255,255,255,0.28); stroke-width: 1.6; fill: none; marker-end: url(#ah); }
     </style>
     <marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
-      <polygon points="0 0, 8 3.5, 0 7" fill="#6e7681"/>
+      <polygon points="0 0, 8 3.5, 0 7" fill="rgba(255,255,255,0.35)"/>
     </marker>
   </defs>
 
-  <rect class="bg" width="960" height="390" rx="10"/>
+  <rect class="bg" width="960" height="390" rx="12"/>
+  <rect fill="url(#dots)" width="960" height="390" rx="12"/>
 
-  <!-- Header -->
-  <text x="28" y="34" class="title">Static Build and Verification Architecture</text>
-  <text x="28" y="53" class="sub">Single source of truth in JSON, compiled once by build.py with content-hashed asset URLs and gated before merge.</text>
+  <text x="28" y="36" class="title">Static Build and Verification Architecture</text>
+  <text x="28" y="55" class="sub">Single source of truth in JSON, compiled once by build.py with content-hashed asset URLs and gated before merge.</text>
 
-  <!-- Column 1: Sources -->
+  <!-- Col 1 -->
   <rect x="28" y="76" width="212" height="278" class="col"/>
   <text x="42" y="98" class="step">1. SOURCE DATASETS</text>
-  <text x="42" y="116" class="head">Versioned JSON</text>
+  <text x="42" y="117" class="head">Versioned JSON</text>
 
-  <rect x="42" y="128" width="184" height="32" class="item"/>
-  <text x="52" y="148" class="mono">faq.json</text>
-  <text x="122" y="148" class="note">Q&amp;A + smalltalk</text>
+  <rect x="42" y="130" width="184" height="31" class="item"/>
+  <text x="52" y="150" class="mono">faq.json</text>
+  <text x="122" y="150" class="note">Q&amp;A + smalltalk</text>
 
-  <rect x="42" y="166" width="184" height="32" class="item"/>
-  <text x="52" y="186" class="mono">paths.json</text>
-  <text x="128" y="186" class="note">guided runbooks</text>
+  <rect x="42" y="167" width="184" height="31" class="item"/>
+  <text x="52" y="187" class="mono">paths.json</text>
+  <text x="130" y="187" class="note">guided paths</text>
 
-  <rect x="42" y="204" width="184" height="32" class="item"/>
+  <rect x="42" y="204" width="184" height="31" class="item"/>
   <text x="52" y="224" class="mono">commands.json</text>
-  <text x="148" y="224" class="note">cheat-sheets</text>
+  <text x="150" y="224" class="note">cards</text>
 
-  <rect x="42" y="242" width="184" height="32" class="item"/>
-  <text x="52" y="262" class="mono">ports / ground / guard</text>
+  <rect x="42" y="241" width="184" height="31" class="item"/>
+  <text x="52" y="261" class="mono">ports / ground / guard</text>
 
-  <rect x="42" y="280" width="184" height="32" class="item"/>
-  <text x="52" y="300" class="mono">dialog / diagrams / scenes</text>
+  <rect x="42" y="278" width="184" height="31" class="item"/>
+  <text x="52" y="298" class="mono">dialog / diagrams / scenes</text>
 
-  <rect x="42" y="318" width="184" height="24" class="item"/>
-  <text x="52" y="334" class="note">tests.json + convos.json</text>
+  <rect x="42" y="315" width="184" height="26" class="item"/>
+  <text x="52" y="332" class="note">tests.json + convos.json</text>
 
   <line x1="240" y1="215" x2="270" y2="215" class="arrow"/>
 
-  <!-- Column 2: Compiler -->
-  <rect x="272" y="76" width="176" height="278" class="col-build"/>
+  <!-- Col 2 -->
+  <rect x="272" y="76" width="176" height="278" class="col"/>
   <text x="286" y="98" class="step">2. COMPILER</text>
-  <text x="286" y="116" class="head">build.py</text>
+  <text x="286" y="117" class="head">build.py</text>
 
   <rect x="286" y="132" width="148" height="44" class="item"/>
-  <text x="296" y="150" class="mono">gen_suggest.py</text>
+  <text x="296" y="150" class="mono-accent">gen_suggest.py</text>
   <text x="296" y="166" class="note">suggestion graph</text>
 
-  <rect x="286" y="186" width="148" height="50" class="item"/>
+  <rect x="286" y="186" width="148" height="48" class="item"/>
   <text x="296" y="204" class="mono">FAQPage JSON-LD</text>
   <text x="296" y="220" class="note">canonical + OG meta</text>
 
-  <rect x="286" y="246" width="148" height="44" class="item"/>
-  <text x="296" y="264" class="mono">?v=&lt;sha-hash&gt;</text>
-  <text x="296" y="280" class="note">cache-safe assets</text>
+  <rect x="286" y="244" width="148" height="44" class="item"/>
+  <text x="296" y="262" class="mono">?v=&lt;sha-hash&gt;</text>
+  <text x="296" y="278" class="note">cache-safe assets</text>
 
-  <rect x="286" y="300" width="148" height="42" class="item"/>
-  <text x="296" y="318" class="mono">CSP + 404</text>
-  <text x="296" y="334" class="note">zero backend deps</text>
+  <rect x="286" y="298" width="148" height="43" class="item"/>
+  <text x="296" y="316" class="mono">CSP + 404</text>
+  <text x="296" y="332" class="note">zero backend deps</text>
 
   <line x1="448" y1="215" x2="478" y2="215" class="arrow"/>
 
-  <!-- Column 3: Surfaces -->
+  <!-- Col 3 -->
   <rect x="480" y="76" width="212" height="278" class="col"/>
   <text x="494" y="98" class="step">3. STATIC SURFACES</text>
-  <text x="494" y="116" class="head">GitHub Pages Output</text>
+  <text x="494" y="117" class="head">GitHub Pages Output</text>
 
-  <rect x="494" y="128" width="184" height="32" class="item"/>
-  <text x="504" y="148" class="mono">/</text>
-  <text x="522" y="148" class="note">chat UI + omnibar</text>
+  <rect x="494" y="130" width="184" height="31" class="item"/>
+  <text x="504" y="150" class="mono-accent">/</text>
+  <text x="524" y="150" class="note">chat UI + omnibar</text>
 
-  <rect x="494" y="166" width="184" height="32" class="item"/>
-  <text x="504" y="186" class="mono">/q/&lt;slug&gt;/</text>
-  <text x="582" y="186" class="note">Q&amp;A pages</text>
+  <rect x="494" y="167" width="184" height="31" class="item"/>
+  <text x="504" y="187" class="mono-accent">/q/&lt;slug&gt;/</text>
+  <text x="586" y="187" class="note">Q&amp;A pages</text>
 
-  <rect x="494" y="204" width="184" height="32" class="item"/>
-  <text x="504" y="224" class="mono">/percorsi/</text>
-  <text x="580" y="224" class="note">guided paths</text>
+  <rect x="494" y="204" width="184" height="31" class="item"/>
+  <text x="504" y="224" class="mono-accent">/percorsi/</text>
+  <text x="584" y="224" class="note">guided paths</text>
 
-  <rect x="494" y="242" width="184" height="32" class="item"/>
-  <text x="504" y="262" class="mono">/comandi/ /porta/</text>
+  <rect x="494" y="241" width="184" height="31" class="item"/>
+  <text x="504" y="261" class="mono">/comandi/ /porta/</text>
 
-  <rect x="494" y="280" width="184" height="32" class="item"/>
-  <text x="504" y="300" class="mono">/tools/ /diagnostica/</text>
+  <rect x="494" y="278" width="184" height="31" class="item"/>
+  <text x="504" y="298" class="mono">/tools/ /diagnostica/</text>
 
-  <rect x="494" y="318" width="184" height="24" class="item"/>
-  <text x="504" y="334" class="mono">sitemap.xml / llms.txt</text>
+  <rect x="494" y="315" width="184" height="26" class="item"/>
+  <text x="504" y="332" class="mono">sitemap.xml / llms.txt</text>
 
   <line x1="692" y1="215" x2="722" y2="215" class="arrow"/>
 
-  <!-- Column 4: Gates -->
-  <rect x="724" y="76" width="208" height="278" class="col-gate"/>
+  <!-- Col 4 -->
+  <rect x="724" y="76" width="208" height="278" class="col-accent"/>
   <text x="738" y="98" class="step">4. QUALITY GATES</text>
-  <text x="738" y="116" class="head">CI + Local Verification</text>
+  <text x="738" y="117" class="head">CI + Local Verification</text>
 
-  <rect x="738" y="128" width="180" height="32" class="item"/>
-  <text x="748" y="148" class="mono-green">qa.py + bench.py</text>
+  <rect x="738" y="130" width="180" height="31" class="item"/>
+  <text x="748" y="150" class="mono-accent">qa.py + bench.py</text>
 
-  <rect x="738" y="166" width="180" height="32" class="item"/>
-  <text x="748" y="186" class="mono-green">traj.py + convcheck.py</text>
+  <rect x="738" y="167" width="180" height="31" class="item"/>
+  <text x="748" y="187" class="mono-accent">traj.py + convcheck.py</text>
 
-  <rect x="738" y="204" width="180" height="32" class="item"/>
-  <text x="748" y="224" class="mono-green">cmd / ground / dialog / guard</text>
+  <rect x="738" y="204" width="180" height="31" class="item"/>
+  <text x="748" y="224" class="mono-accent">cmd / ground / dialog / guard</text>
 
-  <rect x="738" y="242" width="180" height="32" class="item"/>
-  <text x="748" y="262" class="mono-green">dashcheck + snippetcheck</text>
+  <rect x="738" y="241" width="180" height="31" class="item"/>
+  <text x="748" y="261" class="mono-accent">dashcheck + snippetcheck</text>
 
-  <rect x="738" y="280" width="180" height="32" class="item"/>
-  <text x="748" y="300" class="mono-green">scenecheck + tools_test</text>
+  <rect x="738" y="278" width="180" height="31" class="item"/>
+  <text x="748" y="298" class="mono-accent">scenecheck + tools_test</text>
 
-  <rect x="738" y="318" width="180" height="24" class="item"/>
-  <text x="748" y="334" class="mono-green">uicheck.mjs (CDP 86)</text>
+  <rect x="738" y="315" width="180" height="26" class="item"/>
+  <text x="748" y="332" class="mono-accent">uicheck.mjs (CDP 86)</text>
 
-  <!-- Footer -->
   <text x="28" y="376" class="sub">Freshness gate: TZ=UTC python3 build.py &amp;&amp; git diff --exit-code --stat enforces zero drift between JSON sources and committed HTML.</text>
 </svg>

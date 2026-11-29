@@ -2,103 +2,98 @@
   <title id="title">FabGPT-FAQ deterministic message resolution pipeline</title>
   <desc id="desc">Sequential six-layer deterministic pipeline: refusal guard, dialogue acts, deterministic tools, fuzzy KB, command cards, ground truth, and curated fallback.</desc>
   <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="rgba(255,255,255,0.045)"/>
+    </pattern>
     <style>
-      .bg { fill: #0d1117; }
-      .panel { fill: #161b22; stroke: #30363d; stroke-width: 1.25; rx: 8; }
-      .panel-guard { fill: #1f161b; stroke: #f85149; stroke-width: 1.25; rx: 8; }
-      .panel-core { fill: #131d2a; stroke: #58a6ff; stroke-width: 1.4; rx: 8; }
-      .panel-out { fill: #13211b; stroke: #3fb950; stroke-width: 1.25; rx: 8; }
-      .title { font: 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; }
-      .sub { font: 400 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8b949e; }
-      .label { font: 600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; }
-      .mono { font: 500 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #79c0ff; }
-      .mono-red { font: 500 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #ff7b72; }
-      .mono-green { font: 500 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #56d364; }
-      .step { font: 700 10px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #8b949e; }
-      .arrow { stroke: #6e7681; stroke-width: 1.5; fill: none; marker-end: url(#ah); }
-      .arrow-hit { stroke: #3fb950; stroke-width: 1.4; stroke-dasharray: 4 3; fill: none; marker-end: url(#ah-green); }
-      .tag { font: 500 10.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #8b949e; }
+      .bg { fill: #0b0c0e; }
+      .panel { fill: #121417; stroke: rgba(255,255,255,0.10); stroke-width: 1.25; rx: 10; }
+      .panel-accent { fill: #101915; stroke: rgba(52,199,136,0.50); stroke-width: 1.4; rx: 10; }
+      .title { font: 700 16px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #ecece9; }
+      .sub { font: 400 12px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #a8a69e; }
+      .label { font: 600 13px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #ecece9; }
+      .mono { font: 500 11.5px "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace; fill: #ecece9; }
+      .mono-accent { font: 600 11.5px "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace; fill: #34c788; }
+      .step { font: 600 10px "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace; fill: #a8a69e; }
+      .arrow { stroke: rgba(255,255,255,0.28); stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+      .tag { font: 500 11px "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace; fill: #a8a69e; }
     </style>
     <marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
-      <polygon points="0 0, 8 3.5, 0 7" fill="#6e7681"/>
-    </marker>
-    <marker id="ah-green" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
-      <polygon points="0 0, 8 3.5, 0 7" fill="#3fb950"/>
+      <polygon points="0 0, 8 3.5, 0 7" fill="rgba(255,255,255,0.35)"/>
     </marker>
   </defs>
 
-  <rect class="bg" width="960" height="360" rx="10"/>
+  <rect class="bg" width="960" height="360" rx="12"/>
+  <rect fill="url(#dots)" width="960" height="360" rx="12"/>
 
-  <!-- Header -->
-  <text x="28" y="34" class="title">Deterministic Message Resolution Pipeline</text>
-  <text x="28" y="53" class="sub">Zero LLM calls at runtime. Each layer answers only when every upstream layer declines. Mirrored 1:1 in Python for CI gating.</text>
+  <text x="28" y="36" class="title">Deterministic Message Resolution Pipeline</text>
+  <text x="28" y="55" class="sub">Zero LLM calls at runtime. Each layer answers only when upstream layers decline. Mirrored 1:1 in Python for CI gating.</text>
 
-  <!-- Row 1: Input -> Guard -> Dialog -> Tools -->
+  <!-- Row 1 -->
   <rect x="28" y="80" width="160" height="86" class="panel"/>
   <text x="42" y="100" class="step">INPUT</text>
-  <text x="42" y="120" class="label">User query</text>
-  <text x="42" y="138" class="sub">Lowercase, de-accent,</text>
-  <text x="42" y="153" class="sub">tokenize, IT+EN stopwords</text>
+  <text x="42" y="121" class="label">User query</text>
+  <text x="42" y="139" class="sub">Lowercase, de-accent,</text>
+  <text x="42" y="154" class="sub">IT+EN stopwords</text>
 
   <line x1="188" y1="123" x2="220" y2="123" class="arrow"/>
 
-  <rect x="222" y="80" width="212" height="86" class="panel-guard"/>
+  <rect x="222" y="80" width="212" height="86" class="panel"/>
   <text x="236" y="100" class="step">LAYER 0 / PRE-FILTER</text>
-  <text x="236" y="120" class="label">Refusal guard</text>
-  <text x="236" y="138" class="mono-red">guard.json</text>
-  <text x="236" y="154" class="sub">Multi-word phrases only</text>
+  <text x="236" y="121" class="label">Refusal guard</text>
+  <text x="236" y="139" class="mono">guard.json</text>
+  <text x="236" y="155" class="sub">Multi-word phrases only</text>
 
   <line x1="434" y1="123" x2="466" y2="123" class="arrow"/>
 
   <rect x="468" y="80" width="212" height="86" class="panel"/>
   <text x="482" y="100" class="step">LAYER 1 / THREAD ACTS</text>
-  <text x="482" y="120" class="label">Dialogue acts</text>
-  <text x="482" y="138" class="mono">dialog.json</text>
-  <text x="482" y="154" class="sub">Derived verbatim from active thread</text>
+  <text x="482" y="121" class="label">Dialogue acts</text>
+  <text x="482" y="139" class="mono">dialog.json</text>
+  <text x="482" y="155" class="sub">Derived verbatim from thread</text>
 
   <line x1="680" y1="123" x2="712" y2="123" class="arrow"/>
 
-  <rect x="714" y="80" width="218" height="86" class="panel-core"/>
+  <rect x="714" y="80" width="218" height="86" class="panel-accent"/>
   <text x="728" y="100" class="step">LAYER 2 / COMPUTATION</text>
-  <text x="728" y="120" class="label">Deterministic fast-path</text>
-  <text x="728" y="138" class="mono">tools.js</text>
-  <text x="728" y="154" class="sub">CIDR, JWT, chmod, cron, ports, IBAN</text>
+  <text x="728" y="121" class="label">Deterministic fast-path</text>
+  <text x="728" y="139" class="mono-accent">tools.js</text>
+  <text x="728" y="155" class="sub">CIDR, JWT, chmod, cron, ports</text>
 
-  <!-- Connector from Row 1 right to Row 2 left -->
+  <!-- Connector -->
   <path d="M 823 166 L 823 190 L 108 190 L 108 214" class="arrow"/>
-  <text x="400" y="185" class="tag">declined (no exact computation match)</text>
+  <text x="392" y="185" class="tag">declined (no exact computation match)</text>
 
-  <!-- Row 2: KB -> Commands -> Ground -> Fallback -->
-  <rect x="28" y="216" width="224" height="92" class="panel-core"/>
+  <!-- Row 2 -->
+  <rect x="28" y="216" width="224" height="92" class="panel-accent"/>
   <text x="42" y="236" class="step">LAYER 3 / PRIMARY KB</text>
-  <text x="42" y="256" class="label">Curated Q&amp;A + context</text>
-  <text x="42" y="274" class="mono">faq.json</text>
-  <text x="42" y="290" class="sub">Dice bigrams + Damerau-1 + multi-turn</text>
+  <text x="42" y="257" class="label">Curated Q&amp;A + context</text>
+  <text x="42" y="275" class="mono-accent">faq.json</text>
+  <text x="42" y="291" class="sub">Dice bigrams + Damerau-1</text>
 
   <line x1="252" y1="262" x2="280" y2="262" class="arrow"/>
 
   <rect x="282" y="216" width="204" height="92" class="panel"/>
   <text x="296" y="236" class="step">LAYER 4 / CHEAT-SHEETS</text>
-  <text x="296" y="256" class="label">Command cards</text>
-  <text x="296" y="274" class="mono">commands.json</text>
-  <text x="296" y="290" class="sub">Wins only if clearly above KB score</text>
+  <text x="296" y="257" class="label">Command cards</text>
+  <text x="296" y="275" class="mono">commands.json</text>
+  <text x="296" y="291" class="sub">Beats KB score strictly</text>
 
   <line x1="486" y1="262" x2="514" y2="262" class="arrow"/>
 
   <rect x="516" y="216" width="204" height="92" class="panel"/>
   <text x="530" y="236" class="step">LAYER 5 / CHAT-ONLY</text>
-  <text x="530" y="256" class="label">Ground-truth layer</text>
-  <text x="530" y="274" class="mono">ground.json</text>
-  <text x="530" y="290" class="sub">No pages, no sitemap, no steal</text>
+  <text x="530" y="257" class="label">Ground-truth layer</text>
+  <text x="530" y="275" class="mono">ground.json</text>
+  <text x="530" y="291" class="sub">No pages, no sitemap</text>
 
   <line x1="720" y1="262" x2="748" y2="262" class="arrow"/>
 
-  <rect x="750" y="216" width="182" height="92" class="panel-out"/>
+  <rect x="750" y="216" width="182" height="92" class="panel"/>
   <text x="764" y="236" class="step">LAYER 6 / RECOVERY</text>
-  <text x="764" y="256" class="label">Curated fallback</text>
-  <text x="764" y="274" class="mono-green">suggest chips</text>
-  <text x="764" y="290" class="sub">Rotated, always offers path back</text>
+  <text x="764" y="257" class="label">Curated fallback</text>
+  <text x="764" y="275" class="mono-accent">suggest chips</text>
+  <text x="764" y="291" class="sub">Always offers path back</text>
 
-  <!-- Footer -->
-  <text x="28" y="340" class="sub">Tie-breaking: highest score wins; ties favor earliest entry; KB beats smalltalk, command cards and ground on equal score.</text>
+  <text x="28" y="340" class="sub">Tie-breaking: highest score wins; ties favor earliest entry; faq.json beats smalltalk, command cards and ground on equal score.</text>
 </svg>
