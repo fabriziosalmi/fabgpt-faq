@@ -334,4 +334,128 @@
       };
     }
   });
+
+  /* ---------- 4. Docker Compose Quick-Linter (paste YAML) ---------- */
+
+  function lintDockerCompose(raw) {
+    var lines = String(raw).split(/\r?\n/);
+    if (lines.length < 3) return null;
+    if (!/^\s*services\s*:/m.test(raw)) return null;
+    if (!/^\s*(?:image|build)\s*:/m.test(raw)) return null;
+
+    var crit = [];
+    var warn = [];
+    var okList = [];
+    var score = 100;
+
+    // 1. privileged: true
+    if (/^\s*privileged\s*:\s*true\b/im.test(raw)) {
+      score -= 30;
+      crit.push('`privileged: true` rilevato: equivale a root pieno sull\'host. Sostituisci con `cap_drop: [ALL]` + sole capability necessarie.');
+    } else {
+      okList.push('Nessun container `privileged: true`');
+    }
+
+    // 2. docker.sock mounted
+    if (/\/var\/run\/docker\.sock/i.test(raw)) {
+      score -= 25;
+      crit.push('Mount di `/var/run/docker.sock` rilevato: accesso root-equivalent al daemon Docker. Usa un socket proxy read-only (es. tecnativa/docker-socket-proxy).');
+    }
+
+    // 3. network_mode: host
+    if (/^\s*network_mode\s*:\s*["']?host["']?\b/im.test(raw)) {
+      score -= 15;
+      warn.push('`network_mode: host` disattiva l\'isolamento di rete del container (espone tutte le porte in ascolto sull\'host).');
+    }
+
+    // 4. :latest tag or unpinned image
+    var latestImgs = [];
+    for (var i = 0; i < lines.length; i++) {
+      var im = lines[i].match(/^\s*image\s*:\s*["']?([^\s"'#]+)["']?/i);
+      if (!im) continue;
+      var ref = im[1];
+      if (/:latest$/i.test(ref) || (ref.indexOf(':') === -1 && ref.indexOf('@sha256:') === -1)) {
+        latestImgs.push(ref);
+      }
+    }
+    if (latestImgs.length) {
+      score -= 15;
+      warn.push('Immagini non pinnate (`:latest` o senza tag): ' + latestImgs.slice(0, 4).map(function (x) { return '`' + x + '`'; }).join(', ') + '. Fissa versione esplicita o digest `@sha256:`.');
+    } else {
+      okList.push('Immagini con tag/digest esplicito');
+    }
+
+    // 5. Wildcard ports 0.0.0.0: or bare "8080:80" without 127.0.0.1 bind
+    var openPorts = [];
+    var inPorts = false;
+    for (var j = 0; j < lines.length; j++) {
+      var ln = lines[j];
+      if (/^\s*ports\s*:/i.test(ln)) { inPorts = true; continue; }
+      if (inPorts && /^\s*[a-zA-Z0-9_-]+\s*:/.test(ln) && !/^\s*-/.test(ln)) { inPorts = false; }
+      if (inPorts) {
+        var pm = ln.match(/^\s*-\s*["']?(?:0\.0\.0\.0:)?(\d{1,5}:\d{1,5}(?:\/(?:tcp|udp))?)["']?/i);
+        if (pm && !/127\.0\.0\.1/.test(ln)) openPorts.push(pm[1]);
+      }
+    }
+    if (openPorts.length) {
+      score -= 10;
+      warn.push('Porte esposte su tutte le interfacce (`0.0.0.0`): ' + openPorts.slice(0, 4).map(function (p) { return '`' + p + '`'; }).join(', ') + '. Dietro reverse proxy lega a `127.0.0.1:' + openPorts[0] + '`.');
+    }
+
+    // 6. Restart policy
+    if (!/^\s*restart\s*:/im.test(raw)) {
+      score -= 5;
+      warn.push('Manca `restart: unless-stopped` (o `on-failure`): il servizio non riparte dopo un reboot o crash.');
+    } else {
+      okList.push('Policy `restart:` definita');
+    }
+
+    // 7. Memory limits
+    if (!/^\s*(?:mem_limit|memory)\s*:/im.test(raw)) {
+      score -= 10;
+      warn.push('Nessun limite memoria (`mem_limit` o `deploy.resources.limits.memory`): un leak puo mandare in OOM l\'intero host.');
+    } else {
+      okList.push('Limiti memoria presenti');
+    }
+
+    // 8. Hardening: read_only / no-new-privileges
+    var hasRo = /^\s*read_only\s*:\s*true\b/im.test(raw);
+    var hasNnp = /no-new-privileges\s*:\s*true/i.test(raw);
+    if (!hasRo && !hasNnp) {
+      score -= 5;
+      warn.push('Hardening opzionale assente: valuta `read_only: true` e `security_opt: [no-new-privileges:true]`.');
+    } else {
+      okList.push('Hardening container attivo (' + [hasRo ? '`read_only`' : '', hasNnp ? '`no-new-privileges`' : ''].filter(Boolean).join(', ') + ')');
+    }
+
+    score = Math.max(0, Math.min(100, score));
+    var grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 55 ? 'C' : score >= 35 ? 'D' : 'F';
+    var md = '**Docker Compose Quick-Linter** (offline): voto **' + grade + '** (' + score + '/100)\n\n';
+    if (crit.length) {
+      md += '**Critici**:\n' + crit.map(function (x) { return '- ' + x; }).join('\n') + '\n\n';
+    }
+    if (warn.length) {
+      md += '**Miglioramenti consigliati**:\n' + warn.map(function (x) { return '- ' + x; }).join('\n') + '\n\n';
+    }
+    if (okList.length) {
+      md += '**OK**: ' + okList.join(' · ');
+    }
+    return {
+      kind: 'docker_compose',
+      answer: md.trim(),
+      suggest: ['docker-compose', 'docker-compose-healthcheck-depends-on', 'docker-log-rotation-limits'],
+      label: 'Docker Compose Lint: ' + grade + ' (' + score + '/100)'
+    };
+  }
+
+  FT.register({
+    id: 'docker_compose',
+    category: 'infra',
+    mode: 'airgap',
+    priority: 91,
+    detect: function (t) {
+      if (t.indexOf('\n') === -1) return null;
+      return lintDockerCompose(t);
+    }
+  });
 })(typeof self !== 'undefined' ? self : this);

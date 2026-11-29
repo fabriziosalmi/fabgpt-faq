@@ -385,6 +385,62 @@ try {
   })()`);
   check(rInf.zfsOk && rInf.xferOk, 'Home Infra plugins: ZFS RAIDZ2 + Transfer Time omnibar 0ms', JSON.stringify(rInf));
 
+  // Interactive regression test 14: Tier 1 Plugins in Home Omnibar (Netmask Split + CF 522 + JSON)
+  const rT1 = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = '10.0.0.0/22 split /24';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const splitOmni = document.getElementById('omnibar').textContent;
+    inp.value = '522';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const cfOmni = document.getElementById('omnibar').textContent;
+    inp.value = '{"ok":true,"nodes":3}';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const jsonOmni = document.getElementById('omnibar').textContent;
+    return {
+      splitOk: /Split 10\\.0\\.0\\.0\\/22/i.test(splitOmni),
+      cfOk: /Cloudflare 522/i.test(cfOmni),
+      jsonOk: /JSON valido/i.test(jsonOmni)
+    };
+  })()`);
+  check(rT1.splitOk && rT1.cfOk && rT1.jsonOk, 'Home Tier 1 plugins: Subnet Split + CF 522 + JSON omnibar 0ms', JSON.stringify(rT1));
+
+  // Interactive regression test 15: Topbar 0px horizontal drift between Home (/) and non-Home (/q/)
+  await go('/', 'paper', 1280);
+  const tbHome = await ev(`(() => {
+    const x = s => Math.round(document.querySelector(s).getBoundingClientRect().x);
+    return { brand: x('.brand-wrap'), nav: x('.topbar-links'), cmdk: x('#cmdk-trigger'), skin: x('#theme-toggle') };
+  })()`);
+  await go('/q/cos-e-proxmox-ve/', 'paper', 1280);
+  const tbPage = await ev(`(() => {
+    const x = s => Math.round(document.querySelector(s).getBoundingClientRect().x);
+    return { brand: x('.brand-wrap'), nav: x('.topbar-links'), cmdk: x('#cmdk-trigger'), skin: x('#theme-toggle') };
+  })()`);
+  const drift = {
+    brand: Math.abs(tbHome.brand - tbPage.brand),
+    nav: Math.abs(tbHome.nav - tbPage.nav),
+    cmdk: Math.abs(tbHome.cmdk - tbPage.cmdk),
+    skin: Math.abs(tbHome.skin - tbPage.skin)
+  };
+  check(drift.brand <= 1 && drift.nav <= 1 && drift.cmdk <= 1 && drift.skin <= 1, 'Topbar 3-col grid: 0px horizontal drift between / and /q/', JSON.stringify({ tbHome, tbPage, drift }));
+
+  // Interactive regression test 16: First user bubble never clipped by topbar or ctxcrumb on 1-turn chat
+  await go('/?q=subnetting-cidr', 'paper', 1280);
+  const rClip = await ev(`(async () => {
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      if (document.querySelector('.msg-user .bubble')) break;
+    }
+    const hdr = document.querySelector('.topbar-unified').getBoundingClientRect();
+    const bub = document.querySelector('.msg-user .bubble').getBoundingClientRect();
+    const crumbHidden = document.getElementById('ctxcrumb').hidden;
+    return { hdrBottom: Math.round(hdr.bottom), bubTop: Math.round(bub.top), crumbHidden };
+  })()`);
+  check(rClip.crumbHidden && rClip.bubTop >= rClip.hdrBottom, 'Chat 1-turn: ctxcrumb hidden and user bubble unclipped below topbar', JSON.stringify(rClip));
+
   ws.close();
 } finally {
   chrome.kill();

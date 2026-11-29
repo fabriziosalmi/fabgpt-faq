@@ -154,7 +154,7 @@ ok(T.detect("quanta vram serve per un llm?") === null, 'VRAM conceptual question
 
 /* Plugin Registry + PKI/TLS Air-Gapped Suite (tools_src/10-pki.js) */
 const plugins = T.listPlugins();
-ok(plugins.length >= 6 && plugins.every(p => p.mode === 'airgap'), 'Registry lists >=6 airgap plugins (PKI + Infra)');
+ok(plugins.length >= 10 && plugins.every(p => p.mode === 'airgap'), 'Registry lists >=10 airgap plugins (PKI + Infra + Net/Dev)');
 
 const D5 = '-'.repeat(5);
 const samplePemBad = D5 + 'BEGIN CERTIFICATE' + D5 + '\nnot-valid-base64!!!\n' + D5 + 'END CERTIFICATE' + D5;
@@ -217,6 +217,55 @@ ok(xfer1 && xfer1.kind === 'transfer' && /11h 6m 40s/.test(xfer1.answer) && /85%
 const xfer2 = T.detect('2tb su 1gbps');
 ok(xfer2 && xfer2.kind === 'transfer' && /4h 26m 40s/.test(xfer2.answer), 'Transfer 2TB su 1Gbps');
 ok(T.detect('quanto spazio occupa un backup?') === null, 'Transfer conceptual question falls through');
+
+/* Docker Compose Quick-Linter (B4) */
+const dcBad = T.detect([
+  'services:',
+  '  app:',
+  '    image: nginx:latest',
+  '    privileged: true',
+  '    volumes:',
+  '      - /var/run/docker.sock:/var/run/docker.sock',
+  '    ports:',
+  '      - "8080:80"'
+].join('\n'));
+ok(dcBad && dcBad.kind === 'docker_compose' && /privileged: true/.test(dcBad.answer) && /docker\.sock/.test(dcBad.answer) && /:latest/.test(dcBad.answer), 'Docker Compose bad YAML caught');
+
+const dcGood = T.detect([
+  'services:',
+  '  app:',
+  '    image: nginx:1.27.3-alpine',
+  '    restart: unless-stopped',
+  '    read_only: true',
+  '    mem_limit: 256m',
+  '    ports:',
+  '      - "127.0.0.1:8080:80"'
+].join('\n'));
+ok(dcGood && dcGood.kind === 'docker_compose' && /voto \*\*A\*\*/.test(dcGood.answer) && /100\/100/.test(dcGood.answer), 'Docker Compose hardened YAML gets A 100/100');
+ok(T.detect('come funziona docker compose?') === null, 'Docker Compose conceptual question falls through');
+
+/* Netmask Converter & Subnet Splitter (C2) */
+const nm = T.detect('255.255.252.0');
+ok(nm && nm.kind === 'netmask' && /\/22/.test(nm.answer) && /0\.0\.3\.255/.test(nm.answer), 'Netmask 255.255.252.0 -> /22');
+const nmBad = T.detect('255.255.1.0');
+ok(nmBad && nmBad.kind === 'netmask' && /non valida/i.test(nmBad.answer), 'Non-contiguous netmask rejected');
+const sp = T.detect('10.0.0.0/22 split /24');
+ok(sp && sp.kind === 'subnet_split' && /`4` sottoreti/.test(sp.answer) && /10\.0\.3\.0\/24/.test(sp.answer), 'Subnet split 10.0.0.0/22 -> 4x /24');
+
+/* JSON Validator & Exact Error Locator (D1) */
+const jsOk = T.detect('{"host":"pve1","ram_gb":32,"tags":["zfs","lxc"]}');
+ok(jsOk && jsOk.kind === 'json' && /JSON valido/.test(jsOk.answer) && /Chiavi totali\*\*: 3/.test(jsOk.answer), 'JSON valid stats + pretty');
+const jsBad = T.detect('{"host":"pve1",\n  "ram_gb": 32,\n}');
+ok(jsBad && jsBad.kind === 'json' && /JSON non valido/.test(jsBad.answer), 'JSON trailing comma error caught');
+ok(T.detect('[link](https://example.com)') === null, 'Markdown link NOT stolen by JSON validator');
+
+/* Cloudflare 5xx / HTTP / DNS RCODE Decoder (C4) */
+const cf522 = T.detect('522');
+ok(cf522 && cf522.kind === 'status_code' && /Cloudflare 522/.test(cf522.answer) && /mtr/.test(cf522.answer), 'Bare 522 decoded as Cloudflare 522');
+const rcode = T.detect('SERVFAIL');
+ok(rcode && rcode.kind === 'status_code' && /DNSSEC/.test(rcode.answer), 'Bare SERVFAIL decoded with DNSSEC hint');
+ok(T.detect('perche mi da errore 522 connection timed out cloudflare?') === null, 'Full sentence 522 falls through to KB');
+ok(T.detect('differenze rcode noerror nxdomain servfail') === null, 'Full sentence RCODE falls through to KB');
 
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);
