@@ -153,7 +153,7 @@ def main():
         print(f"  S4: vertical llms-*.txt missing {len(expected_slugs - covered_slugs)} slugs")
     all_ok &= gate("S4 aeo", s4_pass, s4_checks)
 
-    # ---- S5: EN i18n integrity (lang=en, valid hreflang=it targets, zero IT runtime leaks, llms-en.txt) ----
+    # ---- S5: EN i18n integrity (lang=en, reciprocal hreflang, JSON-LD, meta, zero IT runtime leaks, llms-en.txt) ----
     en_pages = sorted((ROOT / "en").rglob("index.html")) if (ROOT / "en").exists() else []
     s5_bad = []
     it_runtime_leaks = ("Il risultato appare qui", "Copia risultato", "Input non riconosciuto")
@@ -162,6 +162,21 @@ def main():
         etxt = ep.read_text(encoding="utf-8")
         if '<html lang="en"' not in etxt:
             s5_bad.append(f"{rel}: missing lang=\"en\"")
+        m_title = re.search(r"<title>([^<]+)</title>", etxt)
+        if not m_title or len(html.unescape(m_title.group(1))) > 85:
+            s5_bad.append(f"{rel}: missing/long <title>")
+        m_desc = re.search(r'<meta name="description" content="([^"]+)"', etxt)
+        if not m_desc or len(html.unescape(m_desc.group(1))) > 175:
+            s5_bad.append(f"{rel}: missing/long meta description")
+        ld_blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', etxt, re.S)
+        if not ld_blocks:
+            s5_bad.append(f"{rel}: missing JSON-LD")
+        else:
+            try:
+                for lb in ld_blocks:
+                    json.loads(lb)
+            except Exception:
+                s5_bad.append(f"{rel}: invalid JSON-LD")
         m_it = re.search(r'<link rel="alternate" hreflang="it" href="([^"]+)"', etxt)
         if not m_it:
             s5_bad.append(f"{rel}: missing hreflang=it")
@@ -170,6 +185,10 @@ def main():
             it_file = ROOT / (it_rel + "index.html" if it_rel == "" or it_rel.endswith("/") else it_rel)
             if not it_file.exists():
                 s5_bad.append(f"{rel}: broken hreflang=it -> {it_rel}")
+            else:
+                it_txt = it_file.read_text(encoding="utf-8")
+                if 'hreflang="en"' not in it_txt:
+                    s5_bad.append(f"{rel}: missing reciprocal hreflang=en on {it_rel}")
         for leak in it_runtime_leaks:
             if leak in etxt:
                 s5_bad.append(f"{rel}: IT leak {leak!r}")

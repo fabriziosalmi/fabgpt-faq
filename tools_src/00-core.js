@@ -857,7 +857,58 @@
       "L'orologio è quello del tuo browser: non lo sto indovinando, lo sto leggendo: è la differenza tra me e un LLM.";
   }
 
-  function detect(text, opts) {
+  var EN_REPLACE = [
+    ['calcolo deterministico:', 'deterministic calculation:'],
+    ['Calcolatore Rinnovo TLS & SC-081v3 (offline)', 'TLS & SC-081v3 Renewal Calculator (offline)'],
+    ['Validatore Hostname / SAN (offline · RFC 6125)', 'Hostname / SAN Wildcard Validator (offline · RFC 6125)'],
+    ['Calcolatore ZFS (offline)', 'ZFS Capacity Calculator (offline)'],
+    ['Tempo di trasferimento (offline)', 'Transfer Time Calculator (offline)'],
+    ['Ispettore HTTP Security Headers (offline)', 'HTTP Security Headers Inspector (offline)'],
+    ['Linter Docker Compose (offline)', 'Docker Compose Security Linter (offline)'],
+    ['Linter Systemd Unit (offline)', 'Systemd Unit Security Linter (offline)'],
+    ['Validatore & Compressore IPv6 (RFC 5952 · offline)', 'IPv6 Validator & Compressor (RFC 5952 · offline)'],
+    ['Validatore JSON (offline)', 'JSON Validator & Formatter (offline)'],
+    ['Codice di stato', 'Status Code'],
+    ['**Rete**:', '**Network**:'],
+    ['**Maschera**:', '**Netmask**:'],
+    ['**Host usabili**:', '**Usable hosts**:'],
+    ['Spazio **privato (RFC 1918)**', 'Space: **private (RFC 1918)**'],
+    ['Spazio **pubblico**', 'Space: **public**'],
+    ['indirizzi totali', 'total addresses'],
+    ['**Scadenza:**', '**Expiry:**'],
+    ['**Finestra di rinnovo:**', '**Renewal window:**'],
+    ['**COPERTO**', '**MATCHED**'],
+    ['**NON COPERTO**', '**NOT MATCHED**'],
+    ['**Capacita raw:**', '**Raw capacity:**'],
+    ['**Capacita usabile:**', '**Usable capacity:**'],
+    ['**Soglia 80% CoW:**', '**80% CoW ceiling:**'],
+    ['**Errore:**', '**Error:**'],
+    ['**Avviso:**', '**Warning:**'],
+    ['**Valore:**', '**Value:**'],
+    ['**Stato:**', '**Status:**'],
+    ['**Significato:**', '**Meaning:**'],
+    ['**Azione consigliata:**', '**Recommended action:**'],
+    ['Sintassi conforme a RFC 8659.', 'Syntax compliant with RFC 8659.'],
+    ['Nessuna corrispondenza trovata nel testo fornito.', 'No matches found in the provided text.'],
+    ['JSON valido', 'Valid JSON'],
+    ['JSON non valido', 'Invalid JSON'],
+    ['Decodifica JWT', 'JWT Decode'],
+    ['Data e ora', 'Date & time']
+  ];
+
+  function localizeHitEn(hit) {
+    if (!hit) return hit;
+    var ans = String(hit.answer || '');
+    var lbl = String(hit.label || '');
+    for (var i = 0; i < EN_REPLACE.length; i++) {
+      var a = EN_REPLACE[i][0], b = EN_REPLACE[i][1];
+      if (ans.indexOf(a) !== -1) ans = ans.split(a).join(b);
+      if (lbl.indexOf(a) !== -1) lbl = lbl.split(a).join(b);
+    }
+    return Object.assign({}, hit, { answer: ans, label: lbl, lang: 'en' });
+  }
+
+  function detectRaw(text, opts) {
     opts = opts || {};
     var t = String(text).trim();
 
@@ -1016,6 +1067,13 @@
     }
 
     return null;
+  }
+
+  function detect(text, opts) {
+    opts = opts || {};
+    var hit = detectRaw(text, opts);
+    if (hit && opts.lang === 'en' && hit.lang !== 'en') return localizeHitEn(hit);
+    return hit;
   }
 
   return {
