@@ -1927,7 +1927,7 @@ Caddy MIB (Middleware IP Ban) è un modulo HTTP custom in Go per Caddy v2.9+ (co
 ## A cosa serve error_count_timeout in caddy-mib e come si compila e configura con xcaddy?
 https://chat.fabriziosalmi.com/q/caddy-mib-error-count-timeout-sliding-window/
 
-error_count_timeout (introdotto in v1.1.0, es. 1h o 30m) attiva una finestra scorrevole: se tra un errore e il successivo passa più tempo del timeout impostato, il contatore dell'IP si azzera a 1. Senza timeout (default 0), gli errori si accumulano per sempre e, scaduto il ban, basta 1 solo errore per far scattare subito un nuovo ban. I blocchi per_path ereditano il valore globale se non lo sovrascrivono. # Richiede Go 1.20+ e Caddy v2.9.0+ xcaddy build --with github.com/fabriziosalmi/caddy-mib=./ ./caddy version
+error_count_timeout (introdotto in v1.1.0, es. 1h o 30m) attiva una finestra scorrevole: se tra un errore e il successivo passa più tempo del timeout, il contatore dell'IP si azzera a 1. Con il default 0 (disabilitato) gli errori non scadono mai e, finito il ban, basta 1 solo errore per far scattare subito un nuovo ban. Ogni blocco per_path eredita il timeout globale ma può sovrascriverlo con una finestra più stretta. Build e verifica con xcaddy (richiede Go 1.20+ e Caddy v2.9.0+): git clone https://github.com/fabriziosalmi/caddy-mib.git && cd caddy-mib xcaddy build --with github.com/fabriziosalmi/caddy-mib=./ ./caddy version # verifica che caddy-mib compaia nei moduli python3 test.py # verifica ban, moltiplicatore e scadenza in locale
 
 ## Come ispeziona le richieste caddy-waf e come funziona l'anomaly scoring?
 https://chat.fabriziosalmi.com/q/caddy-waf-fasi-ispezione-anomaly-scoring/
@@ -1952,12 +1952,12 @@ Sì: caddy-waf usa watcher fsnotify sui file delle regole (rules.json), della IP
 ## Come gestisce CertMate i certificati a 47 giorni e ACME ARI?
 https://chat.fabriziosalmi.com/q/certmate-certificati-47-giorni-e-ari/
 
-CertMate è progettato fin dall'origine per la riduzione della durata dei certificati pubblici (CA/Browser Forum SC-081: 200 giorni dal 2026, 100 dal 2027, 47 giorni dal 2029). Ogni certificato mantiene la propria data renews_at e rispetta ACME ARI (Renewal Information), così è la CA stessa a segnalare quando anticipare il rinnovo. Supporta già oggi i profili brevi di Let's Encrypt (45 giorni e 160 ore, inclusi i certificati per indirizzi IPv4 pubblici).
+CertMate è progettato per la riduzione della durata dei certificati pubblici (CA/Browser Forum SC-081: 200 giorni dal 2026, 100 dal 2027, 47 giorni dal 2029). Ogni certificato ha il proprio renews_at e rispetta ACME ARI (RFC 9773), così la CA stessa può anticipare il rinnovo; supporta già i profili brevi Let's Encrypt (45 giorni e 160 ore, inclusi certificati per IPv4 pubblici). Esempio via CLI (certmate-cli): pip install certmate-cli export CERTMATE_URL=https://certmate.example.com CERTMATE_TOKEN=your_token certmate cert create app.example.com --dns cloudflare --wait Esempio via REST API: curl -X POST http://localhost:8000/api/certificates/create \ -H "Authorization: Bearer $CERTMATE_TOKEN" -H "Content-Type: application/json" \ -d '{"domain": "app.example.com"}' curl -H "Authorization: Bearer $CERTMATE_TOKEN" \ http://localhost:8000/api/certificates/app.example.com/download/fullchain -o fullchain.pem
 
 ## Come si avvia CertMate con Docker Compose in produzione?
 https://chat.fabriziosalmi.com/q/certmate-avvio-rapido-docker/
 
-Bastano il docker-compose.yml ufficiale e un file .env con permessi 600 contenente i tre segreti obbligatori (API_BEARER_TOKEN, SECRET_KEY, CERTMATE_BACKUP_PASSPHRASE). Il servizio ascolta di default su 127.0.0.1:8000. # Genera i tre segreti obbligatori e avvia CertMate su 127.0.0.1:8000 printf 'API_BEARER_TOKEN=%s\nSECRET_KEY=%s\nCERTMATE_BACKUP_PASSPHRASE=%s\n' \ "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env chmod 600 .env && docker compose up -d
+Fase 1 - Download e segreti (.env con chmod 600): scarica deploy/docker-compose.yml e genera i tre segreti obbligatori (API_BEARER_TOKEN per creare l'admin al primo avvio, SECRET_KEY per le sessioni, CERTMATE_BACKUP_PASSPHRASE per i backup cifrati). Opzionalmente aggiungi CLOUDFLARE_TOKEN=... per il bootstrap DNS. mkdir certmate && cd certmate curl -fsSLO https://raw.githubusercontent.com/fabriziosalmi/certmate/main/deploy/docker-compose.yml printf 'API_BEARER_TOKEN=%s\nSECRET_KEY=%s\nCERTMATE_BACKUP_PASSPHRASE=%s\n' \ "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env chmod 600 .env && docker compose up -d && docker compose logs -f certmate
 
 ## Perché CertMate gira come istanza singola e come si gestisce l'alta disponibilità?
 https://chat.fabriziosalmi.com/q/certmate-istanza-singola-alta-disponibilita/
@@ -1987,7 +1987,7 @@ La via più veloce è scaricare l'archivio pre-compilato e firmato dalla release
 ## Come gestisce Patterns i bad bot su Traefik e perché copre solo lo User-Agent rispetto a Nginx o HAProxy?
 https://chat.fabriziosalmi.com/q/patterns-bad-bot-e-traefik/
 
-Su Traefik, Patterns genera una configurazione middleware TOML per il plugin traefik-plugin-blockuseragent (testato in CI contro Traefik reale con il plugin non modificato). Poiché quel plugin ispeziona solo lo header User-Agent, delle 748 regole OWASP CRS solo 3 risultano traducibili per Traefik (1 piena + 2 approssimate, mentre 562 vengono scartate perché lavorano su URI/args/body): il grosso della protezione su Traefik arriva dalle liste bad-bot. curl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/traefik_waf.zip unzip traefik_waf.zip -d /etc/traefik/waf_patterns
+Su Traefik, Patterns genera una configurazione TOML per il plugin traefik-plugin-blockuseragent (testato in CI contro Traefik reale). Poiché quel plugin ispeziona solo lo header User-Agent, delle 748 regole OWASP CRS v4.30.0 solo 3 sono traducibili (1 piena + 2 approssimate; 745 scartate, di cui 562 perché lavorano su URI/args/body e 127 perché sono chain). Di conseguenza su Traefik la protezione reale arriva quasi tutta dalle liste bad-bot (mentre su Nginx Patterns traduce 170 regole, su HAProxy 179 e su Envoy 183). curl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/traefik_waf.zip unzip traefik_waf.zip -d /etc/traefik/waf_patterns
 
 ## Come verifica l'integrità operativa proxxx con audit log HMAC e proxxx doctor?
 https://chat.fabriziosalmi.com/q/proxxx-audit-log-hmac-e-doctor/
@@ -2062,7 +2062,7 @@ Proxymate (Swift Network.framework + swift-nio, MIT, firmato e notarizzato Apple
 ## Come funziona Secure Proxy Manager (Squid + WAF ICAP + dnsmasq) per filtrare l'egress senza montare il socket Docker?
 https://chat.fabriziosalmi.com/q/secure-proxy-manager-squid-icap-waf-egress/
 
-Secure Proxy Manager (SPM) (MIT, immagini GHCR firmate cosign per amd64/arm64) è un forward proxy egress self-hosted in Docker Compose composto da Squid (:3128), un WAF in Go via ICAP (:1344, 179 regole richiesta + 5 risposta + OWASP CRS PL1, fail-closed WAF_FAIL_OPEN=0), dnsmasq come DNS sinkhole (0.0.0.0/::), backend Go/SQLite (127.0.0.1:5001) e UI React (:8443). Nessun container monta il socket Docker: i reload passano da file trigger nella directory ./config osservati da watchdog interni.
+Secure Proxy Manager (SPM) (v3.45+, MIT, immagini GHCR firmate cosign per amd64/arm64) è un forward proxy egress self-hosted in Docker Compose con 5 servizi core + 1 opzionale: proxy (Ubuntu 26.04 squid-openssl :3128), waf (Go ICAP :1344, 179 regole richiesta + 5 risposta + 6 euristiche + OWASP CRS PL1, fail-closed WAF_FAIL_OPEN=0), dns (dnsmasq sinkhole 0.0.0.0/::), backend (Go/chi/SQLite 127.0.0.1:5001), web (nginx+React :443/:8443) e tailscale (--profile tailscale). Nessun container monta il socket Docker: i reload passano da file trigger in ./config (.reload-squid, .reload-dns, .clear-cache). curl -fsSL https://raw.githubusercontent.com/fabriziosalmi/secure-proxy-manager/main/deploy/install.sh | sudo bash
 
 ## Qual è lo stack di certmate-tools e come si aggiunge un nuovo tool client-side senza upload?
 https://chat.fabriziosalmi.com/q/certmate-tools-stack-astro-peculiar-x509-no-upload/
@@ -2924,7 +2924,7 @@ UglyFeed esegue una pipeline in tre fasi sequenziali (main.py -> llm_processor.p
 ## Come si avvia UglyFeed in Docker con i propri feed e config.yaml?
 https://chat.fabriziosalmi.com/q/uglyfeed-avvio-docker-e-configurazione/
 
-Monta i tuoi feeds.txt e config.yaml nel container ufficiale esponendo 8501 (UI Streamlit) e 8001 (server HTTP per uglyfeed.xml): docker run -p 8001:8001 -p 8501:8501 \ -v /path/to/local/feeds.txt:/app/input/feeds.txt \ -v /path/to/local/config.yaml:/app/config.yaml \ fabriziosalmi/uglyfeed:latest
+Via Docker (consigliato): monta feeds.txt e config.yaml esponendo la porta 8501 (UI Streamlit) e 8001 (server HTTP per uglyfeed.xml): docker run -p 8001:8001 -p 8501:8501 \ -v /path/to/local/feeds.txt:/app/input/feeds.txt \ -v /path/to/local/config.yaml:/app/config.yaml \ fabriziosalmi/uglyfeed:latest Via pip (uglypy) in virtualenv locale: python3 -m venv .venv && source .venv/bin/activate pip install uglypy # Configura feeds.txt e config.yaml (API/modello LLM), poi esegui la pipeline: python main.py && python llm_processor.py && python json2rss.py
 
 ## Come funziona il server MCP di CertMate per gli agenti AI?
 https://chat.fabriziosalmi.com/q/certmate-server-mcp-agenti-ai/
@@ -2999,7 +2999,7 @@ Slopless (@fabriziosalmi/slopless, MIT) esegue 152 regole (ognuna dotata di esem
 ## Cosa fa Brutal Rep Auditor (brutal-coding-tool) e quali limiti onesti ha il suo audit client-side?
 https://chat.fabriziosalmi.com/q/brutal-coding-tool-audit-vibecoding-byo-key/
 
-Brutal Rep Auditor (brutal-coding-tool, React 19 + Vite, MIT) gira interamente nel browser senza backend: incolli l'URL di un repository GitHub pubblico e la tua chiave Google Gemini (BYO-key, salvata solo in localStorage e mai inclusa nel build, così l'app è pubblicabile in sicurezza), e produce un report esportabile in Markdown/PDF in 3 fasi: Matrice 20 punti (5 categorie x 4 metriche), Vibe Check e Fix Plan prioritizzato.
+Brutal Rep Auditor (brutal-coding-tool, React 19 + Vite, MIT) gira interamente nel browser senza backend: incolli l'URL di un repository GitHub pubblico e la tua chiave Google Gemini (BYO-key, salvata solo in localStorage e mai inclusa nel build), ottenendo un report Markdown/PDF in 3 fasi: Matrice 20 punti (5 categorie x 4 metriche), Vibe Check e Fix Plan prioritizzato.
 
 ## Come coordina git-flare molti agenti di coding sullo stesso repository con lease, review cross-family e merge queue?
 https://chat.fabriziosalmi.com/q/git-flare-coordinamento-agenti-coding-merge-queue/
@@ -3009,7 +3009,7 @@ git-flare (Cloudflare Workers + Durable Objects + Artifacts + Containers, MIT) c
 ## Come migliora GLM-OCR-ita l'OCR su documenti italiani in 8-bit MLX e quali limiti ha misurato?
 https://chat.fabriziosalmi.com/q/glm-ocr-ita-ocr-italiano-8bit-mlx-benchmark/
 
-GLM-OCR-ita (v1.5.0, MIT, pesi 8-bit MLX 1,2 GB contro 2,7 GB dell'originale, 2,10 GB RAM di picco e 72 tok/s su M4 16 GB) combina un fine-tuning LoRA rank-8 fuso nei pesi con tre meccanismi di harness: lettura nativa del text layer PDF quando supera 4 check di integrità (evitando OCR inutile), loop retry (penalità 1.1 / 1.3 sui campi a caselle come codici fiscali) e bande top-16% / bottom-14% per intestazioni e piè di pagina. Su XFUND IT sale da 74,6% a 79,9%, su ocr-bench da 83,7% a 96,6%, su Omni Parse Bench da 56,0% a 77,2% (e su 100 pagine batte MiniCPM-OCR, PaddleOCR-VL e Xiaomi-OCR-0: 89,6% vs 76,8%/74,5%/72,9%).
+GLM-OCR-ita (v1.5.0, MIT, 8-bit MLX 1,2 GB contro 2,7 GB bf16, 2,10 GB RAM di picco, 72 tok/s su M4 16 GB) unisce un fine-tuning LoRA rank-8 fuso nei pesi a tre livelli di harness: text layer PDF (usato se supera 4 check di integrità), loop retry (penalità 1.1/1.3 sui campi a caselle) e bande top-16% / bottom-14% per intestazioni e piè di pagina. Benchmark ufficiali v1.5.0 (M4 16 GB, 95% CI): XFUND IT (50 moduli reali): 74,6% -> 79,9% (+2,2 dalle bande) ocr-bench-v1 (50 stress): 83,7% -> 96,6% Omni Parse Bench (80 PDF): 56,0% -> 77,2% 200 lettere unseen IT/EN: 92,4% -> 96,1% XFUND DE/ES/FR/PT: tutti migliorati (+2,5 / +3,8 / +4,0 / +3,2); DocAtlas 98,3%, SROIE 92,0%.
 
 ## Come calcola l0-graph blast radius, cicli e hotspot in Rust senza dipendenze esterne?
 https://chat.fabriziosalmi.com/q/l0-graph-grafo-codice-deterministico-blast-radius/
