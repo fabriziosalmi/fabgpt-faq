@@ -129,5 +129,28 @@ ok(T.detect('uuid').kind === 'uuid', 'detect uuid generator');
 ok(T.b64Transform(false, 'ciao') === 'Y2lhbw==' && T.b64Transform(true, 'Y2lhbw==') === 'ciao', 'base64 roundtrip');
 ok(T.detect('base64 -d Y2lhbw==').kind === 'base64', 'detect base64 decode');
 
+/* Paste-to-Diagnose: SPF, DMARC, CSP, LLM VRAM */
+const spfOk = T.detect('v=spf1 include:_spf.google.com ip4:203.0.113.10 -all');
+ok(spfOk && spfOk.kind === 'spf' && /1\/10/.test(spfOk.answer) && /OK/.test(spfOk.answer), 'SPF valid record');
+const spfBad = T.detect('v=spf1 include:a.com include:b.com include:c.com include:d.com include:e.com include:f.com include:g.com include:h.com include:i.com include:j.com include:k.com +all');
+ok(spfBad && spfBad.kind === 'spf' && /11\/10/.test(spfBad.answer) && /CRITICO/.test(spfBad.answer), 'SPF >10 lookups + +all flagged');
+
+const dmOk = T.detect('v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:dmarc@esempio.it');
+ok(dmOk && dmOk.kind === 'dmarc' && /FORTE/.test(dmOk.answer), 'DMARC reject+rua strong');
+const dmWeak = T.detect('v=DMARC1; p=none; pct=50');
+ok(dmWeak && dmWeak.kind === 'dmarc' && /ATTENZIONE/.test(dmWeak.answer) && /rua/.test(dmWeak.answer), 'DMARC p=none missing rua flagged');
+
+const cspStrong = T.detect("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+ok(cspStrong && cspStrong.kind === 'csp' && /A\+/.test(cspStrong.answer), 'CSP strict A+');
+const cspWeak = T.detect("default-src *; script-src 'unsafe-inline' 'unsafe-eval'");
+ok(cspWeak && cspWeak.kind === 'csp' && /unsafe-inline/.test(cspWeak.answer) && /unsafe-eval/.test(cspWeak.answer), 'CSP weak unsafe-inline/eval flagged');
+ok(T.detect("cos'è una content security policy?") === null, 'CSP conceptual question falls through to KB');
+
+const vram32 = T.detect('qwen 32b q4 16k');
+ok(vram32 && vram32.kind === 'vram' && /32B/.test(vram32.answer) && /16k/.test(vram32.answer), 'LLM VRAM 32B Q4 16k');
+const vram8 = T.detect('llama 8b 8bit');
+ok(vram8 && vram8.kind === 'vram' && /8B/.test(vram8.answer), 'LLM VRAM 8B 8bit');
+ok(T.detect("quanta vram serve per un llm?") === null, 'VRAM conceptual question falls through to KB');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);
