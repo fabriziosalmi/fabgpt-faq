@@ -1789,12 +1789,16 @@ def stamp_assets(site: str) -> str:
             f.write_text(new, encoding="utf-8")
 
     # Stamp JSON data hashes + sync canonical/OG/JSON-LD siteUrl into index.html
-    data_files = ("faq", "diagrams", "scenes", "ports", "commands", "ground", "dialog", "guard")
+    data_files = ("faq", "faq-index", "diagrams", "scenes", "ports", "commands", "ground", "dialog", "guard")
     dvers = []
     for key in data_files:
         p = ROOT / f"{key}.json"
         if p.exists():
             dvers.append(f"{key}={hashlib.md5(p.read_bytes()).hexdigest()[:8]}")
+    chunks_dir = ROOT / "chunks"
+    if chunks_dir.exists():
+        for cp in sorted(chunks_dir.glob("faq-*.json")):
+            dvers.append(f"{cp.stem}={hashlib.md5(cp.read_bytes()).hexdigest()[:8]}")
     idx = ROOT / "index.html"
     if idx.exists():
         txt = idx.read_text(encoding="utf-8")
@@ -2148,6 +2152,35 @@ def build() -> None:
         ),
         encoding="utf-8",
     )
+
+    # --- faq-index.json + chunks/faq-<vertical>.json: split boot index from answer payloads ---
+    chunks_dir = ROOT / "chunks"
+    chunks_dir.mkdir(exist_ok=True)
+    by_vert_chunks: dict[str, dict[str, list[str]]] = {}
+    index_entries = []
+    for e in entries:
+        v = e.get("vertical") or "other"
+        by_vert_chunks.setdefault(v, {})[e["id"]] = e.get("answers", [])
+        slim = {k: val for k, val in e.items() if k != "answers"}
+        slim["ac"] = len(e.get("answers", []))
+        index_entries.append(slim)
+    faq_index = {
+        "config": db.get("config", {}),
+        "smalltalk": db.get("smalltalk", []),
+        "entries": index_entries,
+    }
+    (ROOT / "faq-index.json").write_text(
+        json.dumps(faq_index, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    for old_chunk in chunks_dir.glob("faq-*.json"):
+        if old_chunk.stem.removeprefix("faq-") not in by_vert_chunks:
+            old_chunk.unlink()
+    for v, mapping in sorted(by_vert_chunks.items()):
+        (chunks_dir / f"faq-{v}.json").write_text(
+            json.dumps(mapping, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
 
     # --- search-index.json: lightweight unified index for global Cmd+K palette ---
     sidx = [
