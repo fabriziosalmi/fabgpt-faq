@@ -25418,7 +25418,8 @@
       "suggest": [
         "proxmox-lxc-autoscale-cpu-pinning-tier",
         "proxmox-vm-autoscale-numa-hotplug",
-        "cos-e-proxmox-ve"
+        "cos-e-proxmox-ve",
+        "proxmox-cluster-balancer-suggerimenti-migrazione-lxc"
       ]
     },
     {
@@ -26119,7 +26120,8 @@
       ],
       "suggest": [
         "progetti-open-source-fabrizio-salmi",
-        "workflow-sviluppo-ai-deterministico-anti-vibecoding"
+        "workflow-sviluppo-ai-deterministico-anti-vibecoding",
+        "open-bpm-rilevamento-tempo-rust-6-stimatori"
       ]
     },
     {
@@ -26217,6 +26219,517 @@
       "suggest": [
         "zion-waf-zero-regex-aho-corasick-cache-ram",
         "cos-e-un-reverse-proxy"
+      ]
+    },
+    {
+      "id": "repo-agssh-standard-air-gap-fail-closed",
+      "slug": "agssh-verifica-deterministica-air-gap-siti-statici",
+      "question": "Come verifica agssh in modalità fail-closed che un sito statico faccia zero chiamate di rete inattese?",
+      "vertical": "security",
+      "keywords": [
+        "verifica agssh modalita fail-closed",
+        "agssh-std-001 57 regole",
+        "sito statico zero chiamate inattese",
+        "agssh bronze silver gold",
+        "agssh chromedp unscannable",
+        "air-gapped static surface hardening",
+        "verifica agssh",
+        "modalita fail-closed",
+        "chiamate di rete inattese"
+      ],
+      "answers": [
+        "**AGSSH** (Air-Gapped Static Surface Hardening, singolo binario Go, Apache-2.0) implementa lo standard **AGSSH-STD-001** (57 regole in 9 famiglie: egress, CSP, header, DNS, supply-chain, CI, privacy, output, governance; 3 profili cumulativi `Bronze < Silver < Gold` e livelli `L0 strict air-gap`, `L1 scoped egress`, `L2 marketing`). Verifica il deployment live con DNS nativo, probe TLS (incluso rifiuto TLS 1.0), browser headless via `chromedp` (senza Node) e verifica firma `cosign`.\n\n```bash\nagssh scan https://example.com -profile Silver -level L1 -json\n```",
+        "La postura è rigorosamente **fail-closed**: qualsiasi regola non verificabile in modo conclusivo (es. regole source-plane senza `-repo`/`-dist`/`-workflows`) diventa `INCONCLUSIVE` e il gate la tratta come `FAIL`. Se l'host live non è raggiungibile, `agssh` restituisce `UNSCANNABLE` (exit code `3`) senza emettere uno score finto: `0` conformant, `1` non-conformant, `2` usage/internal, `3` unscannable."
+      ],
+      "suggest": [
+        "nis2-public-piattaforma-posture-management-acn",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-ai-dependency-guard-slopsquatting-ci",
+      "slug": "ai-dependency-guard-slopsquatting-github-action",
+      "question": "Come blocca AI Dependency Guard il phantom dependency squatting (slopsquatting) in GitHub Actions?",
+      "vertical": "security",
+      "keywords": [
+        "blocca ai dependency guard slopsquatting",
+        "phantom dependency squatting github actions",
+        "ai-dependency-guard blocklist tier 1 tier 2",
+        "ai-dependency-guard pypi npm 404",
+        "dipendenze allucinate llm requirements package.json",
+        "ai-dependency-guard fail-open 5xx",
+        "blocca ai dependency guard",
+        "phantom dependency squatting",
+        "slopsquatting in github actions",
+        "dependency squatting"
+      ],
+      "answers": [
+        "**AI Dependency Guard** (`fabriziosalmi/ai-dependency-guard@v1`, GitHub Action zero-dipendenze) previene il **Phantom Dependency Squatting**: quando un LLM inventa un pacchetto inesistente in `requirements.txt` o `package.json`, un attaccante può registrare quel nome su PyPI o npm e ottenere esecuzione di codice nelle build downstream. L'Action valida i manifest in CI su due livelli: **Tier 1** controlla una `blocklist` esplicita di namespace già hijacked (che ormai rispondono `200 OK` e aggirerebbero un semplice check 404); **Tier 2** interroga le API JSON di PyPI e npm fallendo deterministicamente su `HTTP 404`.",
+        "Per non rompere le pipeline in caso di instabilità temporanea dei registry pubblici applica un delay di 100 ms tra richieste e una postura **fail-open su timeout/5xx**. Se il repository usa pacchetti interni privati (che tornano 404 sui registry pubblici), vanno gestiti configurando le esclusioni dedicate."
+      ],
+      "suggest": [
+        "brutal-coding-tool-audit-vibecoding-byo-key",
+        "fqdn-model-classificatore-ml-domini-malevoli",
+        "slopless-152-regole-lexical-scoping-provenance"
+      ]
+    },
+    {
+      "id": "repo-brutal-coding-tool-audit-byo-key",
+      "slug": "brutal-coding-tool-audit-vibecoding-byo-key",
+      "question": "Cosa fa Brutal Rep Auditor (brutal-coding-tool) e quali limiti onesti ha il suo audit client-side?",
+      "vertical": "ai",
+      "keywords": [
+        "brutal rep auditor brutal-coding-tool",
+        "brutal-coding-tool byo-key gemini",
+        "brutal-coding-tool 20-point matrix vibe check",
+        "brutal-coding-tool limiti campionamento",
+        "audit repo github ai slop browser",
+        "brutal-coding-tool temperature 0.7"
+      ],
+      "answers": [
+        "**Brutal Rep Auditor** (`brutal-coding-tool`, React 19 + Vite, MIT) gira interamente nel browser senza backend: incolli l'URL di un repository GitHub pubblico e la tua chiave Google Gemini (**BYO-key**, salvata solo in `localStorage` e mai inclusa nel build, così l'app è pubblicabile in sicurezza), e produce un report esportabile in Markdown/PDF in 3 fasi: **Matrice 20 punti** (5 categorie x 4 metriche), **Vibe Check** e **Fix Plan** prioritizzato.",
+        "**Limiti onesti dichiarati nel README:** è uno strumento esplorativo per sviluppatori, **non una ground truth** né una security review. I punteggi sono **non deterministici** (`temperature 0.7`), l'analisi è **campionata** (invia a Gemini solo README, ultimi 20 commit, primi 300 path, max 3 manifest e i 2 file sorgente più grandi tra 1-50 KB per le prime 200 righe), supporta solo repository pubblici e senza GitHub token opzionale incontra presto il rate limit `403` di `api.github.com`."
+      ],
+      "suggest": [
+        "ai-dependency-guard-slopsquatting-github-action",
+        "git-flare-coordinamento-agenti-coding-merge-queue",
+        "workflow-sviluppo-ai-deterministico-anti-vibecoding"
+      ]
+    },
+    {
+      "id": "repo-dnscontrol-actions-cicd-rollback",
+      "slug": "dnscontrol-actions-preview-push-rollback-dns",
+      "question": "Come separa dnscontrol-actions preview, push manuale e rollback DNS su più provider con GitHub Actions?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "separa dnscontrol-actions preview push rollback",
+        "dnscontrol-actions dnsconfig.js github actions",
+        "dnscontrol-actions ridondanza multi provider",
+        "dnscontrol-actions apprise rollback",
+        "dns as code github actions rollback",
+        "gestire dns cloudflare aws dnscontrol",
+        "separa dnscontrol-actions",
+        "push manuale e rollback dns",
+        "provider con github actions"
+      ],
+      "answers": [
+        "**dnscontrol-actions** integra **StackExchange DNSControl** in GitHub Actions separando nettamente validazione e propagazione: ogni modifica a `dnsconfig.js` avvia automaticamente il workflow di **Preview** per mostrare il diff DNS senza applicarlo, mentre il **Push** in produzione è un trigger manuale separato. In caso di errore, un workflow dedicato **Rollback** ripristina la configurazione precedente (con notifica opzionale via Apprise).",
+        "Supporta la **ridondanza multi-provider** nello stesso `dnsconfig.js` (es. Cloudflare + AWS Route 53; attenzione a gestire coerentemente la logica del proxy arancione Cloudflare quando si combina con un secondo provider). Regola operativa obbligatoria: imposta sempre il repository come **privato** e conserva le credenziali provider (`creds.json`) esclusivamente nei GitHub Actions Secrets."
+      ],
+      "suggest": [
+        "wafcontrol-regole-waf-cloudflare-yaml-github-actions",
+        "zonecontrol-yaml-multi-dominio-cloudflare",
+        "cos-e-gitops"
+      ]
+    },
+    {
+      "id": "repo-fqdn-model-classificatore-ml-domini",
+      "slug": "fqdn-model-classificatore-ml-domini-malevoli",
+      "question": "Come classifica fqdn-model un dominio come benigno o malevolo con 22 feature e Random Forest?",
+      "vertical": "security",
+      "keywords": [
+        "classifica fqdn-model dominio benigno malevolo",
+        "fqdn-model 22 feature random forest",
+        "fqdn-model augment.py joblib flask",
+        "fqdn-model blacklist whitelist training",
+        "fqdn-model roc auc brier score",
+        "classificatore ml domini phishing",
+        "classifica fqdn-model",
+        "benigno o malevolo",
+        "22 feature e random forest"
+      ],
+      "answers": [
+        "**fqdn-model** (Python, MIT) è una pipeline di Machine Learning in tre stadi (`augment.py` -> `fqdn_classifier.py` -> `api.py`/`predict.py`) che addestra un classificatore (default **Random Forest** a 100 alberi, più Gaussian Naive Bayes e Logistic Regression) su liste `blacklist.txt`/`whitelist.txt` (come quelle di `fabriziosalmi/blacklists`). Estrae **~22 feature** binarie/ternarie per dominio: record DNS (`A`, `AAAA`, `MX`, `TXT`, `CNAME`), validità SSL, redirect HTTP/HTTPS, HSTS, TLD a rischio, lunghezza, cifre/trattini, IP incorporati, shortener e WHOIS opzionale (`--whois`).",
+        "Serializza il modello con `joblib` valutandolo su Accuracy, ROC AUC, Precision/Recall/F1, Log Loss, Brier Score e feature importance, per poi servire predizioni da CLI (`python3 predict.py example.com`) o via Flask API (`POST http://localhost:5000/predict`)."
+      ],
+      "suggest": [
+        "blacklists-domini-formati-pihole-unbound-rpz",
+        "proxymate-proxy-macos-waf-controllo-agenti-ai"
+      ]
+    },
+    {
+      "id": "repo-git-flare-coordinamento-agenti-merge-queue",
+      "slug": "git-flare-coordinamento-agenti-coding-merge-queue",
+      "question": "Come coordina git-flare molti agenti di coding sullo stesso repository con lease, review cross-family e merge queue?",
+      "vertical": "ai",
+      "keywords": [
+        "coordina git-flare agenti coding",
+        "git-flare durable objects artifacts",
+        "git-flare review cross-family sconto geometrico",
+        "git-flare merge queue bisezione",
+        "git-flare fencing token epoch",
+        "git-flare main guard cas",
+        "coordina git-flare",
+        "agenti di coding sullo stesso repository",
+        "review cross-family e merge queue"
+      ],
+      "answers": [
+        "**git-flare** (Cloudflare Workers + Durable Objects + Artifacts + Containers, MIT) coordina molti agenti su un solo repository senza race condition né accesso diretto a `main`. Ogni agente riceve un proprio fork Artifacts e un **lease atomico con epoch crescente (fencing token)** (misurato: **1.091 claim/s** su Artifacts reale), invia solo il `commitSha` mentre la piattaforma calcola il diff reale dagli oggetti git, e raccoglie review da **almeno due famiglie di modelli diverse** (sconto geometrico dentro la stessa famiglia per evitare revisori correlati).",
+        "La **merge queue** compone le patch approvate in un unico commit costruito dai soli contenuti revisionati, esegue i test del progetto dentro un container **senza accesso a internet** (solo proxy npm read-only) con **bisezione automatica** se il batch fallisce, e fa push su `main` con compare-and-swap. Un `main guard` rileva eventuali scritture esterne in ~5 s e blocca la queue fino a `restore`. Limite noto: i conflitti oggi sono rilevati a granularità di file."
+      ],
+      "suggest": [
+        "isolamento-agenti-coding-git-worktree-sandbox",
+        "verifica-deterministica-codice-ai-break-test-mutation",
+        "l0-graph-grafo-codice-deterministico-blast-radius"
+      ]
+    },
+    {
+      "id": "repo-glm-ocr-ita-benchmark-mlx-8bit",
+      "slug": "glm-ocr-ita-ocr-italiano-8bit-mlx-benchmark",
+      "question": "Come migliora GLM-OCR-ita l'OCR su documenti italiani in 8-bit MLX e quali limiti ha misurato?",
+      "vertical": "ai",
+      "keywords": [
+        "migliora glm-ocr-ita ocr italiano",
+        "glm-ocr-ita 8-bit mlx 1.2 gb",
+        "glm-ocr-ita xfund omni parse bench",
+        "glm-ocr-ita loop retry bands",
+        "glm-ocr-ita text layer pdf",
+        "ocr locale documenti italiani mac",
+        "migliora glm-ocr-ita",
+        "documenti italiani in 8-bit mlx",
+        "limiti ha misurato"
+      ],
+      "answers": [
+        "**GLM-OCR-ita** (v1.5.0, MIT, pesi 8-bit MLX `1,2 GB` contro `2,7 GB` dell'originale, `2,10 GB` RAM di picco e `72 tok/s` su M4 16 GB) combina un fine-tuning LoRA rank-8 fuso nei pesi con tre meccanismi di harness: **lettura nativa del text layer PDF** quando supera 4 check di integrità (evitando OCR inutile), **loop retry** (penalità `1.1` / `1.3` sui campi a caselle come codici fiscali) e **bande top-16% / bottom-14%** per intestazioni e piè di pagina. Su **XFUND IT** sale da `74,6%` a **`79,9%`**, su `ocr-bench` da `83,7%` a **`96,6%`**, su Omni Parse Bench da `56,0%` a **`77,2%`** (e su 100 pagine batte MiniCPM-OCR, PaddleOCR-VL e Xiaomi-OCR-0: `89,6%` vs `76,8%`/`74,5%`/`72,9%`).",
+        "Limiti misurati e pubblicati nel ledger: su **cinese a pagina intera** peggiora (`-4,8` edit distance, recuperabile con `--regions`), le **pagine ruotate di 90 gradi** vanno raddrizzate prima, le **fatture** non sono ancora nel benchmark formale, e sui PDF con testo disegnato come path/immagine il text layer non contiene quel testo (usa `--mode ocr`). Esiste anche il build GGUF per `llama.cpp`, non dimostrato equivalente all'MLX."
+      ],
+      "suggest": [
+        "silicondev-fine-tuning-lora-dpo-mlx-apple-silicon",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-l0-graph-grafo-deterministico-blast-radius",
+      "slug": "l0-graph-grafo-codice-deterministico-blast-radius",
+      "question": "Come calcola l0-graph blast radius, cicli e hotspot in Rust senza dipendenze esterne?",
+      "vertical": "ai",
+      "keywords": [
+        "calcola l0-graph blast radius",
+        "l0-graph tarjan scc pagerank",
+        "l0-graph zero dipendenze rust",
+        "l0-graph save-baseline diff",
+        "l0-graph verdict inconclusive",
+        "l0-graph 7 tool mcp"
+      ],
+      "answers": [
+        "**l0-graph** (singolo binario Rust `std`-only da ~640 KB, **zero dipendenze** in `Cargo.toml`, MIT) trasforma un repository (Rust, Python, TS/JS, Go, SQL) in un grafo diretto deterministico di file, funzioni, endpoint HTTP, tabelle SQL (`READS_TABLE`/`WRITES_TABLE`/`FOREIGN_KEY`) e variabili d'ambiente (`USES_ENV`), con cache incrementale FNV-1a esterna al repo (`~/.cache/l0-graph`). Su `certmate` (803 file, 212k righe) impiega **252 ms** a freddo e **124 ms** a caldo (~60 MB RAM).\n\n```bash\nl0-graph check . --strict --quiet\nl0-graph blast table:memories . --depth 4\n```",
+        "Calcola **hotspot** (PageRank + degree coupling), **cicli** (Tarjan SCC), **blast radius** con raggiungibilità dai test (`COVERED`, `UNCOVERED_HIGH_RISK`, `UNREFERENCED_OR_ENTRYPOINT`) e offre `save-baseline`/`diff` per bloccare solo le regressioni in CI, più **7 tool MCP** via `l0-graph mcp`. Onestà dichiarata: esce con codice `3` (`INCONCLUSIVE`) se oltre metà dei sorgenti sono in linguaggi non parsati, ha call recall 89-100% senza type inference e `dead` produce candidati da confermare sempre con una ricerca testuale."
+      ],
+      "suggest": [
+        "l0-git-36-gate-igiene-repo-deterministici",
+        "context-engineering-ast-slicing-modelli-piccoli",
+        "workflow-sviluppo-ai-deterministico-anti-vibecoding"
+      ]
+    },
+    {
+      "id": "repo-limits-rate-limiting-multi-webserver",
+      "slug": "limits-rate-limiting-nginx-apache-traefik-haproxy",
+      "question": "Come genera limits configurazioni di rate limiting da un solo YAML per Nginx, Apache, Traefik e HAProxy?",
+      "vertical": "security",
+      "keywords": [
+        "genera limits configurazioni rate limiting",
+        "limits config yaml nginx apache traefik haproxy",
+        "limits geo map whitelist nginx",
+        "limits limit_req_zone header vuoto",
+        "rate limiting dichiarativo multi webserver",
+        "ratelimit2nginx ratelimit2haproxy",
+        "genera limits",
+        "rate limiting da un solo yaml",
+        "nginx apache traefik e haproxy",
+        "un solo yaml per nginx"
+      ],
+      "answers": [
+        "**Limits** (Python, MIT) legge un unico `config.yaml` (regole globali, override per percorso come `/login` e `/api`, `whitelist`, `blacklist`, chiave per IP, User-Agent o header HTTP) e compila configurazioni native per **Nginx**, **Apache** (`mod_ratelimit`), **Traefik** e **HAProxy** in `rate_limit_rules/`, aggiornate ogni notte da GitHub Actions. (Per Caddy il progetto dedicato è `caddy-waf`.)",
+        "Due dettagli ingegneristici importanti sul backend **Nginx**: la whitelist usa un blocco `geo` + `map` che assegna una **chiave vuota** agli IP esentati (Nginx non contabilizza le chiavi vuote, quindi la whitelist costa zero e non usa `if`); attenzione invece a `limit_by: header_name` (es. `$http_x_api_key`): se una richiesta arriva senza quell'header, la chiave è vuota e **non viene limitata** (in quel caso limita sempre per IP)."
+      ],
+      "suggest": [
+        "patterns-copertura-reale-owasp-crs",
+        "caddy-mib-ban-ip-errori-http-caddy",
+        "cos-e-un-reverse-proxy"
+      ]
+    },
+    {
+      "id": "repo-naso-monitoraggio-breach-architettura",
+      "slug": "naso-monitoraggio-esposizione-breach-self-hosted",
+      "question": "Come funziona NASO per il monitoraggio self-hosted di breach e dark web con LLM locale e container hardened?",
+      "vertical": "security",
+      "keywords": [
+        "funziona naso monitoraggio breach",
+        "naso dark web llm locale",
+        "naso container hardened uid 10001",
+        "naso worker-pipeline worker-massive",
+        "naso ed25519 jti blacklist",
+        "naso forense esposizione credenziali",
+        "funziona naso per il monitoraggio",
+        "self-hosted di breach e dark web",
+        "llm locale e container hardened",
+        "container hardened"
+      ],
+      "answers": [
+        "**NASO** (AGPL-3.0, **esclusivamente per uso difensivo autorizzato** sulla propria organizzazione) monitora corpus di breach, paste, GitHub pubblico, Telegram e servizi onion (cluster Tor a 5 nodi + HAProxy), correla le identità esposte e fa triage con un **LLM locale** (Ollama/LM Studio via SSE con cache Redis SHA-256 keyed per cronologia + `tenant_id`, zero leak cross-tenant). Tutto gira nel proprio stack Compose (FastAPI, RabbitMQ, Celery su due pool `worker-pipeline` conc 4 e `worker-massive` conc 1, PostgreSQL 15, Elasticsearch 8, MinIO).",
+        "Sul piano sicurezza applicativa: API e worker girano come `uid 10001` con `cap_drop: ALL`, `no-new-privileges:true`, filesystem root `read_only`, chiavi JWT **EdDSA (Ed25519)** montate in `/run/secrets` (mai in env) e revoca immediata via blacklist JTI su Redis. Nota legale e operativa: i dati di breach sono **dati personali** (chi fa deploy è titolare GDPR); `docker-compose.yml` è una baseline di sviluppo, non di produzione."
+      ],
+      "suggest": [
+        "nis2-public-piattaforma-posture-management-acn",
+        "wildbox-architettura-piattaforma-sicurezza",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-nis2-public-posture-acn-csirt",
+      "slug": "nis2-public-piattaforma-posture-management-acn",
+      "question": "Cosa automatizza la piattaforma nis2-public per D.Lgs 138/2024, CSIRT Art. 23 e fornitori Art. 18, e cosa resta manuale?",
+      "vertical": "security",
+      "keywords": [
+        "piattaforma nis2-public dlgs 138",
+        "nis2-public csirt art 23 red button",
+        "nis2-public fornitori art 18 acn",
+        "nis2-public checklist art 21",
+        "nis2-public on-premise docker",
+        "nis2 continuous posture management",
+        "automatizza la piattaforma nis2-public",
+        "csirt art 23 e fornitori art 18",
+        "cosa resta manuale"
+      ],
+      "answers": [
+        "**nis2-public** (AGPL-3.0, self-hosted on-premise via Docker Compose + Caddy auto-HTTPS) è un layer GRC con motore di validazione tecnica integrato per la Direttiva NIS2 (EU 2022/2555) e il recepimento italiano (**D.Lgs 138/2024** + Determine ACN 127434/127437). Copre: checklist di governance Art. 21 (30 voci con escalation automatica dai finding critici), 30+ probe tecniche (TLS, DNS, porte, certificati, header, segreti), **CSIRT Red Button** Art. 23 (timer 24h / 72h / 1 mese dalla detection time con alert email/webhook HMAC/Slack), **Vendor Risk Art. 18** con formula trasparente 0-100, BIA (RTO/RPO/MTPD), TOTP MFA e RBAC a 3 ruoli.",
+        "Due confini di onestà espliciti: **non sostituisce un CISO né una revisione legale**, e l'invio reale verso `csirt.gov.it` resta uno step manuale (nessun push automatico al portale CSIRT). Inoltre l'export JSON ACN (`/api/v1/acn-export/art18`, `/bia`) usa uno schema preliminare in attesa del modello ufficiale ACN, e l'AI remediation copilot esiste oggi solo come endpoint API (`POST /remediation/explain`) senza schermata in dashboard."
+      ],
+      "suggest": [
+        "rainlogs-archiviazione-log-cloudflare-nis2-worm",
+        "naso-monitoraggio-esposizione-breach-self-hosted",
+        "certmate-avvio-rapido-docker"
+      ]
+    },
+    {
+      "id": "repo-noted-app-markdown-mcp-workflow",
+      "slug": "noted-note-markdown-local-first-mcp-agenti",
+      "question": "Come funziona Noted come app di note Markdown local-first e come trasforma le cartelle in workspace MCP per agenti?",
+      "vertical": "ai",
+      "keywords": [
+        "funziona noted note markdown",
+        "noted workspace mcp agenti",
+        "noted advance_agent_state approve_agent_gate",
+        "noted wikilinks backlinks tiptap",
+        "noted dompurify safestorage",
+        "app note markdown local-first ai",
+        "funziona noted come app",
+        "note markdown local-first",
+        "trasforma le cartelle in workspace mcp",
+        "workspace mcp per agenti"
+      ],
+      "answers": [
+        "**Noted** (Electron + React + TipTap, MIT, build macOS firmate e notarizzate da Apple, zero account e zero telemetria) gestisce note Markdown/HTML in locale con wikilink, backlink, ricerca full-text, integrazione Git (status, commit, push, PR), export HTML/MD/PDF/DOCX, mascheramento PII opzionale e AI configurabile su provider cloud o locali (Ollama, LM Studio, llama.cpp, vLLM).",
+        "Il suo **server MCP standalone** (`node dist-mcp/index.cjs --notes-dir ...`) permette a qualsiasi client MCP non solo di leggere/scrivere note, ma di usare una cartella come **workspace agentico file-first** con macchina a stati e gate di approvazione applicati dal runtime (`create_agent_workflow`, `advance_agent_state`, `approve_agent_gate`, `reject_agent_gate`). Include difesa symlink-aware contro path traversal, sanitizzazione DOMPurify condivisa, `safeStorage` per chiavi API e rifiuto di richieste Host/Origin non locali."
+      ],
+      "suggest": [
+        "l0-memory-mcp-cli-sicurezza-serve",
+        "silicondev-fine-tuning-lora-dpo-mlx-apple-silicon",
+        "cos-e-mcp-model-context-protocol"
+      ]
+    },
+    {
+      "id": "repo-open-bpm-6-stimatori-judge-router",
+      "slug": "open-bpm-rilevamento-tempo-rust-6-stimatori",
+      "question": "Come risolve open-bpm gli errori di ottava nel rilevamento BPM usando 6 stimatori DSP e un judge router in Rust?",
+      "vertical": "creative",
+      "keywords": [
+        "risolve open-bpm errori di ottava",
+        "open-bpm 6 stimatori dsp rust",
+        "open-bpm judge router regressione logistica",
+        "open-bpm giantsteps ballroom gtzan",
+        "open-bpm superflux hopf oscillator",
+        "rilevamento bpm rust alta precisione"
+      ],
+      "answers": [
+        "**open-bpm** (puro Rust, MIT, libreria dipendente solo da `rustfft`, binario CLI ~2,4 MB con decoder Symphonia per WAV/MP3/FLAC/OGG/AAC) evita il limite dei detector a singolo algoritmo eseguendo **6 stimatori indipendenti in parallelo** dopo onset detection SuperFlux multi-banda: IOI Histogram, Comb Filter Bank, Autocorrelation, Low-Band AC (`< 200 Hz`, immune agli hi-hat in terzine), Spectral FFT e Hopf Oscillator.",
+        "Un **Stage 2 Judge Router** (regressione logistica multinomiale su 32 feature, 4 classi: mantieni/dimezza/raddoppia/triplica, pesi compilati come costanti Rust a zero dipendenze runtime) interviene solo quando `P > 0.65` per correggere gli errori di ottava (~1 ms di overhead; ~180 ms totali per una traccia da 3 minuti su Apple M-series). Su **2.361 tracce** di benchmark MIR raggiunge **68,8% Acc1** su GiantSteps, **68,7%** su Ballroom (`+7,4` punti grazie al judge router) e **83,2% Acc2** combinato."
+      ],
+      "suggest": [
+        "mixi-architettura-dsp-rust-wasm-automixer",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-pve-cluster-balancer-poc-scoring",
+      "slug": "proxmox-cluster-balancer-suggerimenti-migrazione-lxc",
+      "question": "Cosa fa proxmox-cluster-balancer per bilanciare i nodi Proxmox e perché è esplicitamente un PoC a soli suggerimenti?",
+      "vertical": "proxmox",
+      "keywords": [
+        "proxmox-cluster-balancer bilanciare nodi",
+        "proxmox-cluster-balancer poc suggerimenti",
+        "proxmox-cluster-balancer balance score",
+        "proxmox-cluster-balancer paramiko asyncio",
+        "proxmox-cluster-balancer migrazione lxc",
+        "bilanciamento carico cluster proxmox",
+        "cosa fa proxmox-cluster-balancer",
+        "bilanciare i nodi proxmox",
+        "esplicitamente un poc",
+        "soli suggerimenti",
+        "poc a soli suggerimenti"
+      ],
+      "answers": [
+        "**proxmox-cluster-balancer** (Python `asyncio` + `paramiko`, MIT) si collega via SSH ai nodi Proxmox definiti in `config.yaml`, raccoglie carico CPU, memoria, disco e rete di host e container e calcola uno score ponderato (`balance_score_cpu_weight: 0.7`, `balance_score_memory_weight: 0.3` + `migration_suitability_score` su memoria/core/miglioramento bilanciamento) per identificare nodi sovraccarichi e suggerire migrazioni verso target idonei.",
+        "**Vincolo esplicito di progetto:** è un **Proof of Concept (PoC)** pensato come riferimento e base personalizzabile; fornisce **solo suggerimenti** e **non esegue migrazioni automatiche** né forza bilanciamento in produzione. Le soglie sono sovrascrivibili via variabili d'ambiente (`PROXMOX_<HOST>_<KEY>`) e per l'accesso SSH è sempre raccomandata autenticazione a chiave (`key_path`) invece della password."
+      ],
+      "suggest": [
+        "proxmox-lxc-autoscale-cgroup-e-sicurezza",
+        "proxmox-vm-autoscale-numa-hotplug",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-proxymate-macos-waf-controllo-agenti",
+      "slug": "proxymate-proxy-macos-waf-controllo-agenti-ai",
+      "question": "Cosa fa Proxymate su macOS per ispezionare il traffico, bloccare C2/esfiltrazioni e governare gli agenti AI locali?",
+      "vertical": "security",
+      "keywords": [
+        "proxymate macos proxy menu-bar",
+        "proxymate controllo agenti ai claude codex",
+        "proxymate mitm keychain pinned apps",
+        "proxymate c2 beaconing exfiltration",
+        "proxymate diagnose-site bypass proxy_error",
+        "proxy locale privacy macos waf",
+        "cosa fa proxymate su macos",
+        "ispezionare il traffico",
+        "governare gli agenti ai locali"
+      ],
+      "answers": [
+        "**Proxymate** (Swift `Network.framework` + `swift-nio`, MIT, firmato e notarizzato Apple per **macOS 26+ Apple Silicon**, zero telemetria, zero cloud) è un proxy menu-bar HTTP/HTTPS/SOCKS5 locale con **WAF Aho-Corasick**, 19 feed blacklist (~90k voci), riscrittura header privacy (`DNT`/`Sec-GPC`, strip `Referer`/`ETag`), cache L1 RAM + L2 SQLite, pool multi-upstream con circuit breaker e intercettazione TLS opzionale (Root CA cifrata AES-256 con passphrase in Keychain + sidecar `mitmproxy` firmato che esclude automaticamente app pinned come Signal, WhatsApp, banking e servizi Apple).",
+        "Integra **controlli dedicati per agenti AI** (rileva Claude Code, Cursor, Codex, Aider e client MCP: traccia token e costi su 11 provider, applica allowlist per modello e blocca loop runaway) più rilevamento C2/beaconing e scanner di esfiltrazione credenziali (7 pattern pack). Per il triage dei siti che non caricano include `./scripts/diagnose-site.sh`, che classifica ogni errore in `BYPASS`, `PROXY_ERROR` o `BROWSER`."
+      ],
+      "suggest": [
+        "secure-proxy-manager-squid-icap-waf-egress",
+        "limits-rate-limiting-nginx-apache-traefik-haproxy",
+        "aidlp-proxy-dlp-llm-redazione-parallela-fail-closed"
+      ]
+    },
+    {
+      "id": "repo-spm-forward-proxy-icap-waf",
+      "slug": "secure-proxy-manager-squid-icap-waf-egress",
+      "question": "Come funziona Secure Proxy Manager (Squid + WAF ICAP + dnsmasq) per filtrare l'egress senza montare il socket Docker?",
+      "vertical": "security",
+      "keywords": [
+        "funziona secure proxy manager squid",
+        "secure-proxy-manager icap waf 1344",
+        "secure-proxy-manager dnsmasq sinkhole",
+        "secure-proxy-manager ja4 sni senza decifrare",
+        "secure-proxy-manager make adversarial",
+        "secure-proxy-manager spm-mcp",
+        "funziona secure proxy manager",
+        "squid waf icap dnsmasq",
+        "filtrare egress senza montare",
+        "senza montare il socket docker"
+      ],
+      "answers": [
+        "**Secure Proxy Manager (SPM)** (MIT, immagini GHCR firmate `cosign` per `amd64`/`arm64`) è un forward proxy egress self-hosted in Docker Compose composto da **Squid** (`:3128`), un **WAF in Go via ICAP** (`:1344`, 179 regole richiesta + 5 risposta + OWASP CRS PL1, **fail-closed** `WAF_FAIL_OPEN=0`), **dnsmasq** come DNS sinkhole (`0.0.0.0`/`::`), backend Go/SQLite (`127.0.0.1:5001`) e UI React (`:8443`). Nessun container monta il socket Docker: i reload passano da file trigger nella directory `./config` osservati da watchdog interni.",
+        "Su HTTPS supporta sia l'**ispezione SNI senza decifratura** (con controllo SSRF/DGA/typosquatting e fingerprint **JA4**, senza installare CA sui client) sia lo **SSL bump** opzionale, oltre a modalità **default-deny allowlist** e `spm-mcp` (read-only di default). Ogni PR passa da `make adversarial` su 5 piani reali: block matrix (41 casi), API attacker (18 casi), latenza k6 (< 800 ms p95), config matrix e resilienza fail-closed a WAF spento."
+      ],
+      "suggest": [
+        "flareover-stack-sovrano-eu-wireguard-garage",
+        "agssh-verifica-deterministica-air-gap-siti-statici",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-silicondev-mlx-lora-dpo-nanocore",
+      "slug": "silicondev-fine-tuning-lora-dpo-mlx-apple-silicon",
+      "question": "Cosa offre SiliconDev per fine-tuning LoRA/DPO, chat offline e agent coding su Apple Silicon con MLX?",
+      "vertical": "ai",
+      "keywords": [
+        "offre silicondev fine-tuning lora dpo",
+        "silicondev mlx apple silicon",
+        "silicondev nanocore moa air-gapped",
+        "silicondev presidio rag mcp",
+        "silicondev requisiti ram 7b 30b",
+        "fine-tuning llm locale mac mlx",
+        "cosa offre silicondev",
+        "fine-tuning lora dpo",
+        "chat offline e agent coding",
+        "apple silicon con mlx",
+        "agent coding su apple silicon"
+      ],
+      "answers": [
+        "**SiliconDev** (Electron/React 19 + Python 3.12 FastAPI + **Apple MLX**, MIT, pre-v1.0) riunisce in un'unica app offline per macOS Apple Silicon (M1-M4): chat locale (con vision, branching, RAG BM25+HNSW, redazione PII via Presidio), **fine-tuning LoRA/QLoRA** con curve di loss live e **DPO** (ogni approvazione o rigetto di un diff viene catturato come coppia di preferenza), gestione modelli 4/8-bit da Hugging Face/Ollama/LM Studio, client MCP stdio e **Code Workspace** con supervisore NanoCore (Mixture of Agents, modalità Air-Gapped e Python Sandbox).",
+        "Limiti dichiarati esplicitamente: è **solo macOS Apple Silicon** (nessun supporto Intel, Linux, Windows o NVIDIA/CUDA) e i vincoli di memoria unificata restano fisici: i modelli **7B** richiedono ~8 GB liberi, mentre i **30B+** richiedono 32+ GB. Terminal, Code Workspace e Notes sono in evoluzione attiva prima della v1.0."
+      ],
+      "suggest": [
+        "glm-ocr-ita-ocr-italiano-8bit-mlx-benchmark",
+        "noted-note-markdown-local-first-mcp-agenti",
+        "come-ridurre-le-allucinazioni"
+      ]
+    },
+    {
+      "id": "repo-speedmate-cache-wordpress-limiti",
+      "slug": "speedmate-cache-wordpress-beast-mode-limiti",
+      "question": "Come funziona SpeedMate su WordPress (Safe Mode, Beast Mode, frammenti dinamici) e quali due limiti di cache bisogna conoscere?",
+      "vertical": "tools",
+      "keywords": [
+        "funziona speedmate wordpress",
+        "speedmate safe mode beast mode",
+        "speedmate query string utm fbclid",
+        "speedmate permalink accentati",
+        "speedmate wp-cli speedmate_dynamic",
+        "plugin cache html statico wordpress",
+        "safe mode beast mode frammenti dinamici",
+        "due limiti di cache bisogna conoscere"
+      ],
+      "answers": [
+        "**SpeedMate** (MIT, WordPress 6.0+, PHP 7.4+) genera cache HTML statica su disco (`wp-content/cache/speedmate/<host>/<path>/index.html`, header `X-SpeedMate-Cache: HIT`) con due profili: **Safe Mode** (HTML statico, lazy-loading con dimensioni automatiche, GZIP, preload LCP, WebP, Critical CSS) e **Beast Mode** (ritarda gli script JS fino alla prima interazione utente con fallback a 5s, whitelist/blacklist e Preview Mode per admin). Supporta frammenti dinamici (`[speedmate_dynamic]`, WooCommerce), nonce CSP opzionali e WP-CLI (`wp speedmate flush|warm|stats`).",
+        "**Due limiti noti della cache (#38) da valutare prima del deploy:** qualsiasi richiesta con **query string** (`?utm_source=...`, `?fbclid=...`, `?gclid=...`, tranne `speedmate_warm=1`) bypassa completamente la cache; inoltre i **permalink con caratteri accentati o non-ASCII** (fuori da `a-z A-Z 0-9 / - _`, incluso `%` percent-encoded) falliscono la validazione del path filesystem (`invalid_characters_in_path`) e non vengono mai messi in cache."
+      ],
+      "suggest": [
+        "websites-monitor-53-check-cli-api-mcp",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-wafcontrol-regole-waf-cloudflare-yaml",
+      "slug": "wafcontrol-regole-waf-cloudflare-yaml-github-actions",
+      "question": "Come gestisce WAFcontrol impostazioni firewall e regole WAF custom su più zone Cloudflare via YAML?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "gestisce wafcontrol impostazioni firewall",
+        "wafcontrol regole waf custom cloudflare",
+        "wafcontrol http_request_firewall_custom",
+        "wafcontrol yaml github actions",
+        "wafcontrol default override zone",
+        "automazione waf cloudflare yaml",
+        "gestisce wafcontrol",
+        "impostazioni firewall e regole waf custom",
+        "zone cloudflare via yaml"
+      ],
+      "answers": [
+        "**WAFcontrol** (Python 3.10+, MIT) applica in modo dichiarativo da `config/cloudflare.yaml` le impostazioni di sicurezza (`security_level`, `browser_integrity_check`, `automatic_https_rewrites`) e le **regole WAF custom** (`http_request_firewall_custom`: `block`, `challenge`, `allow`, `log`, `bypass`) su più domini Cloudflare tramite `scripts/apply_cloudflare.py`. Una sezione `default` vale per tutte le zone e ogni blocco zona sovrascrive solo ciò che serve.",
+        "È pensato per girare in GitHub Actions (su push/PR verso `main`, cron giornaliero e `workflow_dispatch`) protetto da un `environment` `production` e dal secret `CLOUDFLARE_API_TOKEN` con permesso `Zone Settings: Edit`. Nota sui piani: le impostazioni firewall di zona funzionano su tutti i piani Cloudflare, mentre i **custom WAF rulesets** richiedono un piano a pagamento."
+      ],
+      "suggest": [
+        "zonecontrol-yaml-multi-dominio-cloudflare",
+        "dnscontrol-actions-preview-push-rollback-dns",
+        "cos-e-gitops"
+      ]
+    },
+    {
+      "id": "repo-websites-monitor-53-check-mcp-ssrf",
+      "slug": "websites-monitor-53-check-cli-api-mcp",
+      "question": "Quali 53 controlli esegue Website Monitor via API, CLI e MCP e quale precauzione di sicurezza serve prima di esporlo?",
+      "vertical": "tools",
+      "keywords": [
+        "53 controlli website monitor",
+        "websites-monitor cli api mcp",
+        "websites-monitor fail-on ci gate",
+        "websites-monitor 256 mb docker",
+        "websites-monitor no auth ssrf",
+        "monitoraggio siti tls seo privacy"
+      ],
+      "answers": [
+        "**Website Monitor** (`websites-monitor`, MIT, Python 3.11 + FastAPI) esegue **53 controlli** in 7 categorie (Sicurezza/TLS, Performance, SEO, Dominio/DNS, Privacy/Cookie, Accessibilità, Tecnici) tramite 4 interfacce identiche: Web UI statica (`/docs/`), REST API (`:8000`), CLI (`websites-monitor scan example.com --fail-on fail`, utilizzabile come gate CI) e **server MCP stdio** con 6 tool (`health`, `list_checks`, `run_check`, `scan`, `scan_many`, `report`). I due container Compose (API + scheduler) sono limitati a 256 MB ciascuno.",
+        "**Precauzione critica di sicurezza:** l'API non ha autenticazione e i check inviano richieste a qualunque host passato in input, inclusi indirizzi della rete interna (superficie SSRF). Di default ascolta solo su `127.0.0.1:8000`: esponilo solo su rete fidata o dietro reverse proxy autenticante. Inoltre `pagespeed_performances` e `data_leakage` richiedono le rispettive API key (senza chiave restituiscono `no_verdict`), e `browser_compatibility` nell'immagine Docker senza browser restituisce `no browser available`."
+      ],
+      "suggest": [
+        "agssh-verifica-deterministica-air-gap-siti-statici",
+        "speedmate-cache-wordpress-beast-mode-limiti",
+        "cos-e-mcp-model-context-protocol"
       ]
     }
   ],
