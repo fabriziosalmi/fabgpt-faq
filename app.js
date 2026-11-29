@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:b2a75e567a7b8740 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:2903f4152890d64c */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -468,7 +468,11 @@
         continue;
       }
       const entry = bySlug[item];
-      if (entry && !askedSlugs.has(item)) picks.push({ label: entry.question, q: entry.question });
+      const useEnChip = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en' && entry && entry.en && entry.en.q;
+      if (entry && !askedSlugs.has(item)) {
+        const lbl = useEnChip ? entry.en.q : entry.question;
+        picks.push({ label: lbl, q: lbl });
+      }
       if (picks.length >= 3) break;
     }
     if (!picks.length) return;
@@ -1304,8 +1308,11 @@
     if (fp) {
       if (fp.kind === 'ai_guard') injAttempts += 1;
       const pn = fp.kind === 'port' && fp.label.match(/\d+/);
+      const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
+      const tp = TOOL_PAGES[fp.kind];
+      const tpHref = tp ? (isEnUi ? 'en/' + tp : tp) : null;
       updateCrumb(fp.kind === 'port' ? 'port' : 'tool', fp.label,
-        fp.kind === 'port' ? (pn ? 'porta/' + pn[0] + '/' : null) : TOOL_PAGES[fp.kind]);
+        fp.kind === 'port' ? (pn ? 'porta/' + pn[0] + '/' : null) : tpHref);
       const fpLabel = fp.kind === 'ai_guard'
         ? 'Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01') + ' · <1ms'
         : 'Calcolo deterministico · <1ms';
@@ -1676,9 +1683,27 @@
   }
 
   const TOOL_PAGES = {
-    subnet: 'tools/calcolatore-subnet/', cron: 'tools/spiega-cron/',
-    chmod: 'tools/calcolatore-chmod/', jwt: 'tools/decodifica-jwt/',
+    subnet: 'tools/calcolatore-subnet/',
+    netmask_split: 'tools/calcolatore-subnet/',
+    cron: 'tools/spiega-cron/',
+    chmod: 'tools/calcolatore-chmod/',
+    jwt: 'tools/decodifica-jwt/',
     epoch: 'tools/timestamp-unix/',
+    iso_time: 'tools/timestamp-unix/',
+    zfs: 'tools/calcolatore-zfs/',
+    vram: 'tools/calcolatore-vram-llm/',
+    docker_compose: 'tools/linter-docker-compose/',
+    pem: 'tools/decoder-certificato-pem/',
+    renewal: 'tools/calcolatore-rinnovo-47-giorni/',
+    san_match: 'tools/validatore-hostname-san/',
+    spf: 'tools/verifica-spf-dmarc/',
+    dmarc: 'tools/verifica-spf-dmarc/',
+    csp: 'tools/verifica-csp/',
+    bash_safety: 'tools/audit-bash/',
+    caa_mtasts: 'tools/verifica-caa-mta-sts/',
+    regex_test: 'tools/tester-regex/',
+    ai_guard: 'tools/prompt-injection-guard/',
+    eol: 'tools/verifica-eol-lts/',
   };
 
   function crumbForEntry(entry) {
@@ -1890,4 +1915,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:b2a75e567a7b8740 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:2903f4152890d64c | https://chat.fabriziosalmi.com/ */

@@ -153,6 +153,34 @@ def main():
         print(f"  S4: vertical llms-*.txt missing {len(expected_slugs - covered_slugs)} slugs")
     all_ok &= gate("S4 aeo", s4_pass, s4_checks)
 
+    # ---- S5: EN i18n integrity (lang=en, valid hreflang=it targets, zero IT runtime leaks, llms-en.txt) ----
+    en_pages = sorted((ROOT / "en").rglob("index.html")) if (ROOT / "en").exists() else []
+    s5_bad = []
+    it_runtime_leaks = ("Il risultato appare qui", "Copia risultato", "Input non riconosciuto")
+    for ep in en_pages:
+        rel = str(ep.relative_to(ROOT))
+        etxt = ep.read_text(encoding="utf-8")
+        if '<html lang="en"' not in etxt:
+            s5_bad.append(f"{rel}: missing lang=\"en\"")
+        m_it = re.search(r'<link rel="alternate" hreflang="it" href="([^"]+)"', etxt)
+        if not m_it:
+            s5_bad.append(f"{rel}: missing hreflang=it")
+        else:
+            it_rel = re.sub(r"^https?://[^/]+/", "", m_it.group(1))
+            it_file = ROOT / (it_rel + "index.html" if it_rel == "" or it_rel.endswith("/") else it_rel)
+            if not it_file.exists():
+                s5_bad.append(f"{rel}: broken hreflang=it -> {it_rel}")
+        for leak in it_runtime_leaks:
+            if leak in etxt:
+                s5_bad.append(f"{rel}: IT leak {leak!r}")
+    if not (ROOT / "llms-en.txt").exists():
+        s5_bad.append("llms-en.txt: missing")
+    for err in s5_bad[:10]:
+        print(f"  S5: {err}")
+    s5_total = len(en_pages) + 1
+    s5_bad_files = len({x.split(":")[0] for x in s5_bad})
+    all_ok &= gate("S5 en-i18n", s5_total - min(s5_bad_files, s5_total), s5_total)
+
     print(f"SEOCHECK: {'PASS' if all_ok else 'FAIL'}")
     sys.exit(0 if all_ok else 1)
 

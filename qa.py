@@ -603,6 +603,42 @@ def run_tests(db):
         for q, want, got_id, score in en_failures:
             print(f"  EN FAIL {q!r}: want {want}, got {got_id} ({score:.2f})")
 
+    # Curated English pack gate (faq-en.json): 100% ID validity, unique slugs, zero long dashes, routing parity
+    en_pack_failures = []
+    en_pack_path = f"{ROOT}/faq-en.json"
+    try:
+        en_pack = json.load(open(en_pack_path)).get("entries", {})
+    except FileNotFoundError:
+        en_pack = {}
+    if en_pack:
+        en_db = {
+            "config": db.get("config", {}),
+            "smalltalk": db.get("smalltalk", []),
+            "entries": [
+                dict(e, keywords=list(e["keywords"]) + list(en_pack[e["id"]].get("keywords", [])))
+                if e["id"] in en_pack else e
+                for e in db["entries"]
+            ],
+        }
+        seen_en_slugs = set()
+        for eid, edata in en_pack.items():
+            if eid not in ids:
+                en_pack_failures.append((eid, "unknown id in faq.json"))
+                continue
+            sl = edata.get("slug", "")
+            if not sl or sl in seen_en_slugs:
+                en_pack_failures.append((eid, f"duplicate/empty slug {sl!r}"))
+            seen_en_slugs.add(sl)
+            if "\u2014" in edata.get("answer", "") or "\u2013" in edata.get("answer", ""):
+                en_pack_failures.append((eid, "long dash in EN answer"))
+            got, score = match(en_db, edata["question"], ground=ground)
+            got_id = got["id"] if got else None
+            if got_id != eid:
+                en_pack_failures.append((eid, f"question routed to {got_id} ({score:.2f})"))
+        print(f"en-pack: {len(en_pack) - len(en_pack_failures)}/{len(en_pack)} passed")
+        for eid, reason in en_pack_failures:
+            print(f"  EN-PACK FAIL {eid}: {reason}")
+
     # entries with no test coverage
     covered = {t["expect"] for t in tests}
     uncovered = [e["id"] for e in pool(db) if e["id"] not in covered]
@@ -619,7 +655,7 @@ def run_tests(db):
         print(f"shared keywords ({len(shared)}) – earliest entry wins bare-keyword ties:")
         for k, v in sorted(shared.items()):
             print(f"  '{k}': {', '.join(v)}")
-    return 1 if failures or bad_refs or en_failures else 0
+    return 1 if failures or bad_refs or en_failures or en_pack_failures else 0
 
 
 if __name__ == "__main__":

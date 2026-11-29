@@ -268,21 +268,41 @@ TOPBAR_CONTROLS = (
     '</button>'
 )
 
+TOPBAR_CONTROLS_EN = (
+    '<button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Search the site">'
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+    '<kbd>⌘K</kbd></button>'
+    '<button type="button" class="lang-btn" id="lang-toggle" aria-label="Passa a Italiano (IT)" title="Passa a Italiano (IT)">IT</button>'
+    '<button type="button" class="skin-btn" id="theme-toggle" aria-label="Switch theme (Paper, Obsidian, E-Ink)" title="Theme: Paper (click to switch)">'
+    '<span class="skin-ic" id="skin-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>'
+    '</button>'
+)
 
-def section_bar(base: str, active: str = "") -> str:
-    items = [("", "Chat interattiva", "Chat"),
-             ("percorsi/", "Percorsi", "Percorsi"),
-             ("comandi/", "Comandi", "Comandi"),
-             ("tools/", "Tools", "Tools"),
-             ("porta/", "Porte", "Porte"),
-             ("q/", "Tutte le domande", "Domande")]
+
+def section_bar(base: str, active: str = "", lang: str = "it") -> str:
+    if lang == "en":
+        items = [("?lang=en", "Interactive chat", "Chat"),
+                 ("percorsi/", "Guided paths", "Paths"),
+                 ("comandi/", "Command cards", "Commands"),
+                 ("en/tools/", "Offline tools", "Tools"),
+                 ("porta/", "Ports reference", "Ports"),
+                 ("en/q/", "Questions (EN)", "Questions")]
+        nav_label = "Sections"
+    else:
+        items = [("", "Chat interattiva", "Chat"),
+                 ("percorsi/", "Percorsi", "Percorsi"),
+                 ("comandi/", "Comandi", "Comandi"),
+                 ("tools/", "Tools", "Tools"),
+                 ("porta/", "Porte", "Porte"),
+                 ("q/", "Tutte le domande", "Domande")]
+        nav_label = "Sezioni"
     links = "".join(
         f'<a href="{base}{href}" title="{label}"'
-        + (' class="on" aria-current="page"' if (active and href == active) else "")
+        + (' class="on" aria-current="page"' if (active and (href == active or href.endswith("/" + active))) else "")
         + f'>{short}</a>'
         for href, label, short in items
     )
-    return f'<nav class="statnav topbar-links" aria-label="Sezioni">{links}</nav>'
+    return f'<nav class="statnav topbar-links" aria-label="{nav_label}">{links}</nav>'
 
 
 def footer(base: str) -> str:
@@ -308,16 +328,16 @@ def close_page(base: str) -> str:
 
 
 def path_head(**kw):
+    kw.setdefault("lang", "it")
     if "sbar" not in kw:
         # the first known section segment in the canonical marks the active pill
         # (robust to the site living at a sub-path or at a bare domain)
         parts = kw["canonical"].split("://", 1)[-1].split("/")
         known = {"percorsi", "comandi", "tools", "porta", "q"}
         active = next((p + "/" for p in parts if p in known), "")
-        kw["sbar"] = section_bar(kw["base"], active)
+        kw["sbar"] = section_bar(kw["base"], active, lang=kw["lang"])
     kw.setdefault("theme_head", THEME_HEAD)
-    kw.setdefault("top_controls", TOPBAR_CONTROLS)
-    kw.setdefault("lang", "it")
+    kw.setdefault("top_controls", TOPBAR_CONTROLS_EN if kw["lang"] == "en" else TOPBAR_CONTROLS)
     kw.setdefault("og_locale", "en_US" if kw["lang"] == "en" else "it_IT")
     kw.setdefault("extra_head", "")
     return PATH_HEAD.format(**kw)
@@ -1807,12 +1827,23 @@ def build_tools(db, entries, site) -> list:
             extra_head=hreflang,
             jsonld=json.dumps(en_jsonld, ensure_ascii=False),
         )
-        en_script = script.replace('src="../../tools.js"', 'src="../../../tools.js"')
+        en_body = (
+            body
+            .replace("Il risultato appare qui, calcolato in locale: digita o tocca un esempio.", "Result appears here, computed locally: type or click an example.")
+            .replace('aria-label="Input dello strumento"', 'aria-label="Tool input"')
+        )
+        en_script = (
+            script
+            .replace('src="../../tools.js"', 'src="../../../tools.js"')
+            .replace("Il risultato appare qui, calcolato in locale: digita o tocca un esempio.", "Result appears here, computed locally: type or click an example.")
+            .replace("Copia risultato", "Copy result")
+            .replace("Input non riconosciuto: prova uno degli esempi qui sopra.", "Unrecognized input: try one of the examples above.")
+        )
         en_intro = html.escape(en_tag) + (" Everything runs locally: <b>no data leaves your browser</b>." if "custom_html" not in t else "")
         en_page += f"""<nav class="crumbs" aria-label="Breadcrumb"><a href="../../../?lang=en">FabGPT-FAQ</a> › <a href="../">Tools</a> › <span>{html.escape(en_title)}</span></nav>
 <h1>{icon(t["icon"], 20)} {html.escape(en_title)}</h1>
 <p class="intro">{en_intro}</p>
-{body}
+{en_body}
 <div class="related"><h2>Related guides (IT)</h2><ul>{en_related}</ul></div>
 <a class="ask" href="../../../?lang=en">{icon("chat")} Ask in chat</a>
 <style>
@@ -2427,6 +2458,19 @@ def stamp_assets(site: str) -> str:
             )
         idx.write_text(txt, encoding="utf-8")
 
+    # Also stamp fab-data-v into embed/index.html so air-gapped embeds use immutable ?v=<hash> URLs
+    emb = ROOT / "embed" / "index.html"
+    if emb.exists() and dvers:
+        etxt = emb.read_text(encoding="utf-8")
+        meta_tag = f'<meta name="fab-data-v" content="{"&".join(dvers)}">'
+        etxt = re.sub(r'\n?\s*<meta name="fab-data-v"[^>]*>', "", etxt)
+        etxt = etxt.replace(
+            '<meta name="referrer" content="no-referrer">',
+            f'<meta name="referrer" content="no-referrer">\n  {meta_tag}',
+            1,
+        )
+        emb.write_text(etxt, encoding="utf-8")
+
     return "/".join(ver[n] for n in asset_names if n in ver)
 
 
@@ -3019,10 +3063,15 @@ def build() -> None:
     ]
     for t in TOOLS:
         sidx.append({"k": "tool", "t": t["title"], "g": "Tool", "u": f"tools/{t['slug']}/"})
+        en_t_title, _ = TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))
+        sidx.append({"k": "tool", "t": en_t_title, "g": "Tool (EN)", "u": f"en/tools/{t['slug']}/"})
     for p in paths_meta:
         sidx.append({"k": "path", "t": p["title"], "g": f"{len(p['steps'])} tappe", "u": f"percorsi/{p['slug']}/"})
     for e in entries:
         sidx.append({"k": "q", "t": e["question"], "g": verticals.get(e["vertical"], ""), "u": f"q/{e['slug']}/"})
+        if e["id"] in en_map:
+            en_e = en_map[e["id"]]
+            sidx.append({"k": "q", "t": en_e["question"], "g": "EN · " + verticals.get(e["vertical"], ""), "u": f"en/q/{en_e['slug']}/"})
     if (ROOT / "commands.json").exists():
         _cd2 = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))
         _gmap = {g["slug"]: g["title"] for g in _cd2["groups"]}
@@ -3058,9 +3107,23 @@ def build() -> None:
         f"- Indice completo ({len(entries)} voci): {site}/q/",
         f"- Corpus integrale per LLM: {site}/llms-full.txt",
         f"- Trasparenza e metodologia: {site}/trasparenza/",
+        f"- English hub ({len(en_map)} core runbooks + {len(TOOLS)} offline tools): {site}/en/q/ · {site}/en/tools/ · {site}/llms-en.txt",
         f"- Identity Graph autore: https://fabriziosalmi.github.io/identity/graph.json\n",
         "## Indici per verticale (AEO)\n",
     ]
+    if en_map:
+        en_llms = [
+            "# FabGPT-FAQ (English Index)\n",
+            f"> Deterministic, air-gapped technical Q&A and offline tools by Fabrizio Salmi. Canonical site: {site}/\n",
+            f"## Core Technical Runbooks ({len(en_map)} entries)\n",
+        ]
+        for eid, edata in en_map.items():
+            en_llms.append(f"- [{edata['question']}]({site}/en/q/{edata['slug']}/)")
+        en_llms.append(f"\n## Offline Tools ({len(TOOLS)} tools)\n")
+        for t in TOOLS:
+            et_title, _ = TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))
+            en_llms.append(f"- [{et_title}]({site}/en/tools/{t['slug']}/)")
+        (ROOT / "llms-en.txt").write_text("\n".join(en_llms) + "\n", encoding="utf-8")
     for vid, label in verticals.items():
         ventries = [e for e in entries if e["vertical"] == vid]
         if not ventries:
