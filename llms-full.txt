@@ -2119,6 +2119,11 @@ https://chat.fabriziosalmi.com/q/nis2-model-motore-rust-wasm-16-obblighi-limiti/
 
 NIS2 Compliance Assistant (nis2-model) (Rust 2024 Edition, licenza EUPL-1.2, 7 crate nel workspace con 61 test) unisce un motore a regole booleane deterministiche (nis2-rules) per Direttiva NIS2 (UE 2022/2555) e DORA (UE 2022/2554) a una Web UI VitePress che gira localmente nel browser via WebAssembly senza inviare dati di compliance all'esterno. Espone anche nis2-vectordb (LanceDB + BGE-Small 384-dim), nis2-mcp-server (4 tool stdio JSON-RPC), nis2-api (Axum :8080) e CLI (demo, report, search, bench). cargo build --workspace && cargo test --workspace cargo run --bin demo
 
+## Cosa raccoglie awesome-compliance-as-code tra OSCAL, CycloneDX/SPDX, OpenVEX, Policy-as-Code e AI governance?
+https://chat.fabriziosalmi.com/q/awesome-compliance-as-code-catalogo-oscal-sbom-pac/
+
+Awesome Compliance-as-Code (awesome-compliance-as-code) è un catalogo curato di specifiche open-source, motori di policy e verificatori automatizzabili con una regola secca di inclusione: se un requisito non è validabile via CLI, interrogabile via API o applicabile in CI/CD, non entra nella lista.
+
 # AI e LLM
 
 ## Cos'è la prompt injection e come ci si difende?
@@ -3095,6 +3100,36 @@ Occam Observer (v0.3.0) osserva un repository Git dall'esterno (telemetry_observ
 https://chat.fabriziosalmi.com/q/qwen35-ita-agent-mlx-harness-benchmark-ring-2-mac/
 
 qwen3.5-ita-agent-mlx (Apache-2.0, uv + Python 3.12 + MLX) addestra e valuta due piccoli agenti italiani per strumenti MCP e terminale (Qwen3.5-2B-ita-agent-MLX-8bit e 0.8B) interamente su due Mac mini M4 16 GB in ring MLX (scripts/ring.sh), usando solo un teacher open Apache-2.0 (Qwen3.5 <= 4B, zero output di modelli chiusi nei dati) con rejection sampling su ambienti MCP deterministici e sandbox macOS (scripts/jailed.sh). uv sync && uv run pytest uv run python -m qita.eval --split dev --model fabriziosalmi/Qwen3.5-2B-ita-agent-MLX-8bit --harness intent+append+lint+replace+noedit+gate+hide+cal2 --out runs/dev_2b.jsonl
+
+## Cos'è DevGPT (Code Together) e quali comandi slash (/project, /complete, /dim, /improve) mette a disposizione?
+https://chat.fabriziosalmi.com/q/devgpt-code-together-prompt-pack-comandi-slash/
+
+Code Together (già DevGPT, licenza GPL-3.0) non è un pacchetto software da installare: è un prompt-pack / custom GPT per assistenza al coding usabile direttamente su ChatGPT (inclusa una variante dedicata a pipeline ML) o su OpenWebUI con modelli locali e cloud (Llama-3-8B, Mistral, Stable-Code-3B, GPT-4o).
+
+## Quali 10 principi, case study TMDB e trade-off architetturali documenta You-Know-What-AI-Mean sull'etica AI?
+https://chat.fabriziosalmi.com/q/you-know-what-ai-mean-10-principi-tmdb-trade-off/
+
+You Know What AI Mean è una guida pratica all'etica e responsabilità AI nata da un incidente reale del 4 ottobre 2023 (un plugin ChatGPT 4 collegato a TMDB che restituì contenuti espliciti in una conversazione normale). La tesi centrale è che la maggior parte dei fallimenti AI avviene ai confini di composizione tra sistemi, non dentro singoli componenti già testati in isolamento.
+
+## Come funziona AIMP (AI Mesh Protocol) in Rust tra Merkle-CRDT, verifica formale TLA+, Epistemic Layer e SimHash?
+https://chat.fabriziosalmi.com/q/aimp-protocollo-merkle-crdt-tla-plus-epistemic-layer/
+
+AIMP (AI Mesh Protocol) (Rust, MIT, singolo binario statico senza dipendenze, 4 paper su ResearchGate) è un protocollo serverless P2P per sincronizzare stato e credenze tra agenti autonomi su reti edge frammentate. Combina Merkle-DAG CRDT (AP, sempre scrivibile), firme Ed25519 + BLAKE3, trasporto cifrato Noise Protocol XX, persistenza redb cifrata ChaCha20Poly1305 e un Epistemic Layer L3 interamente in aritmetica intera (milli-log-odds, zero float, ZK-ready) con sconto geometrico per sensori correlati (v0.3.0, irrigidito in v0.5.0 contro l'occultamento delle celle) e topologie semantiche autonome via SimHash 256-bit (v0.4.0). cargo build --release && ./target/release/aimp_node --port 1337 --name node1 cargo bench --manifest-path aimp_node/Cargo.toml
+
+## Come combina iamnotacoder analisi statica Python (black, pylint, flake8, mypy), pytest, LLM locale e fork/PR automatiche?
+https://chat.fabriziosalmi.com/q/iamnotacoder-ottimizzatore-python-static-analysis-pr/
+
+iamnotacoder (Python, MIT) è una suite sperimentale LLM-assisted composta da scraper.py (ricerca repo Python), iamnotacoder.py (ottimizzatore), process.py (orchestratore multi-repo) e create_app_from_scratch.py. L'ottimizzatore esegue in sequenza clone shallow, branch dedicato, analisi statica (Black, isort, Pylint, Flake8, Mypy), generazione/esecuzione test pytest con soglia --min-coverage, refactoring guidato da LLM (OpenAI o locale LM Studio su http://localhost:1234/v1, default qwen2.5-coder-14b-instruct-mlx), commit e PR (con --fork-repo per lavorare su fork sicuro). python iamnotacoder.py --repo https://github.com/user/repo --files src/mod.py -b main -t "$GITHUB_TOKEN" --dry-run --fork-repo
+
+## Come funziona il prototipo alpha Silence con router L0/L1/L2, semantic silence e quali limiti dichiara?
+https://chat.fabriziosalmi.com/q/silence-router-multi-livello-l0-l1-l2-stato-alpha/
+
+Silence (Python 3.11+, MIT, stato alpha / prototipo di ricerca) instrada ogni query su tre livelli crescenti ispirati allo semantic zoom: guardie pre-routing (entropia di Shannon, rapporto di compressione zlib, perplexity n-grammi che possono restituire SILENCED), poi L0 deterministico (regex/FAQ, confidenza >= 0.8), L1 template Jinja2 (>= 0.6) e L2 piccolo LLM (Qwen2-0.5B-Instruct, disabilitato di default). Il SilenceEngine mappa confidenza e rischio in 5 stati (YES, NO, DUNNO, PROBABLE, WAITING). pip install -e ".[dev]" && pytest
+
+## Come è strutturato SYNAPSEED in 16 crate Rust con 25 tool MCP, DLP Husk, Tantivy FTS e tier di token budget?
+https://chat.fabriziosalmi.com/q/synapseed-16-crate-rust-mcp-25-tool-token-budget/
+
+SYNAPSEED (Apache-2.0, Rust 1.75+, Linux x86_64/arm64 e macOS Apple Silicon; no Mac Intel per ONNX Runtime ort) è un motore locale di code intelligence organizzato in 16 crate che espone 25 tool MCP, 13 risorse e 6 prompt via synapseed serve --project . (oltre a un'estensione VS Code a 5 pannelli). Unisce AST tree-sitter (cortex), DLP anti-segreti Aho-Corasick + regex (husk), sentinel comandi (root), storia Git semantica (chronos), ricerca ibrida Tantivy + vettori (search), cargo check in background (shadow-check), router multi-intento (whisper) e analisi architetturale A-F (architect). cargo install --path bin/synapseed --force synapseed search "error handling" --project . synapseed serve --project .
 
 # Proxmox e self-hosting
 
@@ -5507,6 +5542,16 @@ https://chat.fabriziosalmi.com/q/websites-monitor-53-check-cli-api-mcp/
 
 Website Monitor (websites-monitor, MIT, Python 3.11 + FastAPI) esegue 53 controlli in 7 categorie (Sicurezza/TLS, Performance, SEO, Dominio/DNS, Privacy/Cookie, Accessibilità, Tecnici) tramite 4 interfacce identiche: Web UI statica (/docs/), REST API (:8000), CLI (websites-monitor scan example.com --fail-on fail, utilizzabile come gate CI) e server MCP stdio con 6 tool (health, list_checks, run_check, scan, scan_many, report). I due container Compose (API + scheduler) sono limitati a 256 MB ciascuno.
 
+## Come codifica file binari in video b2v (Eternal-Stream) in Rust con Reed-Solomon, Rayon e FFmpeg, e quali limiti ha?
+https://chat.fabriziosalmi.com/q/b2v-eternal-stream-rust-reed-solomon-ffmpeg-limiti/
+
+Eternal-Stream (b2v) (Rust 1.70+, MIT, richiede ffmpeg nel PATH) codifica file binari arbitrari in video (.mkv, .mp4) e li decodifica indietro leggendo in streaming a chunk (senza caricare l'intero file in RAM), applicando correzione errori Reed-Solomon (--data-shards 10, --parity-shards 2), espandendo ogni bit in blocchi di pixel (--block-size 4) in parallelo con Rayon e passando i frame grezzi a FFmpeg (--codec ffv1 lossless di default). b2v encode --input ./backup.iso --output ./backup_video.mkv --block-size 4 --codec ffv1 b2v decode --input ./backup_video.mkv --output ./restored_backup.iso
+
+## Come genera e verifica .gitignore deterministici occam-gitignore (apply, audit, check, GitHub Action e MCP)?
+https://chat.fabriziosalmi.com/q/occam-gitignore-deterministico-managed-block-audit-mcp/
+
+occam-gitignore (Python 3.11+, MIT, pipx install occam-gitignore / uv tool install occam-gitignore) genera .gitignore deterministici byte-for-byte e verificabili via sha256 senza rete né LLM, rilevando automaticamente 13 ecosistemi (common, python, node, go, rust, java, csharp, ruby, swift, docker, terraform, jupyter). apply . scrive le regole canoniche dentro un managed block delimitato in testa al file, lasciando intatte sotto tutte le regole custom (che in Git hanno precedenza). occam-gitignore fingerprint . && occam-gitignore apply . occam-gitignore audit . && occam-gitignore check .
+
 # Musica e creatività
 
 ## Cos'è una DAW (Digital Audio Workstation)?
@@ -5658,6 +5703,11 @@ AudioGen (Python 3.8+, MIT) unisce estrazione feature audio (chroma_stft, rmse, 
 https://chat.fabriziosalmi.com/q/audiolibri-architettura-statica-index-min-json-github-pages/
 
 Audiolibri.org (~2.800 audiolibri gratuiti in italiano, streaming diretto senza login né pubblicità) è un sito statico su GitHub Pages in vanilla HTML/CSS/JS compilato da un dataset JSON usando solo la standard library Python 3 (zero dipendenze di build): build_index.py genera l'indice leggero index.min.json per la home, mentre generate_pages.py all compila le ~2.800 pagine /audiolibro/<slug>/ (con dati strutturati schema.org Audiobook + BreadcrumbList + FAQPage), gli hub /genere/, /autore/, /raccolta/, /serie/, sitemap.xml e robots.txt. python3 build_index.py && python3 generate_pages.py all
+
+## Come genera BrandKit oltre 45 formati da una sola immagine con rembg U2Net, EXIF stripping e Docker Compose?
+https://chat.fabriziosalmi.com/q/brandkit-45-formati-rembg-u2net-hardening/
+
+BrandKit (Flask + Pillow + OpenCV + Alpine.js, MIT, self-hosted su porta 8000) genera in un colpo solo 45+ formati (PNG, JPEG, WebP e favicon ICO multi-risoluzione impacchettati in .zip) da una singola immagine master (fino a 16 MB, caricabile anche via clipboard Cmd+V). Integra rimozione sfondo locale con rembg ONNX (u2net_human_seg, u2net, anime/auto), estrazione palette dominante K-means, denoising/unsharp, watermark e caching content-addressed senza alcuna chiamata API esterna. git clone https://github.com/fabriziosalmi/brandkit.git && cd brandkit docker-compose up --build -d
 
 # FabGPT-FAQ
 
