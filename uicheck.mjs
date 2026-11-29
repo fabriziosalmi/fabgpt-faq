@@ -354,6 +354,22 @@ try {
   })()`);
   check(rRen.ok, 'Tools /tools/calcolatore-rinnovo-47-giorni/: SC-081v3 schedule renders', JSON.stringify(rRen));
 
+  // Interactive regression test 12: PKI Plugins in Home Omnibar (RFC 6125 + SC-081v3)
+  await go('/', 'obsidian', 1280);
+  const rPki = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = '*.esempio.it match api.esempio.it';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const sanOmni = document.getElementById('omnibar').textContent;
+    inp.value = 'scadenza 2029-06-01';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const renOmni = document.getElementById('omnibar').textContent;
+    return { sanOk: /RFC 6125: COPERTO/i.test(sanOmni), renOk: /Rinnovo TLS/i.test(renOmni) };
+  })()`);
+  check(rPki.sanOk && rPki.renOk, 'Home PKI plugins: RFC 6125 + SC-081v3 omnibar 0ms', JSON.stringify(rPki));
+
   ws.close();
 } finally {
   chrome.kill();

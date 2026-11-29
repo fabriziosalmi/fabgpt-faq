@@ -152,5 +152,27 @@ const vram8 = T.detect('llama 8b 8bit');
 ok(vram8 && vram8.kind === 'vram' && /8B/.test(vram8.answer), 'LLM VRAM 8B 8bit');
 ok(T.detect("quanta vram serve per un llm?") === null, 'VRAM conceptual question falls through to KB');
 
+/* Plugin Registry + PKI/TLS Air-Gapped Suite (tools_src/10-pki.js) */
+const plugins = T.listPlugins();
+ok(plugins.length >= 3 && plugins.every(p => p.mode === 'airgap'), 'Registry lists >=3 airgap plugins');
+
+const D5 = '-'.repeat(5);
+const samplePemBad = D5 + 'BEGIN CERTIFICATE' + D5 + '\nnot-valid-base64!!!\n' + D5 + 'END CERTIFICATE' + D5;
+const pemErr = T.detect(samplePemBad);
+ok(pemErr && pemErr.kind === 'pem' && /non valida/i.test(pemErr.answer), 'PEM invalid base64 caught');
+
+const samplePemPub = D5 + 'BEGIN PUBLIC KEY' + D5 + '\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n' + D5 + 'END PUBLIC KEY' + D5;
+const pemOk = T.detect(samplePemPub);
+ok(pemOk && pemOk.kind === 'pem' && /PUBLIC KEY/.test(pemOk.answer) && /1/.test(pemOk.answer), 'PEM valid envelope parsed');
+
+const ren = T.detect('scadenza 2029-06-01');
+ok(ren && ren.kind === 'renewal' && /47g/.test(ren.answer) && /SC-081v3/.test(ren.answer), 'SC-081v3 47-day renewal calculator');
+ok(T.detect("come funziona il rinnovo certificati?") === null, 'Renewal conceptual question falls through');
+
+const sanYes = T.detect('*.esempio.it match api.esempio.it');
+ok(sanYes && sanYes.kind === 'san_match' && /COPERTO/.test(sanYes.answer) && !/NON COPERTO/.test(sanYes.answer), 'RFC 6125 wildcard single-label match');
+const sanNo = T.detect('*.esempio.it copre a.b.esempio.it');
+ok(sanNo && sanNo.kind === 'san_match' && /NON COPERTO/.test(sanNo.answer), 'RFC 6125 multi-label wildcard rejected');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);
