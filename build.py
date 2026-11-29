@@ -1147,6 +1147,364 @@ TOOLS = [
   sampleBtn.addEventListener('click', function () { inp.value = SAMPLE; audit(); });
 })();""",
     },
+    {
+        "slug": "decoder-certificato-pem", "fn": "custom", "icon": "lock",
+        "title": "Decoder certificato PEM & validatore busta",
+        "tagline": "Valida la busta PEM (BEGIN/END, base64 strict) e decodifica X.509 (CN, Issuer, SAN, scadenza, fingerprint SHA-256) in locale senza upload.",
+        "related": ["cos-e-certmate-gestione-certificati-tls", "certmate-certificati-47-giorni-e-ari", "certificato-tls-scaduto-cosa-fare", "certificato-wildcard-e-san"],
+        "custom_html": """<div class="tool-box">
+  <textarea id="pem-in" rows="8" placeholder="Incolla qui uno o più blocchi PEM (BEGIN CERTIFICATE ... END CERTIFICATE)" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)" aria-label="Certificato PEM"></textarea>
+  <p class="tool-privacy">Parsing ASN.1 DER + Web Crypto SHA-256 eseguiti <b>100% nel tuo browser</b>: nessun certificato o chiave lascia il dispositivo.</p>
+  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p></div>
+</div>""",
+        "custom_js": """(function () {
+  var inp = document.getElementById('pem-in');
+  var out = document.getElementById('tool-out');
+  var D5 = '-'.repeat(5);
+  var RE_BEG = new RegExp(D5 + 'BEGIN ([A-Z0-9 ]+)' + D5, 'g');
+  var RE_END = new RegExp(D5 + 'END ([A-Z0-9 ]+)' + D5, 'g');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function validatePem(raw) {
+    var trimmed = raw.trim();
+    if (!trimmed) return null;
+    var begins = Array.from(trimmed.matchAll(RE_BEG));
+    var ends = Array.from(trimmed.matchAll(RE_END));
+    if (!begins.length) return { ok: false, error: 'Nessun blocco PEM trovato (atteso BEGIN CERTIFICATE).' };
+    if (begins.length !== ends.length) return { ok: false, error: 'Busta sbilanciata: ' + begins.length + ' BEGIN contro ' + ends.length + ' END.' };
+    var blocks = [], cursor = 0;
+    for (var i = 0; i < begins.length; i++) {
+      var label = begins[i][1], bIdx = begins[i].index;
+      if (bIdx < cursor) return { ok: false, error: 'Blocco sovrapposto per ' + label };
+      var endMarker = D5 + 'END ' + label + D5;
+      var eIdx = trimmed.indexOf(endMarker, bIdx);
+      if (eIdx === -1) return { ok: false, error: 'Manca ' + endMarker };
+      var lines = trimmed.slice(bIdx + begins[i][0].length, eIdx).split(/\\r?\\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+      if (!lines.length) return { ok: false, error: 'Corpo PEM vuoto per ' + label };
+      var b64 = lines.join('');
+      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64) || b64.length % 4 !== 0) return { ok: false, error: 'Base64 non valido in ' + label };
+      var bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+      blocks.push({ label: label, der: bytes, lines: lines.length });
+      cursor = eIdx + endMarker.length;
+    }
+    return { ok: true, blocks: blocks };
+  }
+  function readDer(bytes, pos) {
+    var tag = bytes[pos++];
+    var len = bytes[pos++];
+    if (len & 0x80) {
+      var n = len & 0x7f; len = 0;
+      for (var i = 0; i < n; i++) len = (len << 8) | bytes[pos++];
+    }
+    return { tag: tag, start: pos, end: pos + len, len: len };
+  }
+  function readChildren(bytes, node) {
+    var list = [], p = node.start;
+    while (p < node.end) { var c = readDer(bytes, p); list.push(c); p = c.end; }
+    return list;
+  }
+  function decodeStr(bytes, node) {
+    return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(node.start, node.end));
+  }
+  function parseTime(bytes, node) {
+    var s = decodeStr(bytes, node);
+    var m = node.tag === 0x17
+      ? s.match(/^(\\d{2})(\\d{2})(\\d{2})(\\d{2})(\\d{2})(\\d{2})Z$/)
+      : s.match(/^(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})(\\d{2})Z$/);
+    if (!m) return null;
+    var y = node.tag === 0x17 ? (+m[1] >= 50 ? 1900 + +m[1] : 2000 + +m[1]) : +m[1];
+    return new Date(Date.UTC(y, +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+  }
+  function parseDn(bytes, seq) {
+    var out = [], sets = readChildren(bytes, seq);
+    for (var i = 0; i < sets.length; i++) {
+      var pairs = readChildren(bytes, sets[i]);
+      for (var j = 0; j < pairs.length; j++) {
+        var kv = readChildren(bytes, pairs[j]);
+        if (kv.length >= 2) {
+          var oid = Array.from(bytes.subarray(kv[0].start, kv[0].end)).join('.');
+          var val = decodeStr(bytes, kv[1]);
+          var k = oid === '85.4.3' ? 'CN' : oid === '85.4.10' ? 'O' : oid === '85.4.6' ? 'C' : '';
+          if (k) out.push(k + '=' + val);
+        }
+      }
+    }
+    return out.join(', ') || '(n/d)';
+  }
+  function parseCert(der) {
+    var root = readDer(der, 0), top = readChildren(der, root);
+    var tbs = readChildren(der, top[0]);
+    var idx = (tbs[0].tag === 0xa0) ? 1 : 0;
+    var issuer = parseDn(der, tbs[idx + 2]);
+    var valKids = readChildren(der, tbs[idx + 3]);
+    var notBefore = parseTime(der, valKids[0]), notAfter = parseTime(der, valKids[1]);
+    var subject = parseDn(der, tbs[idx + 4]);
+    var sans = [];
+    for (var i = idx + 6; i < tbs.length; i++) {
+      if (tbs[i].tag === 0xa3) {
+        var exts = readChildren(der, readChildren(der, tbs[i])[0]);
+        for (var j = 0; j < exts.length; j++) {
+          var ek = readChildren(der, exts[j]);
+          var oid = Array.from(der.subarray(ek[0].start, ek[0].end)).join('.');
+          if (oid === '85.29.17') {
+            var oct = ek[ek.length - 1];
+            var gn = readChildren(der, readDer(der, oct.start));
+            for (var g = 0; g < gn.length; g++) {
+              if (gn[g].tag === 0x82) sans.push('DNS:' + decodeStr(der, gn[g]));
+              else if (gn[g].tag === 0x87 && gn[g].len === 4) sans.push('IP:' + Array.from(der.subarray(gn[g].start, gn[g].end)).join('.'));
+            }
+          }
+        }
+      }
+    }
+    return { subject: subject, issuer: issuer, notBefore: notBefore, notAfter: notAfter, sans: sans };
+  }
+  async function sha256Hex(der) {
+    if (!crypto || !crypto.subtle) return '(WebCrypto non disponibile)';
+    var buf = await crypto.subtle.digest('SHA-256', der);
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0').toUpperCase(); }).join(':');
+  }
+  async function run() {
+    var res = validatePem(inp.value);
+    if (!res) { out.innerHTML = '<p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p>'; return; }
+    if (!res.ok) { out.innerHTML = '<p class="dns-diff"><b>Errore PEM:</b> ' + esc(res.error) + '</p>'; return; }
+    var htmlOut = '<p class="dns-ok"><b>Busta PEM valida:</b> ' + res.blocks.length + ' blocco/i rilevati.</p>';
+    for (var i = 0; i < res.blocks.length; i++) {
+      var b = res.blocks[i];
+      var fp = await sha256Hex(b.der);
+      htmlOut += '<h3>Blocco #' + (i + 1) + ': ' + esc(b.label) + ' (' + b.der.length + ' byte DER)</h3>';
+      if (b.label === 'CERTIFICATE') {
+        try {
+          var c = parseCert(b.der);
+          var days = c.notAfter ? Math.ceil((c.notAfter.getTime() - Date.now()) / 86400000) : null;
+          var st = days === null ? 'n/d' : (days <= 0 ? 'SCADUTO (' + days + 'g)' : days <= 15 ? 'URGENTE (' + days + 'g)' : 'Valido (' + days + ' giorni)');
+          htmlOut += '<table>'
+            + '<tr><th>Subject</th><td><code>' + esc(c.subject) + '</code></td></tr>'
+            + '<tr><th>Issuer</th><td><code>' + esc(c.issuer) + '</code></td></tr>'
+            + '<tr><th>Validità</th><td>' + esc(c.notBefore ? c.notBefore.toISOString().slice(0, 10) : 'n/d') + ' -> ' + esc(c.notAfter ? c.notAfter.toISOString().slice(0, 10) : 'n/d') + ' (<b>' + esc(st) + '</b>)</td></tr>'
+            + '<tr><th>SAN (' + c.sans.length + ')</th><td><code>' + esc(c.sans.join(', ') || 'nessuno') + '</code></td></tr>'
+            + '<tr><th>SHA-256</th><td><code style="word-break:break-all">' + esc(fp) + '</code></td></tr>'
+            + '</table>';
+        } catch (e) {
+          htmlOut += '<p class="dns-diff">Busta valida ma parsing X.509 parziale: ' + esc(e.message) + '</p>';
+        }
+      } else {
+        htmlOut += '<p>SHA-256 DER: <code style="word-break:break-all">' + esc(fp) + '</code></p>';
+      }
+    }
+    out.innerHTML = htmlOut;
+  }
+  inp.addEventListener('input', run);
+})();""",
+    },
+    {
+        "slug": "calcolatore-rinnovo-47-giorni", "fn": "custom", "icon": "clock",
+        "title": "Calcolatore rinnovo TLS & prontezza 47 giorni (SC-081v3)",
+        "tagline": "Calcola la data di rinnovo consigliata e la compatibilità con la roadmap CA/Browser Forum SC-081v3 (200g -> 100g -> 47g).",
+        "related": ["certmate-certificati-47-giorni-e-ari", "cos-e-certmate-gestione-certificati-tls", "come-funziona-lets-encrypt-acme", "certificato-tls-scaduto-cosa-fare"],
+        "custom_html": """<div class="tool-box">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+    <label style="flex:1;min-width:170px;font-size:13px;color:var(--text-dim)">Data scadenza certificato (notAfter)<input id="ren-date" type="date" style="margin-top:4px"></label>
+    <label style="width:160px;font-size:13px;color:var(--text-dim)">Anticipo rinnovo (giorni)<input id="ren-lead" type="number" min="1" max="90" value="15" style="margin-top:4px"></label>
+  </div>
+  <p class="tool-privacy">Calcolo 100% locale secondo la tabella ufficiale <b>CA/Browser Forum SC-081v3</b> (200g dal 2026-03-15, 100g dal 2027-03-15, 47g dal 2029-03-15).</p>
+  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Seleziona la data di scadenza del certificato per calcolare la finestra di rinnovo e la prontezza 47 giorni.</p></div>
+</div>""",
+        "custom_js": """(function () {
+  var dEl = document.getElementById('ren-date');
+  var lEl = document.getElementById('ren-lead');
+  var out = document.getElementById('tool-out');
+  var def = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
+  dEl.value = def;
+  var CAPS = [
+    { from: Date.UTC(2029, 2, 15), maxDays: 47, label: '2029-03-15 (47 giorni)' },
+    { from: Date.UTC(2027, 2, 15), maxDays: 100, label: '2027-03-15 (100 giorni)' },
+    { from: Date.UTC(2026, 2, 15), maxDays: 200, label: '2026-03-15 (200 giorni)' },
+  ];
+  function maxCapOn(ts) {
+    for (var i = 0; i < CAPS.length; i++) if (ts >= CAPS[i].from) return CAPS[i].maxDays;
+    return 398;
+  }
+  function run() {
+    if (!dEl.value) return;
+    var notAfter = new Date(dEl.value + 'T00:00:00Z');
+    var now = new Date();
+    var lead = Math.max(1, Math.min(90, parseInt(lEl.value, 10) || 15));
+    var daysLeft = Math.ceil((notAfter.getTime() - now.getTime()) / 86400000);
+    var renewBy = new Date(notAfter.getTime() - lead * 86400000);
+    var ariStart = new Date(notAfter.getTime() - Math.max(7, Math.round(Math.max(1, daysLeft) / 3)) * 86400000);
+    var capNow = maxCapOn(now.getTime());
+    var capAtExp = maxCapOn(notAfter.getTime());
+    var cls = daysLeft <= 0 ? 'dns-diff' : (daysLeft <= lead ? 'dns-diff' : 'dns-ok');
+    out.innerHTML = '<p class="' + cls + '"><b>' + (daysLeft <= 0 ? 'Certificato SCADUTO (' + daysLeft + ' giorni)' : 'Giorni rimanenti: ' + daysLeft) + '</b> · Rinnova entro il <b>' + renewBy.toISOString().slice(0, 10) + '</b></p>'
+      + '<table>'
+      + '<tr><th>Scadenza (notAfter)</th><td><code>' + dEl.value + '</code></td></tr>'
+      + '<tr><th>Rinnova entro (anticipo ' + lead + 'g)</th><td><code>' + renewBy.toISOString().slice(0, 10) + '</code></td></tr>'
+      + '<tr><th>Finestra tipica ACME / ARI (1/3)</th><td><code>' + ariStart.toISOString().slice(0, 10) + '</code></td></tr>'
+      + '<tr><th>Cap SC-081v3 oggi / a scadenza</th><td><code>' + capNow + ' giorni</code> oggi · <code>' + capAtExp + ' giorni</code> alla scadenza</td></tr>'
+      + '</table>'
+      + '<p>Con il cap a <b>47 giorni</b> il rinnovo manuale non scala: usa ACME automatizzato con supporto ARI (es. CertMate o certbot systemd timer).</p>';
+  }
+  dEl.addEventListener('input', run);
+  lEl.addEventListener('input', run);
+  run();
+})();""",
+    },
+    {
+        "slug": "validatore-hostname-san", "fn": "custom", "icon": "globe",
+        "title": "Validatore Hostname / SAN (RFC 6125)",
+        "tagline": "Verifica quali hostname sono coperti da un elenco di SAN (wildcard, IDN Punycode, IP literal) secondo RFC 6125.",
+        "related": ["certificato-wildcard-e-san", "errore-err-cert-authority-invalid", "cos-e-certmate-gestione-certificati-tls"],
+        "custom_html": """<div class="tool-box">
+  <label style="display:block;font-size:13px;color:var(--text-dim)">SAN del certificato (uno per riga o separati da virgola)<input id="san-list" type="text" value="*.esempio.it, esempio.it, 192.0.2.10" style="margin-top:4px" spellcheck="false"></label>
+  <label style="display:block;margin-top:10px;font-size:13px;color:var(--text-dim)">Hostname / IP da testare (separati da virgola o spazio)<input id="host-list" type="text" value="esempio.it, api.esempio.it, a.b.esempio.it, 192.0.2.10" style="margin-top:4px" spellcheck="false"></label>
+  <p class="tool-privacy">Regole <b>RFC 6125</b> client-side: il wildcard copre una sola label a sinistra (<code>a.b.esempio.it</code> non è coperto da <code>*.esempio.it</code>) e gli IP richiedono SAN di tipo IP.</p>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
+</div>""",
+        "custom_js": """(function () {
+  var sEl = document.getElementById('san-list');
+  var hEl = document.getElementById('host-list');
+  var out = document.getElementById('tool-out');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function isIp(h) { return /^[\\d.]+$/.test(h) || /^[0-9a-fA-F:]+$/.test(h); }
+  function matchPat(pat, host) {
+    pat = pat.toLowerCase().replace(/\\.$/, '');
+    host = host.toLowerCase().replace(/\\.$/, '');
+    if (pat === host) return { ok: true, why: 'match esatto (' + pat + ')' };
+    if (pat.indexOf('*.') !== 0) return { ok: false, why: 'nessun wildcard a sinistra' };
+    if ((pat.match(/\\*/g) || []).length !== 1) return { ok: false, why: 'wildcard multipli non ammessi' };
+    var rest = pat.slice(2), pLab = rest.split('.'), hLab = host.split('.');
+    if (pLab.length < 2) return { ok: false, why: 'wildcard su TLD rifiutato' };
+    if (hLab.length !== pLab.length + 1) return { ok: false, why: 'profondità label diversa (wildcard copre 1 solo livello)' };
+    if (hLab.slice(1).join('.') !== rest) return { ok: false, why: 'suffisso diverso' };
+    return { ok: true, why: 'wildcard ' + pat };
+  }
+  function run() {
+    var sans = sEl.value.split(/[\\s,;]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
+    var hosts = hEl.value.split(/[\\s,;]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
+    if (!sans.length || !hosts.length) { out.innerHTML = '<p class="tool-empty">Inserisci almeno un SAN e un hostname da verificare.</p>'; return; }
+    var rows = hosts.map(function (h) {
+      var ascii = /^[\\x00-\\x7f]*$/.test(h);
+      var hit = null, reason = 'nessun SAN copre questo hostname';
+      if (!ascii) { reason = 'contiene Unicode non-ASCII: converti in formato Punycode ASCII'; }
+      else if (isIp(h)) {
+        if (sans.indexOf(h) !== -1) { hit = h; reason = 'match IP SAN esatto'; }
+        else reason = 'nessun iPAddress SAN per ' + h;
+      } else {
+        for (var i = 0; i < sans.length; i++) {
+          if (isIp(sans[i])) continue;
+          var r = matchPat(sans[i], h);
+          if (r.ok) { hit = sans[i]; reason = r.why; break; }
+        }
+      }
+      return '<tr><td><code>' + esc(h) + '</code></td><td><b>' + (hit ? 'COPERTO' : 'NON COPERTO') + '</b></td><td>' + esc(reason) + '</td></tr>';
+    }).join('');
+    out.innerHTML = '<table><tr><th>Hostname</th><th>Esito RFC 6125</th><th>Dettaglio</th></tr>' + rows + '</table>';
+  }
+  sEl.addEventListener('input', run);
+  hEl.addEventListener('input', run);
+  run();
+})();""",
+    },
+    {
+        "slug": "acme-dns-01", "fn": "custom", "icon": "lock",
+        "title": "Calcolatore ACME DNS-01 Challenge (RFC 8555)",
+        "tagline": "Calcola il valore TXT esatto per _acme-challenge.<dominio> dal token ACME e dalla account key JWK (RFC 7638), 100% nel browser.",
+        "related": ["come-funziona-lets-encrypt-acme", "cos-e-certmate-gestione-certificati-tls", "tipi-di-record-dns"],
+        "custom_html": """<div class="tool-box">
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <input id="acme-dom" type="text" value="esempio.it" placeholder="esempio.it" style="flex:1;min-width:160px" aria-label="Dominio">
+    <input id="acme-tok" type="text" value="evaGxfADs6pSRb2LAv9IZf17Dt3juxGJ-PCt92wr-oA" placeholder="Token ACME (16-200 caratteri base64url)" style="flex:2;min-width:220px" aria-label="Token ACME">
+  </div>
+  <textarea id="acme-jwk" rows="4" placeholder='Incolla JWK pubblico (es. {"kty":"EC","crv":"P-256","x":"...","y":"..."})' spellcheck="false" style="width:100%;margin-top:8px;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)" aria-label="Account Key JWK"></textarea>
+  <div class="tool-ex"><button type="button" id="acme-gen" class="ex">Genera chiave RSA-2048 di prova (locale)</button></div>
+  <p class="tool-privacy">Thumbprint JWK (RFC 7638) e digest <code>SHA-256</code> calcolati con <b>Web Crypto API</b> locale: nessuna chiave lascia il browser.</p>
+  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Incolla il JWK pubblico dell'account ACME o genera una chiave di prova per vedere il record TXT.</p></div>
+</div>""",
+        "custom_js": """(function () {
+  var dEl = document.getElementById('acme-dom');
+  var tEl = document.getElementById('acme-tok');
+  var jEl = document.getElementById('acme-jwk');
+  var gBtn = document.getElementById('acme-gen');
+  var out = document.getElementById('tool-out');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function b64u(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+  }
+  async function sha256(str) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  }
+  function canonJwk(jwk) {
+    var req = { RSA: ['e', 'kty', 'n'], EC: ['crv', 'kty', 'x', 'y'], OKP: ['crv', 'kty', 'x'] };
+    var keys = req[jwk.kty];
+    if (!keys) throw new Error('kty non supportato: ' + jwk.kty);
+    var o = {};
+    for (var i = 0; i < keys.length; i++) {
+      if (!jwk[keys[i]]) throw new Error('Campo JWK mancante: ' + keys[i]);
+      o[keys[i]] = jwk[keys[i]];
+    }
+    return JSON.stringify(o);
+  }
+  async function run() {
+    var tok = tEl.value.trim(), jTxt = jEl.value.trim();
+    if (!jTxt) return;
+    try {
+      if (!/^[A-Za-z0-9_-]{16,200}$/.test(tok)) throw new Error('Token non valido (attesi 16-200 caratteri base64url).');
+      var jwk = JSON.parse(jTxt);
+      var thumb = b64u(await sha256(canonJwk(jwk)));
+      var keyAuth = tok + '.' + thumb;
+      var txtVal = b64u(await sha256(keyAuth));
+      var dom = dEl.value.trim().toLowerCase().replace(/\\.$/, '') || 'esempio.it';
+      var recName = '_acme-challenge.' + dom;
+      out.innerHTML = '<p class="dns-ok">Record DNS-01 pronto (RFC 8555):</p>'
+        + '<table>'
+        + '<tr><th>Nome record TXT</th><td><code>' + esc(recName) + '</code></td></tr>'
+        + '<tr><th>Valore TXT</th><td><code style="word-break:break-all">' + esc(txtVal) + '</code></td></tr>'
+        + '<tr><th>JWK Thumbprint (RFC 7638)</th><td><code style="word-break:break-all">' + esc(thumb) + '</code></td></tr>'
+        + '</table>'
+        + '<p>Verifica propagazione da terminale: <code>dig +short TXT ' + esc(recName) + '</code></p>';
+    } catch (e) {
+      out.innerHTML = '<p class="dns-diff"><b>Errore:</b> ' + esc(e.message) + '</p>';
+    }
+  }
+  gBtn.addEventListener('click', async function () {
+    var kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+    var pub = await crypto.subtle.exportKey('jwk', kp.publicKey);
+    jEl.value = JSON.stringify({ kty: pub.kty, n: pub.n, e: pub.e });
+    run();
+  });
+  dEl.addEventListener('input', run);
+  tEl.addEventListener('input', run);
+  jEl.addEventListener('input', run);
+})();""",
+    },
+    {
+        "slug": "verifica-spf-dmarc", "fn": "spf_dmarc", "icon": "lock",
+        "title": "Ispettore SPF & DMARC offline",
+        "tagline": "Incolla un record TXT v=spf1 o v=DMARC1: conta i 10 DNS lookup RFC 7208, intercetta +all, p=none e report rua mancanti in 0ms.",
+        "placeholder": "v=spf1 include:_spf.google.com ~all",
+        "examples": [
+            "v=spf1 include:_spf.google.com ip4:203.0.113.10 -all",
+            "v=spf1 include:_spf.google.com +all",
+            "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:dmarc@esempio.it",
+            "v=DMARC1; p=none; pct=50",
+        ],
+        "related": ["spf-dkim-dmarc", "spf-limite-10-dns-lookup-flattening", "dmarc-senza-rompere-la-posta", "perche-email-in-spam"],
+    },
+    {
+        "slug": "verifica-csp", "fn": "csp", "icon": "lock",
+        "title": "Grader Content-Security-Policy (AGSSH / OWASP)",
+        "tagline": "Incolla il tuo header Content-Security-Policy: voto A+..F offline, controllo unsafe-inline, unsafe-eval, wildcard e conformità AGSSH.",
+        "placeholder": "Content-Security-Policy: default-src 'none'; script-src 'self'",
+        "examples": [
+            "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+            "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'",
+            "default-src *; script-src 'unsafe-inline' 'unsafe-eval'",
+        ],
+        "related": ["csp-content-security-policy-nonce-strict-dynamic", "agssh-verifica-deterministica-air-gap-siti-statici", "cos-e-agssh-hardening-siti-statici"],
+    },
 ]
 
 # entry id -> (relative url from q/<slug>/, banner label)
@@ -1162,6 +1520,14 @@ TOOL_BANNERS = {
     "apple-silicon-o-gpu-nvidia": ("../../tools/calcolatore-vram-llm/", "calc", "Calcola VRAM e RAM per il tuo LLM locale"),
     "ram-vram-llm": ("../../tools/calcolatore-vram-llm/", "calc", "Calcola VRAM e RAM per il tuo LLM locale"),
     "docker-compose": ("../../tools/linter-docker-compose/", "lock", "Controlla la sicurezza del tuo docker-compose.yml"),
+    "certmate": ("../../tools/decoder-certificato-pem/", "lock", "Decodifica un certificato PEM offline"),
+    "repo-certmate-47-day-ari": ("../../tools/calcolatore-rinnovo-47-giorni/", "clock", "Calcola la prontezza 47 giorni (SC-081v3)"),
+    "certificato-scaduto": ("../../tools/calcolatore-rinnovo-47-giorni/", "clock", "Calcola la finestra di rinnovo TLS"),
+    "wildcard-san": ("../../tools/validatore-hostname-san/", "globe", "Testa i tuoi wildcard SAN (RFC 6125)"),
+    "come-funziona-acme": ("../../tools/acme-dns-01/", "lock", "Calcola il record TXT ACME DNS-01"),
+    "spf-dkim-dmarc": ("../../tools/verifica-spf-dmarc/", "lock", "Audita subito il tuo record SPF o DMARC offline"),
+    "csp-strict-nonce-dynamic": ("../../tools/verifica-csp/", "lock", "Valuta la tua Content-Security-Policy (A+..F)"),
+    "agssh": ("../../tools/verifica-csp/", "lock", "Testa la tua CSP contro AGSSH / OWASP"),
 }
 
 
@@ -1240,6 +1606,7 @@ def build_tools(db, entries, site) -> list:
       else if (FN === 'chmod') md = FabTools.explainChmod(v);
       else if (FN === 'jwt') md = FabTools.decodeJwt(v);
       else if (FN === 'epoch') md = FabTools.explainEpoch(v);
+      else if (FN === 'spf_dmarc' || FN === 'csp') {{ var hit = FabTools.detect(v); md = hit && hit.answer; }}
     }} catch (e) {{ md = null; }}
     out.innerHTML = md
       ? miniMd(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button></div>'

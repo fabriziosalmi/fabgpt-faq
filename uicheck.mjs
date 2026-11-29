@@ -339,6 +339,21 @@ try {
   })()`);
   check(rDiag.spfOk && rDiag.vramOk, 'Home Paste-to-Diagnose: SPF Inspector + LLM VRAM omnibar 0ms', JSON.stringify(rDiag));
 
+  // Interactive regression test 11: New PKI & Security /tools/ pages (RFC 6125 + 47-day + SPF/DMARC)
+  await go('/tools/validatore-hostname-san/', 'obsidian', 1280);
+  const rSan = await ev(`(() => {
+    const t = document.getElementById('tool-out').innerText;
+    return { ok: /COPERTO/.test(t) && /NON COPERTO/.test(t) };
+  })()`);
+  check(rSan.ok, 'Tools /tools/validatore-hostname-san/: RFC 6125 live table renders', JSON.stringify(rSan));
+
+  await go('/tools/calcolatore-rinnovo-47-giorni/', 'obsidian', 1280);
+  const rRen = await ev(`(() => {
+    const t = document.getElementById('tool-out').innerText;
+    return { ok: /SC-081v3/i.test(t) && /Rinnova entro/i.test(t) };
+  })()`);
+  check(rRen.ok, 'Tools /tools/calcolatore-rinnovo-47-giorni/: SC-081v3 schedule renders', JSON.stringify(rRen));
+
   ws.close();
 } finally {
   chrome.kill();
