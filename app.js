@@ -1402,6 +1402,10 @@
         'Tutti questi strumenti girano **in locale nel tuo browser in <1ms** (zero dati inviati in rete). Tocca un esempio per provarlo subito o scrivi il tuo input:',
         null,
         [
+          { label: 'SPF Inspector (10 lookup)', q: 'v=spf1 include:_spf.google.com ~all' },
+          { label: 'DMARC Inspector', q: 'v=DMARC1; p=quarantine; rua=mailto:dmarc@esempio.it' },
+          { label: 'CSP AGSSH Grader', q: "Content-Security-Policy: default-src 'self'; script-src 'unsafe-inline'" },
+          { label: 'VRAM LLM · Qwen 32B Q4', q: 'qwen 32b q4 16k' },
           { label: 'Subnet CIDR · 10.0.0.0/22', q: '10.0.0.0/22' },
           { label: 'Cron · */15 * * * *', q: '*/15 * * * *' },
           { label: 'Permessi · chmod 640', q: 'chmod 640' },

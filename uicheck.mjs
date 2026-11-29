@@ -324,6 +324,21 @@ try {
   })()`);
   check(rEn.matched, 'Home EN bridge: "my ssl certificate expired" routes to certificato-scaduto', JSON.stringify(rEn));
 
+  // Interactive regression test 10: Paste-to-Diagnose (SPF Inspector + LLM VRAM Calculator)
+  const rDiag = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = 'v=spf1 include:_spf.google.com +all';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const spfOmni = document.getElementById('omnibar').textContent;
+    inp.value = 'qwen 32b q4';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const vramOmni = document.getElementById('omnibar').textContent;
+    return { spfOk: /SPF Inspector/i.test(spfOmni) && /CRITICO/i.test(spfOmni), vramOk: /VRAM LLM 32B Q4/i.test(vramOmni) };
+  })()`);
+  check(rDiag.spfOk && rDiag.vramOk, 'Home Paste-to-Diagnose: SPF Inspector + LLM VRAM omnibar 0ms', JSON.stringify(rDiag));
+
   ws.close();
 } finally {
   chrome.kill();
