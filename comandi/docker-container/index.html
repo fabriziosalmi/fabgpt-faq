@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/docker-container/index.html | fp:98230f975e1fa4bf -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/docker-container/index.html | fp:f9de71eb2e0e2eab -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -85,6 +85,13 @@
 <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Comandi</a> › <span>Docker: container, log e diagnosi</span></nav>
 <h1>Docker: container, log e diagnosi</h1>
 <p class="intro">Ciclo di vita, log, exec, risorse e il debug dei container che muoiono. Ogni comando è verificato e copiabile; in <a href="../../">chat</a> basta descrivere cosa vuoi fare.</p>
+<div class="qa-actions" style="margin:0 0 14px">
+  <button type="button" class="qa-pdf-btn" id="export-cheatsheet-pdf" title="Esporta Cheat-Sheet A4 2 colonne in PDF offline">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+    <span>Esporta Cheat-Sheet PDF</span>
+  </button>
+  <button type="button" class="qa-pdf-btn qa-typ-btn" id="export-cheatsheet-typ" title="Scarica sorgente Typst (.typ)"><span>.typ</span></button>
+</div>
 <details class="toc"><summary>31 comandi in questa pagina</summary><ul><li><a href="#docker_container_list_running">Come vedo i container attivi?</a></li><li><a href="#docker_container_list_all">Come vedo anche i container fermi?</a></li><li><a href="#docker_container_start">Come avvio un container fermo?</a></li><li><a href="#docker_container_stop">Come fermo un container in modo pulito?</a></li><li><a href="#docker_container_kill">Come uccido un container bloccato?</a></li><li><a href="#docker_container_restart">Come riavvio un container?</a></li><li><a href="#docker_container_recreate">Come ricreo un container senza perdere i dati?</a></li><li><a href="#docker_container_rm">Come elimino un container?</a></li><li><a href="#docker_container_prune">Come elimino tutti i container fermi in un colpo?</a></li><li><a href="#docker_container_inspect">Come vedo la configurazione completa di un container?</a></li><li><a href="#docker_container_healthcheck">Come controllo l&#x27;healthcheck di un container?</a></li><li><a href="#docker_container_exec">Come entro dentro un container?</a></li><li><a href="#docker_container_cp">Come copio file da e verso un container?</a></li><li><a href="#docker_container_stats">Come vedo quanta CPU e RAM usano i container?</a></li><li><a href="#docker_container_top">Come vedo i processi dentro un container?</a></li><li><a href="#docker_container_update_limits">Come cambio i limiti di risorse a un container avviato?</a></li><li><a href="#docker_logs_tail">Come vedo le ultime righe di log di un container?</a></li><li><a href="#docker_logs_follow">Come seguo i log di un container in diretta?</a></li><li><a href="#docker_logs_since">Come filtro i log di un container per periodo o testo?</a></li><li><a href="#docker_logs_truncate">Come svuoto il log di un container cresciuto troppo?</a></li><li><a href="#docker_debug_crashloop">Il container continua a riavviarsi: come lo debuggo?</a></li><li><a href="#docker_debug_oom">Come capisco se un container è stato ucciso per memoria (OOM)?</a></li><li><a href="#docker_debug_exit_codes">Cosa significano gli exit code dei container?</a></li><li><a href="#glances_docker_web">Come avvio Glances con la web UI in Docker?</a></li><li><a href="#n8n_docker">Come avvio n8n con Docker?</a></li><li><a href="#plex_claim_headless">Come faccio il primo setup di Plex su server headless?</a></li><li><a href="#docker_hello">Come verifico che Docker funzioni?</a></li><li><a href="#kubectl_auth_can_i">Come verifico i permessi RBAC effettivi di un ServiceAccount su Kubernetes?</a></li><li><a href="#kubectl_events_sorted">Come vedo gli eventi recenti di un namespace Kubernetes ordinati per timestamp?</a></li><li><a href="#kubectl_top_pods">Come vedo i Pod Kubernetes che stanno consumando più RAM o CPU in tempo reale?</a></li><li><a href="#kubectl_rollout_undo">Come faccio il rollback immediato di un Deployment Kubernetes alla revisione precedente?</a></li></ul></details>
 <section class="cmd-card" id="docker_container_list_running">
 <h2><a class="anchor" href="#docker_container_list_running">#</a> Come vedo i container attivi?</h2>
@@ -304,9 +311,10 @@ document.addEventListener('click', function (e) {
   });
 });
 </script>
+<script src="../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../palette.js?v=b1fadb07" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:comandi/docker-container/index.html | fp:98230f975e1fa4bf | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:comandi/docker-container/index.html | fp:f9de71eb2e0e2eab | https://chat.fabriziosalmi.com/ -->

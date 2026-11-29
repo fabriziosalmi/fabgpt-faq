@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/systemd-journal/index.html | fp:542afddf995e8f40 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/systemd-journal/index.html | fp:ad07687eb9d46a05 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -85,6 +85,13 @@
 <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Comandi</a> › <span>systemd e journal</span></nav>
 <h1>systemd e journal</h1>
 <p class="intro">Servizi, unit personalizzate, timer e la lettura chirurgica dei log di journald. Ogni comando è verificato e copiabile; in <a href="../../">chat</a> basta descrivere cosa vuoi fare.</p>
+<div class="qa-actions" style="margin:0 0 14px">
+  <button type="button" class="qa-pdf-btn" id="export-cheatsheet-pdf" title="Esporta Cheat-Sheet A4 2 colonne in PDF offline">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+    <span>Esporta Cheat-Sheet PDF</span>
+  </button>
+  <button type="button" class="qa-pdf-btn qa-typ-btn" id="export-cheatsheet-typ" title="Scarica sorgente Typst (.typ)"><span>.typ</span></button>
+</div>
 <details class="toc"><summary>20 comandi in questa pagina</summary><ul><li><a href="#systemd_status">Come vedo lo stato di un servizio?</a></li><li><a href="#systemd_restart">Come riavvio (o fermo) un servizio systemd?</a></li><li><a href="#systemd_reload">Come ricarico la config di un servizio senza riavviarlo?</a></li><li><a href="#systemd_enable">Come faccio partire un servizio al boot (o lo tolgo)?</a></li><li><a href="#systemd_failed">Come vedo i servizi falliti (e resetto lo stato)?</a></li><li><a href="#systemd_mask">A cosa serve systemctl mask (e come lo tolgo)?</a></li><li><a href="#systemd_unit_create">Come creo un servizio systemd per un mio script?</a></li><li><a href="#systemd_override">Come modifico un&#x27;unit di sistema senza toccare l&#x27;originale?</a></li><li><a href="#systemd_timer">Come creo un timer systemd al posto di cron?</a></li><li><a href="#journal_service">Come leggo i log di un servizio con journalctl?</a></li><li><a href="#journal_boot">Come vedo i log del boot (anche di quello precedente)?</a></li><li><a href="#journal_priority">Come filtro il journal per soli errori?</a></li><li><a href="#journal_vacuum">Il journal occupa gigabyte: come lo riduco?</a></li><li><a href="#journal_persistent">Come rendo persistente il journal tra i riavvii?</a></li><li><a href="#kernel_dmesg">Come leggo i messaggi del kernel (dmesg)?</a></li><li><a href="#systemd_analyze_security">Come controllo il livello di esposizione e sandboxing di un servizio systemd?</a></li><li><a href="#journalctl_vacuum_size">Come libero spazio dai log di journald mantenendo solo gli ultimi 500MB?</a></li><li><a href="#podman_quadlet_reload">Come applico e avvio un nuovo file `.container` di Podman Quadlet in modalità rootless?</a></li><li><a href="#systemctl_list_sockets_all">Elencare tutti i socket gestiti da systemd Socket Activation</a></li><li><a href="#systemd_analyze_blame_boot">Scoprire quali servizi rallentano il boot di Linux con systemd-analyze</a></li></ul></details>
 <section class="cmd-card" id="systemd_status">
 <h2><a class="anchor" href="#systemd_status">#</a> Come vedo lo stato di un servizio?</h2>
@@ -256,9 +263,10 @@ document.addEventListener('click', function (e) {
   });
 });
 </script>
+<script src="../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../palette.js?v=b1fadb07" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:comandi/systemd-journal/index.html | fp:542afddf995e8f40 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:comandi/systemd-journal/index.html | fp:ad07687eb9d46a05 | https://chat.fabriziosalmi.com/ -->

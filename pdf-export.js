@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:9a4d33adf26b3654 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:94e9f662aa49134c */
 /* FabGPT-FAQ: Lazy-loaded client-side Typst WASM PDF and .typ exporter (Enterprise v2).
  * Zero bytes of WASM or fonts are fetched on page load; assets load strictly on first PDF click.
  */
@@ -41,6 +41,8 @@
     chat: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
     alertTri: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="CURRENT" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
     checkCircle: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="CURRENT" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    terminal: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+    compass: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
   };
 
   function iconSvg(name, color) {
@@ -695,6 +697,326 @@ ${turnBlocks || (lang === 'en' ? '_No messages in this session._' : '_Nessun mes
   }
 
   // ============================================================================
+  // Builder 4: 2-Column A4 Reference Cheat-Sheet (/comandi/<slug>/)
+  // ============================================================================
+  function smartWrapCli(cmd) {
+    if (!cmd || cmd.length <= 50) return cmd || '';
+    if (cmd.includes(' | ')) {
+      const segs = cmd.split(' | ');
+      if (segs.length >= 2) {
+        const lines = [segs[0] + ' \\'];
+        for (let i = 1; i < segs.length; i++) {
+          lines.push('  | ' + segs[i] + (i < segs.length - 1 ? ' \\' : ''));
+        }
+        return lines.join('\n');
+      }
+    }
+    return cmd;
+  }
+
+  async function buildCheatSheetFromDom() {
+    const lang = getLang();
+    const title = (document.querySelector('main h1')?.innerText || document.title || 'Cheat-Sheet').trim();
+    const canonical = document.querySelector('link[rel="canonical"]')?.href || window.location.href;
+    const now = new Date();
+    const tsHuman = formatDateHuman(now, lang);
+    const tsIso = now.toISOString().replace(/\.\d+Z$/, 'Z');
+    const cardEls = Array.from(document.querySelectorAll('.cmd-card'));
+    const cards = cardEls.map((el) => {
+      const h2 = el.querySelector('h2');
+      const h2Txt = h2 ? h2.textContent.replace(/^#\s*/, '').trim() : '';
+      const cmd = (el.querySelector('pre code')?.textContent || el.querySelector('pre')?.textContent || '').trim();
+      const note = (el.querySelector('.cmd-note')?.textContent || '').trim();
+      const relA = el.querySelector('.cmd-rel a');
+      let relHref = '';
+      if (relA) {
+        try { relHref = new URL(relA.getAttribute('href') || '', window.location.href).href; } catch (_) {}
+      }
+      return { title: h2Txt, cmd, note, relHref, relLabel: relA ? relA.textContent.trim() : '' };
+    });
+
+    const sha = await sha256Hex(title + '\n' + cards.map((c) => c.cmd).join('\n'));
+    const shadows = { '/icon-term.svg': iconSvg('terminal', '#991b1b') };
+    const cardBlocks = cards.map((c, idx) => {
+      const num = String(idx + 1).padStart(2, '0');
+      const cmdClean = smartWrapCli(c.cmd).replace(/```/g, '`\\`\\`');
+      return `block(
+  breakable: false,
+  width: 100%,
+  fill: white,
+  stroke: 0.6pt + border_c,
+  radius: 4.5pt,
+  inset: (x: 9pt, y: 8pt),
+)[
+  #grid(
+    columns: (auto, 1fr),
+    gutter: 6pt,
+    align: top,
+    box(fill: accent, inset: (x: 4.5pt, y: 2pt), radius: 2.5pt)[
+      #text(font: "JetBrains Mono", size: 7pt, weight: "bold", fill: white, number-width: "tabular")[${num}]
+    ],
+    text(size: 8.4pt, weight: "bold", fill: ink_strong)[${esc(c.title)}]
+  )
+  #v(4pt)
+  #block(
+    width: 100%,
+    radius: (right: 3.5pt, left: 0pt),
+    fill: surface,
+    stroke: (left: 2.2pt + accent, rest: 0.5pt + border_c),
+    inset: (x: 7pt, y: 5pt),
+  )[
+    #set text(font: "JetBrains Mono", size: 7.2pt, fill: ink_strong)
+    \`\`\`bash
+${cmdClean}
+\`\`\`
+  ]
+  #v(3pt)
+  #text(size: 7.6pt, fill: ink_muted)[${esc(c.note)}]
+  ${c.relHref ? `#v(2pt)\n  #text(size: 6.8pt, fill: ink_subtle)[Runbook: #link("${c.relHref}")[${esc(c.relLabel)}]]` : ''}
+]`;
+    });
+
+    const typ = `${designPreamble({
+      accent: '#b91c1c',
+      docTitle: title,
+      docId: `${BRAND.name} Cheat-Sheet · ${slugify(title).slice(0, 24)}`,
+      docLabel: 'A4 REFERENCE CHEAT-SHEET',
+      lang,
+      marginX: '12mm',
+      bodySize: '8.3pt',
+    })}
+
+#place(hide[#heading(level: 1, outlined: true)[${esc(title)}]])
+
+#header_card[
+  #grid(
+    columns: (1fr, auto),
+    align: horizon,
+    [
+      #icon_pill(rgb("#fee2e2"), rgb("#991b1b"), "/icon-term.svg", "A4 REFERENCE CHEAT-SHEET")
+      #h(4pt)
+      #pill(rgb("#e2e8f0"), rgb("#334155"), "${cards.length} ${lang === 'en' ? 'COMMANDS' : 'COMANDI VERIFICATI'}")
+    ],
+    text(size: 7.2pt, fill: ink_subtle, number-width: "tabular")[${tsHuman}]
+  )
+  #v(4pt)
+  #text(size: 13pt, weight: "bold", fill: ink_strong)[${esc(title)}]
+  #v(2pt)
+  #text(size: 7.3pt, fill: ink_muted)[#link("${canonical}")[${esc(canonical.replace(/^https?:\/\//, ''))}]]
+]
+
+#v(7pt)
+
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 8pt,
+  ${cardBlocks.join(',\n  ')}
+)
+
+#v(6pt)
+#colophon[
+  *${lang === 'en' ? 'Deterministic Provenance' : 'Sigillo di provenienza deterministica'}:* Engine ${BRAND.engineVersion} · Zero-LLM · Air-Gapped · ISO-8601: \`${tsIso}\` · SHA-256: \`${formatHashShort(sha)}\`
+]
+`;
+    return { typ, shadows, filename: `fabgpt-cheatsheet-${slugify(title)}` };
+  }
+
+  // ============================================================================
+  // Builder 5: Well-Known Ports Reference Sheet (/porta/)
+  // ============================================================================
+  async function buildPortsSheetFromDom() {
+    const lang = getLang();
+    const title = (document.querySelector('main h1')?.innerText || 'Porte well-known').trim();
+    const canonical = document.querySelector('link[rel="canonical"]')?.href || window.location.href;
+    const now = new Date();
+    const tsHuman = formatDateHuman(now, lang);
+    const tsIso = now.toISOString().replace(/\.\d+Z$/, 'Z');
+    const trs = Array.from(document.querySelectorAll('table.pt tbody tr'));
+    const rows = trs.map((tr) => {
+      const tds = Array.from(tr.querySelectorAll('td'));
+      return {
+        port: (tds[0]?.textContent || '').trim(),
+        proto: (tds[1]?.textContent || '').trim(),
+        svc: (tds[2]?.textContent || '').trim(),
+        desc: (tds[3]?.textContent || '').trim(),
+      };
+    });
+    const sha = await sha256Hex(rows.map((r) => `${r.port}/${r.proto}`).join(','));
+    const shadows = { '/icon-term.svg': iconSvg('terminal', '#1e40af') };
+
+    const rowTyp = rows
+      .map(
+        (r) =>
+          `  text(font: "JetBrains Mono", size: 7.5pt, weight: "bold", fill: ink_strong, number-width: "tabular")[${esc(r.port)}], text(font: "JetBrains Mono", size: 7.2pt, fill: ink_subtle)[${esc(r.proto)}], text(size: 7.8pt, weight: "semibold", fill: ink_strong)[${esc(r.svc)}], text(size: 7.5pt, fill: ink_muted)[${esc(r.desc)}],`
+      )
+      .join('\n');
+
+    const typ = `${designPreamble({
+      accent: '#1d4ed8',
+      docTitle: title,
+      docId: `${BRAND.name} Ports · ${rows.length} ports`,
+      docLabel: 'WELL-KNOWN PORTS REFERENCE SHEET',
+      lang,
+      marginX: '14mm',
+      bodySize: '8.4pt',
+    })}
+
+#place(hide[#heading(level: 1, outlined: true)[${esc(title)}]])
+
+#header_card[
+  #grid(
+    columns: (1fr, auto),
+    align: horizon,
+    [
+      #icon_pill(rgb("#dbeafe"), rgb("#1e40af"), "/icon-term.svg", "A4 PORTS REFERENCE SHEET")
+      #h(4pt)
+      #pill(rgb("#e2e8f0"), rgb("#334155"), "${rows.length} PORTE TCP/UDP")
+    ],
+    text(size: 7.2pt, fill: ink_subtle, number-width: "tabular")[${tsHuman}]
+  )
+  #v(4pt)
+  #text(size: 13pt, weight: "bold", fill: ink_strong)[${esc(title)}]
+  #v(2pt)
+  #text(size: 7.4pt, fill: ink_muted)[#link("${canonical}")[${esc(canonical.replace(/^https?:\/\//, ''))}]]
+]
+
+#v(6pt)
+
+#table(
+  columns: (auto, auto, auto, 1fr),
+  inset: (x: 6pt, y: 4pt),
+  align: (right, center, left, left),
+  fill: (_, y) => if y == 0 { rgb("#f1f5f9") } else if calc.odd(y) { white } else { rgb("#fafbfc") },
+  stroke: 0.45pt + border_c,
+  table.header(
+    text(size: 7.5pt, weight: "bold")[Porta],
+    text(size: 7.5pt, weight: "bold")[Proto],
+    text(size: 7.5pt, weight: "bold")[Servizio],
+    text(size: 7.5pt, weight: "bold")[Descrizione operativa],
+  ),
+${rowTyp}
+)
+
+#v(5pt)
+#colophon[
+  *Sigillo di provenienza deterministica:* Engine ${BRAND.engineVersion} · Zero-LLM · Air-Gapped · ISO-8601: \`${tsIso}\` · SHA-256: \`${formatHashShort(sha)}\`
+]
+`;
+    return { typ, shadows, filename: 'fabgpt-porte-well-known' };
+  }
+
+  // ============================================================================
+  // Builder 6: Multi-Page Playbook with Automatic #outline() (/percorsi/<slug>/)
+  // ============================================================================
+  async function buildPlaybookFromDom() {
+    const lang = getLang();
+    const title = (document.querySelector('main h1')?.innerText || document.title || 'Playbook').trim();
+    const intro = (document.querySelector('main p.intro')?.innerText || '').trim();
+    const canonical = document.querySelector('link[rel="canonical"]')?.href || window.location.href;
+    const now = new Date();
+    const tsHuman = formatDateHuman(now, lang);
+    const tsIso = now.toISOString().replace(/\.\d+Z$/, 'Z');
+    const stepEls = Array.from(document.querySelectorAll('#steps li'));
+    const steps = stepEls.map((li) => {
+      const a = li.querySelector('a');
+      const p = li.querySelector('p');
+      const chk = li.querySelector('.step-check');
+      let href = '';
+      if (a) {
+        try { href = new URL(a.getAttribute('href') || '', window.location.href).href; } catch (_) {}
+      }
+      return {
+        title: a ? a.textContent.trim() : '',
+        href,
+        desc: p ? p.textContent.trim() : '',
+        done: !!(chk && chk.checked),
+      };
+    });
+    const sha = await sha256Hex(title + '\n' + steps.map((s) => s.title).join('\n'));
+    const shadows = { '/icon-compass.svg': iconSvg('compass', '#3730a3') };
+
+    const stepBlocks = steps
+      .map((s, idx) => {
+        const num = String(idx + 1).padStart(2, '0');
+        const boxStyle = s.done
+          ? `box(width: 8pt, height: 8pt, fill: rgb("#16a34a"), stroke: 0.7pt + rgb("#15803d"), radius: 1.5pt, baseline: 1.5pt)[#align(center + horizon)[#text(size: 6pt, weight: "bold", fill: white)[✓]]]`
+          : `box(width: 8pt, height: 8pt, stroke: 0.8pt + ink_subtle, radius: 1.5pt, baseline: 1.5pt)`;
+        return `== Tappa ${num} · ${esc(s.title)}
+#block(
+  breakable: false,
+  width: 100%,
+  fill: white,
+  stroke: (left: 2.5pt + accent, rest: 0.5pt + border_c),
+  radius: (right: 4pt, left: 0pt),
+  inset: (x: 10pt, y: 7pt),
+)[
+  #grid(
+    columns: (auto, 1fr),
+    gutter: 7pt,
+    align: top,
+    ${boxStyle},
+    [
+      #text(size: 8.8pt, fill: ink)[${esc(s.desc)}]
+      ${s.href ? `#v(3pt)\n      #text(size: 7.4pt, fill: ink_subtle)[Runbook completo: #link("${s.href}")[${esc(s.href.replace(/^https?:\/\//, ''))}]]` : ''}
+    ]
+  )
+]`;
+      })
+      .join('\n\n');
+
+    const typ = `${designPreamble({
+      accent: '#4338ca',
+      docTitle: title,
+      docId: `${BRAND.name} Playbook · ${slugify(title).slice(0, 24)}`,
+      docLabel: 'OPERATIONAL PLAYBOOK',
+      lang,
+      marginX: '18mm',
+      bodySize: '9.1pt',
+    })}
+
+#place(hide[#heading(level: 1, outlined: true)[${esc(title)}]])
+
+#header_card[
+  #grid(
+    columns: (1fr, auto),
+    align: horizon,
+    [
+      #icon_pill(rgb("#e0e7ff"), rgb("#3730a3"), "/icon-compass.svg", "OPERATIONAL PLAYBOOK")
+      #h(4pt)
+      #pill(rgb("#e2e8f0"), rgb("#334155"), "${steps.length} TAPPE VERIFICATE")
+    ],
+    text(size: 7.4pt, fill: ink_subtle, number-width: "tabular")[${tsHuman}]
+  )
+  #v(5pt)
+  #text(size: 14pt, weight: "bold", fill: ink_strong)[${esc(title)}]
+  ${intro ? `#v(3pt)\n  #text(size: 8.5pt, fill: ink_muted)[${esc(intro)}]` : ''}
+  #v(3pt)
+  #text(size: 7.4pt, fill: ink_subtle)[#link("${canonical}")[${esc(canonical.replace(/^https?:\/\//, ''))}]]
+]
+
+#v(6pt)
+
+#block(breakable: false, width: 100%, fill: surface, stroke: 0.5pt + border_c, radius: 4pt, inset: (x: 11pt, y: 8pt))[
+  #outline(
+    title: text(size: 7.6pt, weight: "bold", fill: ink_subtle, tracking: 0.6pt)[INDICE DEL PERCORSO],
+    depth: 2,
+    indent: 0.8em,
+  )
+]
+
+#v(4pt)
+
+${stepBlocks}
+
+#v(6pt)
+#colophon[
+  *Sigillo di provenienza deterministica:* Engine ${BRAND.engineVersion} · Zero-LLM · Air-Gapped · ISO-8601: \`${tsIso}\` · SHA-256: \`${formatHashShort(sha)}\`
+]
+`;
+    return { typ, shadows, filename: `fabgpt-playbook-${slugify(title)}` };
+  }
+
+  // ============================================================================
   // Lazy Typst WASM Compiler Singleton (0 bytes loaded until first PDF click)
   // ============================================================================
   let compilerPromise = null;
@@ -844,6 +1166,42 @@ ${turnBlocks || (lang === 'en' ? '_No messages in this session._' : '_Nessun mes
       exportPdf(buildChatSessionFromDom, chatPdf);
       return;
     }
+    const csPdf = e.target.closest('#export-cheatsheet-pdf');
+    if (csPdf) {
+      e.preventDefault();
+      exportPdf(buildCheatSheetFromDom, csPdf);
+      return;
+    }
+    const csTyp = e.target.closest('#export-cheatsheet-typ');
+    if (csTyp) {
+      e.preventDefault();
+      exportTyp(buildCheatSheetFromDom, csTyp);
+      return;
+    }
+    const portsPdf = e.target.closest('#export-ports-pdf');
+    if (portsPdf) {
+      e.preventDefault();
+      exportPdf(buildPortsSheetFromDom, portsPdf);
+      return;
+    }
+    const portsTyp = e.target.closest('#export-ports-typ');
+    if (portsTyp) {
+      e.preventDefault();
+      exportTyp(buildPortsSheetFromDom, portsTyp);
+      return;
+    }
+    const pbPdf = e.target.closest('#export-playbook-pdf');
+    if (pbPdf) {
+      e.preventDefault();
+      exportPdf(buildPlaybookFromDom, pbPdf);
+      return;
+    }
+    const pbTyp = e.target.closest('#export-playbook-typ');
+    if (pbTyp) {
+      e.preventDefault();
+      exportTyp(buildPlaybookFromDom, pbTyp);
+      return;
+    }
   });
 
   // Automatically enhance any .tool-out-actions bar on /tools/ and /en/tools/ pages
@@ -877,6 +1235,9 @@ ${turnBlocks || (lang === 'en' ? '_No messages in this session._' : '_Nessun mes
     buildRunbookFromDom,
     buildToolReportFromDom,
     buildChatSessionFromDom,
+    buildCheatSheetFromDom,
+    buildPortsSheetFromDom,
+    buildPlaybookFromDom,
     compileToPdfBytes,
     exportPdf,
     exportTyp,
@@ -884,4 +1245,4 @@ ${turnBlocks || (lang === 'en' ? '_No messages in this session._' : '_Nessun mes
   };
 })();
 
-/* @fabgpt-provenance-end | file:pdf-export.js | fp:9a4d33adf26b3654 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:pdf-export.js | fp:94e9f662aa49134c | https://chat.fabriziosalmi.com/ */
