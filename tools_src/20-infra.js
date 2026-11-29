@@ -1,0 +1,337 @@
+/* FabGPT-FAQ: Infra, Storage & HTTP Security Air-Gapped Plugin Module (tools_src/20-infra.js).
+ * Zero external dependencies: HTTP Security Headers bundle grader (curl -sI),
+ * ZFS RAIDZ/Mirror capacity & ARC memory tuner, and Bandwidth/Backup transfer time calculator.
+ */
+(function (root) {
+  'use strict';
+  var FT = (typeof module === 'object' && module.exports) ? module.exports : root.FabTools;
+  if (!FT || typeof FT.register !== 'function') return;
+
+  /* ---------- 1. HTTP Security Headers Bundle Grader (curl -sI) ---------- */
+
+  var KNOWN_HTTP_HDRS = {
+    'strict-transport-security': 1, 'content-security-policy': 1, 'x-content-type-options': 1,
+    'x-frame-options': 1, 'referrer-policy': 1, 'permissions-policy': 1,
+    'server': 1, 'x-powered-by': 1, 'cache-control': 1, 'content-type': 1,
+    'set-cookie': 1, 'date': 1, 'vary': 1, 'etag': 1, 'location': 1,
+    'cross-origin-opener-policy': 1, 'cross-origin-resource-policy': 1, 'cross-origin-embedder-policy': 1
+  };
+
+  function parseHttpHeaders(raw) {
+    var lines = String(raw).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (lines.length < 3) return null;
+    var status = null;
+    var headers = {};
+    var cookies = [];
+    var knownCount = 0;
+    var validHdrLines = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var sm = lines[i].match(/^HTTP\/(\d(?:\.\d)?)\s+(\d{3})(?:\s+(.*))?$/i);
+      if (sm) {
+        status = 'HTTP/' + sm[1] + ' ' + sm[2] + (sm[3] ? ' ' + sm[3].trim() : '');
+        continue;
+      }
+      var hm = lines[i].match(/^([A-Za-z][A-Za-z0-9-]{1,40})\s*:\s*(.*)$/);
+      if (!hm) continue;
+      var k = hm[1].toLowerCase();
+      var v = hm[2].trim();
+      validHdrLines++;
+      if (KNOWN_HTTP_HDRS[k]) knownCount++;
+      if (k === 'set-cookie') cookies.push(v);
+      else headers[k] = headers[k] ? (headers[k] + '; ' + v) : v;
+    }
+    if (status && validHdrLines >= 2) return { status: status, headers: headers, cookies: cookies, count: validHdrLines };
+    if (!status && knownCount >= 3) return { status: null, headers: headers, cookies: cookies, count: validHdrLines };
+    return null;
+  }
+
+  function gradeHttpHeaders(parsed) {
+    var h = parsed.headers;
+    var score = 0;
+    var okList = [];
+    var warnList = [];
+    var missingFix = [];
+
+    // 1. HSTS (25 pts)
+    var hsts = h['strict-transport-security'] || '';
+    if (hsts) {
+      var ma = hsts.match(/max-age=(\d+)/i);
+      var secs = ma ? parseInt(ma[1], 10) : 0;
+      if (secs >= 31536000) {
+        score += 25;
+        okList.push('`Strict-Transport-Security`: presente (`max-age=' + secs + '`' + (/includesubdomains/i.test(hsts) ? ', includeSubDomains' : '') + ')');
+      } else {
+        score += 12;
+        warnList.push('`Strict-Transport-Security` ha `max-age=' + secs + '` (< 31536000 / 1 anno).');
+      }
+    } else {
+      warnList.push('Manca `Strict-Transport-Security` (HSTS): esposto a downgrade HTTP.');
+      missingFix.push('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+
+    // 2. CSP (25 pts)
+    var csp = h['content-security-policy'] || '';
+    if (csp) {
+      var hasUnsafeInline = /'unsafe-inline'/i.test(csp);
+      var hasUnsafeEval = /'unsafe-eval'/i.test(csp);
+      if (!hasUnsafeInline && !hasUnsafeEval) {
+        score += 25;
+        okList.push('`Content-Security-Policy`: presente e senza `unsafe-inline` / `unsafe-eval`');
+      } else {
+        score += 12;
+        warnList.push('`Content-Security-Policy` indebolita da ' + [hasUnsafeInline ? '`unsafe-inline`' : '', hasUnsafeEval ? '`unsafe-eval`' : ''].filter(Boolean).join(' e ') + '.');
+      }
+    } else {
+      warnList.push('Manca `Content-Security-Policy` (CSP): nessuna difesa browser-side contro XSS.');
+      missingFix.push("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+    }
+
+    // 3. X-Content-Type-Options (15 pts)
+    var xcto = (h['x-content-type-options'] || '').toLowerCase();
+    if (xcto === 'nosniff') {
+      score += 15;
+      okList.push('`X-Content-Type-Options: nosniff`');
+    } else {
+      warnList.push('Manca `X-Content-Type-Options: nosniff` (rischio MIME sniffing).');
+      missingFix.push('X-Content-Type-Options: nosniff');
+    }
+
+    // 4. Frame protection (15 pts: X-Frame-Options or CSP frame-ancestors)
+    var xfo = (h['x-frame-options'] || '').toUpperCase();
+    var hasFA = /frame-ancestors\s+[^;]+/i.test(csp);
+    if (hasFA || xfo === 'DENY' || xfo === 'SAMEORIGIN') {
+      score += 15;
+      okList.push('Protezione clickjacking attiva (' + (hasFA ? 'CSP `frame-ancestors`' : '`X-Frame-Options: ' + xfo + '`') + ')');
+    } else {
+      warnList.push('Manca protezione clickjacking (`frame-ancestors` in CSP o `X-Frame-Options: DENY`).');
+      missingFix.push('X-Frame-Options: DENY');
+    }
+
+    // 5. Referrer-Policy (10 pts)
+    var rp = (h['referrer-policy'] || '').toLowerCase();
+    if (rp && !/unsafe-url/i.test(rp)) {
+      score += 10;
+      okList.push('`Referrer-Policy: ' + h['referrer-policy'] + '`');
+    } else {
+      warnList.push(rp ? '`Referrer-Policy: unsafe-url` espone URL completi.' : 'Manca `Referrer-Policy` (consigliato `strict-origin-when-cross-origin`).');
+      missingFix.push('Referrer-Policy: strict-origin-when-cross-origin');
+    }
+
+    // 6. Permissions-Policy (10 pts)
+    if (h['permissions-policy']) {
+      score += 10;
+      okList.push('`Permissions-Policy`: presente');
+    } else {
+      warnList.push('Manca `Permissions-Policy` (disabilita API browser inutilizzate: camera, mic, geolocation).');
+      missingFix.push('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    }
+
+    // Penalties: info leak & cookie flags
+    var srv = h['server'] || '';
+    if (srv && /\d+\.\d+/.test(srv)) {
+      score = Math.max(0, score - 5);
+      warnList.push('Info leak: `Server: ' + srv + '` espone versione software (nascondi con `server_tokens off`).');
+    }
+    if (h['x-powered-by']) {
+      score = Math.max(0, score - 5);
+      warnList.push('Info leak: `X-Powered-By: ' + h['x-powered-by'] + '` va rimosso.');
+    }
+    for (var c = 0; c < parsed.cookies.length; c++) {
+      var ck = parsed.cookies[c];
+      var missCk = [];
+      if (!/;\s*secure\b/i.test(ck)) missCk.push('Secure');
+      if (!/;\s*httponly\b/i.test(ck)) missCk.push('HttpOnly');
+      if (!/;\s*samesite=/i.test(ck)) missCk.push('SameSite');
+      if (missCk.length) {
+        score = Math.max(0, score - 5);
+        warnList.push('`Set-Cookie` senza flag: ' + missCk.join(', ') + '.');
+        break;
+      }
+    }
+
+    var grade = score >= 95 ? 'A+' : score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : score >= 35 ? 'D' : 'F';
+    var md = '**HTTP Security Headers Grader** (offline): voto **' + grade + '** (' + score + '/100)';
+    if (parsed.status) md += ' su `' + parsed.status + '`';
+    md += ' (' + parsed.count + ' header analizzati)\n\n';
+    if (okList.length) {
+      md += '**OK**:\n' + okList.map(function (x) { return '- ' + x; }).join('\n') + '\n\n';
+    }
+    if (warnList.length) {
+      md += '**Interventi consigliati**:\n' + warnList.map(function (x) { return '- ' + x; }).join('\n');
+    }
+    if (missingFix.length) {
+      md += '\n\n**Header da aggiungere (reverse proxy)**:\n```\n' + missingFix.join('\n') + '\n```';
+    }
+    return {
+      kind: 'http_headers',
+      answer: md,
+      suggest: ['security-headers', 'csp-strict-nonce-dynamic', 'agssh'],
+      label: 'HTTP Headers: ' + grade + ' (' + score + '/100)'
+    };
+  }
+
+  FT.register({
+    id: 'http_headers',
+    category: 'security',
+    mode: 'airgap',
+    priority: 92,
+    detect: function (t) {
+      if (t.indexOf('\n') === -1) return null;
+      var parsed = parseHttpHeaders(t);
+      if (!parsed) return null;
+      return gradeHttpHeaders(parsed);
+    }
+  });
+
+  /* ---------- 2. ZFS RAIDZ / Mirror & ARC Tuner ---------- */
+
+  function fmtDec(n, digits) {
+    return n.toFixed(digits === undefined ? 2 : digits).replace('.', ',');
+  }
+
+  function calcZfsPool(layout, count, sizeVal, unit) {
+    var lay = layout.toLowerCase();
+    if (lay === 'raidz') lay = 'raidz1';
+    var minDisks = lay === 'raidz1' ? 2 : lay === 'raidz2' ? 3 : lay === 'raidz3' ? 4 : lay === 'mirror' ? 2 : 1;
+    if (count < minDisks || count > 128 || sizeVal <= 0) {
+      return {
+        kind: 'zfs',
+        answer: '**ZFS ' + lay.toUpperCase() + '**: configurazione non valida (`' + count + '` dischi). Minimo richiesto per `' + lay + '`: **' + minDisks + '** dischi.',
+        suggest: ['zfs-proxmox', 'zfs-ashift-recordsize-tuning'],
+        label: 'ZFS ' + lay.toUpperCase() + ' non valido'
+      };
+    }
+    var isTb = unit.toLowerCase() === 'tb';
+    var rawTb = isTb ? (count * sizeVal) : (count * sizeVal / 1000);
+    var usableDisks, parityDisks, faultTol;
+    if (lay === 'mirror') {
+      usableDisks = 1;
+      parityDisks = count - 1;
+      faultTol = count - 1;
+    } else if (lay === 'stripe') {
+      usableDisks = count;
+      parityDisks = 0;
+      faultTol = 0;
+    } else {
+      parityDisks = parseInt(lay.charAt(lay.length - 1), 10);
+      usableDisks = count - parityDisks;
+      faultTol = parityDisks;
+    }
+    var usableTb = isTb ? (usableDisks * sizeVal) : (usableDisks * sizeVal / 1000);
+    var usableTib = usableTb * 1e12 / Math.pow(1024, 4);
+    var safe80Tib = usableTib * 0.80;
+    var effPct = Math.round((usableDisks / count) * 100);
+
+    var md = '**ZFS ' + lay.toUpperCase() + ' (' + count + 'x ' + sizeVal + ' ' + unit.toUpperCase() + ')**: calcolo deterministico:\n\n';
+    md += '- **Capacita raw**: ' + fmtDec(rawTb) + ' TB (' + count + ' dischi)\n';
+    md += '- **Spazio usabile (netto parita)**: **' + fmtDec(usableTb) + ' TB** (**' + fmtDec(usableTib) + ' TiB**, efficienza ' + effPct + '%)\n';
+    md += '- **Soglia operativa 80% (regola ZFS CoW)**: **' + fmtDec(safe80Tib) + ' TiB** (oltre l\'80% calano IOPS e cresce la frammentazione)\n';
+    md += '- **Tolleranza guasti**: fino a **' + faultTol + '** ' + (faultTol === 1 ? 'disco' : 'dischi') + (faultTol === 0 ? ' (ATTENZIONE: nessuna ridondanza!)' : ' simultanei') + '\n';
+    md += '- **Creazione consigliata**: `ashift=12` (settori 4K), `compression=lz4`, `atime=off`\n\n';
+    md += 'Strumento interattivo completo: [Calcolatore ZFS](/tools/calcolatore-zfs/)';
+    return {
+      kind: 'zfs',
+      answer: md,
+      suggest: ['zfs-proxmox', 'zfs-ashift-recordsize-tuning', 'zfs-arc-tuning-proxmox'],
+      label: 'ZFS ' + lay.toUpperCase() + ' ' + fmtDec(usableTib) + ' TiB'
+    };
+  }
+
+  function calcZfsArc(ramVal, unit, role) {
+    var ramGb = unit.toLowerCase() === 'tb' ? ramVal * 1024 : ramVal;
+    if (ramGb < 2 || ramGb > 16384) return null;
+    var isNas = /^(nas|truenas)$/i.test(role || '');
+    var maxGb = isNas
+      ? Math.max(2, Math.floor(ramGb * 0.50))
+      : (ramGb <= 16 ? Math.max(2, Math.floor(ramGb * 0.25)) : Math.min(Math.floor(ramGb * 0.35), Math.floor(ramGb - 8)));
+    var minGb = Math.max(1, Math.min(4, Math.floor(maxGb / 2)));
+    var minBytes = minGb * 1073741824;
+    var maxBytes = maxGb * 1073741824;
+    var profile = isNas ? 'NAS / Storage dedicato (50% RAM)' : 'Hypervisor / Proxmox VE (lascia headroom a VM/LXC)';
+
+    var md = '**ZFS ARC Tuning su ' + ramGb + ' GB RAM** (' + profile + '):\n\n';
+    md += '- **zfs_arc_min**: **' + minGb + ' GB** (`' + minBytes + '` byte)\n';
+    md += '- **zfs_arc_max**: **' + maxGb + ' GB** (`' + maxBytes + '` byte)\n\n';
+    md += 'Copia in `/etc/modprobe.d/zfs.conf` e poi esegui `update-initramfs -u`:\n\n';
+    md += '```ini\noptions zfs zfs_arc_min=' + minBytes + '\noptions zfs zfs_arc_max=' + maxBytes + '\n```';
+    return {
+      kind: 'zfs',
+      answer: md,
+      suggest: ['zfs-arc-tuning-proxmox', 'zfs-proxmox'],
+      label: 'ZFS ARC max ' + maxGb + ' GB'
+    };
+  }
+
+  FT.register({
+    id: 'zfs',
+    category: 'infra',
+    mode: 'airgap',
+    priority: 70,
+    detect: function (t) {
+      var mPool = t.match(/\bzfs\s+(raidz[123]?|mirror|stripe)\s+(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(tb|gb)\b/i);
+      if (mPool) {
+        return calcZfsPool(mPool[1], parseInt(mPool[2], 10), parseFloat(mPool[3].replace(',', '.')), mPool[4]);
+      }
+      var mArc = t.match(/\bzfs\s+arc\s+(\d+(?:[.,]\d+)?)\s*(gb|tb)(?:\s+(proxmox|pve|nas|truenas))?\b/i);
+      if (mArc) {
+        return calcZfsArc(parseFloat(mArc[1].replace(',', '.')), mArc[2], mArc[3]);
+      }
+      return null;
+    }
+  });
+
+  /* ---------- 3. Bandwidth & Backup Transfer Time Calculator ---------- */
+
+  function fmtDuration(sec) {
+    if (sec < 1) return '< 1s';
+    var s = Math.round(sec);
+    var d = Math.floor(s / 86400); s %= 86400;
+    var h = Math.floor(s / 3600); s %= 3600;
+    var m = Math.floor(s / 60); s %= 60;
+    var parts = [];
+    if (d) parts.push(d + 'g');
+    if (h) parts.push(h + 'h');
+    if (m) parts.push(m + 'm');
+    if (!d && (s || !parts.length)) parts.push(s + 's');
+    return parts.join(' ');
+  }
+
+  var SIZE_MULT = {
+    mb: 1e6, gb: 1e9, tb: 1e12,
+    mib: Math.pow(1024, 2), gib: Math.pow(1024, 3), tib: Math.pow(1024, 4)
+  };
+  var RATE_MULT = { kbps: 1e3, mbps: 1e6, gbps: 1e9 };
+
+  FT.register({
+    id: 'transfer',
+    category: 'net',
+    mode: 'airgap',
+    priority: 69,
+    detect: function (t) {
+      var m = t.match(/\b(\d+(?:[.,]\d+)?)\s*(mb|gb|tb|mib|gib|tib)\s*(?:@|su|over)\s*(\d+(?:[.,]\d+)?)\s*(kbps|mbps|gbps)\b/i);
+      if (!m) return null;
+      var sz = parseFloat(m[1].replace(',', '.'));
+      var szUnit = m[2].toLowerCase();
+      var rt = parseFloat(m[3].replace(',', '.'));
+      var rtUnit = m[4].toLowerCase();
+      if (!(sz > 0) || !(rt > 0)) return null;
+      var bytes = sz * SIZE_MULT[szUnit];
+      var bitsPerSec = rt * RATE_MULT[rtUnit];
+      var theoSec = (bytes * 8) / bitsPerSec;
+      var realSec = theoSec / 0.85;
+      var theoMBs = (bitsPerSec / 8) / 1e6;
+      var realMBs = theoMBs * 0.85;
+
+      var md = '**Tempo trasferimento: ' + m[1] + ' ' + m[2].toUpperCase() + ' su ' + m[3] + ' ' + m[4] + '**:\n\n';
+      md += '- **Teorico (100% linea)**: **' + fmtDuration(theoSec) + '** (' + fmtDec(theoMBs, 1) + ' MB/s)\n';
+      md += '- **Realistico TCP/TLS (~85% efficienza)**: **' + fmtDuration(realSec) + '** (' + fmtDec(realMBs, 1) + ' MB/s)\n';
+      md += '- **Note operative**: per backup incrementali (PBS, restic, borg) il primo full segue questa stima; i successivi trasferiscono solo i blocchi cambiati.';
+      return {
+        kind: 'transfer',
+        answer: md,
+        suggest: ['backup-321', 'backup-pbs-howto', 'backup-restic-borg'],
+        label: 'Transfer ' + m[1] + m[2].toUpperCase() + ' @ ' + m[3] + m[4] + ': ~' + fmtDuration(realSec)
+      };
+    }
+  });
+})(typeof self !== 'undefined' ? self : this);

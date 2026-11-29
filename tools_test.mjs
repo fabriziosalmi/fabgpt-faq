@@ -154,7 +154,7 @@ ok(T.detect("quanta vram serve per un llm?") === null, 'VRAM conceptual question
 
 /* Plugin Registry + PKI/TLS Air-Gapped Suite (tools_src/10-pki.js) */
 const plugins = T.listPlugins();
-ok(plugins.length >= 3 && plugins.every(p => p.mode === 'airgap'), 'Registry lists >=3 airgap plugins');
+ok(plugins.length >= 6 && plugins.every(p => p.mode === 'airgap'), 'Registry lists >=6 airgap plugins (PKI + Infra)');
 
 const D5 = '-'.repeat(5);
 const samplePemBad = D5 + 'BEGIN CERTIFICATE' + D5 + '\nnot-valid-base64!!!\n' + D5 + 'END CERTIFICATE' + D5;
@@ -173,6 +173,50 @@ const sanYes = T.detect('*.esempio.it match api.esempio.it');
 ok(sanYes && sanYes.kind === 'san_match' && /COPERTO/.test(sanYes.answer) && !/NON COPERTO/.test(sanYes.answer), 'RFC 6125 wildcard single-label match');
 const sanNo = T.detect('*.esempio.it copre a.b.esempio.it');
 ok(sanNo && sanNo.kind === 'san_match' && /NON COPERTO/.test(sanNo.answer), 'RFC 6125 multi-label wildcard rejected');
+
+/* Cron Next-5-Runs (tools_src/00-core.js) */
+const fixedFrom = new Date(2026, 0, 1, 0, 0, 0); // 2026-01-01 00:00 (Thursday)
+const runs15 = T.nextCronRuns('*/15 * * * *', 5, fixedFrom);
+ok(runs15.length === 5 && runs15[0] === '2026-01-01 00:15' && runs15[4] === '2026-01-01 01:15', 'cron nextCronRuns */15 exact', JSON.stringify(runs15));
+const runsWeekday = T.nextCronRuns('0 3 * * 1-5', 3, new Date(2026, 0, 2, 4, 0, 0)); // Fri 04:00 -> Mon/Tue/Wed
+ok(runsWeekday.length === 3 && runsWeekday[0] === '2026-01-05 03:00' && runsWeekday[2] === '2026-01-07 03:00', 'cron nextCronRuns Mon-Fri skips weekend', JSON.stringify(runsWeekday));
+ok(/Prossime 5 esecuzioni/.test(T.explainCron('*/15 * * * *')), 'explainCron appends next 5 runs');
+
+/* Infra & Security Air-Gapped Suite (tools_src/20-infra.js) */
+const hdrStrong = T.detect([
+  'HTTP/2 200',
+  'Strict-Transport-Security: max-age=31536000; includeSubDomains',
+  "Content-Security-Policy: default-src 'self'; frame-ancestors 'none'",
+  'X-Content-Type-Options: nosniff',
+  'Referrer-Policy: strict-origin-when-cross-origin',
+  'Permissions-Policy: camera=(), microphone=()'
+].join('\n'));
+ok(hdrStrong && hdrStrong.kind === 'http_headers' && /A\+/.test(hdrStrong.answer) && /100\/100/.test(hdrStrong.answer), 'HTTP headers bundle strong A+');
+
+const hdrWeak = T.detect([
+  'HTTP/1.1 200 OK',
+  'Server: nginx/1.24.0',
+  'X-Powered-By: PHP/8.2',
+  'Content-Type: text/html'
+].join('\n'));
+ok(hdrWeak && hdrWeak.kind === 'http_headers' && /F/.test(hdrWeak.answer) && /server_tokens off/.test(hdrWeak.answer) && /X-Powered-By/.test(hdrWeak.answer), 'HTTP headers bundle weak F + info leaks');
+ok(T.detect('come configurare security headers su nginx?') === null, 'HTTP headers conceptual question falls through');
+
+const zfsR2 = T.detect('zfs raidz2 6x4tb');
+ok(zfsR2 && zfsR2.kind === 'zfs' && /16,00 TB/.test(zfsR2.answer) && /ashift=12/.test(zfsR2.answer) && /2/.test(zfsR2.answer), 'ZFS RAIDZ2 6x4TB');
+const zfsMir = T.detect('zfs mirror 2x2tb');
+ok(zfsMir && zfsMir.kind === 'zfs' && /2,00 TB/.test(zfsMir.answer), 'ZFS mirror 2x2TB');
+const zfsBad = T.detect('zfs raidz2 2x4tb');
+ok(zfsBad && zfsBad.kind === 'zfs' && /non valida/i.test(zfsBad.answer), 'ZFS RAIDZ2 with 2 disks rejected');
+const zfsArc = T.detect('zfs arc 32gb proxmox');
+ok(zfsArc && zfsArc.kind === 'zfs' && /zfs_arc_max=/.test(zfsArc.answer) && /modprobe\.d\/zfs\.conf/.test(zfsArc.answer), 'ZFS ARC 32GB Proxmox');
+ok(T.detect('perche usare zfs su proxmox?') === null, 'ZFS conceptual question falls through');
+
+const xfer1 = T.detect('500gb @ 100mbps');
+ok(xfer1 && xfer1.kind === 'transfer' && /11h 6m 40s/.test(xfer1.answer) && /85%/.test(xfer1.answer), 'Transfer 500GB @ 100Mbps');
+const xfer2 = T.detect('2tb su 1gbps');
+ok(xfer2 && xfer2.kind === 'transfer' && /4h 26m 40s/.test(xfer2.answer), 'Transfer 2TB su 1Gbps');
+ok(T.detect('quanto spazio occupa un backup?') === null, 'Transfer conceptual question falls through');
 
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

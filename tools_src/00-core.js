@@ -97,6 +97,80 @@
     });
   }
 
+  function parseCronSet(v, min, max, isDow) {
+    var set = {};
+    var parts = v.split(',');
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].split('/');
+      var step = p[1] ? parseInt(p[1], 10) : 1;
+      if (!step || step < 1) return null;
+      var lo = min, hi = max;
+      if (p[0] !== '*') {
+        var r = p[0].split('-');
+        lo = parseInt(r[0], 10);
+        hi = r.length === 2 ? parseInt(r[1], 10) : (p[1] ? max : lo);
+      }
+      if (lo > hi) return null;
+      for (var n = lo; n <= hi; n += step) {
+        set[isDow && n === 7 ? 0 : n] = true;
+      }
+    }
+    return set;
+  }
+
+  function nextCronRuns(expr, count, fromDate) {
+    count = count || 5;
+    var f = String(expr || '').trim().replace(/\s+/g, ' ').split(' ');
+    if (f.length !== 5) return [];
+    var limits = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
+    for (var i = 0; i < 5; i++) if (!validCronField(f[i], limits[i][0], limits[i][1])) return [];
+    var mins = parseCronSet(f[0], 0, 59, false);
+    var hrs = parseCronSet(f[1], 0, 23, false);
+    var doms = parseCronSet(f[2], 1, 31, false);
+    var mons = parseCronSet(f[3], 1, 12, false);
+    var dows = parseCronSet(f[4], 0, 7, true);
+    if (!mins || !hrs || !doms || !mons || !dows) return [];
+    var domWild = f[2] === '*', dowWild = f[4] === '*';
+    var base = fromDate ? new Date(fromDate.getTime()) : new Date();
+    base.setSeconds(0, 0);
+    base.setMinutes(base.getMinutes() + 1);
+    var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+    var out = [];
+    // Cap scan at 4 years (covers leap-year Feb 29 schedules safely in <2ms)
+    var limitTime = base.getTime() + 4 * 366 * 86400000;
+    var d = new Date(base.getTime());
+    var guard = 0;
+    while (out.length < count && d.getTime() <= limitTime && guard++ < 600000) {
+      if (!mons[d.getMonth() + 1]) {
+        d.setMonth(d.getMonth() + 1, 1);
+        d.setHours(0, 0, 0, 0);
+        continue;
+      }
+      var domOk = !!doms[d.getDate()];
+      var dowOk = !!dows[d.getDay()];
+      var dayOk = (domWild && dowWild) ? true : (domWild ? dowOk : (dowWild ? domOk : (domOk || dowOk)));
+      if (!dayOk) {
+        d.setDate(d.getDate() + 1);
+        d.setHours(0, 0, 0, 0);
+        continue;
+      }
+      if (!hrs[d.getHours()]) {
+        d.setHours(d.getHours() + 1, 0, 0, 0);
+        continue;
+      }
+      if (!mins[d.getMinutes()]) {
+        d.setMinutes(d.getMinutes() + 1, 0, 0);
+        continue;
+      }
+      out.push(
+        d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+        ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
+      );
+      d.setMinutes(d.getMinutes() + 1, 0, 0);
+    }
+    return out;
+  }
+
   function explainCron(expr) {
     expr = expr.trim().replace(/\s+/g, ' ');
     if (CRON_SHORTCUTS[expr]) return '`' + expr + '` esegue ' + CRON_SHORTCUTS[expr] + '.';
@@ -118,6 +192,10 @@
       // */n minutes: fine as is
     } else if (f[0] === '*' && f[1] !== '*') {
       md += '\n\n⚠️ Minuto `*` con ora fissa = il job gira **60 volte** in quell\'ora. Se intendevi "una volta", il minuto va fissato (es. `0`).';
+    }
+    var runs = nextCronRuns(expr, 5);
+    if (runs.length) {
+      md += '\n\n**Prossime ' + runs.length + ' esecuzioni (ora locale)**: ' + runs.map(function (r) { return '`' + r + '`'; }).join(' · ');
     }
     return md;
   }
@@ -813,7 +891,7 @@
 
   return {
     parseIp: parseIp, fmtIp: fmtIp, subnetInfo: subnetInfo, subnetMd: subnetMd,
-    explainCron: explainCron, explainChmod: explainChmod, decodeJwt: decodeJwt,
+    explainCron: explainCron, nextCronRuns: nextCronRuns, explainChmod: explainChmod, decodeJwt: decodeJwt,
     explainEpoch: explainEpoch, portMd: portMd, evalArith: evalArith, detect: detect,
     datetimeMd: datetimeMd, validateCF: validateCF, validatePIVA: validatePIVA,
     validateIBAN: validateIBAN, scanSecrets: scanSecrets, genUuid: genUuid, b64Transform: b64Transform,
