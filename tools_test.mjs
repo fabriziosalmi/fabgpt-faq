@@ -421,5 +421,13 @@ ok(rxOk && rxOk.kind === 'regex_test' && /2 match/.test(rxOk.answer) && /10\.0\.
 const rxRedos = T.detect('regex /(a+)+$/ ' + 'a'.repeat(150) + '!');
 ok(rxRedos && rxRedos.kind === 'regex_test' && /ReDoS/i.test(rxRedos.answer), 'Wave 4 Regex Tester: blocks catastrophic ReDoS on long input');
 
+/* Bilingual plugin EN localization + per-vertical packs */
+const subEn = T.detect('10.0.0.0/22', { lang: 'en' });
+ok(subEn && /Network/.test(subEn.answer) && /Usable hosts/.test(subEn.answer), 'Plugin EN localization: subnet answers in English');
+const jsonEn = T.detect('{"ok":true,"nodes":3}', { lang: 'en' });
+ok(jsonEn && /Valid JSON/.test(jsonEn.label), 'Plugin EN localization: json_lint answers in English');
+const secPack = JSON.parse(readFileSync('./packs/security.json', 'utf8'));
+ok(secPack && secPack.schema === 'fabgpt-pack-v1' && secPack.entries.length > 50 && secPack.entries[0].answers, 'Per-vertical pack: packs/security.json self-contained');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

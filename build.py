@@ -1601,6 +1601,67 @@ TOOLS = [
         ],
         "related": ["cos-e-proxmox-ve", "cos-e-docker"],
     },
+    {
+        "slug": "verifica-header-http", "fn": "detect", "icon": "lock",
+        "title": "Ispettore HTTP Security Headers (offline)",
+        "tagline": "Incolla l'output di curl -sI: audita HSTS, CSP, X-Frame-Options, X-Content-Type-Options e Referrer-Policy in 0ms.",
+        "placeholder": "HTTP/2 200\\nstrict-transport-security: max-age=31536000",
+        "examples": [
+            "HTTP/2 200\nstrict-transport-security: max-age=31536000; includeSubDomains\nx-content-type-options: nosniff\nx-frame-options: DENY",
+            "HTTP/1.1 200 OK\nServer: nginx/1.18.0\nContent-Type: text/html",
+        ],
+        "related": ["cos-e-un-reverse-proxy", "cos-e-un-waf-web-application-firewall"],
+    },
+    {
+        "slug": "verifica-systemd", "fn": "detect", "icon": "lock",
+        "title": "Linter Systemd Unit Security (offline)",
+        "tagline": "Audita una unit [Service] di systemd per hardening offline: NoNewPrivileges, ProtectSystem, PrivateTmp e User non-root.",
+        "placeholder": "[Service]\\nExecStart=/usr/bin/app\\nUser=app",
+        "examples": [
+            "[Service]\nExecStart=/usr/local/bin/app\nUser=www-data\nNoNewPrivileges=yes\nProtectSystem=strict\nPrivateTmp=yes",
+            "[Service]\nExecStart=/usr/local/bin/app\nUser=root",
+        ],
+        "related": ["gestire-servizi-linux-con-systemctl", "dove-sono-i-log-su-linux"],
+    },
+    {
+        "slug": "validatore-json", "fn": "detect", "icon": "calc",
+        "title": "Validatore & Formatter JSON (offline)",
+        "tagline": "Valida e ispeziona payload JSON nel browser in 0ms: chiavi, profondita, dimensione ed errori di sintassi senza upload.",
+        "placeholder": '{"ok":true,"nodes":3,"region":"eu-west"}',
+        "examples": [
+            '{"ok":true,"nodes":3,"region":"eu-west"}',
+            '{"service":"certmate","acme":"letsencrypt","days":47}',
+        ],
+        "related": ["cos-e-docker"],
+    },
+    {
+        "slug": "calcolatore-ipv6", "fn": "detect", "icon": "calc",
+        "title": "Validatore & Compressore IPv6 (RFC 5952)",
+        "tagline": "Espandi, comprimi in forma canonica RFC 5952 e classifica prefissi IPv6 (Global, ULA, Link-Local, Documentation) offline.",
+        "placeholder": "2001:0db8:0000:0000:0000:0000:0000:0001/48",
+        "examples": [
+            "2001:0db8:0000:0000:0000:0000:0000:0001/48",
+            "fe80::1/64",
+            "fd00:1234::/48",
+        ],
+        "related": ["cos-e-il-subnetting-e-il-cidr"],
+    },
+    {
+        "slug": "codici-stato-http", "fn": "detect", "icon": "globe",
+        "title": "Codici di stato HTTP & Cloudflare 52x",
+        "tagline": "Decodifica istantanea offline di codici HTTP (2xx, 3xx, 4xx, 5xx) ed errori edge Cloudflare 520..526 con azione consigliata.",
+        "placeholder": "522",
+        "examples": ["522", "502", "429", "403", "525"],
+        "related": ["cos-e-un-reverse-proxy", "cos-e-un-waf-web-application-firewall"],
+    },
+    {
+        "slug": "calcolatore-trasferimento", "fn": "detect", "icon": "clock",
+        "title": "Calcolatore Tempo di Trasferimento & Banda",
+        "tagline": "Calcola il tempo reale di trasferimento dati (GB/TB su Mbps/Gbps) con overhead TCP/TLS offline in 0ms.",
+        "placeholder": "500gb a 100mbps",
+        "examples": ["500gb a 100mbps", "2tb a 1gbps", "50gb at 500mbps"],
+        "related": ["cos-e-proxmox-ve"],
+    },
 ]
 
 # entry id -> (relative url from q/<slug>/, banner label)
@@ -1649,6 +1710,12 @@ TOOLS_EN = {
     "tester-regex": ("Offline Regex Tester with ReDoS Guard", "Test JavaScript regular expressions locally with match indexes, capture groups, and nested-quantifier ReDoS detection."),
     "prompt-injection-guard": ("Prompt Injection Guard (OWASP LLM01)", "Classify IT/EN prompt injection payloads across OWASP LLM01/LLM07 classes 100% offline."),
     "verifica-eol-lts": ("LTS & EOL Lifecycle Checker (Airlock)", "Check end-of-life dates for Debian, Ubuntu, Proxmox VE, PostgreSQL, OpenSSL, Nginx, and Caddy offline."),
+    "verifica-header-http": ("HTTP Security Headers Inspector (Offline)", "Audit curl -sI headers offline for HSTS, CSP, X-Frame-Options, X-Content-Type-Options, and Referrer-Policy."),
+    "verifica-systemd": ("Systemd Unit Security Linter (Offline)", "Audit systemd [Service] units offline for NoNewPrivileges, ProtectSystem, PrivateTmp, and non-root execution."),
+    "validatore-json": ("Offline JSON Validator & Inspector", "Validate and inspect JSON payloads locally with zero upload: structure, key count, and syntax errors."),
+    "calcolatore-ipv6": ("IPv6 Validator & RFC 5952 Compressor", "Expand, compress to canonical RFC 5952 notation, and classify IPv6 prefixes offline."),
+    "codici-stato-http": ("HTTP & Cloudflare 52x Status Code Reference", "Decode HTTP status codes and Cloudflare 520..526 edge errors offline with recommended fixes."),
+    "calcolatore-trasferimento": ("Bandwidth & Data Transfer Time Calculator", "Compute real transfer times (GB/TB over Mbps/Gbps) accounting for TCP/TLS overhead offline."),
 }
 
 
@@ -1835,6 +1902,8 @@ def build_tools(db, entries, site) -> list:
         en_script = (
             script
             .replace('src="../../tools.js"', 'src="../../../tools.js"')
+            .replace("FabTools.detect(v)", "FabTools.detect(v, { lang: 'en' })")
+            .replace("FabTools.detect(q)", "FabTools.detect(q, { lang: 'en' })")
             .replace("Il risultato appare qui, calcolato in locale: digita o tocca un esempio.", "Result appears here, computed locally: type or click an example.")
             .replace("Copia risultato", "Copy result")
             .replace("Input non riconosciuto: prova uno degli esempi qui sopra.", "Unrecognized input: try one of the examples above.")
@@ -2630,7 +2699,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
             canonical=en_url,
             base="../../../",
             site=site,
-            jsonld=en_jsonld,
+            jsonld=json.dumps(en_jsonld, ensure_ascii=False),
             section="q/",
             lang="en",
             extra_head=hreflang,
@@ -2690,7 +2759,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
         canonical=f"{site}/en/q/",
         base="../../",
         site=site,
-        jsonld=hub_jsonld,
+        jsonld=json.dumps(hub_jsonld, ensure_ascii=False),
         section="q/",
         lang="en",
         extra_head=hub_hreflang,
@@ -3053,6 +3122,34 @@ def build() -> None:
     for v, mapping in sorted(by_vert_chunks.items()):
         (chunks_dir / f"faq-{v}.json").write_text(
             json.dumps(mapping, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
+
+    # --- packs/<vertical>.json: compact self-contained per-vertical packs for <fabgpt-assistant pack="..."> ---
+    packs_dir = ROOT / "packs"
+    packs_dir.mkdir(exist_ok=True)
+    for v in sorted(by_vert_chunks.keys()):
+        v_entries = []
+        for e in entries:
+            if (e.get("vertical") or "other") != v:
+                continue
+            item = dict(e)
+            if e["id"] in en_map:
+                en_e = en_map[e["id"]]
+                item["en"] = {"slug": en_e["slug"], "q": en_e["question"]}
+                ex_kw = {k.lower() for k in item.get("keywords", [])}
+                extra_kw = [k for k in en_e.get("keywords", []) if k.lower() not in ex_kw]
+                if extra_kw:
+                    item["keywords"] = list(item.get("keywords", [])) + extra_kw
+            v_entries.append(item)
+        pack_obj = {
+            "schema": "fabgpt-pack-v1",
+            "vertical": v,
+            "config": db.get("config", {}),
+            "entries": v_entries,
+        }
+        (packs_dir / f"{v}.json").write_text(
+            json.dumps(pack_obj, ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8",
         )
 

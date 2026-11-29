@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:2903f4152890d64c */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:62d1659d36c6d4ec */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -836,9 +836,11 @@
 
   function tryFastPath(text) {
     if (typeof FabTools === 'undefined') return null;
+    const uiLang = document.documentElement.dataset.lang || document.documentElement.lang || 'it';
     const hit = FabTools.detect(text, {
       ports: PORTS,
       injAttempts: injAttempts,
+      lang: uiLang === 'en' ? 'en' : undefined,
       subnetSuggest: TOOL_SUGGEST.subnet, cronSuggest: TOOL_SUGGEST.cron,
       chmodSuggest: TOOL_SUGGEST.chmod, jwtSuggest: TOOL_SUGGEST.jwt,
       epochSuggest: TOOL_SUGGEST.epoch, datetimeSuggest: TOOL_SUGGEST.datetime,
@@ -1704,6 +1706,12 @@
     regex_test: 'tools/tester-regex/',
     ai_guard: 'tools/prompt-injection-guard/',
     eol: 'tools/verifica-eol-lts/',
+    http_headers: 'tools/verifica-header-http/',
+    systemd_unit: 'tools/verifica-systemd/',
+    json_lint: 'tools/validatore-json/',
+    ipv6: 'tools/calcolatore-ipv6/',
+    status_code: 'tools/codici-stato-http/',
+    transfer: 'tools/calcolatore-trasferimento/',
   };
 
   function crumbForEntry(entry) {
@@ -1915,4 +1923,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:2903f4152890d64c | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:62d1659d36c6d4ec | https://chat.fabriziosalmi.com/ */

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:a0b0fa645b96316f */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:c9295ddd1cde3f7e */
 /* FabGPT-FAQ - <fabgpt-assistant> Shadow DOM Web Component SDK (fabgpt-assistant.js).
  * Zero external dependencies, 100% air-gapped, built on FabEngine (engine.js) + FabTools (tools.js).
  * Usage:
@@ -218,7 +218,7 @@
       var layer = 'none', answer = '', entryId = null, kind = null;
 
       if (typeof FabTools !== 'undefined') {
-        var fp = FabTools.detect(q, { ports: this._ports, injAttempts: this._injAttempts });
+        var fp = FabTools.detect(q, { ports: this._ports, injAttempts: this._injAttempts, lang: wantEn ? 'en' : 'it' });
         if (fp && this._pluginAllowed(fp.kind)) {
           if (fp.kind === 'ai_guard') this._injAttempts += 1;
           layer = fp.kind === 'ai_guard' ? ('Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01')) : 'Deterministic tool · <1ms';
@@ -271,4 +271,4 @@
   root.FabGPTAssistant = FabGPTAssistant;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:a0b0fa645b96316f | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:c9295ddd1cde3f7e | https://chat.fabriziosalmi.com/ */

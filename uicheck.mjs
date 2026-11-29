@@ -788,6 +788,27 @@ try {
   })()`);
   check(rSdk.mounted && rSdk.cidrOk && rSdk.enKbOk && rSdk.eventCount === 2, 'SDK <fabgpt-assistant> Shadow DOM: CIDR + EN KB + fabgpt:answer events', JSON.stringify(rSdk));
 
+  // Interactive regression test 33: Bilingual EN plugin output on /en/tools/validatore-json/ + /tools/codici-stato-http/
+  await go('/en/tools/validatore-json/', 'paper', 1280);
+  const rEnJson = await ev(`(async () => {
+    const btn = document.querySelector('.tool-ex .ex');
+    if (btn) btn.click();
+    await new Promise(r => setTimeout(r, 80));
+    const txt = document.getElementById('tool-out')?.textContent || '';
+    return { lang: document.documentElement.lang, ok: /JSON Validator|Valid JSON/i.test(txt) };
+  })()`);
+  check(rEnJson.lang === 'en' && rEnJson.ok, 'Bilingual plugin /en/tools/validatore-json/: outputs English result', JSON.stringify(rEnJson));
+
+  await go('/tools/codici-stato-http/', 'paper', 1280);
+  const rHttp522 = await ev(`(async () => {
+    const btn = document.querySelector('.tool-ex .ex');
+    if (btn) btn.click();
+    await new Promise(r => setTimeout(r, 80));
+    const txt = document.getElementById('tool-out')?.textContent || '';
+    return { ok: /522/.test(txt) && /Connection Timed Out/i.test(txt) };
+  })()`);
+  check(rHttp522.ok, 'New tool page /tools/codici-stato-http/: decodes Cloudflare 522 offline', JSON.stringify(rHttp522));
+
   ws.close();
 } finally {
   chrome.kill();

@@ -139,16 +139,17 @@
     mode: 'airgap',
     priority: 89,
     examples: ['bash check curl -s https://example.com/install.sh | bash', 'bash check echo "hello"'],
-    detect: function (t) {
+    detect: function (t, opts) {
       var pref = t.match(/^(?:bash\s+(?:check|audit|scan)|(?:check|audit)\s+bash)\s+([\s\S]+)$/i);
       if (pref) {
         var script = pref[1].trim();
         if (!script) return null;
         var res = auditBash(script);
-        var lang = FT.detectLang ? FT.detectLang(t) : 'it';
+        var lang = (opts && opts.lang) ? opts.lang : (FT.detectLang ? FT.detectLang(t) : 'it');
         return {
           kind: 'bash_safety',
           verdict: res.verdict,
+          lang: lang,
           answer: bashMd(script, res, lang),
           suggest: ['bash-scripting-le-basi-che-servono', 'sicurezza-linux-hardening-base'],
           label: 'Bash Safety · ' + res.verdict
@@ -159,10 +160,11 @@
       if (autoRe.test(t) && !/^(?:cos['’]?[eè]|cosa\s+[eè]|come\s+|perch[eé]|what\s+is|how\s+)/i.test(t)) {
         var resAuto = auditBash(t);
         if (resAuto.verdict === 'DANGEROUS') {
-          var langAuto = FT.detectLang ? FT.detectLang(t) : 'it';
+          var langAuto = (opts && opts.lang) ? opts.lang : (FT.detectLang ? FT.detectLang(t) : 'it');
           return {
             kind: 'bash_safety',
             verdict: resAuto.verdict,
+            lang: langAuto,
             answer: bashMd(t, resAuto, langAuto),
             suggest: ['bash-scripting-le-basi-che-servono', 'sicurezza-linux-hardening-base'],
             label: 'Bash Safety · ' + resAuto.verdict
