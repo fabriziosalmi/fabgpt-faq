@@ -2251,7 +2251,20 @@ def ref3p_box(e: dict) -> str:
     )
 
 
+def assemble_tools_js() -> None:
+    """Deterministically assemble tools.js from modular tools_src/*.js files."""
+    src_dir = ROOT / "tools_src"
+    if not src_dir.is_dir():
+        return
+    parts = sorted(src_dir.glob("*.js"))
+    if not parts:
+        return
+    bundle = "\n\n".join(p.read_text(encoding="utf-8").rstrip() for p in parts) + "\n"
+    (ROOT / "tools.js").write_text(bundle, encoding="utf-8")
+
+
 def build() -> None:
+    assemble_tools_js()
     db = json.loads((ROOT / "faq.json").read_text(encoding="utf-8"))
     site = db["config"]["siteUrl"].rstrip("/")
     entries = db["entries"]
