@@ -1,3 +1,4 @@
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:feb7890f4ded15e4 */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -427,3 +428,5 @@
     pre.appendChild(btn);
   });
 })();
+
+/* @fabgpt-provenance-end | file:palette.js | fp:feb7890f4ded15e4 | https://chat.fabriziosalmi.com/ */

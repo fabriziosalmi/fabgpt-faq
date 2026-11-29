@@ -1,3 +1,4 @@
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:page.js | fp:0e11ba728ed2c66d */
 /* FabGPT-FAQ: shared interaction handlers for static /q/ pages (copy code, Q&A, SVG). */
 (() => {
   'use strict';
@@ -99,3 +100,5 @@
     });
   }
 })();
+
+/* @fabgpt-provenance-end | file:page.js | fp:0e11ba728ed2c66d | https://chat.fabriziosalmi.com/ */

@@ -2571,6 +2571,11 @@ def build() -> None:
         slim["ac"] = len(e.get("answers", []))
         index_entries.append(slim)
     faq_index = {
+        "provenance": {
+            "author": "Fabrizio Salmi",
+            "origin": "https://chat.fabriziosalmi.com/",
+            "repo": "https://github.com/fabriziosalmi/fabgpt-faq",
+        },
         "config": db.get("config", {}),
         "smalltalk": db.get("smalltalk", []),
         "entries": index_entries,
@@ -2718,9 +2723,50 @@ def build() -> None:
 """
     (ROOT / "404.html").write_text(notfound, encoding="utf-8")
 
+    import hashlib as _hl
+
+    # Deterministic, idempotent provenance watermark (head + tail, 100% SEO-safe, 0 drift)
+    _c_open = "<!" + ("-" * 2)
+    _c_close = ("-" * 2) + ">"
+    _js_head_re = re.compile(r"^/\* @fabgpt-provenance \|[^\n]*\*/\n")
+    _js_tail_re = re.compile(r"\n?/\* @fabgpt-provenance-end \|[^\n]*\*/\n?$")
+    _html_head_re = re.compile(rf"^{re.escape(_c_open)} @fabgpt-provenance \|[^\n]*{re.escape(_c_close)}\n", re.MULTILINE)
+    _html_tail_re = re.compile(rf"\n?{re.escape(_c_open)} @fabgpt-provenance-end \|[^\n]*{re.escape(_c_close)}\n?$")
+
+    def _stamp_code_file(path: Path) -> None:
+        if not path.exists():
+            return
+        raw = path.read_text(encoding="utf-8")
+        clean = _js_tail_re.sub("", _js_head_re.sub("", raw, count=1), count=1).rstrip("\n") + "\n"
+        fp = _hl.sha256(clean.encode("utf-8")).hexdigest()[:16]
+        rel = path.relative_to(ROOT).as_posix()
+        head = f"/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:{rel} | fp:{fp} */\n"
+        tail = f"\n/* @fabgpt-provenance-end | file:{rel} | fp:{fp} | https://chat.fabriziosalmi.com/ */\n"
+        out = head + clean + tail
+        if out != raw:
+            path.write_text(out, encoding="utf-8")
+
+    def _stamp_html_file(path: Path) -> None:
+        if not path.exists():
+            return
+        raw = path.read_text(encoding="utf-8")
+        clean = _html_tail_re.sub("", _html_head_re.sub("", raw, count=1), count=1).rstrip("\n") + "\n"
+        fp = _hl.sha256(clean.encode("utf-8")).hexdigest()[:16]
+        rel = path.relative_to(ROOT).as_posix()
+        head = f"{_c_open} @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:{rel} | fp:{fp} {_c_close}\n"
+        tail = f"{_c_open} @fabgpt-provenance-end | path:{rel} | fp:{fp} | https://chat.fabriziosalmi.com/ {_c_close}\n"
+        if clean.startswith("<!DOCTYPE html>\n"):
+            out = "<!DOCTYPE html>\n" + head + clean[len("<!DOCTYPE html>\n"):] + tail
+        else:
+            out = head + clean + tail
+        if out != raw:
+            path.write_text(out, encoding="utf-8")
+
+    for _code_name in ("app.js", "tools.js", "palette.js", "page.js", "style.css"):
+        _stamp_code_file(ROOT / _code_name)
+
     inject_csp()
     stamped = stamp_assets(site)
-    import hashlib as _hl
     # Deterministic Airlock v1 snapshot (single static GET for WAF/datacenter 1-shot sync)
     airlock_dir = ROOT / "airlock"
     airlock_dir.mkdir(exist_ok=True)
@@ -2833,7 +2879,15 @@ self.addEventListener('fetch', (e) => {{
 }});
 """
     (ROOT / "sw.js").write_text(sw_src, encoding="utf-8")
-    print(f"Built {len(entries)} pages + {len(paths_meta)} percorsi + index + search-index ({len(sidx)} items) + sitemap ({len(urls)} URLs) + llms.txt + llms-full.txt + 404 + CSP + sw.js ({sw_ver}). Assets v: {stamped}")
+    _stamp_code_file(ROOT / "sw.js")
+    for _top_html in ("index.html", "404.html"):
+        _stamp_html_file(ROOT / _top_html)
+    for _html_dir in ("q", "tools", "comandi", "percorsi", "porta", "diagnostica", "trasparenza", "widget"):
+        _d = ROOT / _html_dir
+        if _d.is_dir():
+            for _hf in sorted(_d.rglob("*.html")):
+                _stamp_html_file(_hf)
+    print(f"Built {len(entries)} pages + {len(paths_meta)} percorsi + index + search-index ({len(sidx)} items) + sitemap ({len(urls)} URLs) + llms.txt + llms-full.txt + 404 + CSP + sw.js ({sw_ver}) + provenance. Assets v: {stamped}")
 
 
 if __name__ == "__main__":
