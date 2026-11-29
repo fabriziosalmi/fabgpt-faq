@@ -389,5 +389,19 @@ ok(eqFused && /chi-sei|identita|st-chi-sei/i.test(eqFused.id), 'FabEngine.match:
 ok(eng.detectAct('esempio') === 'esempio', 'FabEngine.detectAct: detects dialogue act');
 ok(eng.suggest('proxmox', 3).length === 3, 'FabEngine.suggest: returns top-3 matches');
 
+/* EN-3 Top 30 Pillar FAQ Pack (faq-en.json + bilingual routing) */
+const faqEn = JSON.parse(readFileSync('./faq-en.json', 'utf8')).entries || {};
+const enIds = Object.keys(faqEn);
+const itById = new Set(faqIdx.entries.map(e => e.id));
+const enSlugs = new Set(enIds.map(id => faqEn[id].slug));
+ok(enIds.length === 30, 'EN-3: faq-en.json has 30 pillar entries', enIds.length);
+ok(enIds.every(id => itById.has(id)), 'EN-3: all 30 English IDs exist in faq-index.json');
+ok(enSlugs.size === enIds.length, 'EN-3: all English slugs are unique');
+ok(enIds.every(id => !/[\u2014\u2013]/.test(faqEn[id].answer + faqEn[id].question)), 'EN-3: zero em/en dashes in English copy');
+const eqWafEn = eng.query('what is a waf?');
+ok(eqWafEn && eqWafEn.entry && eqWafEn.entry.id === 'cos-e-un-waf', 'EN-3: "what is a waf?" routes to cos-e-un-waf');
+const eqCmEn = eng.query('what is certmate?');
+ok(eqCmEn && eqCmEn.entry && eqCmEn.entry.id === 'certmate', 'EN-3: "what is certmate?" routes to certmate');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

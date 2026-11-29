@@ -697,6 +697,34 @@ try {
   })()`);
   check(rEmbed.skin === 'obsidian' && rEmbed.cidrOk && rEmbed.pmOk, 'Air-gapped /embed/: skin param + ?q= CIDR + postMessage fabgpt:ask', JSON.stringify(rEmbed));
 
+  // Interactive regression test 29: EN-3 /en/q/<slug>/ static page + EN chat end-to-end
+  await go('/en/q/what-is-a-waf-web-application-firewall/', 'paper', 1280);
+  const rEnPage = await ev(`(() => ({
+    lang: document.documentElement.lang,
+    h1: document.querySelector('h1')?.textContent || '',
+    hasHreflangIt: !!document.querySelector('link[rel="alternate"][hreflang="it"][href*="/q/cos-e-un-waf-web-application-firewall/"]')
+  }))()`);
+  check(rEnPage.lang === 'en' && /WAF/i.test(rEnPage.h1) && rEnPage.hasHreflangIt, 'EN-3 /en/q/what-is-a-waf-web-application-firewall/: lang=en + hreflang=it', JSON.stringify(rEnPage));
+
+  await go('/', 'paper', 1280);
+  const rEnChat = await ev(`(async () => {
+    try { sessionStorage.clear(); } catch (_) {}
+    const inp = document.getElementById('input');
+    inp.value = 'what is a waf?';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 80));
+    document.getElementById('send').click();
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const b = Array.from(document.querySelectorAll('.msg-bot .content')).pop();
+      if (b && /Layer 7/i.test(b.textContent)) break;
+    }
+    const body = Array.from(document.querySelectorAll('.msg-bot .content')).pop()?.textContent || '';
+    const layer = Array.from(document.querySelectorAll('.msg-bot .layer-pill')).pop()?.textContent || '';
+    return { hasEnBody: /Layer 7/i.test(body), hasEnBadge: /Verified runbook.*EN/i.test(layer) };
+  })()`);
+  check(rEnChat.hasEnBody && rEnChat.hasEnBadge, 'EN-3 Chat: "what is a waf?" serves English answer with Verified runbook · EN badge', JSON.stringify(rEnChat));
+
   ws.close();
 } finally {
   chrome.kill();

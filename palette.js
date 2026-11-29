@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:4aaf07fceebd718e */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:11651f3bfc7f9eb6 */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -154,6 +154,13 @@
           } else if (l === 'it' && /en\/tools\/$/.test(curHref)) {
             a.setAttribute('href', curHref.replace(/en\/tools\/$/, 'tools/'));
           }
+        } else if (i === 5) {
+          const curHref = a.getAttribute('href') || '';
+          if (l === 'en' && /(?:^|\/)q\/$/.test(curHref) && curHref.indexOf('en/q/') === -1) {
+            a.setAttribute('href', curHref.replace(/q\/$/, 'en/q/'));
+          } else if (l === 'it' && /en\/q\/$/.test(curHref)) {
+            a.setAttribute('href', curHref.replace(/en\/q\/$/, 'q/'));
+          }
         }
       });
     }
@@ -184,7 +191,18 @@
     if (!lb) return;
     const next = getLang() === 'en' ? 'it' : 'en';
     try { localStorage.setItem(LANG_KEY, next); } catch (_) {}
-    // Direct route swap between /tools/ and /en/tools/
+    // Direct route swap via hreflang alternate link when present (/q/<slug>/ <-> /en/q/<slug>/, /tools/ <-> /en/tools/)
+    const altLink = document.querySelector('link[rel="alternate"][hreflang="' + next + '"]');
+    if (altLink && altLink.href) {
+      try {
+        const u = new URL(altLink.href);
+        if (u.pathname && u.pathname !== location.pathname) {
+          location.href = u.pathname;
+          return;
+        }
+      } catch (_) {}
+    }
+    // Fallback route swap between /tools/ and /en/tools/
     if (/^\/en\/tools\/(.*)$/.test(location.pathname)) {
       location.href = location.pathname.replace(/^\/en\/tools\//, '/tools/');
       return;
@@ -534,4 +552,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:4aaf07fceebd718e | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:11651f3bfc7f9eb6 | https://chat.fabriziosalmi.com/ */

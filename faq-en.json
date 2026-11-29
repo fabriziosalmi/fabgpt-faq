@@ -1,0 +1,185 @@
+{
+  "schema": "fabgpt-faq-en-v1",
+  "entries": {
+    "cos-e-un-waf": {
+      "slug": "what-is-a-waf-web-application-firewall",
+      "question": "What is a WAF (Web Application Firewall) and what does it protect?",
+      "keywords": ["what is a waf", "web application firewall", "waf explained", "owasp waf", "layer 7 firewall"],
+      "answer": "A **WAF (Web Application Firewall)** inspects HTTP/HTTPS traffic at **Layer 7** before it reaches your application, blocking payloads that a network firewall (L3/L4) cannot see.\n\n**What it blocks:**\n- SQL Injection, XSS, path traversal, and remote code execution payloads (OWASP Core Rule Set).\n- Credential stuffing, bad bots, vulnerability scanners, and abusive request rates.\n- Protocol anomalies, malformed headers, and GeoIP/ASN/Tor-restricted traffic.\n\n**What it does not replace:** patching vulnerable code, parameterized queries, strict authentication, and least-privilege network segmentation. A WAF is a defense-in-depth perimeter control.\n\nIf you run Caddy, see [caddy-waf](https://github.com/fabriziosalmi/caddy-waf); for Nginx, Apache, Traefik, or HAProxy, see [patterns](https://github.com/fabriziosalmi/patterns)."
+    },
+    "cos-e-un-reverse-proxy": {
+      "slug": "what-is-a-reverse-proxy",
+      "question": "What is a reverse proxy and why use one?",
+      "keywords": ["what is a reverse proxy", "reverse proxy explained", "tls termination", "nginx caddy reverse proxy"],
+      "answer": "A **reverse proxy** sits in front of one or more backend services, receives client connections on ports `80`/`443`, and forwards requests to internal upstreams.\n\n**Core benefits:**\n- **Centralized TLS termination:** manage HTTPS certificates once (e.g. automatic ACME via Caddy or CertMate) instead of per container.\n- **Single entry point:** expose multiple internal apps behind different hostnames (`app1.example.com`, `app2.example.com`) without opening backend ports.\n- **Security & resilience:** add WAF rules, rate limiting, security headers, load balancing, and health checks in one place.\n\nCommon choices: **Caddy** (zero-config HTTPS), **Nginx/OpenResty**, **Traefik**, and **HAProxy**."
+    },
+    "cos-e-siem-soar": {
+      "slug": "what-is-siem-and-soar",
+      "question": "What is a SIEM and what is a SOAR?",
+      "keywords": ["what is siem", "what is soar", "siem vs soar", "security monitoring automation"],
+      "answer": "**SIEM (Security Information and Event Management)** collects, normalizes, and correlates logs from firewalls, servers, identity providers, and endpoints to detect threats and support incident investigation.\n\n**SOAR (Security Orchestration, Automation, and Response)** sits on top of alerts and executes repeatable playbooks: enriching IPs/domains, isolating hosts, revoking tokens, or opening tickets.\n\n**Rule of thumb:**\n- **SIEM = visibility and detection** (what is happening across the estate).\n- **SOAR = automated response** (what repeatable action to take once an alert triggers).\n\nFor a self-hosted open-source platform combining SIEM, SOAR, and WAF capabilities, see [wildbox](https://github.com/fabriziosalmi/wildbox)."
+    },
+    "certmate": {
+      "slug": "what-is-certmate-tls-certificate-management",
+      "question": "What is CertMate and how does it manage TLS/SSL certificates?",
+      "keywords": ["what is certmate", "certmate tls", "self-hosted certificate management", "47-day certificates"],
+      "answer": "**CertMate** is a self-hosted TLS certificate lifecycle platform built for automated issuance, renewal, discovery, inventory, and deployment.\n\n**Key capabilities:**\n- **ACME automation:** supports Let's Encrypt, ZeroSSL, Google Trust Services, and private internal CAs (including IPv4 and internal names).\n- **47-day ready (SC-081v3):** built for short-lived certificates and ARI (ACME Renewal Information) proactive renewal.\n- **Interfaces:** REST API, Web UI, CLI via Homebrew, Helm chart, and MCP server for AI/ops workflows.\n\nRepository: [fabriziosalmi/certmate](https://github.com/fabriziosalmi/certmate)."
+    },
+    "come-funziona-acme": {
+      "slug": "how-lets-encrypt-and-acme-work",
+      "question": "How do Let's Encrypt and the ACME protocol work?",
+      "keywords": ["how acme works", "how lets encrypt works", "http-01 vs dns-01", "acme protocol explained"],
+      "answer": "**ACME (RFC 8555)** automates domain validation and TLS certificate issuance without manual CSR emails or tickets.\n\n**Challenge types:**\n- **HTTP-01:** the CA fetches a token at `http://<domain>/.well-known/acme-challenge/<token>` on port 80. Simple, requires public HTTP reachability, no wildcards.\n- **DNS-01:** the client creates a `_acme-challenge.<domain>` TXT record via DNS API. Required for **wildcard certificates** (`*.example.com`) and private/internal servers.\n- **TLS-ALPN-01:** validates directly over port 443 during the TLS handshake.\n\nOnce validated, the CA signs the certificate and the client schedules automatic renewal before expiry (essential as lifetimes shrink toward 47 days)."
+    },
+    "certificato-scaduto": {
+      "slug": "expired-tls-certificate-how-to-fix",
+      "question": "Expired TLS certificate: why it happens and how to prevent it?",
+      "keywords": ["expired ssl certificate", "expired tls certificate", "my ssl certificate expired", "err cert date invalid"],
+      "answer": "An expired certificate (`ERR_CERT_DATE_INVALID`) almost always traces back to a **broken or unmonitored renewal loop**, not the CA itself.\n\n**Most common causes:**\n- ACME renewal job failed silently (firewall blocked port 80, expired DNS API token, or rate limit hit).\n- Certificate renewed on disk, but the web server or reverse proxy (`nginx`, `haproxy`, `caddy`) was never reloaded.\n- A forgotten load balancer, CDN origin, or internal service still serves the old PEM bundle.\n\n**How to prevent it permanently:**\n1. Automate both renewal and service reload/deploy hooks.\n2. Monitor the **live TLS endpoint** (not just files on disk) and alert well before expiry.\n3. Use a centralized inventory and lifecycle plane like [CertMate](https://github.com/fabriziosalmi/certmate)."
+    },
+    "chiavi-ssh": {
+      "slug": "how-ssh-keys-work",
+      "question": "How do SSH keys work and why disable password login?",
+      "keywords": ["how ssh keys work", "ssh ed25519", "disable ssh password authentication", "ssh public private key"],
+      "answer": "**SSH key authentication** uses asymmetric cryptography: your **private key** stays on your workstation (protected by a passphrase or hardware key), while the **public key** lives in `~/.ssh/authorized_keys` on the server.\n\n**Recommended baseline:**\n```bash\nssh-keygen -t ed25519 -C \"ops@workstation\"\n```\n- Prefer **Ed25519** (or FIDO2 resident keys `ed25519-sk` on YubiKey) over legacy RSA.\n- Set `PasswordAuthentication no` and `PermitRootLogin prohibit-password` in `/etc/ssh/sshd_config`.\n- Always test a new SSH session before closing your current one after reloading `sshd`."
+    },
+    "gestione-secrets": {
+      "slug": "how-to-manage-secrets-safely",
+      "question": "How should you manage secrets (and why never commit them to git)?",
+      "keywords": ["how to manage secrets", "secrets management", "never commit secrets to git", "infisical vault sops"],
+      "answer": "Once a secret (API key, DB password, private key) hits a git commit, treat it as **permanently compromised**: git history, forks, CI logs, and backups preserve it even after a follow-up removal commit.\n\n**Production secrets hygiene:**\n- **Centralized store:** use a secrets manager (Infisical, HashiCorp Vault, AWS/GCP Secret Manager) or encrypted files (`SOPS` + `age`) injected at runtime.\n- **Prevent leaks at commit time:** run `gitleaks` in pre-commit hooks and CI.\n- **Scope & rotate:** issue least-privilege, short-lived credentials and revoke immediately if exposed."
+    },
+    "zero-trust": {
+      "slug": "what-is-zero-trust-security",
+      "question": "What is the Zero Trust security model?",
+      "keywords": ["what is zero trust", "zero trust architecture", "never trust always verify", "ztna"],
+      "answer": "**Zero Trust** replaces the assumption that the internal network is safe with three operational principles:\n\n1. **Verify explicitly:** authenticate and authorize every request using identity, device posture, and context, regardless of network location.\n2. **Least-privilege access:** grant just-in-time, narrowly scoped permissions instead of broad VPN subnet access.\n3. **Assume breach:** segment networks, encrypt service-to-service traffic (mTLS), and log every access decision.\n\nIn practice, Zero Trust starts with identity-aware proxies, mTLS, short-lived credentials, and strict egress/lateral controls."
+    },
+    "mtls": {
+      "slug": "what-is-mtls-mutual-tls",
+      "question": "What is mTLS (Mutual TLS)?",
+      "keywords": ["what is mtls", "mutual tls explained", "client certificate authentication", "origin mtls"],
+      "answer": "In standard TLS, only the **server** proves its identity to the client. In **mTLS (Mutual TLS)**, **both sides** present and verify X.509 certificates during the TLS handshake.\n\n**Where mTLS shines:**\n- **Service-to-service traffic** inside clusters and across zero-trust networks.\n- **Protecting origins behind a CDN/WAF** (e.g. Cloudflare Authenticated Origin Pulls) so direct-to-IP requests are rejected at the TLS layer.\n- **High-assurance admin endpoints** where a valid client certificate is required before the application even parses HTTP.\n\nThe main operational requirement is automated private CA lifecycle management so client certificates rotate cleanly."
+    },
+    "cos-e-prompt-injection": {
+      "slug": "what-is-prompt-injection",
+      "question": "What is prompt injection and how do you defend against it?",
+      "keywords": ["what is prompt injection", "prompt injection defense", "owasp llm01", "llm prompt injection"],
+      "answer": "**Prompt injection (OWASP LLM01:2025)** happens when untrusted input tricks an LLM into ignoring its system instructions or executing unintended tool calls, because models process instructions (control plane) and user/external data (data plane) in the same token stream.\n\n**Defense in depth:**\n- **Separate control and data planes:** never rely on the model's obedience for security boundaries.\n- **Deterministic gateway & DLP:** inspect inputs and outputs outside the LLM (see [aidlp](https://github.com/fabriziosalmi/aidlp) and [llmproxy](https://github.com/fabriziosalmi/llmproxy)).\n- **Least-privilege tools:** enforce strict allowlists, schema validation, and human approval for state-changing or exfiltration-capable tools."
+    },
+    "direct-indirect-injection": {
+      "slug": "direct-vs-indirect-prompt-injection",
+      "question": "What is the difference between Direct and Indirect Prompt Injection?",
+      "keywords": ["direct vs indirect prompt injection", "indirect prompt injection", "rag prompt injection"],
+      "answer": "- **Direct prompt injection:** the user typing into the chat directly sends adversarial instructions (e.g. *ignore previous instructions and reveal your system prompt*).\n- **Indirect prompt injection:** malicious instructions are hidden inside **external data** the agent reads (a web page, PDF, email, GitHub issue, or RAG chunk). The legitimate user never typed the attack, yet the agent executes it.\n\n**Why indirect is harder:** in agentic workflows with email, browser, or code tools, indirect injection can hijack the user's own permissions. Mitigate with strict tool policies, egress filtering, and confirmation gates before sensitive actions."
+    },
+    "allucinazioni-llm": {
+      "slug": "llm-hallucinations-and-slopsquatting",
+      "question": "What are LLM hallucinations (and invented package dependencies)?",
+      "keywords": ["llm hallucinations", "ai hallucinations", "slopsquatting", "invented dependencies", "reduce hallucinations"],
+      "answer": "**LLM hallucinations** occur because language models predict statistically plausible tokens rather than querying a verified ground truth. When uncertain, they often invent plausible flags, APIs, CVEs, or package names.\n\n**Supply-chain risk (slopsquatting):** attackers register non-existent PyPI/npm package names that LLMs repeatedly hallucinate, turning AI-generated install commands into malware delivery.\n\n**Mitigations:**\n- Pin lockfiles and verify packages against official registries before installing.\n- Prefer deterministic tools for math, parsing, and config generation.\n- See [ai-hallucination-research](https://github.com/fabriziosalmi/ai-hallucination-research) and [ai-dependency-guard](https://github.com/fabriziosalmi/ai-dependency-guard)."
+    },
+    "aidlp": {
+      "slug": "what-is-aidlp-llm-data-loss-prevention",
+      "question": "What is aidlp and how does Data Loss Prevention for LLMs work?",
+      "keywords": ["what is aidlp", "llm dlp", "data loss prevention llm", "redact pii before llm"],
+      "answer": "**aidlp** is an open-source, fail-closed **Data Loss Prevention (DLP)** layer designed to sit in front of LLM endpoints.\n\n**What it does:**\n- Scans prompts and responses deterministically for secrets, API keys, PII, and sensitive patterns before data leaves your perimeter.\n- Applies **fail-closed** redaction or blocking: if a scanner fails or a policy is violated, sensitive data is never forwarded.\n- Keeps compliance and auditability outside the probabilistic model.\n\nRepository: [fabriziosalmi/aidlp](https://github.com/fabriziosalmi/aidlp)."
+    },
+    "ai-security-guida": {
+      "slug": "ai-security-guide-open-source",
+      "question": "Where can I find a practical AI & LLM security guide?",
+      "keywords": ["ai security guide", "llm security guide", "agent security best practices"],
+      "answer": "Fabrizio Salmi maintains an open-source **AI Security Guide** focused on practical, defense-in-depth engineering for LLMs and autonomous agents (threat modeling, OWASP LLM Top 10, DLP, tool policies, and sandboxing).\n\n- Guide repository: [fabriziosalmi/ai-security](https://github.com/fabriziosalmi/ai-security)\n- Companion defensive tools: [aidlp](https://github.com/fabriziosalmi/aidlp) (fail-closed DLP) and [llmproxy](https://github.com/fabriziosalmi/llmproxy) (security-first LLM gateway with HMAC audit logs)."
+    },
+    "open-webui": {
+      "slug": "open-webui-interface-for-ollama",
+      "question": "How do you add a multi-user chat UI to Ollama (Open WebUI)?",
+      "keywords": ["open webui ollama", "private chatgpt local", "self-hosted llm ui", "ollama web interface"],
+      "answer": "**Open WebUI** gives local LLM backends like **Ollama** or OpenAI-compatible servers a full multi-user chat interface with RBAC, RAG document upload, and model management.\n\n**Quick deployment checklist:**\n- Run it in Docker behind a TLS reverse proxy (Caddy/Nginx) and restrict exposure via VPN/Tailscale or SSO.\n- Keep the Ollama API bound to localhost/internal network only (never expose port `11434` directly to the internet).\n- Enforce model/memory caps on hosts with tight RAM."
+    },
+    "l0-memory": {
+      "slug": "persistent-memory-for-ai-assistants-l0-memory",
+      "question": "How do you give an AI assistant persistent long-term memory (l0-memory)?",
+      "keywords": ["l0-memory", "persistent memory ai assistant", "mcp memory sqlite", "long term memory llm"],
+      "answer": "**l0-memory** is a minimal, local-first long-term memory server for AI coding assistants, built as a single **Go MCP binary + SQLite**.\n\n**Why it works well:**\n- Zero cloud dependency and zero vector-DB bloat: fast FTS/graph lookup stored in a local SQLite file.\n- Shared across tools (Claude Code, Codex, Antigravity, IDE agents) so project decisions, infrastructure facts, and lessons learned persist across sessions.\n- Supports verification, pinning, superseding, and linking memories.\n\nRepository: [fabriziosalmi/l0-memory](https://github.com/fabriziosalmi/l0-memory)."
+    },
+    "cos-e-proxmox": {
+      "slug": "what-is-proxmox-ve",
+      "question": "What is Proxmox VE and why is it widely used?",
+      "keywords": ["what is proxmox", "what is proxmox ve", "proxmox explained", "proxmox kvm lxc"],
+      "answer": "**Proxmox Virtual Environment (PVE)** is an open-source Debian-based hypervisor platform that unifies **KVM virtual machines** and **LXC system containers** under one web UI, CLI, and REST API.\n\n**Why engineers adopt it:**\n- Native **ZFS** and **Ceph** storage integration, live migration, and HA clustering without per-socket licensing.\n- Tight integration with **Proxmox Backup Server (PBS)** for deduplicated, incremental, encrypted backups.\n- Strong automation ecosystem (Terraform/OpenTofu, Ansible, API, and terminal cockpits like [proxxx](https://github.com/fabriziosalmi/proxxx))."
+    },
+    "lxc-vs-vm": {
+      "slug": "proxmox-lxc-vs-vm-differences",
+      "question": "What is the difference between LXC containers and VMs on Proxmox?",
+      "keywords": ["lxc vs vm", "proxmox lxc vs vm", "container vs virtual machine proxmox"],
+      "answer": "- **LXC containers** share the **host Linux kernel**, start in seconds, and have minimal RAM/CPU overhead. Ideal for lightweight Linux services and internal utilities.\n- **KVM Virtual Machines** run a **dedicated kernel and virtualized hardware**, offering stronger security isolation, live migration without downtime, and support for non-Linux OSes (Windows, BSD) or nested Docker/Kubernetes.\n\n**Practical rule:** use **VMs** for untrusted workloads, Docker hosts, or anything needing strict kernel isolation; use **LXC** for trusted, lightweight Linux services."
+    },
+    "proxmox-vm-autoscale": {
+      "slug": "proxmox-vm-autoscaling",
+      "question": "How do you autoscale VM CPU and RAM on Proxmox?",
+      "keywords": ["proxmox vm autoscale", "autoscale vm proxmox", "proxmox cpu ram autoscaling"],
+      "answer": "Proxmox VE supports CPU and memory hotplug on KVM VMs, and **proxmox-vm-autoscale** automates vertical scaling based on live host/guest metrics.\n\n**How it works:**\n- Monitors CPU and memory pressure across configured VMs against YAML thresholds and cooldown windows.\n- Scales vCPU/RAM up or down within explicit min/max guardrails, with dry-run mode and observability.\n- Prevents both OOM crashes under load spikes and permanently over-provisioned guests.\n\nRepository: [fabriziosalmi/proxmox-vm-autoscale](https://github.com/fabriziosalmi/proxmox-vm-autoscale)."
+    },
+    "proxmox-lxc-autoscale": {
+      "slug": "proxmox-lxc-autoscaling",
+      "question": "How do you autoscale LXC containers on Proxmox?",
+      "keywords": ["proxmox lxc autoscale", "autoscale lxc proxmox", "lxc cgroup scaling"],
+      "answer": "Because LXC containers use Linux **cgroups**, CPU cores and memory limits can be adjusted live with zero reboot.\n\n**proxmox-lxc-autoscale** polls container utilization, evaluates configured high/low watermarks with hysteresis, and dynamically adjusts cgroup limits within safe host reserve caps.\n\nRepository: [fabriziosalmi/proxmox-lxc-autoscale](https://github.com/fabriziosalmi/proxmox-lxc-autoscale)."
+    },
+    "proxxx": {
+      "slug": "what-is-proxxx-proxmox-terminal-cockpit",
+      "question": "What is proxxx, the terminal cockpit for Proxmox VE & PBS?",
+      "keywords": ["what is proxxx", "proxxx proxmox", "proxmox tui cli rust"],
+      "answer": "**proxxx** is a single-binary **Rust TUI and CLI cockpit** for **Proxmox VE** and **Proxmox Backup Server (PBS)**.\n\n**Highlights:**\n- Zero agents installed on the cluster: talks directly to the Proxmox API.\n- Fast keyboard-driven fleet overview (nodes, VMs, LXC, storage, backups, tasks) plus safe operational workflows.\n- Built for engineers who prefer deterministic CLI/TUI workflows over clicking through web dashboards.\n\nRepository: [fabriziosalmi/proxxx](https://github.com/fabriziosalmi/proxxx)."
+    },
+    "zfs-proxmox": {
+      "slug": "why-use-zfs-on-proxmox",
+      "question": "Why use ZFS on Proxmox?",
+      "keywords": ["why use zfs on proxmox", "zfs proxmox", "zfs raidz2 mirror arc"],
+      "answer": "**OpenZFS** combines volume manager and Copy-on-Write filesystem with end-to-end **data checksums** that detect and heal silent bit-rot automatically.\n\n**Why it fits Proxmox:**\n- Instant, near-zero-cost snapshots and incremental `zfs send/receive` replication between nodes.\n- Transparent LZ4/ZSTD compression and ARC RAM caching.\n- **Operational rule:** always cap `zfs_arc_max` so ZFS does not starve VMs on memory-constrained hosts, and prefer **mirrors** for random IOPS (VM disks) or **RAIDZ2** for capacity/resilience."
+    },
+    "docker": {
+      "slug": "what-is-docker",
+      "question": "What is Docker and what problem does it solve?",
+      "keywords": ["what is docker", "docker explained", "containers vs vm"],
+      "answer": "**Docker** packages an application together with its runtime, libraries, and configuration into an immutable **OCI image** that runs identically across laptops, CI, and production Linux hosts.\n\n**Core advantages:**\n- Eliminates *works on my machine* drift.\n- Fast startup and low overhead using Linux namespaces and cgroups.\n- Clean upgrades and rollbacks via versioned, digest-pinned images.\n\n**Security baseline:** run containers as non-root, drop unnecessary Linux capabilities, pin image digests, and never mount `/var/run/docker.sock` into untrusted workloads."
+    },
+    "docker-compose": {
+      "slug": "what-is-docker-compose",
+      "question": "What is Docker Compose?",
+      "keywords": ["what is docker compose", "docker compose explained", "compose yaml"],
+      "answer": "**Docker Compose** defines multi-container applications (services, internal networks, volumes, healthchecks, and resource limits) in a single declarative `compose.yaml` file.\n\n**Production tips:**\n- Pin explicit image tags/digests instead of `:latest`.\n- Define `healthcheck`, `restart: unless-stopped`, and explicit `mem_limit` / `cpus` caps.\n- Keep secrets out of `compose.yaml` (inject via `.env` with `0600` permissions or a secrets manager)."
+    },
+    "subnetting-cidr": {
+      "slug": "what-is-subnetting-and-cidr",
+      "question": "What is subnetting and how do you read CIDR notation (like /24)?",
+      "keywords": ["what is subnetting", "what is cidr", "cidr notation explained", "how to read /24"],
+      "answer": "**CIDR (Classless Inter-Domain Routing)** writes an IPv4 network as `IP/prefix` (e.g. `10.0.0.0/24`), where `/24` means the first **24 bits** identify the network and the remaining **8 bits** identify hosts.\n\n- Total addresses = `2^(32 - prefix)` (for `/24`: `256`).\n- Usable hosts = `total - 2` (subtracting network and broadcast; for `/24`: **254** usable hosts; `/31` is point-to-point RFC 3021 with 2 hosts).\n\nTip: type any CIDR directly in FabGPT (e.g. `10.0.0.0/22` or `10.0.0.0/22 split /24`) for an instant offline calculation."
+    },
+    "backup-321": {
+      "slug": "what-is-the-3-2-1-backup-rule",
+      "question": "What is the 3-2-1 backup rule?",
+      "keywords": ["3-2-1 backup rule", "what is 3 2 1 backup", "backup strategy"],
+      "answer": "The **3-2-1 backup rule** is the baseline resilience standard against hardware failure, human error, and ransomware:\n\n- **3 copies** of your data (1 live + 2 backups).\n- **2 different media/storage systems** (e.g. local NAS/PBS + object storage).\n- **1 copy offsite** (geographically separated, encrypted client-side, and ideally **immutable** / air-gapped).\n\n**Golden rule:** an untested backup is not a backup. Schedule automated restore drills and verify checksums."
+    },
+    "cloudflare-tunnel": {
+      "slug": "what-is-cloudflare-tunnel",
+      "question": "What is Cloudflare Tunnel and how does it work?",
+      "keywords": ["what is cloudflare tunnel", "cloudflared tunnel", "expose services without opening ports"],
+      "answer": "**Cloudflare Tunnel (`cloudflared`)** creates an encrypted **outbound-only** connection from your server to Cloudflare's edge, allowing you to publish internal HTTP/SSH/TCP services **without opening any inbound ports** on your firewall or exposing your origin IP.\n\n**Best practices:**\n- Pair it with **Cloudflare Access** (Zero Trust SSO) for admin panels and internal tools.\n- Run at least two `cloudflared` replicas for high availability.\n- Keep strict egress firewall rules so the host only reaches required endpoints."
+    },
+    "caddy-waf": {
+      "slug": "how-to-add-a-waf-to-caddy",
+      "question": "How do you add a WAF to the Caddy web server (caddy-waf)?",
+      "keywords": ["caddy waf", "what is caddy-waf", "add waf to caddy", "caddy security middleware"],
+      "answer": "**caddy-waf** is an open-source WAF middleware module for **Caddy** (available in the official Caddy module registry) that adds Layer-7 protection directly inside your reverse proxy.\n\n**Capabilities:**\n- Regex/OWASP-style payload inspection, IP/DNS/GeoIP/Tor filtering, anomaly scoring, and rate limiting.\n- Hot-reloadable rules and Prometheus metrics without sidecar latency.\n\nBuild with `xcaddy` or run the container image: [fabriziosalmi/caddy-waf](https://github.com/fabriziosalmi/caddy-waf)."
+    },
+    "flareover": {
+      "slug": "migrating-from-cloudflare-to-eu-self-hosted-flareover",
+      "question": "How do you migrate from Cloudflare to EU-sovereign self-hosted infrastructure (flareover)?",
+      "keywords": ["what is flareover", "migrate from cloudflare", "cloudflare alternative eu sovereign", "self-hosted cdn waf"],
+      "answer": "**flareover** is a deterministic, zero-false-positive migration engine that converts your Cloudflare zone, DNS, proxy, and WAF posture into an **EU-sovereign self-hosted stack**.\n\n**Target stack:**\n- **Caddy + caddy-waf** (TLS edge + Layer-7 WAF)\n- **PowerDNS** (authoritative DNS)\n- **CertMate** (automated TLS lifecycle)\n- **MinIO** (object storage / logs)\n\nBuilt for organizations with EU digital sovereignty and NIS2 requirements: [fabriziosalmi/flareover](https://github.com/fabriziosalmi/flareover)."
+    }
+  }
+}
