@@ -746,6 +746,29 @@ try {
   })()`);
   check(rW4Caa.lang === 'en' && rW4Caa.ok, 'Wave 4 /en/tools/verifica-caa-mta-sts/: lang=en + offline CAA generator', JSON.stringify(rW4Caa));
 
+  // Interactive regression test 31: Zero IT runtime leaks on /en/tools/ + fab-data-v on /embed/
+  await go('/en/tools/audit-bash/', 'paper', 1280);
+  const rHardEn = await ev(`(async () => {
+    const navs = Array.from(document.querySelectorAll('.topbar-links a')).map(a => a.textContent.trim());
+    const initTxt = document.getElementById('tool-out')?.textContent || '';
+    const btn = document.querySelector('.tool-ex .ex');
+    if (btn) btn.click();
+    await new Promise(r => setTimeout(r, 80));
+    const copyTxt = document.querySelector('.tool-copy-btn')?.textContent || '';
+    return {
+      enNav: navs.includes('Questions') && navs.includes('Paths'),
+      enInit: /Result appears here/i.test(initTxt),
+      enCopy: /Copy result/i.test(copyTxt)
+    };
+  })()`);
+  check(rHardEn.enNav && rHardEn.enInit && rHardEn.enCopy, 'Hardening /en/tools/audit-bash/: EN SSR nav + EN runtime copy (0 IT leaks)', JSON.stringify(rHardEn));
+
+  await go('/embed/', 'paper', 1280);
+  const rEmbMeta = await ev(`(() => ({
+    hasDataV: !!document.querySelector('meta[name="fab-data-v"][content*="faq-index="]')
+  }))()`);
+  check(rEmbMeta.hasDataV, 'Hardening /embed/: carries fab-data-v immutable dataset hashes', JSON.stringify(rEmbMeta));
+
   ws.close();
 } finally {
   chrome.kill();
