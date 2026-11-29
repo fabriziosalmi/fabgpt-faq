@@ -754,6 +754,12 @@ def build_paths(db, entries, site) -> list:
             f'<a href="../">Percorsi</a> › <span>{html.escape(p["title"])}</span></nav>\n'
             f"<h1>{html.escape(p['title'])}</h1>\n"
             f'<p class="intro">{inline_md(html.escape(p["intro"]))}</p>\n'
+            f'<div class="qa-actions" style="margin:0 0 14px">'
+            f'<button type="button" class="qa-pdf-btn" id="export-playbook-pdf" title="Esporta Playbook completo in PDF con indice">'
+            f'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>'
+            f'<span>Esporta Playbook PDF</span></button>'
+            f'<button type="button" class="qa-pdf-btn qa-typ-btn" id="export-playbook-typ" title="Scarica sorgente Typst (.typ)"><span>.typ</span></button>'
+            f'</div>\n'
             f'<div class="prog" hidden><div class="prog-track"><span class="prog-fill" id="prog-fill"></span></div>'
             f'<span class="prog-txt" id="prog-txt"></span>'
             f'<button type="button" id="prog-reset" class="prog-reset" hidden aria-label="Azzera il progresso">azzera</button></div>\n'
@@ -797,6 +803,7 @@ def build_paths(db, entries, site) -> list:
   render();
 })();
 </script>
+<script src="../../pdf-export.js" defer></script>
 """
         page += close_page("../../")
         d = ROOT / "percorsi" / p["slug"]
@@ -2146,6 +2153,12 @@ def build_ports(db, entries, site) -> list:
         "<h1>Porte well-known, una per una</h1>\n"
         f'<p class="intro">Le {len(ordered)} porte che si incontrano davvero: servizio, rischi e comandi di verifica. '
         'La <a href="../q/porte-tcp-e-udp-quali-conoscere/">guida generale alle porte</a> spiega il quadro.</p>\n'
+        '<div class="qa-actions" style="margin:0 0 14px">'
+        '<button type="button" class="qa-pdf-btn" id="export-ports-pdf" title="Esporta scheda porte in PDF A4 offline">'
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>'
+        '<span>Esporta Scheda PDF</span></button>'
+        '<button type="button" class="qa-pdf-btn qa-typ-btn" id="export-ports-typ" title="Scarica sorgente Typst (.typ)"><span>.typ</span></button>'
+        '</div>\n'
         f'<div class="pt-wrap"><table class="pt"><thead><tr>'
         '<th>Porta</th><th>Proto</th><th>Servizio</th><th class="pt-d">A cosa serve</th>'
         f'</tr></thead><tbody>{rows}</tbody></table></div>\n'
@@ -2166,6 +2179,7 @@ def build_ports(db, entries, site) -> list:
      slivers: drop it (each port page carries the full description anyway) */
   @media (max-width: 640px) { .pt .pt-d { display: none; } }
 </style>
+<script src="../pdf-export.js" defer></script>
 """
     )
     page += close_page("../")
@@ -2356,6 +2370,13 @@ def build_commands(db, entries, site) -> list:
         page += f"""<nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Comandi</a> › <span>{html.escape(g["title"])}</span></nav>
 <h1>{html.escape(g["title"])}</h1>
 <p class="intro">{html.escape(g["tagline"])} Ogni comando è verificato e copiabile; in <a href="../../">chat</a> basta descrivere cosa vuoi fare.</p>
+<div class="qa-actions" style="margin:0 0 14px">
+  <button type="button" class="qa-pdf-btn" id="export-cheatsheet-pdf" title="Esporta Cheat-Sheet A4 2 colonne in PDF offline">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+    <span>Esporta Cheat-Sheet PDF</span>
+  </button>
+  <button type="button" class="qa-pdf-btn qa-typ-btn" id="export-cheatsheet-typ" title="Scarica sorgente Typst (.typ)"><span>.typ</span></button>
+</div>
 <details class="toc"><summary>{len(gcards)} comandi in questa pagina</summary><ul>{toc}</ul></details>
 {body}
 <a class="ask" href="../../">{icon("chat")} Chiedi in chat</a>
@@ -2385,6 +2406,7 @@ document.addEventListener('click', function (e) {{
   }});
 }});
 </script>
+<script src="../../pdf-export.js" defer></script>
 """
         page += close_page("../../")
         d = ROOT / "comandi" / g["slug"]

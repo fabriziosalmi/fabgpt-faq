@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/dischi-filesystem/index.html | fp:969c88d4708dae2a -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/dischi-filesystem/index.html | fp:e0520be6ca2f403e -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -85,6 +85,13 @@
 <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Comandi</a> › <span>Dischi e filesystem</span></nav>
 <h1>Dischi e filesystem</h1>
 <p class="intro">Spazio, inode, mount, fstab, SMART, swap, mdadm e snapshot ZFS. Ogni comando è verificato e copiabile; in <a href="../../">chat</a> basta descrivere cosa vuoi fare.</p>
+<div class="qa-actions" style="margin:0 0 14px">
+  <button type="button" class="qa-pdf-btn" id="export-cheatsheet-pdf" title="Esporta Cheat-Sheet A4 2 colonne in PDF offline">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+    <span>Esporta Cheat-Sheet PDF</span>
+  </button>
+  <button type="button" class="qa-pdf-btn qa-typ-btn" id="export-cheatsheet-typ" title="Scarica sorgente Typst (.typ)"><span>.typ</span></button>
+</div>
 <details class="toc"><summary>21 comandi in questa pagina</summary><ul><li><a href="#disk_df">Come vedo quanto spazio disco resta?</a></li><li><a href="#disk_inode">Spazio libero ma &quot;no space left on device&quot;: perché?</a></li><li><a href="#disk_du">Come trovo cosa occupa spazio sul disco?</a></li><li><a href="#disk_lsblk">Come vedo dischi e partizioni?</a></li><li><a href="#disk_mount">Come monto un disco al volo?</a></li><li><a href="#disk_umount_busy">&quot;Target is busy&quot; allo smontaggio: chi sta usando il disco?</a></li><li><a href="#disk_fstab">Come monto un disco in automatico al boot (fstab)?</a></li><li><a href="#disk_fsck">Come controllo e riparo un filesystem (fsck)?</a></li><li><a href="#disk_smart">Come controllo la salute SMART di un disco?</a></li><li><a href="#disk_bench">Come misuro la velocità di un disco?</a></li><li><a href="#swap_create">Come creo uno swapfile?</a></li><li><a href="#swap_usage">Come vedo quanta swap sto usando (e chi la usa)?</a></li><li><a href="#raid_mdadm">Come controllo un RAID mdadm (e sostituisco un disco)?</a></li><li><a href="#zfs_status_scrub">Come controllo un pool ZFS (e lancio uno scrub)?</a></li><li><a href="#zfs_snapshot">Come creo (e ripristino) uno snapshot ZFS?</a></li><li><a href="#rm_rf_danger">Cosa fa rm -rf / (e perché non va MAI lanciato)?</a></li><li><a href="#dd_danger">Come si usa dd senza distruggere il disco sbagliato?</a></li><li><a href="#clevis_luks_bind_tang">Associare un volume LUKS2 a un server Tang con Clevis (NBDE)</a></li><li><a href="#find_large_old_files">Trovare file piu grandi di 100 MB o piu vecchi di 30 giorni con find</a></li><li><a href="#lsblk_fs_uuid_mount">Mostrare dischi, partizioni, filesystem, UUID e mountpoint in una tabella (lsblk)</a></li><li><a href="#ncdu_disk_usage_interactive">Individuare subito le cartelle che occupano piu spazio su disco (du / ncdu)</a></li></ul></details>
 <section class="cmd-card" id="disk_df">
 <h2><a class="anchor" href="#disk_df">#</a> Come vedo quanto spazio disco resta?</h2>
@@ -263,9 +270,10 @@ document.addEventListener('click', function (e) {
   });
 });
 </script>
+<script src="../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../palette.js?v=b1fadb07" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:comandi/dischi-filesystem/index.html | fp:969c88d4708dae2a | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:comandi/dischi-filesystem/index.html | fp:e0520be6ca2f403e | https://chat.fabriziosalmi.com/ -->

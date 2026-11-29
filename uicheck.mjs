@@ -899,6 +899,40 @@ try {
   })()`);
   check(rPdfChat.hiddenEmpty && rPdfChat.shownAfter && rPdfChat.hasTurn, 'PDF Export / Chat: hidden on empty hero, visible after turn, builds Session Dossier', JSON.stringify(rPdfChat));
 
+  // Interactive regression test 36: Wave 2 PDF Export (Cheat-Sheet 2-col, Playbook #outline, Ports Sheet)
+  await go('/comandi/incident-response/', 'paper', 1280);
+  const rPdfCs = await ev(`(async () => {
+    const preLoaded = window.FabPdf ? window.FabPdf.isLoaded() : null;
+    const hasBtns = !!document.getElementById('export-cheatsheet-pdf') && !!document.getElementById('export-cheatsheet-typ');
+    const spec = await window.FabPdf.buildCheatSheetFromDom();
+    const res = await window.FabPdf.compileToPdfBytes(spec);
+    const hdr = new TextDecoder().decode(res.bytes.slice(0, 8));
+    return { preLoaded, hasBtns, pdfOk: hdr.startsWith('%PDF-1.') && res.bytes.length > 20000, bytes: res.bytes.length };
+  })()`);
+  check(rPdfCs.preLoaded === false && rPdfCs.hasBtns && rPdfCs.pdfOk, 'Wave 2 PDF /comandi/incident-response/: 2-col A4 Cheat-Sheet compiles via Typst WASM', JSON.stringify(rPdfCs));
+
+  await go('/percorsi/adeguamento-tecnico-nis2/', 'paper', 1280);
+  const rPdfPb = await ev(`(async () => {
+    const preLoaded = window.FabPdf ? window.FabPdf.isLoaded() : null;
+    const hasBtns = !!document.getElementById('export-playbook-pdf') && !!document.getElementById('export-playbook-typ');
+    const spec = await window.FabPdf.buildPlaybookFromDom();
+    const res = await window.FabPdf.compileToPdfBytes(spec);
+    const hdr = new TextDecoder().decode(res.bytes.slice(0, 8));
+    return { preLoaded, hasBtns, hasOutline: spec.typ.includes('#outline('), pdfOk: hdr.startsWith('%PDF-1.') && res.bytes.length > 20000, bytes: res.bytes.length };
+  })()`);
+  check(rPdfPb.preLoaded === false && rPdfPb.hasBtns && rPdfPb.hasOutline && rPdfPb.pdfOk, 'Wave 2 PDF /percorsi/adeguamento-tecnico-nis2/: Playbook with #outline compiles via Typst WASM', JSON.stringify(rPdfPb));
+
+  await go('/porta/', 'paper', 1280);
+  const rPdfPorts = await ev(`(async () => {
+    const preLoaded = window.FabPdf ? window.FabPdf.isLoaded() : null;
+    const hasBtns = !!document.getElementById('export-ports-pdf') && !!document.getElementById('export-ports-typ');
+    const spec = await window.FabPdf.buildPortsSheetFromDom();
+    const res = await window.FabPdf.compileToPdfBytes(spec);
+    const hdr = new TextDecoder().decode(res.bytes.slice(0, 8));
+    return { preLoaded, hasBtns, pdfOk: hdr.startsWith('%PDF-1.') && res.bytes.length > 20000, bytes: res.bytes.length };
+  })()`);
+  check(rPdfPorts.preLoaded === false && rPdfPorts.hasBtns && rPdfPorts.pdfOk, 'Wave 2 PDF /porta/: 47-port Reference Sheet compiles via Typst WASM', JSON.stringify(rPdfPorts));
+
   ws.close();
 } finally {
   chrome.kill();

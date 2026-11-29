@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/reverse-proxy-ssl/index.html | fp:2183546b587fd5c9 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/reverse-proxy-ssl/index.html | fp:9e817cffb82787ff -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -85,6 +85,13 @@
 <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Comandi</a> › <span>Reverse proxy e certificati</span></nav>
 <h1>Reverse proxy e certificati</h1>
 <p class="intro">Nginx, Caddy, Traefik e i certificati Let&#x27;s Encrypt: vhost, reload, wildcard e scadenze. Ogni comando è verificato e copiabile; in <a href="../../">chat</a> basta descrivere cosa vuoi fare.</p>
+<div class="qa-actions" style="margin:0 0 14px">
+  <button type="button" class="qa-pdf-btn" id="export-cheatsheet-pdf" title="Esporta Cheat-Sheet A4 2 colonne in PDF offline">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+    <span>Esporta Cheat-Sheet PDF</span>
+  </button>
+  <button type="button" class="qa-pdf-btn qa-typ-btn" id="export-cheatsheet-typ" title="Scarica sorgente Typst (.typ)"><span>.typ</span></button>
+</div>
 <details class="toc"><summary>18 comandi in questa pagina</summary><ul><li><a href="#nginx_vhost">Come configuro un reverse proxy con Nginx?</a></li><li><a href="#nginx_reload">Come testo e ricarico la config di Nginx senza downtime?</a></li><li><a href="#nginx_websocket">I WebSocket non funzionano dietro Nginx: come sistemo?</a></li><li><a href="#nginx_body_size">Errore 413 in upload dietro Nginx: come alzo il limite?</a></li><li><a href="#caddy_file">Come scrivo un Caddyfile per un reverse proxy?</a></li><li><a href="#caddy_reload">Come ricarico Caddy dopo una modifica?</a></li><li><a href="#traefik_labels">Come espongo un container con le label di Traefik?</a></li><li><a href="#certbot_standalone">Come chiedo un certificato con certbot in standalone?</a></li><li><a href="#certbot_webroot">Come chiedo un certificato senza fermare il web server (webroot)?</a></li><li><a href="#certbot_wildcard">Come ottengo un certificato wildcard (challenge DNS)?</a></li><li><a href="#certbot_renew">Come testo (e forzo) il rinnovo dei certificati?</a></li><li><a href="#openssl_selfsigned">Come genero un certificato self-signed per test?</a></li><li><a href="#ssl_inspect">Come controllo la scadenza (e la catena) di un certificato?</a></li><li><a href="#caddy_reverseproxy_test">Come testo un reverse proxy al volo con Caddy?</a></li><li><a href="#cf_cache_status_curl">Ispezionare stato cache edge Cloudflare (cf-cache-status)</a></li><li><a href="#postfix_queue_and_config_check">Verificare configurazione attiva e coda di Postfix</a></li><li><a href="#openssl_verify_cert_key_match">Verificare che un certificato TLS e una chiave privata corrispondano (openssl)</a></li><li><a href="#openssl_check_san_expiry">Leggere tutti i domini SAN e la data di scadenza di un certificato TLS remoto</a></li></ul></details>
 <section class="cmd-card" id="nginx_vhost">
 <h2><a class="anchor" href="#nginx_vhost">#</a> Come configuro un reverse proxy con Nginx?</h2>
@@ -251,9 +258,10 @@ document.addEventListener('click', function (e) {
   });
 });
 </script>
+<script src="../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../palette.js?v=b1fadb07" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:comandi/reverse-proxy-ssl/index.html | fp:2183546b587fd5c9 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:comandi/reverse-proxy-ssl/index.html | fp:9e817cffb82787ff | https://chat.fabriziosalmi.com/ -->

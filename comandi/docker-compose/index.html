@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/docker-compose/index.html | fp:88c32abf491fdf57 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/docker-compose/index.html | fp:fba2a44eafa66e16 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -85,6 +85,13 @@
 <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Comandi</a> › <span>Docker Compose</span></nav>
 <h1>Docker Compose</h1>
 <p class="intro">Gestire stack multi-container: up/down, aggiornamenti, log, override e debug. Ogni comando è verificato e copiabile; in <a href="../../">chat</a> basta descrivere cosa vuoi fare.</p>
+<div class="qa-actions" style="margin:0 0 14px">
+  <button type="button" class="qa-pdf-btn" id="export-cheatsheet-pdf" title="Esporta Cheat-Sheet A4 2 colonne in PDF offline">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+    <span>Esporta Cheat-Sheet PDF</span>
+  </button>
+  <button type="button" class="qa-pdf-btn qa-typ-btn" id="export-cheatsheet-typ" title="Scarica sorgente Typst (.typ)"><span>.typ</span></button>
+</div>
 <details class="toc"><summary>19 comandi in questa pagina</summary><ul><li><a href="#docker_compose_up_down">Come tiro su e giù uno stack Compose?</a></li><li><a href="#docker_compose_recreate">Come forzo la ricreazione (e la rebuild) dei servizi?</a></li><li><a href="#docker_compose_single_service">Come riavvio un solo servizio dello stack?</a></li><li><a href="#docker_compose_update">Come aggiorno le immagini di uno stack Compose?</a></li><li><a href="#docker_compose_logs">Come vedo i log di uno stack (o di un servizio)?</a></li><li><a href="#docker_compose_ps">Come vedo lo stato dei servizi dello stack?</a></li><li><a href="#docker_compose_validate">Come valido un compose file (ed env risolte)?</a></li><li><a href="#docker_compose_override">Come tengo modifiche locali senza toccare il compose principale?</a></li><li><a href="#docker_compose_from_run">Come trasformo un docker run in un compose?</a></li><li><a href="#paperless_install">Come installo Paperless-ngx?</a></li><li><a href="#zabbix_compose">Come avvio Zabbix con Docker Compose?</a></li><li><a href="#appwrite_install">Come installo Appwrite in self-hosting?</a></li><li><a href="#plausible_install">Come installo Plausible self-hosted?</a></li><li><a href="#beszel_hub">Come avvio l&#x27;hub Beszel?</a></li><li><a href="#cosmos_install">Come installo Cosmos Server?</a></li><li><a href="#npm_install">Come installo Nginx Proxy Manager?</a></li><li><a href="#traefik_compose">Come avvio Traefik con Docker?</a></li><li><a href="#docker_compose_up_wait">Come avvio Docker Compose aspettando che tutti gli healthcheck siano verdi prima di uscire?</a></li><li><a href="#docker_compose_pull_recreate">Aggiornare le immagini di uno stack Docker Compose e rimuovere container orfani</a></li></ul></details>
 <section class="cmd-card" id="docker_compose_up_down">
 <h2><a class="anchor" href="#docker_compose_up_down">#</a> Come tiro su e giù uno stack Compose?</h2>
@@ -266,9 +273,10 @@ document.addEventListener('click', function (e) {
   });
 });
 </script>
+<script src="../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../palette.js?v=b1fadb07" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:comandi/docker-compose/index.html | fp:88c32abf491fdf57 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:comandi/docker-compose/index.html | fp:fba2a44eafa66e16 | https://chat.fabriziosalmi.com/ -->

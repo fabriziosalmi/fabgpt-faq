@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/git-security/index.html | fp:6a3d2ec853183d49 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/git-security/index.html | fp:59fbda6da3016ede -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-W1ahOJXCtQNDlLwDXWS8xMzN+oXFwwmuvlno8ZR5AjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -85,6 +85,13 @@
 <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Comandi</a> › <span>Git e CI/CD: sicurezza, firma e secrets</span></nav>
 <h1>Git e CI/CD: sicurezza, firma e secrets</h1>
 <p class="intro">Verifica firme GPG/SSH, scansione secrets pre-commit, crittografia con SOPS e audit supply chain. Ogni comando è verificato e copiabile; in <a href="../../">chat</a> basta descrivere cosa vuoi fare.</p>
+<div class="qa-actions" style="margin:0 0 14px">
+  <button type="button" class="qa-pdf-btn" id="export-cheatsheet-pdf" title="Esporta Cheat-Sheet A4 2 colonne in PDF offline">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+    <span>Esporta Cheat-Sheet PDF</span>
+  </button>
+  <button type="button" class="qa-pdf-btn qa-typ-btn" id="export-cheatsheet-typ" title="Scarica sorgente Typst (.typ)"><span>.typ</span></button>
+</div>
 <details class="toc"><summary>26 comandi in questa pagina</summary><ul><li><a href="#git_verify_commit_signature">Come verifico la firma crittografica dell&#x27;ultimo commit Git?</a></li><li><a href="#gitleaks_detect_staged">Come scansiono i secrets nei file in staging prima del commit?</a></li><li><a href="#sops_encrypt_file">Come cifro un file di secrets con SOPS e age?</a></li><li><a href="#cosign_verify_image">Come verifico la firma di un&#x27;immagine container OCI con cosign?</a></li><li><a href="#tofu_plan_drift">Come controllo il drift OpenTofu/Terraform in CI con exit code dedicato?</a></li><li><a href="#tofu_state_list">Come elenco le risorse tracciate nello state di OpenTofu/Terraform?</a></li><li><a href="#ansible_check_diff">Come eseguo un dry-run Ansible mostrando esattamente le modifiche sui file?</a></li><li><a href="#ansible_vault_encrypt_str">Come cifro una singola variabile segreta con Ansible Vault?</a></li><li><a href="#sops_age_encrypt">Come cifro un file YAML/JSON di secrets con SOPS e chiave age?</a></li><li><a href="#cosign_verify_keyless">Come verifico la firma keyless Sigstore Cosign di un&#x27;immagine container?</a></li><li><a href="#gh_attestation_verify">Come verifico la SLSA provenance di un binario rilasciato su GitHub?</a></li><li><a href="#gitleaks_git_scan">Come scansiono l&#x27;intera history Git per cercare secrets esposti con gitleaks?</a></li><li><a href="#shellcheck_lint">Come analizzo tutti gli script Bash del repository con ShellCheck?</a></li><li><a href="#trivy_image_scan">Come scansiono un&#x27;immagine container per CVE critiche bloccando la CI con Trivy?</a></li><li><a href="#syft_sbom_cyclonedx">Come genero un SBOM CycloneDX JSON da un&#x27;immagine container con Syft?</a></li><li><a href="#uv_sync_frozen_audit">Installazione Python deterministica da lockfile (uv --frozen)</a></li><li><a href="#trivy_vex_filter">Scansionare immagine container filtrando falsi positivi con OpenVEX</a></li><li><a href="#git_bisect_run_auto">Trovare automaticamente un commit di regressione con git bisect run</a></li><li><a href="#oasdiff_breaking_ci">Rilevare breaking changes tra due specifiche OpenAPI con oasdiff</a></li><li><a href="#openssl_rand_secret_gen">Generare token o chiavi segrete crittograficamente sicure (CSPRNG) con openssl</a></li><li><a href="#sha256sum_verify_artifact">Verificare l&#x27;integrita SHA-256 di un binario o archivio scaricato prima di eseguirlo</a></li><li><a href="#git_reflog_recover_commit">Recuperare un commit o branch perso dopo reset o rebase con git reflog</a></li><li><a href="#git_stash_push_named">Salvare temporaneamente modifiche locali (inclusi file untracked) con git stash</a></li><li><a href="#git_log_graph_compact">Visualizzare lo storico commit compatto con grafo branch e firme in git</a></li><li><a href="#git_diff_staged_stat">Controllare esattamente cosa sta per essere committato (git diff --staged)</a></li><li><a href="#base64_decode_jwt_cli">Decodificare header e payload di un JWT da terminale con base64 e jq</a></li></ul></details>
 <section class="cmd-card" id="git_verify_commit_signature">
 <h2><a class="anchor" href="#git_verify_commit_signature">#</a> Come verifico la firma crittografica dell&#x27;ultimo commit Git?</h2>
@@ -270,9 +277,10 @@ document.addEventListener('click', function (e) {
   });
 });
 </script>
+<script src="../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../palette.js?v=b1fadb07" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:comandi/git-security/index.html | fp:6a3d2ec853183d49 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:comandi/git-security/index.html | fp:59fbda6da3016ede | https://chat.fabriziosalmi.com/ -->
