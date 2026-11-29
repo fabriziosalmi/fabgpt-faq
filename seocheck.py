@@ -156,7 +156,13 @@ def main():
     # ---- S5: EN i18n integrity (lang=en, reciprocal hreflang, JSON-LD, meta, zero IT runtime leaks, llms-en.txt) ----
     en_pages = sorted((ROOT / "en").rglob("index.html")) if (ROOT / "en").exists() else []
     s5_bad = []
-    it_runtime_leaks = ("Il risultato appare qui", "Copia risultato", "Input non riconosciuto")
+    it_runtime_leaks = (
+        "Il risultato appare qui", "Copia risultato", "Input non riconosciuto",
+        "COPERTO", "Incolla qui", "Incolla un", "Incolla il",
+        "Carica esempio vulnerabile", "Data scadenza certificato",
+        "Dischi nel vdev", "Parametri modello", "La password da verificare",
+        "Le query partono dal", "SAN del certificato", "Genera chiave RSA-2048",
+    )
     for ep in en_pages:
         rel = str(ep.relative_to(ROOT))
         etxt = ep.read_text(encoding="utf-8")
