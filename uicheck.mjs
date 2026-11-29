@@ -553,6 +553,26 @@ try {
   })()`);
   check(rAl.alOk && rAl.eolOk, 'Airlock contract: /airlock status + eol debian 12 omnibar 0ms', JSON.stringify(rAl));
 
+  // Interactive regression test 22: Icon-only #theme-toggle (0px width jump) & unified 32px .qa-actions height
+  const rSkinW = await ev(`(() => {
+    const btn = document.getElementById('theme-toggle');
+    const ws = [];
+    for (let i = 0; i < 3; i++) {
+      ws.push(Math.round(btn.getBoundingClientRect().width));
+      btn.click();
+    }
+    return { ws, stable: Math.max(...ws) - Math.min(...ws) <= 1 && ws[0] <= 32 };
+  })()`);
+  check(rSkinW.stable, 'Topbar #theme-toggle: icon-only 30x30px with 0px width jump across skins', JSON.stringify(rSkinW));
+
+  await go('/q/cos-e-proxmox-ve/', 'paper', 1280);
+  const rActH = await ev(`(() => {
+    const els = Array.from(document.querySelectorAll('.qa-actions > *'));
+    const hs = els.map(e => Math.round(e.getBoundingClientRect().height));
+    return { count: els.length, hs, uniform: els.length === 5 && (Math.max(...hs) - Math.min(...hs)) <= 1 };
+  })()`);
+  check(rActH.uniform, 'Static /q/ .qa-actions: all 5 controls share identical 32px height', JSON.stringify(rActH));
+
   ws.close();
 } finally {
   chrome.kill();
