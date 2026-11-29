@@ -3577,6 +3577,7 @@ def build() -> None:
  */
 'use strict';
 const CACHE = 'fabgpt-{sw_ver}';
+const TYPST_CACHE = 'fabgpt-typst-v1';
 const CORE = [
   './',
   './index.html',
@@ -3585,6 +3586,7 @@ const CORE = [
   './engine.js',
   './tools.js',
   './voice.js',
+  './pdf-export.js',
   './fabgpt-assistant.js',
   './palette.js',
   './faq-index.json',
@@ -3605,7 +3607,7 @@ self.addEventListener('install', (e) => {{
 self.addEventListener('activate', (e) => {{
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('fabgpt-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('fabgpt-') && k !== CACHE && k !== TYPST_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 }});
@@ -3615,6 +3617,17 @@ self.addEventListener('fetch', (e) => {{
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // Lazy Typst WASM & static fonts: never precached at boot; cached on first PDF export for offline use
+  if (url.pathname.includes('/vendor/typst/')) {{
+    e.respondWith(
+      caches.open(TYPST_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {{
+        if (res && res.ok) c.put(req, res.clone()).catch(() => {{}});
+        return res;
+      }})))
+    );
+    return;
+  }}
 
   // Versioned (?v=) static assets: cache-first for 0ms boot
   if (url.searchParams.has('v')) {{
