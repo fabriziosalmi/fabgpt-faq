@@ -337,7 +337,7 @@ PAGE = """<!DOCTYPE html>
 <meta name="description" content="{description}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{canonical}">
-<meta property="og:type" content="article">
+{extra_head}<meta property="og:type" content="article">
 <meta property="og:title" content="{ogtitle}">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{canonical}">
@@ -441,7 +441,7 @@ INDEX = """<!DOCTYPE html>
 <meta name="description" content="{description}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{canonical}">
-<meta property="og:type" content="website">
+{extra_head}<meta property="og:type" content="website">
 <meta property="og:title" content="Tutte le domande | FabGPT-FAQ">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{canonical}">
@@ -2265,7 +2265,7 @@ def inject_csp() -> None:
             " https://api.pwnedpasswords.com",
     }
     targets = [ROOT / "index.html", ROOT / "404.html"]
-    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget", "embed"):
+    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget", "embed", "en"):
         targets += sorted((ROOT / sub).rglob("index.html"))
     for f in targets:
         if not f.exists():
@@ -2308,7 +2308,7 @@ def stamp_assets(site: str) -> str:
     idx_hash = hashlib.md5(idx_p.read_bytes()).hexdigest()[:8] if idx_p.exists() else ""
     idx_meta_re = re.compile(r'\n?\s*<meta name="fab-index-v"[^>]*>')
     targets = [ROOT / "index.html", ROOT / "404.html"]
-    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget", "embed"):
+    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget", "embed", "en"):
         targets += sorted((ROOT / sub).rglob("index.html"))
     for f in targets:
         if not f.exists():
@@ -2326,7 +2326,7 @@ def stamp_assets(site: str) -> str:
             f.write_text(new, encoding="utf-8")
 
     # Stamp JSON data hashes + sync canonical/OG/JSON-LD siteUrl into index.html
-    data_files = ("faq", "faq-index", "diagrams", "scenes", "ports", "commands", "ground", "dialog", "guard")
+    data_files = ("faq", "faq-index", "faq-en", "diagrams", "scenes", "ports", "commands", "ground", "dialog", "guard")
     dvers = []
     for key in data_files:
         p = ROOT / f"{key}.json"
@@ -2423,9 +2423,179 @@ def assemble_tools_js() -> None:
     (ROOT / "tools.js").write_text(bundle, encoding="utf-8")
 
 
+def build_en_q(entries, en_map, site, verticals) -> list:
+    """Render /en/q/ hub and /en/q/<en-slug>/ pages for curated English FAQs."""
+    if not en_map:
+        return []
+    by_id = {e["id"]: e for e in entries}
+    en_root = ROOT / "en" / "q"
+    en_root.mkdir(parents=True, exist_ok=True)
+    urls = [f"{site}/en/q/"]
+    en_by_vert: dict[str, list[tuple[dict, dict]]] = {}
+
+    for eid, en_data in en_map.items():
+        it_e = by_id.get(eid)
+        if not it_e:
+            continue
+        en_slug = en_data["slug"]
+        en_q = en_data["question"]
+        en_ans = en_data["answer"]
+        en_url = f"{site}/en/q/{en_slug}/"
+        it_url = f"{site}/q/{it_e['slug']}/"
+        vkey = it_e.get("vertical") or "security"
+        vlabel = verticals.get(vkey, vkey.title())
+        en_by_vert.setdefault(vkey, []).append((it_e, en_data))
+        hreflang = (
+            f'<link rel="alternate" hreflang="en" href="{en_url}">\n'
+            f'<link rel="alternate" hreflang="it" href="{it_url}">\n'
+            f'<link rel="alternate" hreflang="x-default" href="{it_url}">\n'
+        )
+        en_jsonld = [
+            {
+                "@context": "https://schema.org",
+                "@type": "TechArticle",
+                "headline": en_q,
+                "description": meta_description(en_ans),
+                "mainEntityOfPage": {"@type": "WebPage", "@id": en_url},
+                "image": f"{site}/og/default.png",
+                "author": {
+                    "@type": "Person",
+                    "name": "Fabrizio Salmi",
+                    "url": "https://github.com/fabriziosalmi",
+                    "sameAs": [
+                        "https://github.com/fabriziosalmi",
+                        "https://www.linkedin.com/in/fabriziosalmi",
+                        "https://fabriziosalmi.github.io/identity/",
+                    ],
+                },
+                "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": f"{site}/"},
+                "inLanguage": "en",
+                "articleSection": vlabel,
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                "mainEntity": [{
+                    "@type": "Question",
+                    "name": en_q,
+                    "acceptedAnswer": {"@type": "Answer", "text": md_to_plain(en_ans)},
+                }],
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": f"{site}/?lang=en"},
+                    {"@type": "ListItem", "position": 2, "name": "Questions (EN)", "item": f"{site}/en/q/"},
+                    {"@type": "ListItem", "position": 3, "name": en_q, "item": en_url},
+                ],
+            },
+        ]
+        rel_items = []
+        for oid, odata in en_map.items():
+            if oid == eid:
+                continue
+            oe = by_id.get(oid)
+            if oe and oe.get("vertical") == vkey:
+                rel_items.append(f'<li><a href="../{odata["slug"]}/">{html.escape(odata["question"])}</a></li>')
+            if len(rel_items) >= 5:
+                break
+        if len(rel_items) < 4:
+            for oid, odata in en_map.items():
+                if oid == eid:
+                    continue
+                item = f'<li><a href="../{odata["slug"]}/">{html.escape(odata["question"])}</a></li>'
+                if item not in rel_items:
+                    rel_items.append(item)
+                if len(rel_items) >= 5:
+                    break
+
+        page = path_head(
+            title=html.escape(seo_title(en_q)),
+            description=html.escape(meta_description(en_ans)),
+            canonical=en_url,
+            base="../../../",
+            site=site,
+            jsonld=en_jsonld,
+            section="q/",
+            lang="en",
+            extra_head=hreflang,
+        )
+        page += f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="../../../?lang=en">FabGPT</a> / <a href="../">Questions (EN)</a> / <span>{html.escape(vlabel)}</span></nav>
+  <article>
+    <div class="meta-line">
+      <span class="meta-dot"></span>
+      <span>Verified runbook · EN</span>
+      <span>·</span>
+      <span>{html.escape(vlabel)}</span>
+      <span>·</span>
+      <a href="../../../q/{it_e['slug']}/">Leggi in Italiano</a>
+    </div>
+    <h1>{html.escape(en_q)}</h1>
+    <div class="answer">{render_md(en_ans)}</div>
+    <div class="qa-actions" style="margin-top:20px">
+      <a class="cta" href="../../../?lang=en&amp;q={html.escape(eid)}">{icon("chat")} Open in chat</a>
+    </div>
+  </article>
+  <section class="related" aria-label="Related English questions">
+    <h2>Related questions (EN)</h2>
+    <ul>{"".join(rel_items)}</ul>
+  </section>
+"""
+        page += close_page("../../../")
+        d = en_root / en_slug
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(page, encoding="utf-8")
+        urls.append(en_url)
+
+    hub_hreflang = (
+        f'<link rel="alternate" hreflang="en" href="{site}/en/q/">\n'
+        f'<link rel="alternate" hreflang="it" href="{site}/q/">\n'
+        f'<link rel="alternate" hreflang="x-default" href="{site}/q/">\n'
+    )
+    hub_jsonld = [{
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": "Core Technical Questions (EN) | FabGPT-FAQ",
+        "url": f"{site}/en/q/",
+        "inLanguage": "en",
+        "description": "Curated English technical runbooks on cybersecurity, AI/LLM security, Proxmox VE, Cloudflare, and deterministic infrastructure.",
+    }]
+    hub_sections = []
+    for vkey, items in en_by_vert.items():
+        vlabel = verticals.get(vkey, vkey.title())
+        lis = "".join(
+            f'<li><a href="{odata["slug"]}/">{html.escape(odata["question"])}</a></li>'
+            for _, odata in items
+        )
+        hub_sections.append(f'<section class="idx-sec"><h2>{html.escape(vlabel)} ({len(items)})</h2><ul>{lis}</ul></section>')
+
+    hub = path_head(
+        title="Technical Questions (EN)",
+        description="Curated English technical runbooks on cybersecurity, AI/LLM security, Proxmox VE, Cloudflare, and open-source infrastructure.",
+        canonical=f"{site}/en/q/",
+        base="../../",
+        site=site,
+        jsonld=hub_jsonld,
+        section="q/",
+        lang="en",
+        extra_head=hub_hreflang,
+    )
+    hub += f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="../../?lang=en">FabGPT</a> / <span>Questions (EN)</span></nav>
+  <h1>Core Technical Questions (EN)</h1>
+  <p class="lead">{len(en_map)} verified English runbooks on cybersecurity, AI &amp; LLM defense, Proxmox VE, Cloudflare, and deterministic infrastructure. <a href="../../q/">Browse all {len(entries)} Italian entries →</a></p>
+  {"".join(hub_sections)}
+"""
+    hub += close_page("../../")
+    (en_root / "index.html").write_text(hub, encoding="utf-8")
+    return urls
+
+
 def build() -> None:
     assemble_tools_js()
     db = json.loads((ROOT / "faq.json").read_text(encoding="utf-8"))
+    en_path = ROOT / "faq-en.json"
+    en_map = json.loads(en_path.read_text(encoding="utf-8")).get("entries", {}) if en_path.exists() else {}
     site = db["config"]["siteUrl"].rstrip("/")
     entries = db["entries"]
     # '{n}' in any answer resolves to the live entry count (mirrors app.js):
@@ -2581,11 +2751,19 @@ def build() -> None:
         ]
         share_x = f"https://x.com/intent/tweet?text={quote(e['question'] + ' | FabGPT-FAQ')}&url={quote(canon)}"
         share_li = f"https://www.linkedin.com/sharing/share-offsite/?url={quote(canon)}"
+        en_item = en_map.get(e["id"])
+        page_hreflang = (
+            f'<link rel="alternate" hreflang="it" href="{canon}">\n'
+            f'<link rel="alternate" hreflang="en" href="{site}/en/q/{en_item["slug"]}/">\n'
+            f'<link rel="alternate" hreflang="x-default" href="{canon}">\n'
+            if en_item else ""
+        )
         page = PAGE.format(
             title=html.escape(seo_title(e["question"])),
             ogtitle=html.escape(e["question"]),
             description=html.escape(meta_description(answer_md)),
             canonical=canon,
+            extra_head=page_hreflang,
             base="../../",
             site=site,
             ogimg=ogimg,
@@ -2676,6 +2854,7 @@ def build() -> None:
     # --- percorsi (guided paths), tools, porte ---
     path_urls = build_paths(db, entries, site)
     path_urls += build_tools(db, entries, site)
+    path_urls += build_en_q(entries, en_map, site, verticals)
     path_urls += build_ports(db, entries, site)
     path_urls += build_commands(db, entries, site)
     path_urls += build_transparency(site)
@@ -2696,10 +2875,17 @@ def build() -> None:
         )
         percorsi_strip = f'<div class="paths-strip">{cards}</div>'
 
+    hub_q_hreflang = (
+        f'<link rel="alternate" hreflang="it" href="{site}/q/">\n'
+        f'<link rel="alternate" hreflang="en" href="{site}/en/q/">\n'
+        f'<link rel="alternate" hreflang="x-default" href="{site}/q/">\n'
+        if en_map else ""
+    )
     (OUT / "index.html").write_text(
         INDEX.format(
             description="Tutte le domande e risposte di FabGPT-FAQ: cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi.",
             canonical=f"{site}/q/",
+            extra_head=hub_q_hreflang,
             site=site,
             total=len(entries),
             theme_head=THEME_HEAD,
@@ -2724,6 +2910,13 @@ def build() -> None:
         by_vert_chunks.setdefault(v, {})[e["id"]] = e.get("answers", [])
         slim = {k: val for k, val in e.items() if k != "answers"}
         slim["ac"] = len(e.get("answers", []))
+        if e["id"] in en_map:
+            en_e = en_map[e["id"]]
+            slim["en"] = {"slug": en_e["slug"], "q": en_e["question"]}
+            existing_kw = {k.lower() for k in slim.get("keywords", [])}
+            extra_kw = [k for k in en_e.get("keywords", []) if k.lower() not in existing_kw]
+            if extra_kw:
+                slim["keywords"] = list(slim.get("keywords", [])) + extra_kw
         index_entries.append(slim)
     faq_index = {
         "provenance": {
@@ -3046,6 +3239,7 @@ const CORE = [
   './tools.js',
   './palette.js',
   './faq-index.json',
+  './faq-en.json',
   './ports.json',
   './commands.json'
 ];

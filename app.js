@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:8538560f2f49c782 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:b2a75e567a7b8740 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -33,6 +33,17 @@
   const chunkPromises = Object.create(null); // vertical -> Promise<void>
   let groundPromise = null;
   let visualsPromise = null;
+  let EN_PACK = null;
+  let enPackPromise = null;
+
+  function ensureEnPack() {
+    if (enPackPromise) return enPackPromise;
+    enPackPromise = fetchJson('faq-en.json', false, 'faq-en').then(d => {
+      EN_PACK = (d && d.entries) || {};
+      return EN_PACK;
+    });
+    return enPackPromise;
+  }
 
   const BASE = document.documentElement.dataset.base || '';
   const engine = FabEngine.create();
@@ -1327,20 +1338,29 @@
       streamAnswer(entry.answers[idx], null, entry.suggest, entry.id, entry.question, layerLabelFor(entry));
       return;
     }
+    const reqLang = (typeof FabTools !== 'undefined' && FabTools.detectLang) ? FabTools.detectLang(text) : 'it';
+    const uiLang = document.documentElement.dataset.lang || document.documentElement.lang || 'it';
+    const wantEn = uiLang === 'en' || reqLang === 'en';
+    let enEntry = null;
     if (entry && entry.slug) {
-      await Promise.all([ensureAnswers(entry), ensureVisuals()]);
+      const loaders = [ensureAnswers(entry), ensureVisuals()];
+      if (wantEn && entry.en) loaders.push(ensureEnPack());
+      await Promise.all(loaders);
+      if (wantEn && EN_PACK && EN_PACK[entry.id]) enEntry = EN_PACK[entry.id];
     }
     const codingBridge = !entry && isCodingOutOfScope(text);
-    const reqLang = (typeof FabTools !== 'undefined' && FabTools.detectLang) ? FabTools.detectLang(text) : 'it';
-    const answer = entry ? pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(reqLang));
+    const answer = enEntry
+      ? enEntry.answer
+      : (entry ? pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(wantEn ? 'en' : reqLang)));
     // a fallback must never be a dead end: offer the starter hubs to restart
     const fallbackChips = entry ? null : (codingBridge ? ['bash-scripting-le-basi-che-servono', 'docker-compose', 'cos-e-mcp'] : (DB.config.suggest || []));
-    const qLabel = entry ? (entry.question || text) : text;
+    const qLabel = enEntry ? enEntry.question : (entry ? (entry.question || text) : text);
     if (entry && (entry.slug || entry.kind === 'command' || entry.kind === 'ground')) {
       if (entry.slug) askedSlugs.add(entry.slug);
       setCtx(entry);                                // cards and ground carry context too
     }
-    crumbForEntry(entry);
+    if (enEntry) updateCrumb('entry', enEntry.question, 'en/q/' + enEntry.slug + '/');
+    else crumbForEntry(entry);
     // retention: track how long the user stays inside one vertical + ambient micro-tint
     if (entry && entry.vertical) {
       document.documentElement.dataset.vert = entry.vertical;
@@ -1380,7 +1400,10 @@
         }
       }
     }
-    streamAnswer(answer, null, chips, entry && entry.id, qLabel, codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry), disambig);
+    const ansLayer = enEntry
+      ? 'Verified runbook · EN'
+      : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry));
+    streamAnswer(answer, null, chips, entry && entry.id, qLabel, ansLayer, disambig);
   }
 
   /* ---------- composer ---------- */
@@ -1867,4 +1890,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:8538560f2f49c782 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:b2a75e567a7b8740 | https://chat.fabriziosalmi.com/ */
