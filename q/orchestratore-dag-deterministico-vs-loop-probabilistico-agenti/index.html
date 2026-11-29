@@ -27,7 +27,7 @@
 <meta name="twitter:title" content="Quali differenze intercorrono tra l&#x27;esecuzione sincrona deterministica di DAG e l&#x27;orchestrazione dinamica guidata da router probabilistici?">
 <meta name="twitter:description" content="La scelta tra DAG deterministici e loop probabilistici determina l&#x27;affidabilità, i costi e l&#x27;autonomia di un sistema software basato su AI: 1. DAG…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-ai.png">
-<link rel="stylesheet" href="../../style.css?v=82452959">
+<link rel="stylesheet" href="../../style.css?v=6d70d24a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -50,7 +50,7 @@
     </details>
   </div>
   <nav class="statnav topbar-links" aria-label="Sezioni"><a href="../../" title="Chat interattiva">Chat</a><a href="../../percorsi/" title="Percorsi">Percorsi</a><a href="../../comandi/" title="Comandi">Comandi</a><a href="../../tools/" title="Tools">Tools</a><a href="../../porta/" title="Porte">Porte</a><a href="../../q/" title="Tutte le domande" class="on" aria-current="page">Domande</a></nav>
-  <nav class="topnav" aria-label="Azioni rapide"><button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><kbd>⌘K</kbd></button><button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Cambia skin: Paper · Obsidian · E-Ink"><span class="skin-dot" aria-hidden="true"></span><span class="skin-lbl" id="skin-label">Paper</span></button></nav>
+  <nav class="topnav" aria-label="Azioni rapide"><button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><kbd>⌘K</kbd></button><button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Tema: Paper (clicca per cambiare)"><span class="skin-ic" id="skin-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span></button></nav>
 </header>
 <main class="page">
   <article itemscope itemtype="https://schema.org/TechArticle">
@@ -64,14 +64,19 @@
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>La scelta tra <strong>DAG deterministici</strong> e <strong>loop probabilistici</strong> determina l&#x27;affidabilità, i costi e l&#x27;autonomia di un sistema software basato su AI:</p><p>1. <strong>DAG (Directed Acyclic Graph - deterministico)</strong>: la sequenza dei passi, i rami condizionali e le chiamate API sono definiti a priori nel codice (es. Temporal, Airflow). L&#x27;LLM opera solo come estrattore o sintetizzatore all&#x27;interno dei singoli nodi. <strong>Vantaggi</strong>: zero loop infiniti, riproducibilità totale, auditabilità al 100%.<br>2. <strong>Loop Probabilistico (ReAct / Autonomo)</strong>: l&#x27;LLM decide dinamicamente a runtime quale tool chiamare, valuta il risultato e decide se iterare o concludere. <strong>Vantaggi</strong>: massima flessibilità su compiti aperti, ma rischio di allucinazioni e costi imprevedibili.</p><p><strong>Best Practice</strong>: adotta architetture ibride in cui il flusso di business critico è vincolato a un DAG rigido, lasciando i loop probabilistici confinati a sotto-task isolati.</p></div>
     <div class="qa-actions">
-      <button type="button" class="copy-qa-btn" id="copy-page-btn" aria-label="Copia domanda e risposta">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-        <span>Copia Q&A</span>
+      <button type="button" class="qa-icon-btn" id="copy-page-btn" title="Copia Q&A" aria-label="Copia domanda e risposta">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
       </button>
-      <button type="button" class="share-btn" id="copy-link-btn" aria-label="Copia link della scheda"><span>Copia link</span></button>
-      <a class="share-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//chat.fabriziosalmi.com/q/orchestratore-dag-deterministico-vs-loop-probabilistico-agenti/" target="_blank" rel="noopener" aria-label="Condividi su LinkedIn">LinkedIn ↗</a>
-      <a class="share-btn" href="https://x.com/intent/tweet?text=Quali%20differenze%20intercorrono%20tra%20l%27esecuzione%20sincrona%20deterministica%20di%20DAG%20e%20l%27orchestrazione%20dinamica%20guidata%20da%20router%20probabilistici%3F%20%7C%20FabGPT-FAQ&url=https%3A//chat.fabriziosalmi.com/q/orchestratore-dag-deterministico-vs-loop-probabilistico-agenti/" target="_blank" rel="noopener" aria-label="Condividi su X">X ↗</a>
-      <a class="ask" href="../../?q=dag-vs-probabilistic-orchestration"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Apri nella chat interattiva</a>
+      <button type="button" class="qa-icon-btn" id="copy-link-btn" title="Copia link" aria-label="Copia link della scheda">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+      </button>
+      <a class="qa-icon-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//chat.fabriziosalmi.com/q/orchestratore-dag-deterministico-vs-loop-probabilistico-agenti/" target="_blank" rel="noopener" title="Condividi su LinkedIn" aria-label="Condividi su LinkedIn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM3 9h4v12H3V9zm7 0h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21h-4v-5.5c0-1.3-.02-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9V21h-4V9z"/></svg>
+      </a>
+      <a class="qa-icon-btn" href="https://x.com/intent/tweet?text=Quali%20differenze%20intercorrono%20tra%20l%27esecuzione%20sincrona%20deterministica%20di%20DAG%20e%20l%27orchestrazione%20dinamica%20guidata%20da%20router%20probabilistici%3F%20%7C%20FabGPT-FAQ&url=https%3A//chat.fabriziosalmi.com/q/orchestratore-dag-deterministico-vs-loop-probabilistico-agenti/" target="_blank" rel="noopener" title="Condividi su X" aria-label="Condividi su X">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      </a>
+      <a class="ask qa-cta" href="../../?q=dag-vs-probabilistic-orchestration"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Apri in chat</span></a>
     </div>
     
     <nav class="page-nav" aria-label="Navigazione tra domande"><a class="page-nav-card prev" href="../mcp-validazione-parametri-rollback-transazionale-tool/"><span class="nav-dir">← Precedente</span><span class="nav-title">Quali pattern di validazione runtime e rollback transazionale devono essere applicati sulle chiamate a tool MCP prima dell&#x27;esecuzione?</span></a><a class="page-nav-card next" href="../modelli-llm-europei-sovrani-mistral-prestazioni-privacy/"><span class="nav-dir">Successiva →</span><span class="nav-title">Quali modelli linguistici ad alte prestazioni rilasciati da realtà europee (es. Mistral) offrono la migliore resa in italiano e conformità privacy?</span></a></nav>
@@ -96,6 +101,6 @@
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=93030a9e" defer></script>
-<script src="../../palette.js?v=333cb227" defer></script>
+<script src="../../palette.js?v=e48ddf12" defer></script>
 </body>
 </html>

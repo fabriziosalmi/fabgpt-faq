@@ -259,9 +259,8 @@ TOPBAR_CONTROLS = (
     '<button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito">'
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
     '<kbd>⌘K</kbd></button>'
-    '<button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Cambia skin: Paper · Obsidian · E-Ink">'
-    '<span class="skin-dot" aria-hidden="true"></span>'
-    '<span class="skin-lbl" id="skin-label">Paper</span>'
+    '<button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Tema: Paper (clicca per cambiare)">'
+    '<span class="skin-ic" id="skin-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>'
     '</button>'
 )
 
@@ -382,14 +381,19 @@ PAGE = """<!DOCTYPE html>
     {toolbanner}
     <div class="answer" id="page-answer" itemprop="articleBody">{answer}</div>
     <div class="qa-actions">
-      <button type="button" class="copy-qa-btn" id="copy-page-btn" aria-label="Copia domanda e risposta">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-        <span>Copia Q&A</span>
+      <button type="button" class="qa-icon-btn" id="copy-page-btn" title="Copia Q&A" aria-label="Copia domanda e risposta">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
       </button>
-      <button type="button" class="share-btn" id="copy-link-btn" aria-label="Copia link della scheda"><span>Copia link</span></button>
-      <a class="share-btn" href="{share_li}" target="_blank" rel="noopener" aria-label="Condividi su LinkedIn">LinkedIn ↗</a>
-      <a class="share-btn" href="{share_x}" target="_blank" rel="noopener" aria-label="Condividi su X">X ↗</a>
-      <a class="ask" href="{base}?q={id}">{ic_chat} Apri nella chat interattiva</a>
+      <button type="button" class="qa-icon-btn" id="copy-link-btn" title="Copia link" aria-label="Copia link della scheda">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+      </button>
+      <a class="qa-icon-btn" href="{share_li}" target="_blank" rel="noopener" title="Condividi su LinkedIn" aria-label="Condividi su LinkedIn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM3 9h4v12H3V9zm7 0h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21h-4v-5.5c0-1.3-.02-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9V21h-4V9z"/></svg>
+      </a>
+      <a class="qa-icon-btn" href="{share_x}" target="_blank" rel="noopener" title="Condividi su X" aria-label="Condividi su X">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      </a>
+      <a class="ask qa-cta" href="{base}?q={id}">{ic_chat}<span>Apri in chat</span></a>
     </div>
     {solution}
     {page_nav}

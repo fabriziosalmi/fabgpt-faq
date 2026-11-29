@@ -27,6 +27,11 @@
   }
 
   const SKIN_THEME_COLOR = { paper: '#f8f7f4', obsidian: '#0b0c0e', eink: '#f4f3ee' };
+  const SKIN_ICONS = {
+    paper: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    obsidian: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    eink: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></svg>'
+  };
 
   function updateThemeColor(skin) {
     const color = SKIN_THEME_COLOR[skin] || '#f8f7f4';
@@ -38,10 +43,15 @@
     document.documentElement.dataset.skin = valid;
     if (META) META.content = valid === 'obsidian' ? 'dark' : 'light';
     updateThemeColor(valid);
+    const ic = document.getElementById('skin-icon');
+    if (ic) ic.innerHTML = SKIN_ICONS[valid] || SKIN_ICONS.paper;
     const lbl = document.getElementById('skin-label');
     if (lbl) lbl.textContent = SKIN_LABELS[valid];
     const toggleBtn = document.getElementById('theme-toggle');
-    if (toggleBtn) toggleBtn.setAttribute('aria-label', 'Cambia tema visivo (attuale: ' + SKIN_LABELS[valid] + ')');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-label', 'Cambia tema visivo (attuale: ' + SKIN_LABELS[valid] + ')');
+      toggleBtn.setAttribute('title', 'Tema: ' + SKIN_LABELS[valid] + ' (clicca per cambiare)');
+    }
     if (persist) {
       try {
         localStorage.setItem(STORAGE_KEY, valid);
