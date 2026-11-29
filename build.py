@@ -2577,6 +2577,7 @@ def build() -> None:
             "repo": "https://github.com/fabriziosalmi/fabgpt-faq",
         },
         "config": db.get("config", {}),
+        "fallbacks": db.get("fallbacks", []),
         "smalltalk": db.get("smalltalk", []),
         "entries": index_entries,
     }

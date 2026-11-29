@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:667f5447ee6b0c88 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:265f58bfa7982418 */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -748,13 +748,27 @@
     return null;
   }
 
-  /* ---------- fast-path detector ---------- */
+  /* ---------- fast-path detector (IT + EN bilingual) ---------- */
 
-  function datetimeMd() {
+  function detectLang(text) {
+    var s = String(text || '').toLowerCase();
+    if (/\b(che|cosa|quando|dove|chi|come|sono|oggi|porta|genera|nuovo|calcola|scadenza|ciao|aiuto|quanto|quali|perch[eé]|copre|supporto)\b/.test(s)) return 'it';
+    if (/\b(what|what's|whats|when|where|who|how|time|today|date|year|port|generate|new|calculate|compute|expires|expiry|hello|hi|hey|help|support|tools|current)\b/.test(s)) return 'en';
+    return 'it';
+  }
+
+  function datetimeMd(lang) {
     var now = new Date();
+    var epoch = Math.floor(now.getTime() / 1000);
+    if (lang === 'en') {
+      var dayEn = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      var timeEn = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      return 'It is **' + timeEn + '** on **' + dayEn + '** (your device timezone).\n\n' +
+        'Current Unix timestamp: `' + epoch + '`\n\n' +
+        'Read directly from your browser clock: deterministic, never guessed.';
+    }
     var giorno = now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     var ora = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    var epoch = Math.floor(now.getTime() / 1000);
     return 'Sono le **' + ora + '** di **' + giorno + '** (fuso del tuo dispositivo).\n\n' +
       'Timestamp Unix corrente: `' + epoch + '`\n\n' +
       "L'orologio è quello del tuo browser: non lo sto indovinando, lo sto leggendo: è la differenza tra me e un LLM.";
@@ -847,12 +861,11 @@
       if (se) return { kind: 'cron', answer: se, suggest: opts.cronSuggest || [], label: 'Cron ' + sc[0] };
     }
 
-    // well-known port: either "porta N" (<=2 words before) OR a bare known port
-    // number (e.g. "8006", "5432", "443") when present in the curated ports table.
-    var pm = t.match(/^\s*(?:\S+\s+){0,2}porta\s+(\d{1,5})\s*[?!.]*\s*$/i) || t.match(/^\s*(\d{1,5})\s*[?!.]*\s*$/);
+    // well-known port: "porta N" / "port N" (<=3 words before) OR a bare known port
+    var pm = t.match(/^\s*(?:\S+\s+){0,3}(?:porta|port)\s+(\d{1,5})\s*[?!.]*\s*$/i) || t.match(/^\s*(\d{1,5})\s*[?!.]*\s*$/);
     if (pm && opts.ports) {
       var pdata = opts.ports[pm[1]];
-      if (pdata) return { kind: 'port', answer: portMd(pdata), suggest: pdata.suggest || [], label: 'Porta ' + pm[1] };
+      if (pdata) return { kind: 'port', answer: portMd(pdata), suggest: pdata.suggest || [], label: (detectLang(t) === 'en' ? 'Port ' : 'Porta ') + pm[1] };
     }
 
     // unix epoch: 10 digits in plausible range, or 13 digits; alone or with keyword
@@ -862,10 +875,18 @@
       if (ee) return { kind: 'epoch', answer: ee, suggest: opts.epochSuggest || [], label: 'Timestamp ' + em[0] };
     }
 
-    // CSPRNG UUID v4 generator ("uuid", "genera uuid", "nuovo uuid")
-    if (/^(?:genera\s+|nuovo\s+)?uuid(?:\s*v4)?\s*[?!.]*$/i.test(t)) {
+    // CSPRNG UUID v4 generator (IT + EN)
+    if (/^(?:genera\s+|nuovo\s+|generate\s+|new\s+)?uuid(?:\s*v4)?\s*[?!.]*$/i.test(t)) {
       var u = genUuid();
-      return { kind: 'uuid', answer: '**UUID v4 (CSPRNG locale)**:\n\n```\n' + u + '\n```\n\nGenerato localmente con `crypto.randomUUID()` (122 bit di entropia crittografica).', suggest: ['csprng-vs-prng-numeri-casuali'], label: 'UUID v4' };
+      var isEnUuid = detectLang(t) === 'en';
+      return {
+        kind: 'uuid',
+        answer: isEnUuid
+          ? '**UUID v4 (local CSPRNG)**:\n\n```\n' + u + '\n```\n\nGenerated locally via `crypto.randomUUID()` (122 bits of cryptographic entropy).'
+          : '**UUID v4 (CSPRNG locale)**:\n\n```\n' + u + '\n```\n\nGenerato localmente con `crypto.randomUUID()` (122 bit di entropia crittografica).',
+        suggest: ['csprng-vs-prng-numeri-casuali'],
+        label: 'UUID v4'
+      };
     }
 
     // Base64 encode / decode ("base64 <text>" or "base64 -d <b64>")
@@ -879,22 +900,24 @@
       }
     }
 
-    // date/time ("che ore sono?", "che giorno è oggi?"): computed from the
-    // visitor's own clock - deterministic, and more honest than any LLM guess
-    if (/\b(che\s+or[ae]\s+(sono|e|è)|dimmi\s+l'?ora|che\s+giorno\s+(e|è)(\s+oggi)?|data\s+di\s+oggi|oggi\s+che\s+giorno|in\s+che\s+anno\s+siamo|quanti\s+ne\s+abbiamo\s+oggi)\b/i.test(t)) {
-      return { kind: 'datetime', answer: datetimeMd(), suggest: opts.datetimeSuggest || [], label: 'Data e ora' };
+    // date/time (IT + EN): computed from the visitor's own clock
+    var isDtIt = /\b(che\s+or[ae]\s+(sono|e|è)|dimmi\s+l'?ora|che\s+giorno\s+(e|è)(\s+oggi)?|data\s+di\s+oggi|oggi\s+che\s+giorno|in\s+che\s+anno\s+siamo|quanti\s+ne\s+abbiamo\s+oggi)\b/i.test(t);
+    var isDtEn = /\b(what\s+time\s+is\s+it|what'?s\s+the\s+time|current\s+time|time\s+now|what\s+day\s+is\s+it(\s+today)?|what\s+date\s+is\s+it|what'?s\s+today'?s\s+date|today'?s\s+date|what\s+year\s+is\s+it)\b/i.test(t);
+    if (isDtIt || isDtEn) {
+      var dtLang = isDtEn && !isDtIt ? 'en' : 'it';
+      return { kind: 'datetime', answer: datetimeMd(dtLang), suggest: opts.datetimeSuggest || [], label: dtLang === 'en' ? 'Date & time' : 'Data e ora' };
     }
 
     // Standard registered plugins (priority < 80, e.g. SC-081v3 renewal, RFC 6125 SAN match)
     var stdHit = runPlugins(t, opts, 0, 79);
     if (stdHit) return stdHit;
 
-    // plain arithmetic ("1+1?", "quanto fa 12*34?"): last, so cron/CIDR win first
-    var at = t.replace(/^(quanto\s+fa|quant'?\s*e'?|calcola(?:mi)?|sai\s+fare|sai\s+calcolare|dimmi\s+quanto\s+fa)\s*/i, '').replace(/[?=\s]+$/, '');
+    // plain arithmetic (IT + EN: "1+1?", "quanto fa 12*34?", "what is 12*34?", "calculate 2^10")
+    var at = t.replace(/^(quanto\s+fa|quant'?\s*e'?|calcola(?:mi)?|sai\s+fare|sai\s+calcolare|dimmi\s+quanto\s+fa|what\s+is|what'?s|calculate|compute|eval)\s*/i, '').replace(/[?=\s]+$/, '');
     if (/^[\d\s+\-*/().,%^]+$/.test(at) && /\d/.test(at) && /(?!^)[+*/%^]|(?!^)-/.test(at)) {
       var av = evalArith(at);
       if (av !== null) {
-        return { kind: 'arith', answer: arithMd(at, av), suggest: opts.arithSuggest || [], label: 'Calcolo ' + at.trim() };
+        return { kind: 'arith', answer: arithMd(at, av), suggest: opts.arithSuggest || [], label: (detectLang(t) === 'en' ? 'Calc ' : 'Calcolo ') + at.trim() };
       }
     }
 
@@ -905,7 +928,7 @@
     parseIp: parseIp, fmtIp: fmtIp, subnetInfo: subnetInfo, subnetMd: subnetMd,
     explainCron: explainCron, nextCronRuns: nextCronRuns, explainChmod: explainChmod, decodeJwt: decodeJwt,
     explainEpoch: explainEpoch, portMd: portMd, evalArith: evalArith, detect: detect,
-    datetimeMd: datetimeMd, validateCF: validateCF, validatePIVA: validatePIVA,
+    datetimeMd: datetimeMd, detectLang: detectLang, validateCF: validateCF, validatePIVA: validatePIVA,
     validateIBAN: validateIBAN, scanSecrets: scanSecrets, genUuid: genUuid, b64Transform: b64Transform,
     analyzeSpf: analyzeSpf, analyzeDmarc: analyzeDmarc, analyzeCsp: analyzeCsp, calcLlmVram: calcLlmVram,
     register: register, listPlugins: listPlugins,
@@ -1198,7 +1221,7 @@
     requiresData: ['lts_versions'],
     priority: 73,
     detect: function (t) {
-      var m = t.match(/^\s*(?:eol|lts|supporto)\s+([a-z]+)(?:\s+([0-9]+(?:\.[0-9]+)*))?\s*[?!.]*\s*$/i);
+      var m = t.match(/^\s*(?:eol|lts|supporto|support)\s+([a-z]+)(?:\s+([0-9]+(?:\.[0-9]+)*))?\s*[?!.]*\s*$/i);
       if (!m) return null;
       var prod = ALIAS[m[1].toLowerCase()];
       if (!prod) return null;
@@ -1489,7 +1512,7 @@
     mode: 'airgap',
     priority: 72,
     detect: function (t) {
-      var m = t.match(/^(?:scadenza|rinnovo|renewal|47-?day|sc-?081)\s+(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2})g?)?\s*[?!.]*$/i);
+      var m = t.match(/^(?:scadenza|rinnovo|renewal|expires?|expiry|47-?day|sc-?081)\s+(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2})g?)?\s*[?!.]*$/i);
       if (!m) return null;
       var p = planRenewal47(m[1], m[2] ? parseInt(m[2], 10) : 15);
       if (!p) return null;
@@ -1847,7 +1870,7 @@
     mode: 'airgap',
     priority: 69,
     detect: function (t) {
-      var m = t.match(/\b(\d+(?:[.,]\d+)?)\s*(mb|gb|tb|mib|gib|tib)\s*(?:@|su|over)\s*(\d+(?:[.,]\d+)?)\s*(kbps|mbps|gbps)\b/i);
+      var m = t.match(/\b(\d+(?:[.,]\d+)?)\s*(mb|gb|tb|mib|gib|tib)\s*(?:@|su|over|at)\s*(\d+(?:[.,]\d+)?)\s*(kbps|mbps|gbps)\b/i);
       if (!m) return null;
       var sz = parseFloat(m[1].replace(',', '.'));
       var szUnit = m[2].toLowerCase();
@@ -2591,4 +2614,4 @@
   });
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:667f5447ee6b0c88 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:265f58bfa7982418 | https://chat.fabriziosalmi.com/ */

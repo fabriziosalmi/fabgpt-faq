@@ -238,7 +238,7 @@
     mode: 'airgap',
     priority: 72,
     detect: function (t) {
-      var m = t.match(/^(?:scadenza|rinnovo|renewal|47-?day|sc-?081)\s+(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2})g?)?\s*[?!.]*$/i);
+      var m = t.match(/^(?:scadenza|rinnovo|renewal|expires?|expiry|47-?day|sc-?081)\s+(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2})g?)?\s*[?!.]*$/i);
       if (!m) return null;
       var p = planRenewal47(m[1], m[2] ? parseInt(m[2], 10) : 15);
       if (!p) return null;

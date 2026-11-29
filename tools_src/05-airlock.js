@@ -284,7 +284,7 @@
     requiresData: ['lts_versions'],
     priority: 73,
     detect: function (t) {
-      var m = t.match(/^\s*(?:eol|lts|supporto)\s+([a-z]+)(?:\s+([0-9]+(?:\.[0-9]+)*))?\s*[?!.]*\s*$/i);
+      var m = t.match(/^\s*(?:eol|lts|supporto|support)\s+([a-z]+)(?:\s+([0-9]+(?:\.[0-9]+)*))?\s*[?!.]*\s*$/i);
       if (!m) return null;
       var prod = ALIAS[m[1].toLowerCase()];
       if (!prod) return null;

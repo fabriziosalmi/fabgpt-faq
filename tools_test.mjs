@@ -314,5 +314,23 @@ const ltsPve = T.detect('lts proxmox 8');
 ok(ltsPve && ltsPve.kind === 'eol' && /Proxmox VE 8/.test(ltsPve.answer), 'lts proxmox 8 lookup works');
 ok(T.detect('cos e una versione lts?') === null, 'Conceptual LTS question falls through to KB');
 
+/* EN-1 Bilingual Deterministic Tools */
+const dtEn = T.detect('what time is it?');
+ok(dtEn && dtEn.kind === 'datetime' && /Current Unix timestamp/i.test(dtEn.answer) && dtEn.label === 'Date & time', 'EN: what time is it? returns English device time');
+const dtDayEn = T.detect("what's today's date?");
+ok(dtDayEn && dtDayEn.kind === 'datetime' && /your device timezone/i.test(dtDayEn.answer), "EN: what's today's date? returns English date");
+const portEn = T.detect('port 443', { ports });
+ok(portEn && portEn.kind === 'port' && portEn.label === 'Port 443', 'EN: port 443 detected');
+const uuidEn = T.detect('generate uuid');
+ok(uuidEn && uuidEn.kind === 'uuid' && /local CSPRNG/i.test(uuidEn.answer), 'EN: generate uuid returns English output');
+const calcEn = T.detect('what is 12*34?');
+ok(calcEn && calcEn.kind === 'arith' && /408/.test(calcEn.answer), 'EN: what is 12*34? computed');
+const expEn = T.detect('expires 2029-06-01');
+ok(expEn && expEn.kind === 'renewal' && /47g/.test(expEn.answer), 'EN: expires 2029-06-01 triggers SC-081v3 renewal');
+const xferEn = T.detect('500gb at 100mbps');
+ok(xferEn && xferEn.kind === 'transfer' && /11h 6m 40s/.test(xferEn.answer), 'EN: 500gb at 100mbps computed');
+const supEn = T.detect('support debian 12');
+ok(supEn && supEn.kind === 'eol' && /2028-06-30/.test(supEn.answer), 'EN: support debian 12 returns EOL');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:31deda46c52261de */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:59f471851b5baaf1 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1089,10 +1089,21 @@
   }
 
   let fallbackIdx = -1;
-  function pickFallback() {
-    fallbackIdx = (fallbackIdx + 1) % DB.fallbacks.length;
+  const EN_FALLBACKS = [
+    "I don't have a verified entry for that exact query yet (and I never hallucinate answers). Try rephrasing with technical keywords, run `/tools` for 29 offline deterministic tools, or pick a topic below.",
+    "No verified match found for this phrasing. You can paste a CIDR, cron, PEM certificate, `curl -sI` headers, `docker-compose.yml`, JSON, or type `/tools` to see all offline tools."
+  ];
+  function pickFallback(lang) {
     lastEntryId = null;
-    return DB.fallbacks[fallbackIdx];
+    if (lang === 'en') {
+      fallbackIdx = (fallbackIdx + 1) % EN_FALLBACKS.length;
+      return EN_FALLBACKS[fallbackIdx];
+    }
+    const list = (DB && Array.isArray(DB.fallbacks) && DB.fallbacks.length)
+      ? DB.fallbacks
+      : ['Nessuna voce verificata per questa domanda (non invento mai risposte). Prova con parole chiave tecniche o digita `/tools` per gli strumenti offline.'];
+    fallbackIdx = (fallbackIdx + 1) % list.length;
+    return list[fallbackIdx];
   }
 
   // Fast-path: deterministic micro-tools (tools.js). Recognized patterns
@@ -1407,6 +1418,48 @@
       }
     }
 
+    // 1b. English greeting / identity / help (EN-1 bilingual fast-path)
+    if (/^(hi|hello|hey|good morning|good afternoon|good evening|who are you|what can you do|help)$/.test(n)) {
+      activeRunbook = null;
+      const plugs = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins().length : 0;
+      streamAnswer(
+        'Hi! I am **FabGPT-FAQ**, a deterministic, zero-hallucination technical engine (**{n} verified runbooks** + **' + plugs + ' air-gapped plugins**, 100% local in your browser).\n\n' +
+        'Ask a technical question (Proxmox, ZFS, Cloudflare, TLS/PKI, Docker, Linux, Security) or paste a CIDR, cron, PEM cert, `curl -sI` headers, `docker-compose.yml`, systemd `.service`, or JSON directly here:',
+        null,
+        [
+          { label: 'Offline tools (0ms) →', q: 'offline tools', accent: true },
+          { label: 'What time is it?', q: 'what time is it?' },
+          { label: 'ZFS RAIDZ2 · 6x4TB', q: 'zfs raidz2 6x4tb' },
+          { label: 'Airlock status (/airlock)', q: '/airlock' },
+        ],
+        null, text, 'FabGPT-FAQ · EN'
+      );
+      return true;
+    }
+    if (n === 'offline tools' || n === 'tools help' || n === 'list tools' || n === 'available tools') {
+      activeRunbook = null;
+      const plugs = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins() : [];
+      streamAnswer(
+        '**Deterministic air-gapped engine (' + plugs.length + ' plugins + 16 core tools, <1ms, zero network).**\n\n' +
+        '- **Infra & Storage:** ZFS RAIDZ/Mirror, ZFS ARC tuner, Transfer time, Docker Compose & Systemd `.service` Quick-Linter (paste YAML/unit), EOL/LTS lookup (`eol debian 12`)\n' +
+        '- **PKI & Security:** PEM/X.509 decoder (paste cert), SC-081v3 47-day renewal (`expires 2029-06-01`), RFC 6125 SAN match, HTTP Headers Grader (paste `curl -sI`), SPF/DMARC/CSP\n' +
+        '- **Net & Dev:** CIDR, Netmask & Subnet Split, IPv6 RFC 5952, Cloudflare 5xx/HTTP/DNS RCODE, Cron + Next-5, JSON Validator, ISO-8601 timestamp, LLM VRAM, chmod, JWT, UUID\n\n' +
+        'Click an example or paste your input directly:',
+        null,
+        [
+          { label: 'ZFS RAIDZ2 · 6x4TB', q: 'zfs raidz2 6x4tb' },
+          { label: 'Transfer · 500GB at 100Mbps', q: '500gb at 100mbps' },
+          { label: 'Subnet Split · /22 -> /24', q: '10.0.0.0/22 split /24' },
+          { label: 'Cloudflare 522 · debug', q: '522' },
+          { label: 'EOL · Debian 12', q: 'eol debian 12' },
+          { label: 'LLM VRAM · Qwen 32B Q4', q: 'qwen 32b q4 16k' },
+          { label: 'JSON Validator', q: '{"host":"pve1","ram_gb":32,"zfs":true}' },
+        ],
+        null, text, 'Offline tools · ' + plugs.length + ' plugins'
+      );
+      return true;
+    }
+
     // 2. Diagnostic Triage root & sub-areas
     if (n === 'diagnostica guidata' || n === 'risolvi un problema' || n === 'risolvi un problema ora' || n === 'ho un problema' || n === 'triage') {
       activeRunbook = null;
@@ -1568,7 +1621,8 @@
       await Promise.all([ensureAnswers(entry), ensureVisuals()]);
     }
     const codingBridge = !entry && isCodingOutOfScope(text);
-    const answer = entry ? pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback());
+    const reqLang = (typeof FabTools !== 'undefined' && FabTools.detectLang) ? FabTools.detectLang(text) : 'it';
+    const answer = entry ? pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(reqLang));
     // a fallback must never be a dead end: offer the starter hubs to restart
     const fallbackChips = entry ? null : (codingBridge ? ['bash-scripting-le-basi-che-servono', 'docker-compose', 'cos-e-mcp'] : (DB.config.suggest || []));
     const qLabel = entry ? (entry.question || text) : text;
@@ -2073,4 +2127,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:31deda46c52261de | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:59f471851b5baaf1 | https://chat.fabriziosalmi.com/ */

@@ -573,6 +573,33 @@ try {
   })()`);
   check(rActH.uniform, 'Static /q/ .qa-actions: all 5 controls share identical 32px height', JSON.stringify(rActH));
 
+  // Interactive regression test 23: EN-1 "what time is it?" + P0 fallback guard on unknown query
+  await go('/', 'paper', 1280);
+  const rEn1 = await ev(`(async () => {
+    sessionStorage.clear();
+    const inp = document.getElementById('input');
+    const form = document.getElementById('composer-form');
+    const send = async (q) => {
+      const before = document.querySelectorAll('.msg-bot').length;
+      inp.value = q;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      for (let i = 0; i < 40; i++) {
+        await new Promise(r => setTimeout(r, 50));
+        if (document.querySelectorAll('.msg-bot').length > before) break;
+      }
+      const msgs = Array.from(document.querySelectorAll('.msg-bot .body')).map(b => b.innerText);
+      return msgs[msgs.length - 1] || '';
+    };
+    const tAns = await send('what time is it?');
+    const fbAns = await send('xyzzy_unknown_query_99999');
+    return {
+      timeOk: /Current Unix timestamp/i.test(tAns),
+      fbOk: fbAns.length > 20
+    };
+  })()`);
+  check(rEn1.timeOk && rEn1.fbOk, 'EN-1 + P0 fallback fix: "what time is it?" answers in EN and unknown query never blanks', JSON.stringify(rEn1));
+
   ws.close();
 } finally {
   chrome.kill();
