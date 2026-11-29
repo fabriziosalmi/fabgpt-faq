@@ -148,6 +148,44 @@
     return out;
   }
 
+  // Deterministic EN->IT technical token bridge (mirrored 1:1 in qa.py).
+  const EN_TO_IT = {
+    leaked: 'compromessa', breached: 'compromessa', compromised: 'compromessa',
+    expired: 'scaduto', expiry: 'scadenza', renew: 'rinnovo', renewal: 'rinnovo',
+    certificate: 'certificato', certificates: 'certificati',
+    reduce: 'ridurre', prevent: 'evitare', avoid: 'evitare',
+    hallucinations: 'allucinazioni', hallucination: 'allucinazioni',
+    projects: 'progetti',
+    expose: 'esporre', opening: 'aprire',
+    ports: 'porte', services: 'servizi', without: 'senza',
+    redact: 'redazione', redaction: 'redazione', pii: 'sensibili', parallel: 'parallela',
+    encode: 'codifica', binary: 'binari',
+    archive: 'archiviare', archiving: 'archiviazione', logs: 'log',
+    encryption: 'crittografia', encrypted: 'cifrato',
+    symmetric: 'simmetrica', asymmetric: 'asimmetrica',
+    availability: 'disponibilita',
+    sovereignty: 'sovranita', sovereign: 'sovrano', european: 'europeo',
+    locally: 'locale', private: 'privato',
+    signature: 'firma', verify: 'verificare', downloaded: 'scaricato', slow: 'lento',
+    installation: 'installazione',
+    difference: 'differenza', differences: 'differenze',
+    pros: 'pro', cons: 'contro', attack: 'attacco',
+    protect: 'proteggere',
+    rules: 'regole', inspect: 'ispezione', requests: 'richieste',
+    migration: 'migrazione', replace: 'migrazione',
+    disk: 'disco', locked: 'bloccato', blocked: 'bloccato',
+    strategy: 'strategia', harden: 'hardening', scratch: 'base',
+  };
+
+  function expandEnTokens(toks) {
+    const out = toks.slice();
+    for (const t of toks) {
+      const it = EN_TO_IT[t];
+      if (it && !out.includes(it)) out.push(it);
+    }
+    return out;
+  }
+
   function bigrams(w) {
     const out = [];
     for (let i = 0; i < w.length - 1; i++) out.push(w.slice(i, i + 2));
@@ -266,7 +304,7 @@
 
   function match(text) {
     const inputNorm = norm(text);
-    const inputTokens = tokens(text);
+    const inputTokens = expandEnTokens(tokens(text));
     // Refusal layer first: a guard phrase beats every other layer (mirrored in qa.py).
     // A phrase must be present WHOLE and word-aligned: never the fuzzy scorer,
     // whose near-misses on two phrases would add up and refuse a victim's question.
@@ -1473,7 +1511,7 @@
     // surface up to 2 close runner-ups ("Interpretato come: X · Non era questo? [alt1] [alt2]").
     let disambig = null;
     if (entry && entry.slug && norm(text) !== norm(entry.question)) {
-      const iNorm = norm(text), iTok = tokens(text);
+      const iNorm = norm(text), iTok = expandEnTokens(tokens(text));
       const bestSc = scoreEntry(entry, iNorm, iTok);
       if (bestSc > 0) {
         const scored = [];

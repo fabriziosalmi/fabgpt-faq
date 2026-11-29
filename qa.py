@@ -41,6 +41,47 @@ def tokens(s):
     return [t for t in norm(s).split(" ") if len(t) > 1 and t not in STOPWORDS]
 
 
+# Deterministic EN->IT technical token bridge (mirrored 1:1 in app.js).
+# Keys are unambiguous English-only tokens (never Italian words); values are
+# appended alongside the original token only on user query tokens.
+EN_TO_IT = {
+    "leaked": "compromessa", "breached": "compromessa", "compromised": "compromessa",
+    "expired": "scaduto", "expiry": "scadenza", "renew": "rinnovo", "renewal": "rinnovo",
+    "certificate": "certificato", "certificates": "certificati",
+    "reduce": "ridurre", "prevent": "evitare", "avoid": "evitare",
+    "hallucinations": "allucinazioni", "hallucination": "allucinazioni",
+    "projects": "progetti",
+    "expose": "esporre", "opening": "aprire",
+    "ports": "porte", "services": "servizi", "without": "senza",
+    "redact": "redazione", "redaction": "redazione", "pii": "sensibili", "parallel": "parallela",
+    "encode": "codifica", "binary": "binari",
+    "archive": "archiviare", "archiving": "archiviazione", "logs": "log",
+    "encryption": "crittografia", "encrypted": "cifrato",
+    "symmetric": "simmetrica", "asymmetric": "asimmetrica",
+    "availability": "disponibilita",
+    "sovereignty": "sovranita", "sovereign": "sovrano", "european": "europeo",
+    "locally": "locale", "private": "privato",
+    "signature": "firma", "verify": "verificare", "downloaded": "scaricato", "slow": "lento",
+    "installation": "installazione",
+    "difference": "differenza", "differences": "differenze",
+    "pros": "pro", "cons": "contro", "attack": "attacco",
+    "protect": "proteggere",
+    "rules": "regole", "inspect": "ispezione", "requests": "richieste",
+    "migration": "migrazione", "replace": "migrazione",
+    "disk": "disco", "locked": "bloccato", "blocked": "bloccato",
+    "strategy": "strategia", "harden": "hardening", "scratch": "base",
+}
+
+
+def expand_en_tokens(toks):
+    out = list(toks)
+    for t in toks:
+        it = EN_TO_IT.get(t)
+        if it and it not in out:
+            out.append(it)
+    return out
+
+
 def bigrams(w):
     return [w[i:i + 2] for i in range(len(w) - 1)]
 
@@ -422,7 +463,7 @@ def match(db, text, ctx=None, commands=None, ground=None, guard=False):
     if g is not None:
         return g, 2.0
     input_norm = norm(text)
-    input_tokens = tokens(text)
+    input_tokens = expand_en_tokens(tokens(text))
     best, best_score = None, 0.0
     for entry in pool(db):
         s = score_entry(entry, input_norm, input_tokens, allow_spaceless=False)
@@ -505,7 +546,7 @@ def match(db, text, ctx=None, commands=None, ground=None, guard=False):
 
 def explain_query(db, text):
     input_norm = norm(text)
-    input_tokens = tokens(text)
+    input_tokens = expand_en_tokens(tokens(text))
     scored = []
     for entry in pool(db):
         detail = []
@@ -545,6 +586,23 @@ def run_tests(db):
     for t in bad_refs:
         print(f"  BAD REF: test {t['q']!r} expects unknown id {t['expect']!r}")
 
+    # English query battery (tests_en.json): verifies EN->IT bridge parity
+    en_failures = []
+    en_path = f"{ROOT}/tests_en.json"
+    try:
+        en_tests = json.load(open(en_path))
+    except FileNotFoundError:
+        en_tests = []
+    if en_tests:
+        for t in en_tests:
+            got, score = match(db, t["q"], ground=ground)
+            got_id = got["id"] if got else None
+            if got_id != t["expect"]:
+                en_failures.append((t["q"], t["expect"], got_id, score))
+        print(f"en tests: {len(en_tests) - len(en_failures)}/{len(en_tests)} passed")
+        for q, want, got_id, score in en_failures:
+            print(f"  EN FAIL {q!r}: want {want}, got {got_id} ({score:.2f})")
+
     # entries with no test coverage
     covered = {t["expect"] for t in tests}
     uncovered = [e["id"] for e in pool(db) if e["id"] not in covered]
@@ -561,7 +619,7 @@ def run_tests(db):
         print(f"shared keywords ({len(shared)}) – earliest entry wins bare-keyword ties:")
         for k, v in sorted(shared.items()):
             print(f"  '{k}': {', '.join(v)}")
-    return 1 if failures or bad_refs else 0
+    return 1 if failures or bad_refs or en_failures else 0
 
 
 if __name__ == "__main__":
