@@ -2089,6 +2089,21 @@ https://chat.fabriziosalmi.com/q/tanstack-compromise-checker-dead-mans-switch-re
 
 tanstack-compromise-checker rileva gli indicatori dell'attacco supply-chain npm su @tanstack/ (CVE-2026-45321 / GHSA-g7cv-rxg3-hmpx, 84 versioni malevole su 42 pacchetti) tramite lo stesso motore in tre formati: script Bash (check.sh), immagine Docker multi-arch (ghcr.io/fabriziosalmi/tanstack-compromise-checker:1) con attestazione SLSA e GitHub Action. Esegue 8 controlli: dead-man's switch (gh-token-monitor.sh, LaunchAgents/systemd), persistenza (rc, cron, core.hooksPath), esposizione credenziali, connessioni TCP di processi node, package.json/lockfile, node_modules (con --online interroga GHSA e time[<version>] su npm), hint su workflow GitHub Actions e IOC Mini Shai-Hulud (router_init.js, tanstack_runner.js, @tanstack/setup). sha256sum -c check.sh.sha256 && bash check.sh --online --json > findings.json
 
+## Quale tassonomia e dataset usa ai-hallucination-research sul Phantom Dependency Squatting nei manifest di produzione?
+https://chat.fabriziosalmi.com/q/ai-hallucination-research-tassonomia-1000-istanze/
+
+ai-hallucination-research (MIT, pubblicato in Astro su fabriziosalmi.github.io/ai-hallucination-research/) ospita lo studio empirico sul Phantom Dependency Squatting: la vulnerabilità supply-chain in cui un LLM inventa nomi di pacchetti inesistenti che finiscono committati in requirements.txt o package.json reali, esponendo chi li installa a registrazione malevola del nome. npm ci && npm run dev
+
+## Come struttura ai-security le 4 macro-categorie di minacce LLM, i 5 livelli defense-in-depth e il whitepaper Identity Gap?
+https://chat.fabriziosalmi.com/q/ai-security-quattro-macro-categorie-defense-in-depth/
+
+ai-security (Markdown + PDF, sito Jekyll, licenza CC BY 4.0) è la guida in italiano alla sicurezza AI mappata su OWASP Top 10 for LLM Applications 2025, MITRE ATLAS, NIST AI RMF e ISO/IEC 42001. Organizza le vulnerabilità in 4 macro-categorie lungo tutto il ciclo di vita: (1) Training (data poisoning, backdoor, supply-chain checkpoint), (2) Inferenza (prompt injection diretta/indiretta, jailbreak, multimodale, DoS, action cascade), (3) Privacy (model inversion, extraction, exfiltration, shadow AI) e (4) Etica/Compliance (malware/social engineering, deepfake, auditability).
+
+## Come tipizza le colonne csv-anonymizer (whole-word, IBAN ISO 13616) e quali preset Mild, Moderate e Aggressive offre?
+https://chat.fabriziosalmi.com/q/csv-anonymizer-tipizzazione-colonne-iban-preset/
+
+CSV Anonymizer (app web statica 100% client-side, AGPL-3.0, usabile anche offline aprendo index.html) tipizza ogni colonna dal nome dell'intestazione usando match su parole intere (mai substring, così provider o width non matchano id, candidate non matcha date e plate_number non matcha lat) in inglese, italiano, spagnolo, francese e tedesco. Gli identificativi sensibili (ssn, iban, codice_fiscale, partita_iva, credit_card, cvv, phone) vengono sempre sostituiti con REDACTED in ogni preset; inoltre un valore che supera il check ISO 13616 mod-97 viene trattato come IBAN sensibile anche se l'intestazione è generica.
+
 # AI e LLM
 
 ## Cos'è la prompt injection e come ci si difende?
@@ -3040,6 +3055,11 @@ Newsgator raccoglie feed RSS, raggruppa gli articoli simili per contenuto, li tr
 https://chat.fabriziosalmi.com/q/pdf-ocr-flask-tesseract-poppler-docker-hardening/
 
 pdf-ocr è una web app Flask single-module (app.py, porta 8011, Python 3.11+) che converte PDF scansionati in DOCX, TXT, Markdown o HTML seguendo la pipeline PDF -> Poppler (PNG) -> motore OCR -> testo. Supporta Tesseract di default e opzionalmente EasyOCR, PyOCR e PaddleOCR 2.x (pinnato sotto 3.0 per compatibilità API), con qualità 300/600 DPI, preprocessing opzionale (grayscale, sharpen, contrasto, Otsu), stato task su filesystem multi-worker safe e memoria limitata via RENDER_BATCH_SIZE=4, MAX_UPLOAD_MB=64 e MAX_PAGES=200. docker run -d -p 8011:8011 -e SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')" \ -v "$PWD/uploads:/app/uploads" --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \ ghcr.io/fabriziosalmi/pdf-ocr:latest
+
+## Come valuta gli LLM ethical-ai con multi-sampling a temperatura variabile, mediana e report Markdown/HTML/PDF?
+https://chat.fabriziosalmi.com/q/ethical-ai-multi-sampling-mediana-report/
+
+Ethical AI Assessment Tool (ethical-ai, Python + Docker) automatizza la valutazione di modelli LLM su LM Studio, OpenAI, Google Gemini, Anthropic o endpoint OpenAI-compatible usando un set di 100 domande (questions.txt) mappate in 6 categorie (transparency, fairness, safety, reliability, ethics, social_impact in config.json). Per ridurre la variabilità, interroga il modello più volte (num_samples_per_question: 3: primo sample a temperature: 0.0, successivi con temperature casuali in 0.1-0.7), calcola la mediana dei punteggi 0-100 e verifica i punteggi estremi (0 o 100) tramite retry_edge_cases. python main.py lmstudio python main.py openai --model gpt-4o-mini
 
 # Proxmox e self-hosting
 
@@ -5564,6 +5584,31 @@ https://chat.fabriziosalmi.com/q/open-bpm-rilevamento-tempo-rust-6-stimatori/
 
 open-bpm (puro Rust, MIT, libreria dipendente solo da rustfft, binario CLI ~2,4 MB con decoder Symphonia per WAV/MP3/FLAC/OGG/AAC) evita il limite dei detector a singolo algoritmo eseguendo 6 stimatori indipendenti in parallelo dopo onset detection SuperFlux multi-banda: IOI Histogram, Comb Filter Bank, Autocorrelation, Low-Band AC (< 200 Hz, immune agli hi-hat in terzine), Spectral FFT e Hopf Oscillator.
 
+## Come funziona il protocollo DVS open-source MIXI-CUT (3 kHz quadratura, Barker-13, CRC-16/RS) e i suoi 4 decoder?
+https://chat.fabriziosalmi.com/q/mixi-cut-timecode-dvs-3khz-quadratura-decoder/
+
+MIXI-CUT (v0.3, MIT, pip install mixi-cut) è un protocollo DVS open-source per generare, verificare e decodificare file WAV timecode da incidere su vinile (lathe cut, ~8 EUR contro ~35-40 EUR dei vinili proprietari). Usa una portante 3.0 kHz in quadratura stereo (L = sin, R = cos, risoluzione scratch ~0.33 ms), sync Barker-13 (<500 ms), CRC-16 + Reed-Solomon, sottoportante di velocità a 500 Hz, pre-enfasi RIAA opzionale e modalità locked-groove. pip install mixi-cut mixi-cut generate --preset dj-12inch --output side_a.wav mixi-cut verify side_a.wav --strict && mixi-cut decode side_a.wav
+
+## Come funziona open-video-watermark con embedding DCT, Socket.IO, endpoint /extract e profili Docker?
+https://chat.fabriziosalmi.com/q/open-video-watermark-dct-websocket-docker/
+
+Open Video Watermark (Flask + Python 3.12 + OpenCV, MIT) inserisce watermark invisibili nei video (MP4, AVI, MOV, MKV, WMV, FLV, WebM; max 500 MB, testo fino a 50 caratteri) nel dominio delle frequenze tramite DCT (Discrete Cosine Transform, blocchi BLOCK_SIZE=8), con forza configurabile da 0.05 a 0.3 (default 0.1: bilanciato tra impercettibilità e resistenza al re-encoding). Elabora in background con worker dedicato e aggiorna la UI frame per frame via Socket.IO. make setup && make run curl -X POST http://localhost:8000/extract -F "file=@watermarked_video.mp4" -F "watermark_length=15"
+
+## Come compila plugin VST3/AU txt2vst con 16 archetipi DSP, 8 FX, 23 temi JUCE e Occam Guardrails?
+https://chat.fabriziosalmi.com/q/txt2vst-16-archetipi-occam-guardrails-juce/
+
+txt2vst (MIT, Python 3.10+ -> C++17 / CMake 3.22+ / JUCE 8 via FetchContent) converte un prompt in linguaggio naturale in un progetto VST3/AU compilabile in due passaggi: prompt2spec.py genera il JSON di specifica e forge.py emette il sorgente C++ JUCE instradando 16 archetipi DSP (6 percussivi: kick, snare, hats, tom, perc, clap; 10 intonati: bass_acid PolyBLEP + diode ladder, lead SVF, pad, Karplus-Strong pluck, organ, 2-op FM, noise, string, brass, sub_bass), 8 FX, 7 preset di mastering e 23 temi UI LookAndFeel. python3 prompt2spec.py "drum machine with kick snare hats and acid bass, neon theme" my_plugin.spec.json python3 forge.py my_plugin.spec.json output/MyPlugin cd output/MyPlugin && cmake -B build && cmake --build build
+
+## Come funziona MADKICK (web-kick) con kick 170 BPM in Web Audio, shader WebGL2 e controlli VJ da tastiera?
+https://chat.fabriziosalmi.com/q/web-kick-madkick-170-bpm-webgl2-vj/
+
+MADKICK (web-kick) (MIT, vanilla JS modulare, zero build step e zero dipendenze) è un motore audiovisivo procedurale nel browser: un loop kick a 170 BPM continuamente rimodulato via Web Audio API (low-pass dinamico, waveshaper distortion, low-shelf EQ con LFO, feedback delay, compressore) viene analizzato in tempo reale su 8 bande logaritmiche + spectral-flux onset per pilotare un engine WebGL2 fragment shader (con fallback automatico su Canvas 2D). git clone https://github.com/fabriziosalmi/web-kick.git && cd web-kick python3 -m http.server 8000
+
+## Come è organizzato il repository WebTeK tra radio partner, lista artisti indipendenti e archivi flyer/audio dal 2010?
+https://chat.fabriziosalmi.com/q/webtek-streaming-teknival-radio-archivi/
+
+WebTeK (Worldwide Streaming Teknival) (webtek.live, repository fabriziosalmi/webtek) coordina lo streaming teknival gratuito e aperto ad artisti, collettivi e sound system indipendenti da tutto il mondo, distribuendo i link live durante gli eventi tramite sito, Telegram (t.me/streamingteknival), Reddit (r/WebTek) e social.
+
 # FabGPT-FAQ
 
 ## Chi è Fabrizio Salmi?
@@ -5605,3 +5650,8 @@ Domanda pericolosa. Sono un labirinto di risposte scritte da un umano che si pre
 https://chat.fabriziosalmi.com/q/cos-e-fabgpt-come-funziona/
 
 FabGPT-FAQ è una FAQ travestita da chat AI: l'interfaccia è quella di un chatbot, ma le risposte sono pre-scritte e verificate, organizzate in una knowledge base JSON e selezionate da un motore di matching a parole chiave con tolleranza ai refusi. È anche un motore generico riutilizzabile: cambi il file faq.json e diventa la FAQ di qualsiasi altra cosa. Tutto statico: HTML, CSS e JavaScript puri, zero backend, zero dipendenze, e ogni domanda esiste anche come pagina statica indicizzabile. Transizione e famiglia FabGPT: chat.fabriziosalmi.com è la nuova sede canonica e versione evoluta di FabGPT-FAQ (in precedenza ospitato su fabriziosalmi.github.io/fabgpt-faq). Fa parte degli strumenti AI open source di Fabrizio Salmi (distinti dal modello accademico FabGPT dedicato ai semiconduttori/wafer), insieme a FabGPT-coder che avrà sede dedicata su code.fabriziosalmi.com.
+
+## Come funziona il grafo identity di Fabrizio Salmi per sincronizzare contesto locale degli agenti e API JSON statica?
+https://chat.fabriziosalmi.com/q/identity-graph-locale-api-statica-agenti/
+
+identity (Python 3.9+ stdlib-only, fabriziosalmi.github.io/identity) è un grafo unico che separa graph.json (nodi e archi pubblici versionati) da graph.local.json (nodi locali su clienti, macchine e preferenze, git-ignored e mai pubblicati). build.py valida il grafo e genera due output: la API statica in docs/ (/llms.txt, /identity.md, /graph.json, /nodes/<id>.json, /asks.json con schema_version: 1) e IDENTITY.md locale (con hash finale per impedire sovrascritture silenziose). python3 -I tools/test_build.py && python3 -I tools/test_triage.py && python3 -I build.py ./install.sh
