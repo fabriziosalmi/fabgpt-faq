@@ -851,7 +851,10 @@
     if (disambig && disambig.chosen && disambig.alts && disambig.alts.length) {
       const bar = document.createElement('div');
       bar.className = 'match-disambig';
-      bar.innerHTML = '<span>Interpretato come: <strong>' + formatChipLabel(disambig.chosen) + '</strong> · Non era questo?</span>';
+      const promptTxt = disambig.family
+        ? '<span>Famiglia <strong>' + formatChipLabel(disambig.chosen) + '</strong> · Approfondimenti collegati:</span>'
+        : '<span>Interpretato come: <strong>' + formatChipLabel(disambig.chosen) + '</strong> · Non era questo?</span>';
+      bar.innerHTML = promptTxt;
       for (const alt of disambig.alts) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -1477,10 +1480,15 @@
         for (const cand of DB.entries) {
           if (cand.id === entry.id) continue;
           const s = scoreEntry(cand, iNorm, iTok);
-          if (s >= bestSc * 0.65 && s >= 1.2) scored.push([s, cand]);
+          if (s >= bestSc * 0.65 && s >= 0.9) scored.push([s, cand]);
         }
         scored.sort((a, b) => b[0] - a[0]);
-        if (scored.length) disambig = { chosen: entry.question, alts: scored.slice(0, 2).map(x => x[1]) };
+        if (scored.length) {
+          const familyCount = scored.filter(x => x[0] >= bestSc * 0.85).length;
+          const isFamily = familyCount >= 2;
+          const cap = isFamily ? 4 : 2;
+          disambig = { chosen: entry.question, alts: scored.slice(0, cap).map(x => x[1]), family: isFamily };
+        }
       }
     }
     streamAnswer(answer, null, chips, entry && entry.id, qLabel, codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry), disambig);

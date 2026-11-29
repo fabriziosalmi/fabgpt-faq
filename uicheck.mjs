@@ -286,6 +286,26 @@ try {
   check(rLazy.hasIndex && !rLazy.hasFullFaq && !rLazy.hasDeferredAtBoot, 'Home lazy boot: loads faq-index.json only (no faq.json/ground/diagrams/scenes)', JSON.stringify(rLazy));
   check(rLazy.loadedChunk && rLazy.hasProxmoxAns, 'Home lazy chunk: on-demand chunks/faq-proxmox.json hydrates and renders answer', JSON.stringify(rLazy));
 
+  // Interactive regression test 8: Family Chips anti-collision on bare project query ("certmate")
+  const rFam = await ev(`(async () => {
+    const before = document.querySelectorAll('.msg-bot').length;
+    const inp = document.getElementById('input');
+    const form = document.getElementById('composer-form');
+    inp.value = 'certmate';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      if (document.querySelectorAll('.msg-bot').length > before) break;
+    }
+    const bars = Array.from(document.querySelectorAll('.match-disambig'));
+    const lastBar = bars[bars.length - 1];
+    const btns = lastBar ? Array.from(lastBar.querySelectorAll('.disambig-btn')).map(b => b.textContent.trim()) : [];
+    const header = lastBar ? lastBar.querySelector('span').textContent.trim() : '';
+    return { header, count: btns.length, btns };
+  })()`);
+  check(rFam.count >= 3 && /Approfondimenti collegati/i.test(rFam.header), 'Home family chips: "certmate" surfaces >=3 deep-dive pills', JSON.stringify(rFam));
+
   ws.close();
 } finally {
   chrome.kill();
