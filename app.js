@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:59f471851b5baaf1 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:511abafe86e7622a */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -597,15 +597,17 @@
       if (lineCount > 1) classes.push('has-lines');
       const cleanLang = classes.length ? ` class="${classes.join(' ')}"` : '';
       const headerLang = escapeHtml((lang || 'CODE').toUpperCase());
+      const copyBtnHtml =
+        `<button type="button" class="copy-code-btn" aria-label="Copia codice">` +
+        `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>` +
+        `<span>Copia</span></button>`;
       const expandBar = clamped
-        ? `<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="${extra}" aria-expanded="false">Espandi (+${extra} righe)</button></div>`
-        : '';
+        ? `<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="${extra}" aria-expanded="false">Espandi (+${extra} righe)</button>${copyBtnHtml}</div>`
+        : (lineCount >= 12 ? `<div class="code-expand-wrap copy-only">${copyBtnHtml}</div>` : '');
       codeBlocks.push(
         `<div class="code-block${clamped ? ' is-clamped' : ''}">` +
         `<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">${headerLang}</span></span>` +
-        `<button type="button" class="copy-code-btn" aria-label="Copia codice">` +
-        `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>` +
-        `<span>Copia</span></button></div>` +
+        copyBtnHtml + `</div>` +
         `<pre><code${cleanLang}>${highlightCode(code, lang)}</code></pre>${expandBar}</div>`
       );
       return `\n\n@@@CODEBLOCK_${idx}@@@\n\n`;
@@ -1171,7 +1173,8 @@
     return String(s || '')
       .replace(/```[\s\S]*?```/g, '')
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .replace(/[*`#]/g, '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/[`#]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -1179,7 +1182,7 @@
   function updateOmnibar() {
     if (!omniEl || !DB) return;
     const raw = inputEl.value.trim();
-    if (raw.length < 2 || raw.length > 100) { hideOmnibar(); return; }
+    if (raw.length < 2 || raw.length > 140) { hideOmnibar(); return; }
     if (/^\/tools?$/i.test(raw)) {
       hideSuggest();
       const pCnt = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins().length : 0;
@@ -1198,10 +1201,13 @@
       hideSuggest();
       const firstLine = (fp.answer || '').split('\n').map(l => l.trim()).find(l => l && !l.startsWith('```') && !l.startsWith('['));
       const summary = stripMdInline(firstLine || fp.label).slice(0, 96);
+      const displayVal = fp.kind === 'arith'
+        ? fp.label
+        : (fp.label + ' → ' + summary);
       omniQuery = raw;
       omniEl.innerHTML =
         '<span class="omnibar-left"><span class="omnibar-tag">✦ live</span>' +
-        '<span class="omnibar-val">' + escapeHtml(fp.label) + ' → ' + escapeHtml(summary) + '</span></span>' +
+        '<span class="omnibar-val">' + escapeHtml(displayVal) + '</span></span>' +
         '<span class="omnibar-go">↵ Apri</span>';
       omniEl.hidden = false;
       return;
@@ -2127,4 +2133,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:59f471851b5baaf1 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:511abafe86e7622a | https://chat.fabriziosalmi.com/ */

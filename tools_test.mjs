@@ -332,5 +332,19 @@ ok(xferEn && xferEn.kind === 'transfer' && /11h 6m 40s/.test(xferEn.answer), 'EN
 const supEn = T.detect('support debian 12');
 ok(supEn && supEn.kind === 'eol' && /2028-06-30/.test(supEn.answer), 'EN: support debian 12 returns EOL');
 
+/* BigInt exact arithmetic + natural prefixes + scientific funcs + percentages */
+const bigM = T.detect('2 * 43243232221122322223231311321321');
+ok(bigM && bigM.kind === 'arith' && /86486464442244644446462622642642/.test(bigM.answer) && bigM.label === '= 86486464442244644446462622642642', 'BigInt exact arbitrary-precision multiply');
+const faiCalc = T.detect('fai 2*(3 + (3*4) / 12)');
+ok(faiCalc && faiCalc.kind === 'arith' && faiCalc.label === '= 8', 'Prefix "fai " works with nested parens');
+const calcPref = T.detect('calc 2*(3 + (3*4) / 12)');
+ok(calcPref && calcPref.kind === 'arith' && calcPref.label === '= 8', 'Prefix "calc " works with nested parens');
+const sciCalc = T.detect('sqrt(144) + 2**10');
+ok(sciCalc && sciCalc.kind === 'arith' && /1\.036|1,036|1036/.test(sciCalc.label), 'sqrt() + ** power works', sciCalc?.label);
+const pctIt = T.detect('22% di 1500');
+ok(pctIt && pctIt.kind === 'arith' && pctIt.label === '= 330', 'Percentage IT "22% di 1500" = 330');
+const pctEn = T.detect('20% of 450');
+ok(pctEn && pctEn.kind === 'arith' && pctEn.label === '= 90', 'Percentage EN "20% of 450" = 90');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

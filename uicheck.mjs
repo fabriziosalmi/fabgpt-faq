@@ -623,6 +623,37 @@ try {
   }))()`);
   check(rEnTool.lang === 'en' && rEnTool.hasHreflangIt && rEnTool.hasOut, 'EN-2 /en/tools/validatore-hostname-san/: lang=en, hreflang=it, live tool works', JSON.stringify(rEnTool));
 
+  // Interactive regression test 25: Code snippet sticky header + footer right-aligned Copia button
+  await go('/q/instradare-container-docker-vpn-gluetun-network-mode/', 'paper', 1280);
+  const rCode = await ev(`(() => {
+    const hdr = document.querySelector('.code-header');
+    const footCopy = document.querySelector('.code-expand-wrap .copy-code-btn');
+    return {
+      sticky: hdr ? getComputedStyle(hdr).position === 'sticky' : false,
+      hasFootCopy: !!footCopy
+    };
+  })()`);
+  check(rCode.sticky && rCode.hasFootCopy, 'Code snippets: sticky .code-header + footer right-aligned Copia button', JSON.stringify(rCode));
+
+  // Interactive regression test 26: Omnibar BigInt exact arithmetic + fai/calc prefixes
+  await go('/', 'paper', 1280);
+  const rMath = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = 'fai 2*(3 + (3*4) / 12)';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const faiOmni = document.getElementById('omnibar').textContent;
+    inp.value = '2 * 43243232221122322223231311321321';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const bigOmni = document.getElementById('omnibar').textContent;
+    return {
+      faiOk: /= 8\\b/.test(faiOmni),
+      bigOk: /86486464442244644446462622642642/.test(bigOmni)
+    };
+  })()`);
+  check(rMath.faiOk && rMath.bigOk, 'Omnibar calculator: "fai " prefix + exact BigInt arbitrary precision', JSON.stringify(rMath));
+
   ws.close();
 } finally {
   chrome.kill();
