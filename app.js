@@ -1460,9 +1460,9 @@
       const plugs = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins() : [];
       const summary =
         '**Motore deterministico air-gapped (' + plugs.length + ' plugin + 16 tool core, <1ms, zero rete).**\n\n' +
-        '- **Infra & Storage:** ZFS RAIDZ/Mirror, ZFS ARC tuner, Transfer time, Docker Compose Quick-Linter (incolla YAML)\n' +
+        '- **Infra & Storage:** ZFS RAIDZ/Mirror, ZFS ARC tuner, Transfer time, Docker Compose & Systemd `.service` Quick-Linter (incolla YAML/unit)\n' +
         '- **PKI & Security:** PEM/X.509 decoder (incolla certificato), Rinnovo 47g SC-081v3, RFC 6125 SAN match, HTTP Headers Grader (incolla `curl -sI`), SPF/DMARC/CSP\n' +
-        '- **Net & Dev:** CIDR, Netmask & Subnet Split, Cloudflare 5xx/HTTP/DNS RCODE, Cron + Next-5, JSON Validator, VRAM LLM, chmod, JWT, IBAN/CF/PIVA\n\n' +
+        '- **Net & Dev:** CIDR, Netmask & Subnet Split, IPv6 RFC 5952, Cloudflare 5xx/HTTP/DNS RCODE, Cron + Next-5, JSON Validator, ISO-8601 log timestamp, VRAM LLM, chmod, JWT, IBAN/CF/PIVA\n\n' +
         'Tocca un esempio per eseguirlo subito o incolla il tuo input direttamente in chat:';
       streamAnswer(
         summary,

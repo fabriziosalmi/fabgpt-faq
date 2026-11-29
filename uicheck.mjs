@@ -469,6 +469,21 @@ try {
   }))()`);
   check(rRestore.turns >= 2 && rRestore.hasExportMd, 'Home reload (F5): sessionStorage restores multi-turn session & Scarica .md', JSON.stringify(rRestore));
 
+  // Interactive regression test 18: Blocco 3 Plugins in Home Omnibar (IPv6 RFC 5952 + ISO-8601)
+  const rB3 = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = '2001:0db8:0000:0000:0000:0000:0000:0001/48';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const v6Omni = document.getElementById('omnibar').textContent;
+    inp.value = '2026-11-29T14:30:00Z';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const isoOmni = document.getElementById('omnibar').textContent;
+    return { v6Ok: /IPv6 2001:db8::1\\/48/i.test(v6Omni), isoOk: /ISO-8601: 2026-11-29 14:30:00 UTC/i.test(isoOmni) };
+  })()`);
+  check(rB3.v6Ok && rB3.isoOk, 'Home Blocco 3 plugins: IPv6 RFC 5952 + ISO-8601 omnibar 0ms', JSON.stringify(rB3));
+
   ws.close();
 } finally {
   chrome.kill();

@@ -458,4 +458,107 @@
       return lintDockerCompose(t);
     }
   });
+
+  /* ---------- 5. Systemd .service Hardening Quick-Linter ---------- */
+
+  function lintSystemdUnit(raw) {
+    if (!/^\s*\[Service\]/m.test(raw)) return null;
+    if (!/^\s*(?:ExecStart|\[Unit\]|\[Install\])/m.test(raw)) return null;
+
+    var score = 100;
+    var crit = [];
+    var warn = [];
+    var okList = [];
+    var fixes = [];
+
+    var userM = raw.match(/^\s*User\s*=\s*(\S+)/im);
+    if (!userM || /^root$/i.test(userM[1])) {
+      score -= 25;
+      crit.push('Servizio eseguito come `root` (' + (userM ? '`User=root`' : 'manca `User=`') + '). Crea un utente di sistema dedicato o usa `DynamicUser=yes`.');
+      fixes.push('DynamicUser=yes');
+    } else {
+      okList.push('Utente non-root (`User=' + userM[1] + '`)');
+    }
+
+    if (!/^\s*NoNewPrivileges\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
+      score -= 15;
+      warn.push('Manca `NoNewPrivileges=yes`: un processo compromesso puo ottenere privilegi via setuid/file capabilities.');
+      fixes.push('NoNewPrivileges=yes');
+    } else {
+      okList.push('`NoNewPrivileges=yes`');
+    }
+
+    var psM = raw.match(/^\s*ProtectSystem\s*=\s*(\S+)/im);
+    if (!psM || !/^(?:strict|full)$/i.test(psM[1])) {
+      score -= 15;
+      warn.push('Manca `ProtectSystem=strict` (filesystem di sistema montato in sola lettura; aggiungi `ReadWritePaths=` solo dove serve).');
+      fixes.push('ProtectSystem=strict');
+    } else {
+      okList.push('`ProtectSystem=' + psM[1] + '`');
+    }
+
+    if (!/^\s*PrivateTmp\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
+      score -= 10;
+      warn.push('Manca `PrivateTmp=yes`: il servizio condivide `/tmp` con il resto dell\'host.');
+      fixes.push('PrivateTmp=yes');
+    } else {
+      okList.push('`PrivateTmp=yes`');
+    }
+
+    if (!/^\s*ProtectHome\s*=\s*(?:yes|true|read-only|tmpfs)\b/im.test(raw)) {
+      score -= 10;
+      warn.push('Manca `ProtectHome=yes`: `/home` e `/root` restano accessibili al processo.');
+      fixes.push('ProtectHome=yes');
+    } else {
+      okList.push('`ProtectHome` attivo');
+    }
+
+    if (!/^\s*Restart\s*=\s*\S+/im.test(raw)) {
+      score -= 10;
+      warn.push('Manca `Restart=on-failure`: in caso di crash il daemon resta fermo.');
+      fixes.push('Restart=on-failure\nRestartSec=5');
+    } else {
+      okList.push('Policy `Restart=` definita');
+    }
+
+    if (!/^\s*Memory(?:Max|High)\s*=\s*\S+/im.test(raw)) {
+      score -= 10;
+      warn.push('Manca `MemoryMax=`: un memory leak puo saturare la RAM dell\'host.');
+      fixes.push('MemoryMax=512M');
+    } else {
+      okList.push('Limite RAM (`MemoryMax`/`MemoryHigh`) presente');
+    }
+
+    if (!/^\s*(?:CapabilityBoundingSet|RestrictAddressFamilies)\s*=/im.test(raw)) {
+      score -= 5;
+      warn.push('Valuta `CapabilityBoundingSet=` (vuoto se non servono capability) per ridurre la superficie di attacco.');
+    }
+
+    score = Math.max(0, Math.min(100, score));
+    var grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 55 ? 'C' : score >= 35 ? 'D' : 'F';
+    var md = '**Systemd Unit Hardening Linter** (offline): voto **' + grade + '** (' + score + '/100)\n\n';
+    if (crit.length) md += '**Critici**:\n' + crit.map(function (x) { return '- ' + x; }).join('\n') + '\n\n';
+    if (warn.length) md += '**Miglioramenti consigliati**:\n' + warn.map(function (x) { return '- ' + x; }).join('\n') + '\n\n';
+    if (okList.length) md += '**OK**: ' + okList.join(' · ') + '\n\n';
+    if (fixes.length) {
+      md += '**Blocco hardening da aggiungere sotto `[Service]`**:\n```ini\n' + fixes.join('\n') + '\n```\n\nVerifica poi lo score reale con `systemd-analyze security <unit>.service`.';
+    }
+    return {
+      kind: 'systemd_unit',
+      answer: md.trim(),
+      suggest: ['systemd-sandboxing-hardening', 'systemd-servizi', 'systemd-unit-failed'],
+      label: 'Systemd Hardening: ' + grade + ' (' + score + '/100)'
+    };
+  }
+
+  FT.register({
+    id: 'systemd_unit',
+    category: 'infra',
+    mode: 'airgap',
+    priority: 90,
+    detect: function (t) {
+      if (t.indexOf('\n') === -1) return null;
+      return lintSystemdUnit(t);
+    }
+  });
 })(typeof self !== 'undefined' ? self : this);
