@@ -677,6 +677,27 @@
     inputEl.setSelectionRange(text.length, text.length);
   }
 
+  let lastUserRow = null;
+
+  function scrollTurnToStart(row) {
+    const target = row || lastUserRow;
+    if (!target || !target.isConnected) {
+      chatEl.scrollTop = 0;
+      userDetached = !nearBottom();
+      syncJumpBtn();
+      syncCrumbVisibility();
+      return;
+    }
+    const padTop = parseFloat(getComputedStyle(chatEl).paddingTop) || 24;
+    const delta = target.getBoundingClientRect().top - chatEl.getBoundingClientRect().top - padTop;
+    const dest = Math.max(0, Math.round(chatEl.scrollTop + delta));
+    if (chatEl.scrollTo) chatEl.scrollTo({ top: dest, behavior: 'instant' });
+    else chatEl.scrollTop = dest;
+    userDetached = !nearBottom();
+    syncJumpBtn();
+    syncCrumbVisibility();
+  }
+
   function addUserMessage(text) {
     lastUserPrompt = text;
     const row = document.createElement('div');
@@ -694,7 +715,8 @@
     row.appendChild(editBtn);
     row.appendChild(bubble);
     chatEl.appendChild(row);
-    scrollToBottom(true);
+    lastUserRow = row;
+    scrollTurnToStart(row);
   }
 
   // Geometric 3-bar hardware signal mark: gently pulses while streaming,
@@ -715,7 +737,6 @@
       : '';
     row.innerHTML = '<div class="avatar">' + signalSvg() + '</div><div class="content">' + pill + '<div class="body"></div></div>';
     chatEl.appendChild(row);
-    scrollToBottom(true);
     return { wrap: row.querySelector('.content'), body: row.querySelector('.body') };
   }
 
@@ -757,7 +778,6 @@
     }
     contentEl.appendChild(wrap);
     if (!activeRunbook) maybeOfferPath(wrap);
-    scrollToBottom(false);
   }
 
   // After 3 answers in the same vertical, offer the matching guided path once
@@ -1044,7 +1064,7 @@
       contentEl.appendChild(bar);
     }
     renderChips(suggest, contentEl);
-    scrollToBottom(true);
+    requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();
     if (onDone) onDone();
   }
@@ -1969,6 +1989,7 @@
         sessionTurns.length = 0;
         clearSession();
         _crumbReady = false;
+        lastUserRow = null;
         lastEntry = null;
         activeRunbook = null;
         if (window.location.search) history.replaceState(null, '', window.location.pathname);
@@ -2013,7 +2034,7 @@
             sessionTurns.push({ q: turn.q, a: turn.a, diagramId: null, svg: null });
             wrap.appendChild(copyQaAction(turn.q, turn.a, sessionTurns.slice()));
           }
-          scrollToBottom(true);
+          requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
         }
       } catch (_) {}
     }
