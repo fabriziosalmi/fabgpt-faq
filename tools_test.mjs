@@ -429,5 +429,16 @@ ok(jsonEn && /Valid JSON/.test(jsonEn.label), 'Plugin EN localization: json_lint
 const secPack = JSON.parse(readFileSync('./packs/security.json', 'utf8'));
 ok(secPack && secPack.schema === 'fabgpt-pack-v1' && secPack.entries.length > 50 && secPack.entries[0].answers, 'Per-vertical pack: packs/security.json self-contained');
 
+/* Voice Input Adapter (voice.js / FabVoice) */
+const FabVoice = require('./voice.js');
+ok(FabVoice.isHallucination('Thank you.') === true, 'FabVoice: rejects English silence hallucination');
+ok(FabVoice.isHallucination('Grazie per la visione') === true, 'FabVoice: rejects Italian silence hallucination');
+ok(FabVoice.isForeignScript('Субтитры сделал DimaTorzok') === true, 'FabVoice: rejects Cyrillic noise transcript');
+ok(FabVoice.isForeignScript('¡Gracias!') === true, 'FabVoice: rejects inverted Spanish punctuation');
+ok(FabVoice.isForeignScript("Cos'è un WAF?") === false, 'FabVoice: accepts accented Italian Latin text');
+ok(FabVoice.clean("cos'è un uaf") === "cos'è un WAF", 'FabVoice: normalizes "uaf" -> "WAF"');
+ok(FabVoice.clean('10 punto 0 punto 0 punto 0 barra 22') === '10.0.0.0/22', 'FabVoice: normalizes spoken IPv4 CIDR');
+ok(FabVoice.clean('cert mate e caddy uaf') === 'CertMate e caddy-waf', 'FabVoice: normalizes CertMate and caddy-waf');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);
