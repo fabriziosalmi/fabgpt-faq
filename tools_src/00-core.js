@@ -296,15 +296,16 @@
       '- Conversione al volo da terminale: `date -d @' + (ms ? Math.floor(n / 1000) : n) + '` (Linux) · `date -r ' + (ms ? Math.floor(n / 1000) : n) + '` (macOS)';
   }
 
-  /* ---------- safe arithmetic (recursive descent, no eval) ---------- */
+  /* ---------- safe arithmetic (recursive descent + BigInt exact, no eval) ---------- */
 
-  function evalArith(expr) {
-    var s = expr.replace(/,/g, '.').replace(/\s+/g, '');
-    if (!s || s.length > 80 || !/^[\d+\-*/().%^]+$/.test(s)) return null;
+  function evalArithBigInt(expr) {
+    if (typeof BigInt !== 'function') return null;
+    var s = expr.replace(/\*\*/g, '^').replace(/[×]/g, '*').replace(/[÷]/g, '/').replace(/\s+/g, '');
+    if (!s || s.length > 120 || !/^[\d+\-*/()%^]+$/.test(s)) return null;
     var i = 0;
     function parseExpr() {
       var v = parseTerm();
-      while (i < s.length && (s[i] === '+' || s[i] === '-')) {
+      while (v !== null && i < s.length && (s[i] === '+' || s[i] === '-')) {
         var op = s[i++]; var r = parseTerm();
         if (r === null) return null;
         v = op === '+' ? v + r : v - r;
@@ -313,9 +314,63 @@
     }
     function parseTerm() {
       var v = parseFactor();
-      while (i < s.length && (s[i] === '*' || s[i] === '/' || s[i] === '%')) {
+      while (v !== null && i < s.length && (s[i] === '*' || s[i] === '/' || s[i] === '%')) {
         var op = s[i++]; var r = parseFactor();
-        if (r === null || v === null) return null;
+        if (r === null) return null;
+        if (op === '*') v = v * r;
+        else if (op === '%') { if (r === 0n) return null; v = v % r; }
+        else { if (r === 0n || v % r !== 0n) return null; v = v / r; }
+      }
+      return v;
+    }
+    function parseFactor() {
+      var v = parseUnary();
+      if (v !== null && i < s.length && s[i] === '^') {
+        i++; var r = parseFactor();
+        if (r === null || r < 0n || r > 512n) return null;
+        v = v ** r;
+      }
+      return v;
+    }
+    function parseUnary() {
+      if (s[i] === '-') { i++; var u = parseUnary(); return u === null ? null : -u; }
+      if (s[i] === '+') { i++; return parseUnary(); }
+      return parseAtom();
+    }
+    function parseAtom() {
+      if (s[i] === '(') {
+        i++; var v = parseExpr();
+        if (v === null || s[i] !== ')') return null;
+        i++; return v;
+      }
+      var m = s.slice(i).match(/^\d+/);
+      if (!m) return null;
+      i += m[0].length;
+      return BigInt(m[0]);
+    }
+    var out = parseExpr();
+    if (out === null || i !== s.length) return null;
+    return out;
+  }
+
+  function evalArith(expr) {
+    var s = expr.replace(/,/g, '.').replace(/\*\*/g, '^').replace(/[×]/g, '*').replace(/[÷]/g, '/').replace(/\s+/g, '');
+    if (!s || s.length > 120 || !/^[a-zA-Z0-9+\-*/().%^]+$/.test(s)) return null;
+    var i = 0;
+    function parseExpr() {
+      var v = parseTerm();
+      while (v !== null && i < s.length && (s[i] === '+' || s[i] === '-')) {
+        var op = s[i++]; var r = parseTerm();
+        if (r === null) return null;
+        v = op === '+' ? v + r : v - r;
+      }
+      return v;
+    }
+    function parseTerm() {
+      var v = parseFactor();
+      while (v !== null && i < s.length && (s[i] === '*' || s[i] === '/' || s[i] === '%')) {
+        var op = s[i++]; var r = parseFactor();
+        if (r === null) return null;
         if (op === '*') v = v * r;
         else if (op === '%') v = v % r;
         else { if (r === 0) return Infinity; v = v / r; }
@@ -324,9 +379,9 @@
     }
     function parseFactor() {
       var v = parseUnary();
-      if (i < s.length && s[i] === '^') {
+      if (v !== null && i < s.length && s[i] === '^') {
         i++; var r = parseFactor();
-        if (r === null || v === null) return null;
+        if (r === null) return null;
         v = Math.pow(v, r);
       }
       return v;
@@ -339,8 +394,25 @@
     function parseAtom() {
       if (s[i] === '(') {
         i++; var v = parseExpr();
-        if (s[i] !== ')') return null;
+        if (v === null || s[i] !== ')') return null;
         i++; return v;
+      }
+      var fn = s.slice(i).match(/^(sqrt|log2|log10|abs)\(/i);
+      if (fn) {
+        i += fn[0].length;
+        var arg = parseExpr();
+        if (arg === null || s[i] !== ')') return null;
+        i++;
+        var name = fn[1].toLowerCase();
+        if (name === 'sqrt') return arg < 0 ? null : Math.sqrt(arg);
+        if (name === 'log2') return arg <= 0 ? null : Math.log2(arg);
+        if (name === 'log10') return arg <= 0 ? null : Math.log10(arg);
+        return Math.abs(arg);
+      }
+      var c = s.slice(i).match(/^(pi|e)(?![a-zA-Z0-9_])/i);
+      if (c) {
+        i += c[1].length;
+        return c[1].toLowerCase() === 'pi' ? Math.PI : Math.E;
       }
       var m = s.slice(i).match(/^\d+(?:\.\d+)?/);
       if (!m) return null;
@@ -352,10 +424,22 @@
     return out;
   }
 
-  function arithMd(expr, result) {
-    var shown = Math.abs(result) >= 1e15 ? result.toExponential(6)
+  function formatArithResult(result, exactBig) {
+    if (exactBig !== null && exactBig !== undefined) {
+      var absB = exactBig < 0n ? -exactBig : exactBig;
+      if (absB > 9007199254740991n) return exactBig.toString();
+      return Number(exactBig).toLocaleString('it-IT');
+    }
+    return Math.abs(result) >= 1e15 ? result.toExponential(6)
       : (Math.round(result * 1e9) / 1e9).toLocaleString('it-IT', { maximumFractionDigits: 9 });
-    return '`' + expr.trim() + '` = **' + shown + '**\n\nCalcolo esatto, eseguito in locale. Niente modello, niente allucinazioni.';
+  }
+
+  function arithMd(expr, result, exactBig, lang) {
+    var shown = formatArithResult(result, exactBig);
+    var note = lang === 'en'
+      ? 'Exact local computation' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (arbitrary-precision BigInt)' : '') + '. Zero LLM, zero hallucinations.'
+      : 'Calcolo esatto, eseguito in locale' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (BigInt precisione arbitraria)' : '') + '. Niente modello, niente allucinazioni.';
+    return '`' + expr.trim() + '` = **' + shown + '**\n\n' + note;
   }
 
   /* ---------- well-known port lookup (dataset injected) ---------- */
@@ -911,12 +995,23 @@
     var stdHit = runPlugins(t, opts, 0, 79);
     if (stdHit) return stdHit;
 
-    // plain arithmetic (IT + EN: "1+1?", "quanto fa 12*34?", "what is 12*34?", "calculate 2^10")
-    var at = t.replace(/^(quanto\s+fa|quant'?\s*e'?|calcola(?:mi)?|sai\s+fare|sai\s+calcolare|dimmi\s+quanto\s+fa|what\s+is|what'?s|calculate|compute|eval)\s*/i, '').replace(/[?=\s]+$/, '');
-    if (/^[\d\s+\-*/().,%^]+$/.test(at) && /\d/.test(at) && /(?!^)[+*/%^]|(?!^)-/.test(at)) {
-      var av = evalArith(at);
-      if (av !== null) {
-        return { kind: 'arith', answer: arithMd(at, av), suggest: opts.arithSuggest || [], label: (detectLang(t) === 'en' ? 'Calc ' : 'Calcolo ') + at.trim() };
+    // plain arithmetic + BigInt exact + percentages (IT + EN: "1+1?", "fai 2*(3+4)", "calc 2**10", "22% di 1500")
+    var pct = t.match(/^(?:(?:quanto\s+fa|calcola|fai|calc|what\s+is|calculate)\s+)?(\d+(?:[.,]\d+)?)\s*%\s*(?:di|of)\s+(\d+(?:[.,]\d+)?)\s*[?!.]*$/i);
+    if (pct) {
+      var pVal = parseFloat(pct[1].replace(',', '.'));
+      var baseVal = parseFloat(pct[2].replace(',', '.'));
+      var resPct = (pVal / 100) * baseVal;
+      var exprPct = pct[1] + '% di ' + pct[2];
+      var shownPct = formatArithResult(resPct, null);
+      return { kind: 'arith', answer: arithMd(exprPct, resPct, null, detectLang(t)), suggest: opts.arithSuggest || [], label: '= ' + shownPct };
+    }
+    var at = t.replace(/^(quanto\s+fa|quant'?\s*e'?|calcola(?:mi)?|sai\s+fare|sai\s+calcolare|dimmi\s+quanto\s+fa|fai|fa|calc|risolvi|solve|what\s+is|what'?s|calculate|compute|eval|=)\s*/i, '').replace(/[?=\s]+$/, '');
+    if (/^[a-zA-Z0-9\s+\-*/().,%^×÷]+$/.test(at) && /\d/.test(at) && (/(?!^)[+*/%^×÷]|(?!^)-|\b(?:sqrt|log2|log10|abs)\(/i.test(at))) {
+      var bigV = evalArithBigInt(at);
+      var av = bigV !== null ? Number(bigV) : evalArith(at);
+      if (bigV !== null || av !== null) {
+        var shownVal = formatArithResult(av, bigV);
+        return { kind: 'arith', answer: arithMd(at, av, bigV, detectLang(t)), suggest: opts.arithSuggest || [], label: '= ' + shownVal };
       }
     }
 

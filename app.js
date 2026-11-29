@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:ae45ce14f68474a7 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:511abafe86e7622a */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1173,7 +1173,8 @@
     return String(s || '')
       .replace(/```[\s\S]*?```/g, '')
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .replace(/[*`#]/g, '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/[`#]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -1181,7 +1182,7 @@
   function updateOmnibar() {
     if (!omniEl || !DB) return;
     const raw = inputEl.value.trim();
-    if (raw.length < 2 || raw.length > 100) { hideOmnibar(); return; }
+    if (raw.length < 2 || raw.length > 140) { hideOmnibar(); return; }
     if (/^\/tools?$/i.test(raw)) {
       hideSuggest();
       const pCnt = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins().length : 0;
@@ -1200,10 +1201,13 @@
       hideSuggest();
       const firstLine = (fp.answer || '').split('\n').map(l => l.trim()).find(l => l && !l.startsWith('```') && !l.startsWith('['));
       const summary = stripMdInline(firstLine || fp.label).slice(0, 96);
+      const displayVal = fp.kind === 'arith'
+        ? fp.label
+        : (fp.label + ' → ' + summary);
       omniQuery = raw;
       omniEl.innerHTML =
         '<span class="omnibar-left"><span class="omnibar-tag">✦ live</span>' +
-        '<span class="omnibar-val">' + escapeHtml(fp.label) + ' → ' + escapeHtml(summary) + '</span></span>' +
+        '<span class="omnibar-val">' + escapeHtml(displayVal) + '</span></span>' +
         '<span class="omnibar-go">↵ Apri</span>';
       omniEl.hidden = false;
       return;
@@ -2129,4 +2133,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:ae45ce14f68474a7 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:511abafe86e7622a | https://chat.fabriziosalmi.com/ */
