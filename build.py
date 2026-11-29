@@ -2467,13 +2467,13 @@ def stamp_assets(site: str) -> str:
     content hash, stamp JSON dataset hashes into index.html, stamp search-index
     hash everywhere, and keep index.html URLs synced with config.siteUrl."""
     import hashlib
-    asset_names = ("style.css", "app.js", "engine.js", "tools.js", "fabgpt-assistant.js", "page.js", "palette.js", "scenes.js", "ambient.js")
+    asset_names = ("style.css", "app.js", "engine.js", "tools.js", "voice.js", "fabgpt-assistant.js", "page.js", "palette.js", "scenes.js", "ambient.js")
     ver = {}
     for name in asset_names:
         p = ROOT / name
         if p.exists():
             ver[name] = hashlib.md5(p.read_bytes()).hexdigest()[:8]
-    pat = re.compile(r"(style\.css|app\.js|engine\.js|tools\.js|fabgpt-assistant\.js|page\.js|palette\.js|scenes\.js|ambient\.js)(\?v=[0-9a-f]{8})?")
+    pat = re.compile(r"(style\.css|app\.js|engine\.js|tools\.js|voice\.js|fabgpt-assistant\.js|page\.js|palette\.js|scenes\.js|ambient\.js)(\?v=[0-9a-f]{8})?")
     idx_p = ROOT / "search-index.json"
     idx_hash = hashlib.md5(idx_p.read_bytes()).hexdigest()[:8] if idx_p.exists() else ""
     idx_meta_re = re.compile(r'\n?\s*<meta name="fab-index-v"[^>]*>')
@@ -3390,6 +3390,9 @@ def build() -> None:
     <button type="button" id="omnibar" class="omnibar" hidden aria-live="polite" aria-label="Risultato rapido"></button>
     <form id="composer-form" class="composer-inner" autocomplete="off">
       <textarea id="input" rows="1" placeholder="Chiedi o incolla: CIDR, cron, JWT, porta..." aria-label="Scrivi una domanda" enterkeyhint="send" spellcheck="false"></textarea>
+      <button id="mic-btn" type="button" class="mic-btn" hidden aria-label="Dettatura vocale" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      </button>
       <button id="send" type="submit" aria-label="Invia" disabled>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
       </button>
@@ -3399,13 +3402,14 @@ def build() -> None:
 
   <script src="../tools.js"></script>
   <script src="../engine.js"></script>
+  <script src="../voice.js"></script>
   <script src="../app.js"></script>
 </body>
 </html>
 """
     (embed_dir / "index.html").write_text(embed_html, encoding="utf-8")
 
-    for _code_name in ("app.js", "engine.js", "tools.js", "fabgpt-assistant.js", "palette.js", "page.js", "style.css"):
+    for _code_name in ("app.js", "engine.js", "tools.js", "voice.js", "fabgpt-assistant.js", "palette.js", "page.js", "style.css"):
         _stamp_code_file(ROOT / _code_name)
 
     inject_csp()
@@ -3467,6 +3471,7 @@ const CORE = [
   './app.js',
   './engine.js',
   './tools.js',
+  './voice.js',
   './fabgpt-assistant.js',
   './palette.js',
   './faq-index.json',

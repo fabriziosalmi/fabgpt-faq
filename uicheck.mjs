@@ -809,6 +809,46 @@ try {
   })()`);
   check(rHttp522.ok, 'New tool page /tools/codici-stato-http/: decodes Cloudflare 522 offline', JSON.stringify(rHttp522));
 
+  // Interactive regression test 34: Voice Input Adapter (FabVoice -> voiceNorm -> auto-submit -> deterministic tool)
+  await go('/', 'paper', 1280);
+  const rVoice = await ev(`(async () => {
+    try { sessionStorage.clear(); } catch (_) {}
+    let instance = null;
+    window.SpeechRecognition = function () {
+      instance = this;
+      this.start = () => { if (this.onstart) this.onstart(); };
+      this.stop = () => { if (this.onend) this.onend(); };
+      this.abort = () => { if (this.onend) this.onend(); };
+    };
+    const btn = document.getElementById('mic-btn');
+    const inp = document.getElementById('input');
+    const ctrl = window.FabVoice.attach({
+      button: btn,
+      input: inp,
+      getLang: () => 'it',
+      onSubmit: (q) => {
+        inp.value = q;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('send').click();
+      }
+    });
+    btn.click();
+    const listening = btn.classList.contains('is-listening');
+    if (instance && instance.onresult) {
+      const r = [{ transcript: '10 punto 0 punto 0 punto 0 barra 22' }];
+      r.isFinal = true;
+      instance.onresult({ results: [r] });
+    }
+    await new Promise(r => setTimeout(r, 150));
+    const ans = Array.from(document.querySelectorAll('.msg-bot .content')).pop()?.textContent || '';
+    return {
+      shown: !btn.hidden,
+      listening,
+      cidrRendered: /10\\.0\\.0\\.0\\/22/.test(ans) && /1\\.022|1,022|1022/.test(ans)
+    };
+  })()`);
+  check(rVoice.shown && rVoice.listening && rVoice.cidrRendered, 'Voice Input (FabVoice): mic -> ASR mock -> voiceNorm CIDR -> auto-submit', JSON.stringify(rVoice));
+
   ws.close();
 } finally {
   chrome.kill();
