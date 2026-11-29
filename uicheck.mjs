@@ -495,6 +495,49 @@ try {
   })()`);
   check(rSw.supported && rSw.active && /\/sw\.js$/.test(rSw.scriptURL), 'Offline-first Service Worker: sw.js registers and activates cleanly', JSON.stringify(rSw));
 
+  // Interactive regression test 20: Tall answer (WAF with diagram + solution card) anchors at START of turn, never middle
+  await ev(`sessionStorage.clear()`);
+  await go('/?q=cos-e-un-waf', 'paper', 1280);
+  const rWaf = await ev(`(async () => {
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 60));
+      if (document.querySelector('.msg-bot .body') && document.querySelector('.msg-user .bubble')) break;
+    }
+    await new Promise(r => setTimeout(r, 150));
+    const chat = document.getElementById('chat');
+    const hdr = document.querySelector('.topbar-unified').getBoundingClientRect();
+    const bub = document.querySelector('.msg-user .bubble').getBoundingClientRect();
+    const ans = document.querySelector('.msg-bot .body').getBoundingClientRect();
+    return {
+      scrollTop: Math.round(chat.scrollTop),
+      hdrBottom: Math.round(hdr.bottom),
+      bubTop: Math.round(bub.top),
+      ansTop: Math.round(ans.top),
+      crumbHidden: document.getElementById('ctxcrumb').hidden
+    };
+  })()`);
+  check(rWaf.scrollTop === 0 && rWaf.bubTop >= rWaf.hdrBottom && rWaf.ansTop > rWaf.bubTop && rWaf.crumbHidden, 'Tall answer (WAF): anchors at pixel 0 (question + answer top visible, zero mid-diagram jump)', JSON.stringify(rWaf));
+
+  // Follow-up turn 2 on same session: new user bubble anchors cleanly at top of #chat
+  const rTurn2 = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    const form = document.getElementById('composer-form');
+    inp.value = 'proxmox ve';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 60));
+      if (document.querySelectorAll('.msg-bot').length >= 2) break;
+    }
+    await new Promise(r => setTimeout(r, 150));
+    const chat = document.getElementById('chat');
+    const chatTop = chat.getBoundingClientRect().top;
+    const users = document.querySelectorAll('.msg-user .bubble');
+    const lastBub = users[users.length - 1].getBoundingClientRect();
+    return { chatTop: Math.round(chatTop), lastBubTop: Math.round(lastBub.top), offsetFromChatTop: Math.round(lastBub.top - chatTop) };
+  })()`);
+  check(rTurn2.lastBubTop >= rTurn2.chatTop && rTurn2.offsetFromChatTop <= 40, 'Multi-turn scroll: turn 2 anchors cleanly at top of #chat', JSON.stringify(rTurn2));
+
   ws.close();
 } finally {
   chrome.kill();
