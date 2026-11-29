@@ -623,6 +623,18 @@ try {
   }))()`);
   check(rEnTool.lang === 'en' && rEnTool.hasHreflangIt && rEnTool.hasOut, 'EN-2 /en/tools/validatore-hostname-san/: lang=en, hreflang=it, live tool works', JSON.stringify(rEnTool));
 
+  // Interactive regression test 25: Code snippet sticky header + footer right-aligned Copia button
+  await go('/q/instradare-container-docker-vpn-gluetun-network-mode/', 'paper', 1280);
+  const rCode = await ev(`(() => {
+    const hdr = document.querySelector('.code-header');
+    const footCopy = document.querySelector('.code-expand-wrap .copy-code-btn');
+    return {
+      sticky: hdr ? getComputedStyle(hdr).position === 'sticky' : false,
+      hasFootCopy: !!footCopy
+    };
+  })()`);
+  check(rCode.sticky && rCode.hasFootCopy, 'Code snippets: sticky .code-header + footer right-aligned Copia button', JSON.stringify(rCode));
+
   ws.close();
 } finally {
   chrome.kill();

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:c884ac674103a64b */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:0c58ebc7e326dab3 */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -821,7 +821,7 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   border-radius: var(--r-md);
   background: var(--code-bg);
   box-shadow: var(--elev);
-  overflow: hidden;
+  overflow: clip;
   animation: code-card-in 0.16s var(--ease) both;
 }
 @keyframes code-card-in {
@@ -829,19 +829,26 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   to { opacity: 1; }
 }
 .code-header {
+  position: sticky;
+  top: 52px;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   min-height: 32px;
   padding: 4px 10px 4px 12px;
-  background: light-dark(rgba(15, 23, 42, 0.028), rgba(255, 255, 255, 0.028));
+  background: var(--bg-raised);
   border-bottom: 1px solid var(--border);
+  border-radius: var(--r-md) var(--r-md) 0 0;
   font-size: 11px;
   letter-spacing: 0.04em;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-weight: 500;
   color: var(--text-dim);
+}
+.chat .code-header {
+  top: 0;
 }
 .code-meta {
   display: inline-flex;
@@ -871,7 +878,8 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   color: var(--text);
   letter-spacing: 0.06em;
 }
-.code-header .copy-code-btn {
+.code-header .copy-code-btn,
+.code-expand-wrap .copy-code-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -886,12 +894,14 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   border-radius: 6px;
   transition: background var(--t), color var(--t), border-color var(--t);
 }
-.code-header .copy-code-btn:hover {
+.code-header .copy-code-btn:hover,
+.code-expand-wrap .copy-code-btn:hover {
   background: var(--bg-soft);
   border-color: var(--border);
   color: var(--text);
 }
-.code-header .copy-code-btn.copied {
+.code-header .copy-code-btn.copied,
+.code-expand-wrap .copy-code-btn.copied {
   color: var(--accent);
 }
 .code-block pre {
@@ -925,10 +935,15 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
 }
 .code-expand-wrap {
   display: flex;
-  justify-content: center;
-  padding: 6px 10px 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px 6px 12px;
   border-top: 1px solid var(--border);
   background: light-dark(rgba(15, 23, 42, 0.018), rgba(255, 255, 255, 0.02));
+}
+.code-expand-wrap.copy-only {
+  justify-content: flex-end;
 }
 .code-expand-btn {
   font: 500 11.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -2982,4 +2997,4 @@ body.is-empty .composer-inner {
   .cmd-card { page-break-inside: avoid; }
 }
 
-/* @fabgpt-provenance-end | file:style.css | fp:c884ac674103a64b | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:style.css | fp:0c58ebc7e326dab3 | https://chat.fabriziosalmi.com/ */

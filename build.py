@@ -95,17 +95,20 @@ def render_md(text: str) -> str:
         hl = highlight_code(code, lang)
         if line_count > 1:
             hl = "\n".join(f'<span class="cl">{ln}</span>' for ln in hl.split("\n"))
+        copy_btn = (
+            '<button type="button" class="copy-code-btn" aria-label="Copia codice">'
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>'
+            '<span>Copia</span></button>'
+        )
         expand_bar = (
-            f'<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="{extra}" aria-expanded="false">Espandi (+{extra} righe)</button></div>'
+            f'<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="{extra}" aria-expanded="false">Espandi (+{extra} righe)</button>{copy_btn}</div>'
             if clamped
-            else ""
+            else (f'<div class="code-expand-wrap copy-only">{copy_btn}</div>' if line_count >= 12 else "")
         )
         block_html = (
             f'<div class="code-block{" is-clamped" if clamped else ""}">'
             f'<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">{header_lang}</span></span>'
-            f'<button type="button" class="copy-code-btn" aria-label="Copia codice">'
-            f'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>'
-            f'<span>Copia</span></button></div>'
+            f'{copy_btn}</div>'
             f'<pre><code{clang}>{hl}</code></pre>{expand_bar}'
             f'</div>'
         )
