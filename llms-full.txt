@@ -5552,6 +5552,16 @@ https://chat.fabriziosalmi.com/q/occam-gitignore-deterministico-managed-block-au
 
 occam-gitignore (Python 3.11+, MIT, pipx install occam-gitignore / uv tool install occam-gitignore) genera .gitignore deterministici byte-for-byte e verificabili via sha256 senza rete né LLM, rilevando automaticamente 13 ecosistemi (common, python, node, go, rust, java, csharp, ruby, swift, docker, terraform, jupyter). apply . scrive le regole canoniche dentro un managed block delimitato in testa al file, lasciando intatte sotto tutte le regole custom (che in Git hanno precedenza). occam-gitignore fingerprint . && occam-gitignore apply . occam-gitignore audit . && occam-gitignore check .
 
+## Come genera social preview riproducibili offline github-social-preview-generator (gspg) con glyph pack, palette OKLCH e audit senza token?
+https://chat.fabriziosalmi.com/q/github-social-preview-generator-offline-oklch-gspg/
+
+github-social-preview-generator (gspg) (Python 3.10-3.13, zero dipendenze esterne, MIT) genera card 1280x640 offline e riproducibili byte-per-byte in SVG a partire dal manifest previews.json: disegna il testo come <path> vettoriali da glyph pack inclusi (InterDisplay-SemiBold e Inter-Regular, con kerning GPOS e line-breaking dinamico che non tronca mai la descrizione), deriva la palette in OKLCH con soglie di contrasto WCAG 7:1 / 4.5:1 da uno stream SHA-256 sul nome repo ed evita qualunque filtro SVG (feTurbulence/feGaussianBlur). make doctor PYTHONPATH=src python3 -m gspg import YOUR-GITHUB-NAME gspg build --check gspg audit --strict
+
+## Come funziona l'SDK TypeScript Navigator (Store Redux-like, plugin prioritari, middleware comportamentale e hook React)?
+https://chat.fabriziosalmi.com/q/navigator-sdk-plugin-store-middleware-comportamentale/
+
+Navigator (monorepo TypeScript 5+, MIT, Node.js 18+) è un SDK framework-agnostic a plugin per interfacce web navigabili da input intercambiabili (@navigator.menu/core, @navigator.menu/react, @navigator.menu/plugin-keyboard, @navigator.menu/pdk, @navigator.menu/cli). Tutti i plugin catturano input e dispatchano azioni verso uno Store Redux-like (single source of truth; la vecchia API AppState è deprecata in v3.0 a favore di store.subscribe()). pnpm add @navigator.menu/core @navigator.menu/react @navigator.menu/plugin-keyboard pnpm validate
+
 # Musica e creatività
 
 ## Cos'è una DAW (Digital Audio Workstation)?
@@ -5708,6 +5718,16 @@ Audiolibri.org (~2.800 audiolibri gratuiti in italiano, streaming diretto senza 
 https://chat.fabriziosalmi.com/q/brandkit-45-formati-rembg-u2net-hardening/
 
 BrandKit (Flask + Pillow + OpenCV + Alpine.js, MIT, self-hosted su porta 8000) genera in un colpo solo 45+ formati (PNG, JPEG, WebP e favicon ICO multi-risoluzione impacchettati in .zip) da una singola immagine master (fino a 16 MB, caricabile anche via clipboard Cmd+V). Integra rimozione sfondo locale con rembg ONNX (u2net_human_seg, u2net, anime/auto), estrazione palette dominante K-means, denoising/unsharp, watermark e caching content-addressed senza alcuna chiamata API esterna. git clone https://github.com/fabriziosalmi/brandkit.git && cd brandkit docker-compose up --build -d
+
+## Come sono strutturati i plugin di Mixi Decks (Rust/WASM e WebAudio), quali deck include e come funziona il sistema DICE?
+https://chat.fabriziosalmi.com/q/mixi-decks-plugin-rust-wasm-webaudio-dice/
+
+Mixi Decks (v0.4.0, MIT, zero dipendenze esterne) è una libreria tipizzata di 17 plugin drop-in per la piattaforma DJ browser Mixi, organizzati in 4 collezioni: Core Synthesis (Turbo303, TurboSynth, TurboFM 4-operatore, TurboVox in Rust/WASM), Generative Ambient (TurboFire, TurboRadio, TurboCam theremin a optical flow, TurboNews), Absurd (TurboBrain, TurboGeiger, TurboWeather, TurboBoid, TurboSonar) e Avant-Garde (TurboPulsar, TurboGenome, TurboMorse, TurboFractal).
+
+## Come funziona la groovebox VST3/AU OldSchoolBox (8 voci procedurali JUCE 7, emulazione 303, AUTO Mode e uscita MIDI)?
+https://chat.fabriziosalmi.com/q/oldschoolbox-groovebox-vst3-au-8-voci-auto-mode/
+
+OldSchoolBox (v0.5.3, MIT, JUCE 7, formato VST3/AU + standalone) è una groovebox procedurale a 8 canali senza sample né wavetable: tutte le voci (Kick, Snare, Hats a 6 oscillatori con rapporti TR-808, Tom, Perc1 metallica a ring-mod, Perc2 noise, Bass1 offbeat con sidechain e Bass2 clone Acid 303 con HP resonance feedback a 150 Hz, oversampling 2x, deriva termica e capacitor accumulation) sono sintetizzate in tempo reale su bus stereo con crossover mono sotto 300 Hz (150 Hz con toggle TIGHT), drive fastTanh, delay BPM-synced, plate reverb, glue compressor e soft limiter.
 
 # FabGPT-FAQ
 
