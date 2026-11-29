@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/nftables-avanzato-sets-rate-limiting-nat/index.html | fp:9e19486d8f2be145 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/nftables-avanzato-sets-rate-limiting-nat/index.html | fp:f0811cbdb9d1e8bb -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Come si usano i named sets, il rate limiting dinamico e il NAT in nftables?">
 <meta name="twitter:description" content="nftables sostituisce iptables, ip6tables e ipset con un&#x27;unica sintassi atomica (nft -f /etc/nftables.conf ricarica l&#x27;intero ruleset senza finestre…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/q/nftables-avanzato-sets-rate-limiting-nat.png">
-<link rel="stylesheet" href="../../style.css?v=ea1b92d4">
+<link rel="stylesheet" href="../../style.css?v=55ab4a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -63,7 +63,7 @@
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
     </div>
     
-    <div class="answer" id="page-answer" itemprop="articleBody"><p><code>nftables</code> sostituisce <code>iptables</code>, <code>ip6tables</code> e <code>ipset</code> con un&#x27;unica sintassi atomica (<code>nft -f /etc/nftables.conf</code> ricarica l&#x27;intero ruleset senza finestre scoperte). La vera marcia in più rispetto a <code>iptables</code> sono i <strong>set nativi (anche dinamici con timeout)</strong> che permettono di fare rate-limiting per singolo IP a livello kernel senza processi userspace.</p><p>Con la tabella <code>inet</code> applichi le stesse regole a IPv4 e IPv6 contemporaneamente; per il NAT usi invece una tabella <code>ip nat</code> dedicata.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">NGINX</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-nginx has-lines"><span class="cl">table inet filter {</span>
+    <div class="answer" id="page-answer" itemprop="articleBody"><p><code>nftables</code> sostituisce <code>iptables</code>, <code>ip6tables</code> e <code>ipset</code> con un&#x27;unica sintassi atomica (<code>nft -f /etc/nftables.conf</code> ricarica l&#x27;intero ruleset senza finestre scoperte). La vera marcia in più rispetto a <code>iptables</code> sono i <strong>set nativi (anche dinamici con timeout)</strong> che permettono di fare rate-limiting per singolo IP a livello kernel senza processi userspace.</p><p>Con la tabella <code>inet</code> applichi le stesse regole a IPv4 e IPv6 contemporaneamente; per il NAT usi invece una tabella <code>ip nat</code> dedicata.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">NGINX</span></span><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-nginx has-lines"><span class="cl">table inet filter {</span>
 <span class="cl">  set ssh_limit { type ipv4_addr; flags dynamic,timeout; timeout 5m; }</span>
 <span class="cl">  chain input {</span>
 <span class="cl">    type filter hook input priority 0; policy drop;</span>
@@ -115,9 +115,9 @@
   </article>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../page.js?v=51e4cd19" defer></script>
+<script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=b1fadb07" defer></script>
+<script src="../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/nftables-avanzato-sets-rate-limiting-nat/index.html | fp:9e19486d8f2be145 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/nftables-avanzato-sets-rate-limiting-nat/index.html | fp:f0811cbdb9d1e8bb | https://chat.fabriziosalmi.com/ -->

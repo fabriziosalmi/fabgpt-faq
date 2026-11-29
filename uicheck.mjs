@@ -933,6 +933,27 @@ try {
   })()`);
   check(rPdfPorts.preLoaded === false && rPdfPorts.hasBtns && rPdfPorts.pdfOk, 'Wave 2 PDF /porta/: 47-port Reference Sheet compiles via Typst WASM', JSON.stringify(rPdfPorts));
 
+  // Interactive regression test 37: Sprint 1 GitHub-style copy-code-btn + 27/27 custom tool PDF auto-mount
+  await go('/q/stack-di-monitoraggio-prometheus-grafana/', 'paper', 1280);
+  const rCopyGh = await ev(`(() => {
+    const b = document.querySelector('.code-header .copy-code-btn');
+    if (!b) return { ok: false };
+    const r = b.getBoundingClientRect();
+    return {
+      ok: Math.round(r.width) === 28 && Math.round(r.height) === 28 && b.getAttribute('data-tip') === 'Copia codice' && !!b.querySelector('.ic-copy') && !!b.querySelector('.ic-ok'),
+      w: Math.round(r.width), h: Math.round(r.height), tip: b.getAttribute('data-tip')
+    };
+  })()`);
+  check(rCopyGh.ok, 'Sprint 1 GitHub copy-code-btn: 28x28 icon-only + data-tip + ic-copy/ic-ok', JSON.stringify(rCopyGh));
+
+  await go('/tools/validatore-hostname-san/', 'paper', 1280);
+  const rCustomPdf = await ev(`(async () => {
+    await new Promise(r => setTimeout(r, 120));
+    const hasPdf = !!document.querySelector('#tool-out .tool-pdf-btn') && !!document.querySelector('#tool-out .tool-typ-btn');
+    return { hasPdf };
+  })()`);
+  check(rCustomPdf.hasPdf, 'Sprint 1 Custom Tool /tools/validatore-hostname-san/: auto-mounted PDF & .typ buttons', JSON.stringify(rCustomPdf));
+
   ws.close();
 } finally {
   chrome.kill();

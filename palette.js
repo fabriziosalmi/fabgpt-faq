@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:11651f3bfc7f9eb6 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:ac671fedc6e9bdc4 */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -142,6 +142,16 @@
       btn.setAttribute('title', l === 'en' ? 'Passa a Italiano (IT)' : 'Switch to English (EN)');
       btn.setAttribute('aria-label', l === 'en' ? 'Passa a Italiano' : 'Switch to English');
     }
+    const pdfChatBtn = document.getElementById('export-chat-pdf');
+    if (pdfChatBtn) {
+      pdfChatBtn.setAttribute('title', l === 'en' ? 'Export chat session to offline PDF' : 'Esporta sessione chat in PDF offline');
+      pdfChatBtn.setAttribute('aria-label', l === 'en' ? 'Export chat session to PDF' : 'Esporta sessione chat in PDF');
+    }
+    const tipCopy = l === 'en' ? 'Copy code to clipboard' : 'Copia codice';
+    document.querySelectorAll('.copy-code-btn:not(.copied)').forEach((cb) => {
+      cb.setAttribute('data-tip', tipCopy);
+      cb.setAttribute('aria-label', tipCopy);
+    });
     const navLinks = document.querySelectorAll('.topbar-links a');
     if (navLinks.length === 6) {
       const labels = I18N_NAV[l];
@@ -552,4 +562,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:11651f3bfc7f9eb6 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:ac671fedc6e9bdc4 | https://chat.fabriziosalmi.com/ */

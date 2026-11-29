@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/github-actions-pinning-commit-sha-supply-chain/index.html | fp:64dca194a7825254 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/github-actions-pinning-commit-sha-supply-chain/index.html | fp:ca61936e42ab70c5 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Perché fare il pinning delle GitHub Actions per commit SHA completo invece del tag v4?">
 <meta name="twitter:description" content="Un tag Git come @v4 è mutabile: se l&#x27;account del maintainer di una Action di terze parti viene compromesso (come nell&#x27;incidente…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
-<link rel="stylesheet" href="../../style.css?v=ea1b92d4">
+<link rel="stylesheet" href="../../style.css?v=55ab4a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -63,7 +63,7 @@
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
     </div>
     
-    <div class="answer" id="page-answer" itemprop="articleBody"><p>Un tag Git come <code>@v4</code> è <strong>mutabile</strong>: se l&#x27;account del maintainer di una Action di terze parti viene compromesso (come nell&#x27;incidente <code>tj-actions/changed-files</code> del 2025), l&#x27;attaccante può spostare il tag <code>v4</code> su un commit malevolo che esfiltra tutti i secrets dei tuoi workflow.</p><p>Fare il <strong>pinning sul commit SHA completo a 40 caratteri</strong> rende il riferimento immutabile (Git verifica l&#x27;hash crittografico dell&#x27;albero). Aggiungi il tag umano come commento a fianco così Dependabot o Renovate continuano a proporre gli aggiornamenti in PR.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">YAML</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-yaml has-lines"><span class="cl">steps:</span>
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>Un tag Git come <code>@v4</code> è <strong>mutabile</strong>: se l&#x27;account del maintainer di una Action di terze parti viene compromesso (come nell&#x27;incidente <code>tj-actions/changed-files</code> del 2025), l&#x27;attaccante può spostare il tag <code>v4</code> su un commit malevolo che esfiltra tutti i secrets dei tuoi workflow.</p><p>Fare il <strong>pinning sul commit SHA completo a 40 caratteri</strong> rende il riferimento immutabile (Git verifica l&#x27;hash crittografico dell&#x27;albero). Aggiungi il tag umano come commento a fianco così Dependabot o Renovate continuano a proporre gli aggiornamenti in PR.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">YAML</span></span><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-yaml has-lines"><span class="cl">steps:</span>
 <span class="cl">  - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2</span>
 <span class="cl">  - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0</span></code></pre></div><p>Abilita in parallelo l&#x27;opzione di organizzazione/repo che permette solo Actions verificate o pinnate a SHA, e combina <code>permissions: contents: read</code> di default in testa al file.</p></div>
     <div class="qa-actions">
@@ -110,9 +110,9 @@
   </article>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../page.js?v=51e4cd19" defer></script>
+<script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=b1fadb07" defer></script>
+<script src="../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/github-actions-pinning-commit-sha-supply-chain/index.html | fp:64dca194a7825254 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/github-actions-pinning-commit-sha-supply-chain/index.html | fp:ca61936e42ab70c5 | https://chat.fabriziosalmi.com/ -->

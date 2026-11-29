@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/llm-embeddings-matryoshka-dimensioni-cosine/index.html | fp:12a355b80bd5e122 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/llm-embeddings-matryoshka-dimensioni-cosine/index.html | fp:35d55679ee7df750 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Cosa sono gli Embeddings Matryoshka (MRL), come scegliere dimensioni e metrica (Cosine vs Dot Product) su `pgvector`?">
 <meta name="twitter:description" content="Gli embeddings standard a 1536 o 3072 float32 occupano molta RAM negli indici HNSW. I modelli addestrati con Matryoshka Representation Learning (MRL)…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-ai.png">
-<link rel="stylesheet" href="../../style.css?v=ea1b92d4">
+<link rel="stylesheet" href="../../style.css?v=55ab4a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -63,7 +63,7 @@
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
     </div>
     
-    <div class="answer" id="page-answer" itemprop="articleBody"><p>Gli <strong>embeddings</strong> standard a 1536 o 3072 float32 occupano molta RAM negli indici HNSW. I modelli addestrati con <strong>Matryoshka Representation Learning (MRL)</strong> concentrano l&#x27;informazione semantica più importante nelle <strong>prime dimensioni</strong>: puoi troncare un vettore da 1536 a <strong>512 o 256 dimensioni</strong> (e ri-normalizzarlo L2) tagliando memoria e latenza di 3-6x con &lt;1-2% di perdita su Recall@10.</p><p>Scelta della metrica:<br>- Se i vettori sono <strong>normalizzati L2</strong> (quasi tutti i modelli moderni), <strong>Cosine similarity</strong> e <strong>Inner/Dot Product (<code>&lt;#&gt;</code>)</strong> danno esattamente lo stesso ordinamento, ma il Dot Product è leggermente più veloce.<br>- Su <code>pgvector</code> 0.7+ puoi anche usare <strong><code>halfvec</code> (float16)</strong> o <strong>binary quantization</strong> per dimezzare o ridurre di 32x l&#x27;indice HNSW.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">SQL</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-sql has-lines"><span class="cl"><span class="hl-kw">CREATE</span> <span class="hl-kw">INDEX</span> idx_docs_emb_hnsw ON docs</span>
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>Gli <strong>embeddings</strong> standard a 1536 o 3072 float32 occupano molta RAM negli indici HNSW. I modelli addestrati con <strong>Matryoshka Representation Learning (MRL)</strong> concentrano l&#x27;informazione semantica più importante nelle <strong>prime dimensioni</strong>: puoi troncare un vettore da 1536 a <strong>512 o 256 dimensioni</strong> (e ri-normalizzarlo L2) tagliando memoria e latenza di 3-6x con &lt;1-2% di perdita su Recall@10.</p><p>Scelta della metrica:<br>- Se i vettori sono <strong>normalizzati L2</strong> (quasi tutti i modelli moderni), <strong>Cosine similarity</strong> e <strong>Inner/Dot Product (<code>&lt;#&gt;</code>)</strong> danno esattamente lo stesso ordinamento, ma il Dot Product è leggermente più veloce.<br>- Su <code>pgvector</code> 0.7+ puoi anche usare <strong><code>halfvec</code> (float16)</strong> o <strong>binary quantization</strong> per dimezzare o ridurre di 32x l&#x27;indice HNSW.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">SQL</span></span><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-sql has-lines"><span class="cl"><span class="hl-kw">CREATE</span> <span class="hl-kw">INDEX</span> idx_docs_emb_hnsw ON docs</span>
 <span class="cl">  USING hnsw ((embedding::halfvec(512)) halfvec_cosine_ops);</span></code></pre></div><p>Non mescolare mai vettori prodotti da due modelli di embedding diversi nello stesso indice: gli spazi vettoriali sono incompatibili.</p></div>
     <div class="qa-actions">
       <button type="button" class="qa-icon-btn" id="copy-page-btn" title="Copia Q&A" aria-label="Copia domanda e risposta">
@@ -109,9 +109,9 @@
   </article>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../page.js?v=51e4cd19" defer></script>
+<script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=b1fadb07" defer></script>
+<script src="../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/llm-embeddings-matryoshka-dimensioni-cosine/index.html | fp:12a355b80bd5e122 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/llm-embeddings-matryoshka-dimensioni-cosine/index.html | fp:35d55679ee7df750 | https://chat.fabriziosalmi.com/ -->

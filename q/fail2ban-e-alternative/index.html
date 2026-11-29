@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/fail2ban-e-alternative/index.html | fp:fc4f2d2017f851b6 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/fail2ban-e-alternative/index.html | fp:de5c78e258e42fae -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Fail2ban: cos&#x27;è e quali alternative esistono?">
 <meta name="twitter:description" content="Fail2ban monitora i log di sistema (SSH, web server, posta) e blocca automaticamente gli indirizzi IP che tentano accessi non autorizzati o attacchi…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
-<link rel="stylesheet" href="../../style.css?v=ea1b92d4">
+<link rel="stylesheet" href="../../style.css?v=55ab4a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -63,7 +63,7 @@
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
     </div>
     
-    <div class="answer" id="page-answer" itemprop="articleBody"><p>Fail2ban monitora i log di sistema (SSH, web server, posta) e blocca automaticamente gli indirizzi IP che tentano accessi non autorizzati o attacchi di brute-force.</p><p>Configurazione consigliata su Linux (<code>/etc/fail2ban/jail.local</code>):</p><div class="code-block is-clamped"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">INI</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-ini has-lines"><span class="cl">[DEFAULT]</span>
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>Fail2ban monitora i log di sistema (SSH, web server, posta) e blocca automaticamente gli indirizzi IP che tentano accessi non autorizzati o attacchi di brute-force.</p><p>Configurazione consigliata su Linux (<code>/etc/fail2ban/jail.local</code>):</p><div class="code-block is-clamped"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">INI</span></span><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-ini has-lines"><span class="cl">[DEFAULT]</span>
 <span class="cl">bantime = 1h</span>
 <span class="cl">findtime = 10m</span>
 <span class="cl">maxretry = 5</span>
@@ -79,7 +79,7 @@
 <span class="cl">enabled = <span class="hl-kw">true</span></span>
 <span class="cl">filter = caddy-auth</span>
 <span class="cl">logpath = /var/log/caddy/access.log</span>
-<span class="cl">maxretry = 3</span></code></pre><div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="1" aria-expanded="false">Espandi (+1 righe)</button><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div></div><p>Comandi da terminale:<br>- Avvio e reload: <code>systemctl enable --now fail2ban &amp;&amp; fail2ban-client reload</code><br>- Verifica stato carceri: <code>fail2ban-client status sshd</code><br>- Sblocco manuale IP: <code>fail2ban-client set sshd unbanip 192.168.1.50</code></p><p>Per un&#x27;alternativa moderna integrata, consulta anche <a href="../come-aggiungere-un-waf-a-caddy/">caddy-waf</a>; se invece ti serve solo il ban automatico degli IP molesti su Caddy, <a href="../bannare-ip-brute-force-caddy/">caddy-mib</a> fa esattamente il lavoro di fail2ban, senza log da parsare.</p></div>
+<span class="cl">maxretry = 3</span></code></pre><div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="1" aria-expanded="false">Espandi (+1 righe)</button><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div></div><p>Comandi da terminale:<br>- Avvio e reload: <code>systemctl enable --now fail2ban &amp;&amp; fail2ban-client reload</code><br>- Verifica stato carceri: <code>fail2ban-client status sshd</code><br>- Sblocco manuale IP: <code>fail2ban-client set sshd unbanip 192.168.1.50</code></p><p>Per un&#x27;alternativa moderna integrata, consulta anche <a href="../come-aggiungere-un-waf-a-caddy/">caddy-waf</a>; se invece ti serve solo il ban automatico degli IP molesti su Caddy, <a href="../bannare-ip-brute-force-caddy/">caddy-mib</a> fa esattamente il lavoro di fail2ban, senza log da parsare.</p></div>
     <div class="qa-actions">
       <button type="button" class="qa-icon-btn" id="copy-page-btn" title="Copia Q&A" aria-label="Copia domanda e risposta">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -124,9 +124,9 @@
   </article>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../page.js?v=51e4cd19" defer></script>
+<script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=b1fadb07" defer></script>
+<script src="../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/fail2ban-e-alternative/index.html | fp:fc4f2d2017f851b6 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/fail2ban-e-alternative/index.html | fp:de5c78e258e42fae | https://chat.fabriziosalmi.com/ -->

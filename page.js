@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:page.js | fp:0e11ba728ed2c66d */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:page.js | fp:c41306de35c10993 */
 /* FabGPT-FAQ: shared interaction handlers for static /q/ pages (copy code, Q&A, SVG). */
 (() => {
   'use strict';
@@ -23,12 +23,12 @@
       if (code && navigator.clipboard) {
         navigator.clipboard.writeText(code).then(() => {
           if (navigator.vibrate) navigator.vibrate(12);
+          const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang || '').startsWith('en');
           copyCodeBtn.classList.add('copied');
-          const sp = copyCodeBtn.querySelector('span');
-          if (sp) sp.textContent = '✓ Copiato';
+          copyCodeBtn.setAttribute('data-tip', isEnUi ? 'Copied!' : 'Copiato!');
           setTimeout(() => {
             copyCodeBtn.classList.remove('copied');
-            if (sp) sp.textContent = 'Copia';
+            copyCodeBtn.setAttribute('data-tip', isEnUi ? 'Copy code to clipboard' : 'Copia codice');
           }, 1500);
         });
       }
@@ -101,4 +101,4 @@
   }
 })();
 
-/* @fabgpt-provenance-end | file:page.js | fp:0e11ba728ed2c66d | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:page.js | fp:c41306de35c10993 | https://chat.fabriziosalmi.com/ */
