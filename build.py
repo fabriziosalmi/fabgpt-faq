@@ -420,6 +420,13 @@ PAGE = """<!DOCTYPE html>
       <a class="qa-icon-btn" href="{share_x}" target="_blank" rel="noopener" title="Condividi su X" aria-label="Condividi su X">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
       </a>
+      <button type="button" class="qa-pdf-btn" id="export-pdf-btn" title="Esporta runbook in PDF editoriale offline" aria-label="Esporta runbook in PDF">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+        <span>PDF</span>
+      </button>
+      <button type="button" class="qa-pdf-btn qa-typ-btn" id="export-typ-btn" title="Scarica sorgente Typst (.typ)" aria-label="Scarica sorgente Typst">
+        <span>.typ</span>
+      </button>
       <a class="ask qa-cta" href="{base}?q={id}">{ic_chat}<span>Apri in chat</span></a>
     </div>
     {solution}
@@ -445,6 +452,7 @@ PAGE = """<!DOCTYPE html>
 </main>
 {foot}
 <script src="{base}page.js" defer></script>
+<script src="{base}pdf-export.js" defer></script>
 <script src="{base}palette.js" defer></script>
 </body>
 </html>
@@ -1849,6 +1857,7 @@ def build_tools(db, entries, site) -> list:
   .dns-diff {{ font-weight: 600; }}
 </style>
 {script}
+<script src="../../pdf-export.js" defer></script>
 """
         page += close_page("../../")
         d = ROOT / "tools" / t["slug"]
@@ -1942,6 +1951,7 @@ def build_tools(db, entries, site) -> list:
   .dns-diff {{ font-weight: 600; }}
 </style>
 {en_script}
+<script src="../../../pdf-export.js" defer></script>
 """
         en_page += close_page("../../../")
         ed = ROOT / "en" / "tools" / t["slug"]
@@ -2445,9 +2455,10 @@ def inject_csp() -> None:
             " 'sha256-" + base64.b64encode(hashlib.sha256(m.group(1).encode()).digest()).decode() + "'"
             for m in script_re.finditer(html_text)
         )
+        wasm_tok = " 'wasm-unsafe-eval'" if "pdf-export.js" in html_text else ""
         csp = (
             "default-src 'none'; "
-            f"script-src 'self'{hashes}; "
+            f"script-src 'self'{wasm_tok}{hashes}; "
             "style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data:; "
             f"connect-src 'self'{extra_connect.get(f, '')}; "
@@ -2467,7 +2478,7 @@ def stamp_assets(site: str) -> str:
     content hash, stamp JSON dataset hashes into index.html, stamp search-index
     hash everywhere, and keep index.html URLs synced with config.siteUrl."""
     import hashlib
-    asset_names = ("style.css", "app.js", "engine.js", "tools.js", "voice.js", "fabgpt-assistant.js", "page.js", "palette.js", "scenes.js", "ambient.js")
+    asset_names = ("style.css", "app.js", "engine.js", "tools.js", "voice.js", "fabgpt-assistant.js", "pdf-export.js", "page.js", "palette.js", "scenes.js", "ambient.js")
     ver = {}
     for name in asset_names:
         p = ROOT / name
@@ -2714,9 +2725,16 @@ def build_en_q(entries, en_map, site, verticals) -> list:
       <span>·</span>
       <a href="../../../q/{it_e['slug']}/">Leggi in Italiano</a>
     </div>
-    <h1>{html.escape(en_q)}</h1>
-    <div class="answer">{render_md(en_ans)}</div>
+    <h1 id="page-question">{html.escape(en_q)}</h1>
+    <div class="answer" id="page-answer">{render_md(en_ans)}</div>
     <div class="qa-actions" style="margin-top:20px">
+      <button type="button" class="qa-pdf-btn" id="export-pdf-btn" title="Export runbook to editorial PDF offline" aria-label="Export runbook to PDF">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+        <span>PDF</span>
+      </button>
+      <button type="button" class="qa-pdf-btn qa-typ-btn" id="export-typ-btn" title="Download Typst source (.typ)" aria-label="Download Typst source">
+        <span>.typ</span>
+      </button>
       <a class="cta" href="../../../?lang=en&amp;q={html.escape(eid)}">{icon("chat")} Open in chat</a>
     </div>
   </article>
@@ -2724,6 +2742,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
     <h2>Related questions (EN)</h2>
     <ul>{"".join(rel_items)}</ul>
   </section>
+<script src="../../../pdf-export.js" defer></script>
 """
         page += close_page("../../../")
         d = en_root / en_slug
@@ -3409,7 +3428,7 @@ def build() -> None:
 """
     (embed_dir / "index.html").write_text(embed_html, encoding="utf-8")
 
-    for _code_name in ("app.js", "engine.js", "tools.js", "voice.js", "fabgpt-assistant.js", "palette.js", "page.js", "style.css"):
+    for _code_name in ("app.js", "engine.js", "tools.js", "voice.js", "fabgpt-assistant.js", "pdf-export.js", "palette.js", "page.js", "style.css"):
         _stamp_code_file(ROOT / _code_name)
 
     inject_csp()

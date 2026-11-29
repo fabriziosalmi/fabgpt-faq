@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:6d4a3cef04f303d3 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:7b71e64a53024978 */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -3007,6 +3007,55 @@ body.is-empty .composer-inner {
   z-index: 1;
 }
 
+/* ---------- Editorial PDF / .typ export controls (lazy WASM) ---------- */
+.qa-pdf-btn,
+.export-chat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm, 8px);
+  background: var(--bg-raised);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--t), color var(--t), background var(--t);
+}
+.qa-pdf-btn:hover,
+.export-chat-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.qa-pdf-btn.qa-typ-btn {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  padding: 0 8px;
+}
+.qa-pdf-btn.is-busy,
+.export-chat-btn.is-busy,
+.tool-pdf-btn.is-busy {
+  opacity: 0.72;
+  cursor: wait;
+}
+.export-chat-btn {
+  height: 30px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+body.is-empty #export-chat-pdf {
+  display: none;
+}
+.tool-out-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
 @media print {
   #ambient-field,
@@ -3020,4 +3069,4 @@ body.is-empty .composer-inner {
   .cmd-card { page-break-inside: avoid; }
 }
 
-/* @fabgpt-provenance-end | file:style.css | fp:6d4a3cef04f303d3 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:style.css | fp:7b71e64a53024978 | https://chat.fabriziosalmi.com/ */

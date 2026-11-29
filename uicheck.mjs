@@ -23,6 +23,7 @@ import { join, extname, resolve } from 'node:path';
 const ROOT = resolve(new URL('.', import.meta.url).pathname);
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.ttf': 'font/ttf',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.xml': 'application/xml',
   '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon',
@@ -569,9 +570,9 @@ try {
   const rActH = await ev(`(() => {
     const els = Array.from(document.querySelectorAll('.qa-actions > *'));
     const hs = els.map(e => Math.round(e.getBoundingClientRect().height));
-    return { count: els.length, hs, uniform: els.length === 5 && (Math.max(...hs) - Math.min(...hs)) <= 1 };
+    return { count: els.length, hs, uniform: els.length === 7 && (Math.max(...hs) - Math.min(...hs)) <= 1 };
   })()`);
-  check(rActH.uniform, 'Static /q/ .qa-actions: all 5 controls share identical 32px height', JSON.stringify(rActH));
+  check(rActH.uniform, 'Static /q/ .qa-actions: all 7 controls share identical 32px height', JSON.stringify(rActH));
 
   // Interactive regression test 23: EN-1 "what time is it?" + P0 fallback guard on unknown query
   await go('/', 'paper', 1280);
@@ -848,6 +849,55 @@ try {
     };
   })()`);
   check(rVoice.shown && rVoice.listening && rVoice.cidrRendered, 'Voice Input (FabVoice): mic -> ASR mock -> voiceNorm CIDR -> auto-submit', JSON.stringify(rVoice));
+
+  // Interactive regression test 35: Editorial Typst WASM PDF export (lazy zero-boot + real Chrome compile under CSP)
+  await go('/q/stack-di-monitoraggio-prometheus-grafana/', 'paper', 1280);
+  const rPdfRunbook = await ev(`(async () => {
+    const preLoaded = window.FabPdf ? window.FabPdf.isLoaded() : null;
+    const hasBtn = !!document.getElementById('export-pdf-btn') && !!document.getElementById('export-typ-btn');
+    const spec = await window.FabPdf.buildRunbookFromDom();
+    const res = await window.FabPdf.compileToPdfBytes(spec);
+    const hdr = new TextDecoder().decode(res.bytes.slice(0, 8));
+    return {
+      preLoaded,
+      hasBtn,
+      postLoaded: window.FabPdf.isLoaded(),
+      pdfOk: hdr.startsWith('%PDF-1.') && res.bytes.length > 20000,
+      bytes: res.bytes.length,
+      ms: res.ms
+    };
+  })()`);
+  check(rPdfRunbook.preLoaded === false && rPdfRunbook.hasBtn && rPdfRunbook.postLoaded && rPdfRunbook.pdfOk, 'PDF Export /q/ Runbook: lazy 0-byte boot + real Typst WASM compile under CSP', JSON.stringify(rPdfRunbook));
+
+  await go('/tools/audit-bash/', 'paper', 1280);
+  const rPdfTool = await ev(`(async () => {
+    const btn = document.querySelector('.tool-ex .ex');
+    if (btn) btn.click();
+    await new Promise(r => setTimeout(r, 120));
+    const hasPdfBtn = !!document.querySelector('.tool-pdf-btn') && !!document.querySelector('.tool-typ-btn');
+    const spec = await window.FabPdf.buildToolReportFromDom();
+    return {
+      hasPdfBtn,
+      hasDanger: /DANGEROUS/.test(spec.typ) && /SHA-256/.test(spec.typ)
+    };
+  })()`);
+  check(rPdfTool.hasPdfBtn && rPdfTool.hasDanger, 'PDF Export /tools/audit-bash/: auto-mounted buttons + DANGEROUS audit Typst spec', JSON.stringify(rPdfTool));
+
+  await go('/', 'paper', 1280);
+  await ev(`(() => { try { sessionStorage.clear(); } catch (_) {} })()`);
+  await go('/', 'paper', 1280);
+  const rPdfChat = await ev(`(async () => {
+    const hiddenEmpty = getComputedStyle(document.getElementById('export-chat-pdf')).display === 'none';
+    const inp = document.getElementById('input');
+    inp.value = '10.0.0.0/22';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('send').click();
+    await new Promise(r => setTimeout(r, 200));
+    const shownAfter = getComputedStyle(document.getElementById('export-chat-pdf')).display !== 'none';
+    const spec = await window.FabPdf.buildChatSessionFromDom();
+    return { hiddenEmpty, shownAfter, hasTurn: /10\\.0\\.0\\.0\\/22/.test(spec.typ) };
+  })()`);
+  check(rPdfChat.hiddenEmpty && rPdfChat.shownAfter && rPdfChat.hasTurn, 'PDF Export / Chat: hidden on empty hero, visible after turn, builds Session Dossier', JSON.stringify(rPdfChat));
 
   ws.close();
 } finally {
