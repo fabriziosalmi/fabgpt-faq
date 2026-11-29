@@ -180,6 +180,246 @@
       "question": "How do you migrate from Cloudflare to EU-sovereign self-hosted infrastructure (flareover)?",
       "keywords": ["what is flareover", "migrate from cloudflare", "cloudflare alternative eu sovereign", "self-hosted cdn waf"],
       "answer": "**flareover** is a deterministic, zero-false-positive migration engine that converts your Cloudflare zone, DNS, proxy, and WAF posture into an **EU-sovereign self-hosted stack**.\n\n**Target stack:**\n- **Caddy + caddy-waf** (TLS edge + Layer-7 WAF)\n- **PowerDNS** (authoritative DNS)\n- **CertMate** (automated TLS lifecycle)\n- **MinIO** (object storage / logs)\n\nBuilt for organizations with EU digital sovereignty and NIS2 requirements: [fabriziosalmi/flareover](https://github.com/fabriziosalmi/flareover)."
+    },
+    "wildbox": {
+      "slug": "what-is-wildbox-open-source-siem-soar",
+      "question": "What is Wildbox, the open-source SIEM/SOAR security platform?",
+      "keywords": ["what is wildbox", "wildbox siem soar", "open source siem soar platform"],
+      "answer": "**Wildbox** is an open-source, self-hosted security platform that unifies **SIEM, SOAR, WAF, and CSPM** workflows into a single operational stack.\n\n**What it covers:**\n- Centralized log ingestion, threat enrichment, and alert triage.\n- Automated response playbooks and perimeter defense integration.\n- Designed for teams that want transparent, self-hosted security operations without vendor lock-in.\n\nRepository: [fabriziosalmi/wildbox](https://github.com/fabriziosalmi/wildbox)."
+    },
+    "patterns": {
+      "slug": "block-bad-bots-nginx-apache-traefik-haproxy",
+      "question": "How do you block bad bots on Nginx, Apache, Traefik, and HAProxy (patterns)?",
+      "keywords": ["block bad bots nginx", "patterns bad bots", "owasp crs nginx apache traefik haproxy"],
+      "answer": "**patterns** is an open-source collection of ready-to-deploy **OWASP CRS and bad-bot blocking rules** for **Nginx, Apache, Traefik, and HAProxy**.\n\n**Why use it:**\n- Drops aggressive scrapers, vulnerability scanners, and common exploit probes at the reverse-proxy layer before they waste backend CPU.\n- Versioned, auditable rule sets with measured coverage.\n\nRepository: [fabriziosalmi/patterns](https://github.com/fabriziosalmi/patterns)."
+    },
+    "blacklists": {
+      "slug": "what-is-blacklists-threat-intelligence-feeds",
+      "question": "What is the blacklists repository and how do you use threat intelligence feeds?",
+      "keywords": ["what is blacklists", "threat intelligence feeds", "domain blocklist rpz unbound pihole"],
+      "answer": "**blacklists** aggregates and publishes daily domain blocklists for **DNS filtering and threat intelligence** (compatible with Pi-hole, AdGuard Home, Unbound, BIND RPZ, and firewalls).\n\n**Operational guidance:**\n- Pin update schedules and monitor false positives on critical business domains.\n- Pair DNS-level blocking with egress firewall rules for defense in depth.\n\nRepository: [fabriziosalmi/blacklists](https://github.com/fabriziosalmi/blacklists)."
+    },
+    "sovranita-digitale": {
+      "slug": "what-is-digital-sovereignty-europe",
+      "question": "What is digital sovereignty and why does it matter in Europe?",
+      "keywords": ["what is digital sovereignty", "eu digital sovereignty", "european cloud sovereignty"],
+      "answer": "**Digital sovereignty** means maintaining full legal, operational, and technical control over your data, infrastructure, keys, and software supply chain, independent of extraterritorial jurisdictions.\n\n**Why European organizations prioritize it:**\n- Compliance with **GDPR, NIS2, DORA**, and sector regulations.\n- Avoiding single-vendor lock-in and sudden pricing or policy shifts.\n- Practical path: open-source stacks, EU-hosted infrastructure, client-side encryption, and deterministic migration tools like [flareover](https://github.com/fabriziosalmi/flareover)."
+    },
+    "caddy": {
+      "slug": "what-is-caddy-web-server",
+      "question": "What is Caddy and what is it used for?",
+      "keywords": ["what is caddy", "caddy web server", "automatic https reverse proxy"],
+      "answer": "**Caddy** is a modern Go web server and reverse proxy famous for **automatic HTTPS by default** (ACME issuance, renewal, and OCSP stapling built in).\n\n**Why engineers pick it:**\n- Minimal, readable `Caddyfile` configuration (often 5 lines instead of 50).\n- Zero external certbot cronjobs for standard setups.\n- Extensible via Go modules (such as [caddy-waf](https://github.com/fabriziosalmi/caddy-waf) and `caddy-mib`)."
+    },
+    "tailscale": {
+      "slug": "what-is-tailscale-mesh-vpn",
+      "question": "What is Tailscale and why is it popular for mesh VPNs?",
+      "keywords": ["what is tailscale", "tailscale mesh vpn", "wireguard mesh vpn"],
+      "answer": "**Tailscale** is a zero-config **mesh VPN built on WireGuard** that connects laptops, servers, and containers directly peer-to-peer with NAT traversal and identity-based ACLs.\n\n**Why it works so well:**\n- No inbound firewall ports required on homelabs or private servers.\n- Granular tag-based ACLs, MagicDNS, and optional self-hosted control plane (**Headscale**).\n- Ideal for exposing admin UIs (Proxmox, SSH, Grafana) privately without touching the public internet."
+    },
+    "ai-act": {
+      "slug": "what-is-the-eu-ai-act",
+      "question": "What does the European AI Act require and when does it apply?",
+      "keywords": ["what is the eu ai act", "european ai act", "ai act risk tiers compliance"],
+      "answer": "The **EU AI Act (Regulation 2024/1689)** is a risk-based legal framework for AI systems placed on or used in the European market.\n\n**Four risk tiers:**\n- **Unacceptable risk (banned):** social scoring, untargeted facial-recognition scraping, manipulative practices.\n- **High risk:** strict obligations on risk management, data governance, logging, human oversight, and conformity assessment (hiring, credit, critical infrastructure).\n- **Limited risk:** transparency obligations (disclose AI interaction, watermark synthetic media).\n- **Minimal risk:** largely unregulated.\n\nEnforcement is phased from **2025** (prohibitions and GPAI rules) through **2026-2027** (full high-risk compliance)."
+    },
+    "passkey": {
+      "slug": "what-are-passkeys-fido2-webauthn",
+      "question": "What are passkeys (FIDO2 / WebAuthn) and will they replace passwords?",
+      "keywords": ["what are passkeys", "passkeys vs passwords", "fido2 webauthn explained"],
+      "answer": "**Passkeys** are phishing-resistant cryptographic credentials based on **FIDO2 / WebAuthn**. Instead of typing a shared secret, your device signs a server challenge with a private key bound to the exact domain origin.\n\n**Why they beat passwords + SMS/TOTP:**\n- **Origin-bound:** a fake lookalike phishing site cannot replay or harvest the credential.\n- **No password reuse:** every site gets a unique asymmetric key pair.\n- Can be synced across devices or stored on hardware keys (e.g. YubiKey)."
+    },
+    "hardening-ssh": {
+      "slug": "how-to-harden-ssh-on-linux",
+      "question": "How do you harden SSH on an exposed Linux server?",
+      "keywords": ["how to harden ssh", "ssh hardening checklist", "secure sshd config"],
+      "answer": "**Essential SSH hardening checklist (`/etc/ssh/sshd_config`):**\n1. **Key-only login:** `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin prohibit-password` (or `no`).\n2. **Modern keys:** enforce Ed25519 or FIDO2 `ed25519-sk` keys.\n3. **Restrict surface:** bind SSH to VPN/Tailscale or jump host; limit `AllowUsers` / `AllowGroups`.\n4. **Brute-force defense:** keep `MaxAuthTries 3` and pair with firewall rate limiting or Fail2ban/CrowdSec.\n5. Always validate with `sshd -t` and test a second terminal before closing your active session."
+    },
+    "firewall-vs-waf": {
+      "slug": "network-firewall-vs-waf-differences",
+      "question": "What is the difference between a network firewall and a WAF?",
+      "keywords": ["network firewall vs waf", "difference between firewall and waf", "l4 firewall vs l7 waf"],
+      "answer": "- **Network firewall (L3/L4):** filters traffic by **IP address, port, and protocol** (TCP/UDP/ICMP). It decides *who* can reach port 443, not *what* is inside the HTTP request.\n- **WAF (L7):** decrypts/inspects **HTTP/HTTPS payloads, headers, cookies, and URIs** to block SQLi, XSS, path traversal, and bad bots.\n\n**Bottom line:** they are complementary. Use a network firewall to close every unnecessary port, and a WAF on port 443 to inspect web application traffic."
+    },
+    "spf-dkim-dmarc": {
+      "slug": "what-are-spf-dkim-and-dmarc",
+      "question": "What are SPF, DKIM, and DMARC in email security?",
+      "keywords": ["what are spf dkim dmarc", "spf dkim dmarc explained", "email authentication dns"],
+      "answer": "Three complementary DNS standards that prevent domain spoofing and improve deliverability:\n\n- **SPF (RFC 7208):** TXT record listing which IP addresses/servers are authorized to send mail for your domain (hard limit: **10 DNS lookups**).\n- **DKIM:** cryptographic signature attached to each email header and verified against your public key in DNS.\n- **DMARC:** policy (`p=none`, `quarantine`, `reject`) telling receivers what to do when SPF/DKIM alignment fails, plus where to send XML reports (`rua`).\n\nTip: audit your live SPF or DMARC record offline in [SPF & DMARC Inspector](../../tools/verifica-spf-dmarc/)."
+    },
+    "csp-strict-nonce-dynamic": {
+      "slug": "strict-csp-nonce-strict-dynamic",
+      "question": "How do you build a strict Content-Security-Policy (CSP) with nonce and strict-dynamic?",
+      "keywords": ["strict csp nonce", "content security policy strict-dynamic", "csp without unsafe-inline"],
+      "answer": "A **strict CSP** stops XSS even when HTML injection occurs by eliminating `unsafe-inline`, `unsafe-eval`, and broad host allowlists.\n\n**Recommended baseline:**\n```http\nContent-Security-Policy: default-src 'none'; script-src 'nonce-RANDOM' 'strict-dynamic'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'\n```\n- Generate a fresh cryptographic `nonce` per response (or SHA-256 hashes for static sites).\n- Always lock `object-src 'none'` and `base-uri 'none'`.\n\nGrade your policy offline with the [CSP Grader](../../tools/verifica-csp/)."
+    },
+    "agssh": {
+      "slug": "what-is-agssh-static-site-hardening",
+      "question": "What is agssh and how do you verify a static site makes zero external calls?",
+      "keywords": ["what is agssh", "air-gapped static site hardening", "verify zero external requests"],
+      "answer": "**agssh (Air-Gapped Static Site Hardening)** is a deterministic verification approach to guarantee that a static website loads **zero third-party scripts, fonts, trackers, or external beacons**.\n\n**Core checks:**\n- Strict `Content-Security-Policy` with `default-src 'none'` and `connect-src 'self'`.\n- Automated browser/HTML audit confirming zero outbound requests to third-party origins.\n- Subresource integrity and self-hosted assets only."
+    },
+    "supply-chain-security": {
+      "slug": "what-is-software-supply-chain-security",
+      "question": "What is software supply chain security (SBOM, SLSA, digest pinning)?",
+      "keywords": ["what is supply chain security", "sbom slsa explained", "software supply chain hardening"],
+      "answer": "**Software supply chain security** protects everything between source code and production binaries: dependencies, CI runners, container base images, and release artifacts.\n\n**Practical controls:**\n- **Pin immutable digests** for Docker images and GitHub Actions (`uses: owner/action@<full-sha>`).\n- **Lockfiles + cooldown windows** (Renovate/Dependabot) to avoid zero-day malicious package updates.\n- **SBOM + SLSA provenance** (e.g. Cosign/Sigstore attestations) so every artifact is traceable and verifiable."
+    },
+    "air-gap": {
+      "slug": "what-is-an-air-gap-network",
+      "question": "What is an air gap (physical network isolation)?",
+      "keywords": ["what is an air gap", "air-gapped environment explained", "physical isolation security"],
+      "answer": "An **air-gapped** system is physically isolated from untrusted networks (especially the public internet): no direct routing, no outbound DNS/HTTP, and no cloud control-plane dependency.\n\n**Why it matters:**\n- Protects critical infrastructure, offline CAs, immutable backup vaults, and sensitive workloads from remote exploitation and exfiltration.\n- Requires **deterministic, self-contained tooling** and signed offline update bundles (like FabGPT's Airlock SHA-256 contract)."
+    },
+    "cos-e-mcp": {
+      "slug": "what-is-mcp-model-context-protocol",
+      "question": "What is MCP (Model Context Protocol)?",
+      "keywords": ["what is mcp", "model context protocol explained", "mcp server tools"],
+      "answer": "**MCP (Model Context Protocol)** is an open JSON-RPC protocol that standardizes how AI clients and agents connect to external tools, databases, and local data sources.\n\n**Key security considerations:**\n- Treat every MCP server as a privileged integration: apply **least-privilege scopes**, explicit tool allowlists, and human confirmation for destructive operations.\n- Pin server versions and audit tool descriptions against prompt-injection poisoning."
+    },
+    "fine-tuning-vs-rag": {
+      "slug": "fine-tuning-vs-rag-when-to-use",
+      "question": "Fine-tuning vs RAG: which should you choose?",
+      "keywords": ["fine-tuning vs rag", "rag vs fine tuning", "when to use rag or fine tuning"],
+      "answer": "- **Use RAG (Retrieval-Augmented Generation)** when the model needs **up-to-date, private, or citable facts** (docs, tickets, runbooks, catalogs). Easier to update, auditable, and supports per-user access control.\n- **Use Fine-tuning** when you need to change **style, format, domain language, or task behavior** (e.g. Italian OCR, structured JSON extraction, compact local models).\n\n**Practical default:** start with **RAG + solid evals**; fine-tune only when prompting and retrieval hit a measured ceiling."
+    },
+    "eval-llm": {
+      "slug": "what-is-an-llm-eval-and-why-benchmarks-lie",
+      "question": "What is an LLM eval and why do public benchmarks mislead?",
+      "keywords": ["what is an llm eval", "why llm benchmarks lie", "evaluate llm production"],
+      "answer": "An **eval** is an automated test suite built on **your real production inputs, edge cases, and failure modes**.\n\n**Why public leaderboards mislead:**\n- Benchmark contamination (models memorize public test sets).\n- General reasoning scores rarely correlate with domain accuracy, latency, JSON schema reliability, or refusal discipline on your specific workload.\n\n**Rule:** build a small, deterministic golden dataset first and gate every prompt or model change against it."
+    },
+    "ai-agent": {
+      "slug": "what-is-an-ai-agent-vs-chatbot",
+      "question": "What is an AI agent and how does it differ from a chatbot?",
+      "keywords": ["what is an ai agent", "ai agent vs chatbot", "autonomous ai agent explained"],
+      "answer": "A **chatbot** takes a prompt and returns text. An **AI agent** runs a **loop** (plan -> call tools -> observe output -> iterate) with access to files, APIs, shell commands, or browsers to achieve a goal.\n\n**Security implication:** because agents can take real actions, prompt injection turns from a text nuisance into potential code execution or data exfiltration. Always enforce sandboxing, least-privilege tools, and deterministic guardrails."
+    },
+    "l0-compressor": {
+      "slug": "reduce-ai-agent-token-consumption-l0-compressor",
+      "question": "How do you reduce AI agent token consumption (l0-compressor)?",
+      "keywords": ["reduce ai token usage", "l0-compressor", "compress cli output llm"],
+      "answer": "Coding and ops agents burn most of their context window on noisy CLI output (progress bars, repeated test lines, huge stack traces).\n\n**l0-compressor** deterministically compresses command output before it reaches the LLM, preserving errors, diffs, and signal while cutting token bloat and latency.\n\nRepository: [fabriziosalmi/l0-compressor](https://github.com/fabriziosalmi/l0-compressor)."
+    },
+    "slopless": {
+      "slug": "what-is-slopless-ai-slop-static-analysis",
+      "question": "What is Slopless (static analysis against AI slop)?",
+      "keywords": ["what is slopless", "ai slop static analysis", "detect ai slop code"],
+      "answer": "**Slopless** is a deterministic static analyzer designed to catch common **AI-generated code antipatterns** (dead wrappers, fake error swallowing, hallucinated imports, placeholder comments, and bloated boilerplate) directly in CI.\n\nRepository: [fabriziosalmi/slopless](https://github.com/fabriziosalmi/slopless)."
+    },
+    "ha-proxmox": {
+      "slug": "proxmox-high-availability-ha-cluster",
+      "question": "What is High Availability (HA) on Proxmox VE?",
+      "keywords": ["proxmox high availability", "high availability ha on proxmox", "high availability on proxmox ve", "high availability ha", "proxmox ha cluster", "corosync quorum proxmox"],
+      "answer": "**Proxmox VE High Availability (HA)** automatically restarts critical VMs/LXCs on surviving cluster nodes if a host fails.\n\n**Hard requirements:**\n- **Quorum (odd number of votes):** minimum **3 nodes** (or 2 nodes + a lightweight `corosync-qdevice` witness) to prevent split-brain.\n- **Shared or replicated storage:** Ceph, NFS/iSCSI, or ZFS replication so the target node can mount the guest disks.\n- **Watchdog fencing:** ensures a hung node powers off cleanly before its VMs start elsewhere."
+    },
+    "bgp": {
+      "slug": "what-is-bgp-border-gateway-protocol",
+      "question": "What is BGP (Border Gateway Protocol) explained simply?",
+      "keywords": ["what is bgp", "border gateway protocol explained", "asn bgp routing"],
+      "answer": "**BGP (Border Gateway Protocol)** is the routing protocol that glues the internet together: Autonomous Systems (**ASNs** like ISPs, CDNs, and cloud providers) announce which IP prefixes they can reach and select the best path.\n\n**Security note:** classic BGP relies on trust, making route leaks and BGP hijacks possible. Modern defense uses **RPKI (ROA + ROV)** to cryptographically validate prefix origin announcements."
+    },
+    "dns-non-risolve": {
+      "slug": "dns-not-resolving-triage-linux",
+      "question": "curl fails to resolve DNS while IP ping works: Linux DNS triage",
+      "keywords": ["dns not resolving linux", "curl fails to resolve dns", "linux dns triage", "ip ping works", "curl cannot resolve host", "resolv.conf overwritten", "systemd-resolved triage"],
+      "answer": "When `ping 1.1.1.1` succeeds but `curl https://example.com` fails with `Could not resolve host`, networking is up and **DNS resolution is broken**.\n\n**Fast triage sequence:**\n```bash\nresolvectl status\ncat /etc/resolv.conf\ndig @1.1.1.1 example.com +short\n```\n- If `dig @1.1.1.1` works, the issue is your local stub resolver (`systemd-resolved`) or DHCP/NetworkManager overwriting `/etc/resolv.conf`.\n- Check `ls -la /etc/resolv.conf` (symlink vs static file) and configure DNS in Netplan / NetworkManager / `resolved.conf` rather than editing `/etc/resolv.conf` directly."
+    },
+    "propagazione-dns": {
+      "slug": "how-to-diagnose-dns-propagation",
+      "question": "How do you diagnose DNS propagation?",
+      "keywords": ["diagnose dns propagation", "check dns propagation dig", "dns ttl caching"],
+      "answer": "DNS does not actually *propagate* in a push wave: recursive resolvers simply **cache old answers until the previous TTL expires**.\n\n**How to verify accurately:**\n1. Query your **authoritative nameserver** directly (`dig @ns1.example.com record.example.com +norecurse`) to confirm the change is live at the source.\n2. Compare public resolvers (`1.1.1.1`, `8.8.8.8`, `9.9.9.9`) and check the remaining TTL.\n3. Before a planned cutover, lower the record TTL (e.g. to `300s`) at least 24 hours in advance."
+    },
+    "http-vs-https": {
+      "slug": "http-vs-https-and-tls-explained",
+      "question": "What is the difference between HTTP and HTTPS (and what is TLS)?",
+      "keywords": ["http vs https", "difference between http and https", "what is tls"],
+      "answer": "**HTTP** sends requests and responses in plaintext: anyone on the network path can read or modify them. **HTTPS** wraps HTTP inside **TLS (Transport Layer Security)**, providing:\n\n1. **Confidentiality:** traffic is encrypted in transit.\n2. **Integrity:** tampering is detected and rejected.\n3. **Authentication:** X.509 certificates prove you are talking to the legitimate domain.\n\nWith free automated ACME certificates (Let's Encrypt, Caddy, CertMate), HTTPS is the non-negotiable baseline for both public and internal services."
+    },
+    "tls13": {
+      "slug": "what-tls-1-3-improves",
+      "question": "What does TLS 1.3 improve over TLS 1.2?",
+      "keywords": ["what tls 1.3 improves", "tls 1.3 vs tls 1.2", "tls 1.3 handshake"],
+      "answer": "**TLS 1.3 (RFC 8446)** simplifies and strengthens transport encryption:\n\n- **Faster handshake:** 1-RTT instead of 2-RTT (cuts connection latency).\n- **Mandatory Forward Secrecy (ECDHE):** static RSA key exchange is removed.\n- **Legacy crypto removed:** no SHA-1, RC4, 3DES, CBC-mode ciphers, or TLS compression.\n- **More encrypted metadata:** server certificates are encrypted during the handshake."
+    },
+    "cron-sintassi": {
+      "slug": "cron-syntax-explained",
+      "question": "Cron syntax explained (with common traps)",
+      "keywords": ["cron syntax explained", "crontab format", "how cron expressions work"],
+      "answer": "A standard 5-field cron expression is **`minute hour day-of-month month day-of-week`**:\n\n- `*/15 * * * *` -> every 15 minutes\n- `0 3 * * 0` -> every Sunday at 03:00\n- **Classic trap:** when **both** day-of-month and day-of-week are restricted (not `*`), cron treats them as **OR**, not AND.\n\nTest any schedule and preview the next 5 runs offline with the [Cron Explainer](../../tools/spiega-cron/)."
+    },
+    "permessi-linux": {
+      "slug": "linux-permissions-chmod-chown-umask",
+      "question": "How do Linux permissions work (chmod, chown, umask)?",
+      "keywords": ["linux permissions chmod", "chmod chown umask explained", "linux octal permissions"],
+      "answer": "Every file and directory has **owner (`u`), group (`g`), and others (`o`)** permissions using bits `r=4`, `w=2`, `x=1`:\n\n- `644` (`rw-r--r--`): standard files.\n- `600` (`rw-------`): private keys, `.env`, secrets.\n- `755` (`rwxr-xr-x`): scripts and directories (`x` on a directory allows traversal).\n- Never use `777` as a troubleshooting shortcut.\n\nConvert octal/symbolic modes offline with the [chmod Calculator](../../tools/calcolatore-chmod/)."
+    },
+    "log-linux": {
+      "slug": "where-are-linux-logs-journalctl",
+      "question": "Where are Linux logs stored (journalctl and /var/log)?",
+      "keywords": ["where are linux logs", "journalctl commands", "var log linux"],
+      "answer": "On modern systemd-based Linux distributions, service and kernel logs live in the **systemd journal**, inspected via `journalctl`, alongside classic files in `/var/log/`:\n\n```bash\njournalctl -u nginx -n 50 --no-pager\njournalctl -p err -b\njournalctl -f -u ssh\n```\n- `-b`: current boot only · `-p err`: errors and above · `-f`: live follow.\n- Configure `SystemMaxUse` in `/etc/systemd/journald.conf` so logs never fill `/`."
+    },
+    "ansible": {
+      "slug": "what-is-ansible-and-when-to-use-it",
+      "question": "What is Ansible and when should you use it?",
+      "keywords": ["what is ansible", "ansible agentless automation", "ansible idempotency"],
+      "answer": "**Ansible** is an **agentless** configuration management and automation tool that connects to Linux/network hosts over **SSH** and applies declarative YAML playbooks.\n\n**Best fit:**\n- OS hardening, package installation, service configuration, and repeatable fleet operations.\n- Pair with **Terraform/OpenTofu** (provision infrastructure) + **Ansible** (configure inside hosts), keeping playbooks **idempotent** and testable with `--check --diff`."
+    },
+    "nginx-caddy-traefik": {
+      "slug": "nginx-vs-caddy-vs-traefik",
+      "question": "Nginx, Caddy, or Traefik: which reverse proxy should you choose?",
+      "keywords": ["nginx vs caddy vs traefik", "nginx caddy or traefik", "which reverse proxy should you choose", "nginx caddy traefik", "caddy vs nginx", "traefik vs caddy"],
+      "answer": "- **Caddy:** fastest to configure safely with automatic HTTPS and clean `Caddyfile` syntax. Great default for self-hosting, APIs, and small-to-medium fleets (add [caddy-waf](https://github.com/fabriziosalmi/caddy-waf) for L7 WAF).\n- **Nginx / OpenResty:** battle-tested performance, massive ecosystem, fine-grained caching and Lua/WAF control.\n- **Traefik:** native dynamic service discovery via Docker labels and Kubernetes CRDs.\n\nPick the one that matches how your services are deployed and automated."
+    },
+    "ddos": {
+      "slug": "what-is-a-ddos-attack-and-how-to-defend",
+      "question": "What is a DDoS attack and how do you defend against it?",
+      "keywords": ["what is a ddos attack", "ddos defense", "layer 3 4 7 ddos"],
+      "answer": "A **DDoS (Distributed Denial of Service)** attack overwhelms bandwidth, connection tables, or application CPU using distributed traffic:\n\n- **Volumetric / L3-L4 (UDP flood, SYN flood):** requires upstream scrubbing / anycast edge (ISP, Cloudflare, or BGP scrubbing) plus kernel SYN cookies.\n- **Application / L7 (HTTP flood):** mitigated with edge caching, strict rate limiting, WAF challenges, and hiding the origin IP behind mTLS/tunnels so attackers cannot bypass the edge."
+    },
+    "mitm": {
+      "slug": "what-is-a-man-in-the-middle-attack",
+      "question": "What is a Man-in-the-Middle (MitM) attack?",
+      "keywords": ["what is mitm attack", "man in the middle attack explained", "prevent mitm"],
+      "answer": "In a **Man-in-the-Middle (MitM)** attack, an adversary intercepts and potentially alters traffic between two parties (e.g. rogue Wi-Fi, ARP spoofing, compromised proxy, or DNS hijacking).\n\n**Core defenses:**\n- Enforce **HTTPS / TLS 1.3** with HSTS and strict certificate validation (never ignore cert warnings or use `curl -k`).\n- Use **DNSSEC / DoH / DoT** and encrypted VPN/WireGuard tunnels on untrusted networks."
+    },
+    "phishing": {
+      "slug": "what-is-phishing-and-spear-phishing",
+      "question": "What is phishing (and spear phishing)?",
+      "keywords": ["what is phishing", "spear phishing explained", "how to prevent phishing"],
+      "answer": "**Phishing** tricks users into revealing credentials, session cookies, or approving fraudulent actions via spoofed emails, messages, or lookalike login pages. **Spear phishing** targets a specific person or organization using researched context.\n\n**Technical defenses that actually stop it:**\n- **FIDO2 Passkeys / hardware keys** (immune to credential-harvesting and AiTM reverse-proxy phishing).\n- **DMARC `p=reject`** + SPF/DKIM to stop exact-domain spoofing.\n- Least-privilege accounts and out-of-band verification for financial or admin changes."
+    },
+    "ransomware": {
+      "slug": "what-is-ransomware-and-how-to-prepare",
+      "question": "What is ransomware and how do you prepare for it?",
+      "keywords": ["what is ransomware", "ransomware prevention", "immutable backups ransomware"],
+      "answer": "**Ransomware** encrypts production systems and backups (often after exfiltrating sensitive data for double extortion) to demand payment.\n\n**Non-negotiable preparation:**\n1. **Immutable, offline/air-gapped backups** (3-2-1 rule) using separate credentials that domain admins cannot wipe.\n2. **Network segmentation & least privilege** to stop lateral movement.\n3. **Patching perimeter VPNs/edge appliances** and enforcing phishing-resistant MFA.\n4. **Tested restore runbooks** with measured RTO/RPO."
+    },
+    "oauth2-proxy": {
+      "slug": "protect-internal-services-with-oauth2-proxy",
+      "question": "How do you put modern authentication in front of an internal service (OAuth2-Proxy)?",
+      "keywords": ["what is oauth2-proxy", "oauth2 proxy forward auth", "add sso to internal app"],
+      "answer": "**OAuth2-Proxy** sits behind your reverse proxy (Nginx `auth_request`, Caddy `forward_auth`, Traefik) and delegates authentication to an OIDC/OAuth2 identity provider (Keycloak, Authentik, Google, GitHub) before any request reaches an unprotected internal app.\n\n**Benefits:** zero code changes in legacy/internal dashboards, centralized MFA/SSO, and immediate access revocation."
+    },
+    "authelia": {
+      "slug": "what-is-authelia-forward-auth",
+      "question": "What is Authelia and what is it used for?",
+      "keywords": ["what is authelia", "authelia forward auth", "self-hosted 2fa sso"],
+      "answer": "**Authelia** is a lightweight, open-source **authentication and authorization portal** (2FA/WebAuthn + OIDC provider) built to integrate with reverse proxies like Caddy, Nginx, and Traefik via forward-auth.\n\n**Sweet spot:** homelabs and small-to-medium self-hosted stacks needing WebAuthn/TOTP protection and per-domain access rules with minimal RAM footprint."
+    },
+    "keycloak-authentik": {
+      "slug": "keycloak-vs-authentik-self-hosted-sso",
+      "question": "Keycloak vs Authentik: which self-hosted SSO identity provider should you pick?",
+      "keywords": ["keycloak vs authentik", "self-hosted sso identity provider", "authentik vs keycloak"],
+      "answer": "- **Keycloak (Java/Quarkus):** enterprise standard for **OIDC, SAML 2.0, multi-realm federation, and LDAP/AD integration**. Heavier to operate, unmatched protocol depth.\n- **Authentik (Python/Go):** modern UI, built-in forward-auth proxy outposts, flexible flow designer, and faster onboarding for self-hosted/SMB teams.\n\nPick **Keycloak** for strict enterprise SAML/multi-tenant requirements; pick **Authentik** for cleaner UX and rapid self-hosted SSO deployment."
+    },
+    "sqlite": {
+      "slug": "when-sqlite-is-enough-and-when-it-is-not",
+      "question": "SQLite: when is it more than enough, and when is it the wrong choice?",
+      "keywords": ["when is sqlite enough", "sqlite production wal", "sqlite vs postgresql"],
+      "answer": "**SQLite in WAL mode (`PRAGMA journal_mode=WAL`)** handles tens of thousands of reads/sec and modest concurrent writes with **zero database server overhead**, single-file backups, and sub-millisecond local latency.\n\n**Choose SQLite when:** single-node app, CLI/MCP tool (like `l0-memory`), embedded analytics, or read-heavy web services.\n**Move to PostgreSQL when:** you need multi-node concurrent writers, strict row-level locking under heavy write contention, network-accessible HA clustering, or extensions like TimescaleDB/PostGIS."
     }
   }
 }
