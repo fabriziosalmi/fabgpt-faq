@@ -1778,6 +1778,19 @@
     port: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
   };
 
+  let _crumbReady = false;
+  function syncCrumbVisibility() {
+    const el = document.getElementById('ctxcrumb');
+    if (!el) return;
+    if (!_crumbReady) { el.hidden = true; return; }
+    const chatEl = document.getElementById('chat');
+    const turns = document.querySelectorAll('#chat .msg-user').length;
+    const scrolled = chatEl ? chatEl.scrollTop > 40 : false;
+    el.hidden = !(turns >= 2 || scrolled);
+  }
+  const _chatForCrumb = document.getElementById('chat');
+  if (_chatForCrumb) _chatForCrumb.addEventListener('scroll', syncCrumbVisibility, { passive: true });
+
   function updateCrumb(kind, label, href) {
     const el = document.getElementById('ctxcrumb');
     if (!el || !label || !href) return;
@@ -1788,7 +1801,8 @@
     }
     document.getElementById('ctxcrumb-tx').textContent = label;
     el.setAttribute('href', href);
-    el.hidden = false;
+    _crumbReady = true;
+    syncCrumbVisibility();
   }
 
   const TOOL_PAGES = {
@@ -1799,6 +1813,7 @@
 
   function crumbForEntry(entry) {
     if (!entry || (!entry.slug && entry.kind !== 'command')) {
+      _crumbReady = false;
       const cb = document.getElementById('ctxcrumb');
       if (cb) cb.hidden = true;
       return;

@@ -267,14 +267,15 @@ TOPBAR_CONTROLS = (
 
 
 def section_bar(base: str, active: str = "") -> str:
-    items = [("percorsi/", "Percorsi", "Percorsi"),
+    items = [("", "Chat interattiva", "Chat"),
+             ("percorsi/", "Percorsi", "Percorsi"),
              ("comandi/", "Comandi", "Comandi"),
              ("tools/", "Tools", "Tools"),
              ("porta/", "Porte", "Porte"),
              ("q/", "Tutte le domande", "Domande")]
     links = "".join(
         f'<a href="{base}{href}" title="{label}"'
-        + (' class="on" aria-current="page"' if href == active else "")
+        + (' class="on" aria-current="page"' if (active and href == active) else "")
         + f'>{short}</a>'
         for href, label, short in items
     )
@@ -367,7 +368,7 @@ PAGE = """<!DOCTYPE html>
     </details>
   </div>
   {sbar}
-  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a class="topnav-chat" href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Chat</span></a></nav>
+  <nav class="topnav" aria-label="Azioni rapide">{top_controls}</nav>
 </header>
 <main class="page">
   <article itemscope itemtype="https://schema.org/TechArticle">
@@ -483,7 +484,7 @@ INDEX = """<!DOCTYPE html>
     </details>
   </div>
   {sbar}
-  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a class="topnav-chat" href="../" title="Chat interattiva" aria-label="Chat interattiva"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Chat</span></a></nav>
+  <nav class="topnav" aria-label="Azioni rapide">{top_controls}</nav>
 </header>
 <main class="page">
   <h1>Tutte le domande</h1>
@@ -640,7 +641,7 @@ PATH_HEAD = """<!DOCTYPE html>
     </details>
   </div>
   {sbar}
-  <nav class="topnav" aria-label="Azioni rapide">{top_controls}<a class="topnav-chat" href="{base}" title="Chat interattiva" aria-label="Chat interattiva"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Chat</span></a></nav>
+  <nav class="topnav" aria-label="Azioni rapide">{top_controls}</nav>
 </header>
 <main class="page">
 """
@@ -2443,7 +2444,7 @@ def build() -> None:
             ic_check=icon("check"),
             ic_chat=icon("chat"),
             toolbanner=(
-                f'<a class="ask" style="margin:10px 0 4px;display:inline-block" href="{TOOL_BANNERS[e["id"]][0]}">{icon(TOOL_BANNERS[e["id"]][1])} {TOOL_BANNERS[e["id"]][2]}</a>'
+                f'<a class="tool-pill-soft" href="{TOOL_BANNERS[e["id"]][0]}">{icon(TOOL_BANNERS[e["id"]][1])} <span>{TOOL_BANNERS[e["id"]][2]}</span></a>'
                 if e["id"] in TOOL_BANNERS else ""
             ),
             question=html.escape(e["question"]),
