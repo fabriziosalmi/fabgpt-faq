@@ -2064,6 +2064,31 @@ https://chat.fabriziosalmi.com/q/secure-proxy-manager-squid-icap-waf-egress/
 
 Secure Proxy Manager (SPM) (MIT, immagini GHCR firmate cosign per amd64/arm64) è un forward proxy egress self-hosted in Docker Compose composto da Squid (:3128), un WAF in Go via ICAP (:1344, 179 regole richiesta + 5 risposta + OWASP CRS PL1, fail-closed WAF_FAIL_OPEN=0), dnsmasq come DNS sinkhole (0.0.0.0/::), backend Go/SQLite (127.0.0.1:5001) e UI React (:8443). Nessun container monta il socket Docker: i reload passano da file trigger nella directory ./config osservati da watchdog interni.
 
+## Qual è lo stack di certmate-tools e come si aggiunge un nuovo tool client-side senza upload?
+https://chat.fabriziosalmi.com/q/certmate-tools-stack-astro-peculiar-x509-no-upload/
+
+certmate-tools è una raccolta di utility online per TLS, certificati SSL, ACME, domini e DNS progettata con approccio privacy-first, client-side e zero upload: tutto il parsing crittografico gira nel browser usando @peculiar/x509 e la Web Crypto API, così certificati e chiavi non lasciano mai la macchina dell'utente. Lo stack è Astro 6 (SSG con routing file-based: una cartella per tool = un URL = una keyword), Tailwind v4 (engine Oxide) e TypeScript strict. npm install && npm run dev # Apre il server locale su http://localhost:4321
+
+## Come genera e distribuisce regole WAF nginx-waf-ai con Isolation Forest, Random Forest e SSH rollback?
+https://chat.fabriziosalmi.com/q/nginx-waf-ai-isolation-forest-regole-ssh/
+
+nginx-waf-ai è una pipeline Python 3.10+ (FastAPI + Redis + scikit-learn) che raccoglie richieste HTTP dai nodi nginx (src/traffic_collector.py), rileva minacce combinando Isolation Forest (anomalie non supervisionate) e Random Forest (classificazione di SQLi, XSS e brute force in src/ml_engine.py), genera regole nginx deny/allow (src/waf_rule_generator.py) e le distribuisce via SSH con backup preventivo e rollback automatico se il reload fallisce (src/nginx_manager.py). docker-compose up -d python cli.py train --training-data data/sample_training_data.json --model-output models/waf_model.joblib
+
+## Come funziona scanprivacy per audit passivi GDPR, ePrivacy e AI Act con evidence digest, SARIF e cosign?
+https://chat.fabriziosalmi.com/q/scanprivacy-audit-gdpr-eprivacy-sarif-attestation/
+
+scanprivacy è un motore deterministico (CLI e HTTP API su scanprivacy serve) per osservazione passiva di conformità GDPR, ePrivacy e AI Act: dato un URL, visita il sito come primo visitatore tramite Chromium (scanprivacy install-browser obbligatorio dopo l'installazione), confronta ciò che la privacy policy dichiara con i recipienti realmente contattati (PM-DIS-01) e produce grafo, inventario Art. 30, report Markdown/PDF multilingua (EN/IT) e SARIF 2.1.0 ancorato alla riga di codice del repository. scanprivacy scan https://example.org --pages 5 --pdf report.pdf --json evidence.json scanprivacy verify evidence.json && scanprivacy diff before.json after.json
+
+## Come impone security-audit-cli (sec-audit) gate deterministici, separazione dei ruoli e verifiche su disco negli audit AI?
+https://chat.fabriziosalmi.com/q/security-audit-cli-macchina-stati-hard-gate-mcp/
+
+security-audit-cli (sec-audit) è un singolo binario Go 1.24+ (solo standard library, zero dipendenze esterne) che trasforma un audit di sicurezza eseguito da agenti AI in una macchina a stati a 6 fasi con hard gate su disco: gli agenti propongono, il binario decide. Ogni citazione file:line viene aperta con os.OpenRoot e verificata contro il numero reale di righe, i ruoli sono rigidamente separati con agent_id monouso (verifier != hunter, record_verifier != hunter, verifier) e ogni file revisionato è pinnato via SHA-256 così validate, status e render rifiutano su qualsiasi drift. sec-audit demo sec-audit validate --output-dir ./run --fail-on high
+
+## Quali 8 controlli esegue tanstack-compromise-checker e come si ferma il dead-man's switch prima di revocare i token?
+https://chat.fabriziosalmi.com/q/tanstack-compromise-checker-dead-mans-switch-remediation-ci/
+
+tanstack-compromise-checker rileva gli indicatori dell'attacco supply-chain npm su @tanstack/ (CVE-2026-45321 / GHSA-g7cv-rxg3-hmpx, 84 versioni malevole su 42 pacchetti) tramite lo stesso motore in tre formati: script Bash (check.sh), immagine Docker multi-arch (ghcr.io/fabriziosalmi/tanstack-compromise-checker:1) con attestazione SLSA e GitHub Action. Esegue 8 controlli: dead-man's switch (gh-token-monitor.sh, LaunchAgents/systemd), persistenza (rc, cron, core.hooksPath), esposizione credenziali, connessioni TCP di processi node, package.json/lockfile, node_modules (con --online interroga GHSA e time[<version>] su npm), hint su workflow GitHub Actions e IOC Mini Shai-Hulud (router_init.js, tanstack_runner.js, @tanstack/setup). sha256sum -c check.sh.sha256 && bash check.sh --online --json > findings.json
+
 # AI e LLM
 
 ## Cos'è la prompt injection e come ci si difende?
@@ -3001,6 +3026,21 @@ https://chat.fabriziosalmi.com/q/silicondev-fine-tuning-lora-dpo-mlx-apple-silic
 
 SiliconDev (Electron/React 19 + Python 3.12 FastAPI + Apple MLX, MIT, pre-v1.0) riunisce in un'unica app offline per macOS Apple Silicon (M1-M4): chat locale (con vision, branching, RAG BM25+HNSW, redazione PII via Presidio), fine-tuning LoRA/QLoRA con curve di loss live e DPO (ogni approvazione o rigetto di un diff viene catturato come coppia di preferenza), gestione modelli 4/8-bit da Hugging Face/Ollama/LM Studio, client MCP stdio e Code Workspace con supervisore NanoCore (Mixture of Agents, modalità Air-Gapped e Python Sandbox).
 
+## Come funziona certmate-agent con RAG locale, slash command deterministici e deploy su Fly.io?
+https://chat.fabriziosalmi.com/q/certmate-agent-rag-locale-slash-command-fly-io/
+
+certmate-agent (FastAPI + web component vanilla via SSE) è un assistente dedicato alla sola documentazione di CertMate: non si collega a nessuna istanza CertMate attiva e non detiene credenziali (dalla 0.2.0 il mapping live è stato rimosso perché CertMate espone il proprio server MCP). Espone un solo tool (docs_search) sopra un indice gzippato locale docs_index/index.json.gz (~2 MB per 271 chunk) con cosine ranking in pure Python senza vector DB, più slash command deterministici (/help, /docs <query>, /reindex) che saltano l'LLM rispondendo in meno di 200 ms. python -m agent.rag.indexer python -m agent.main
+
+## Come si esegue Newsgator in Docker con LM Studio o OpenAI e quali modalità generate/serve/both supporta?
+https://chat.fabriziosalmi.com/q/newsgator-docker-lm-studio-modalita-generate-serve/
+
+Newsgator raccoglie feed RSS, raggruppa gli articoli simili per contenuto, li traduce e riscrive in italiano in stile giornalistico tramite LLM (LM Studio di default con phi-4-mini-instruct su http://localhost:1234/v1, oppure OpenAI via LLM_PROVIDER=openai e OPENAI_API_KEY) e salva l'edizione HTML in stile quotidiano più il feed RSS nella cartella docs/, pronta per essere servita localmente o pubblicata su GitHub Pages. docker build -t newsgator . docker run -p 8080:8080 -e LLM_PROVIDER="lmstudio" newsgator --mode both --interval 24
+
+## Come funziona pdf-ocr con Flask, Poppler, Tesseract e quali limiti di sicurezza ha in Docker?
+https://chat.fabriziosalmi.com/q/pdf-ocr-flask-tesseract-poppler-docker-hardening/
+
+pdf-ocr è una web app Flask single-module (app.py, porta 8011, Python 3.11+) che converte PDF scansionati in DOCX, TXT, Markdown o HTML seguendo la pipeline PDF -> Poppler (PNG) -> motore OCR -> testo. Supporta Tesseract di default e opzionalmente EasyOCR, PyOCR e PaddleOCR 2.x (pinnato sotto 3.0 per compatibilità API), con qualità 300/600 DPI, preprocessing opzionale (grayscale, sharpen, contrasto, Otsu), stato task su filesystem multi-worker safe e memoria limitata via RENDER_BATCH_SIZE=4, MAX_UPLOAD_MB=64 e MAX_PAGES=200. docker run -d -p 8011:8011 -e SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')" \ -v "$PWD/uploads:/app/uploads" --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \ ghcr.io/fabriziosalmi/pdf-ocr:latest
+
 # Proxmox e self-hosting
 
 ## Cos'è Proxmox VE e perché è così usato?
@@ -3758,6 +3798,11 @@ https://chat.fabriziosalmi.com/q/proxmox-cluster-balancer-suggerimenti-migrazion
 
 proxmox-cluster-balancer (Python asyncio + paramiko, MIT) si collega via SSH ai nodi Proxmox definiti in config.yaml, raccoglie carico CPU, memoria, disco e rete di host e container e calcola uno score ponderato (balance_score_cpu_weight: 0.7, balance_score_memory_weight: 0.3 + migration_suitability_score su memoria/core/miglioramento bilanciamento) per identificare nodi sovraccarichi e suggerire migrazioni verso target idonei.
 
+## Come funziona proxmox-lxc-autoscale-ml con IsolationForest, tre servizi systemd e pct set senza riavvio?
+https://chat.fabriziosalmi.com/q/proxmox-lxc-autoscale-ml-isolationforest-pct-systemd/
+
+proxmox-lxc-autoscale-ml scala CPU e RAM dei container LXC su Proxmox VE 8 (Debian 12, Python 3.11-3.13) tramite pct set senza riavviare i container, usando tre servizi systemd disaccoppiati che condividono solo /var/log/lxc_metrics.json: lxc_monitor.service raccoglie le metriche via pct exec (mantenendo gli ultimi 1000 cicli con write atomico), lxc_autoscale_ml.service addestra un IsolationForest per singolo container a ogni ciclo e lxc_autoscale_api.service (gunicorn su porta 5000) esegue i comandi pct come liste di argomenti senza shell. systemctl status lxc_autoscale_api.service lxc_monitor.service lxc_autoscale_ml.service curl -s http://127.0.0.1:5000/health/check
+
 # Cloudflare
 
 ## Cos'è GitOps e perché conviene?
@@ -4059,6 +4104,11 @@ dnscontrol-actions integra StackExchange DNSControl in GitHub Actions separando 
 https://chat.fabriziosalmi.com/q/wafcontrol-regole-waf-cloudflare-yaml-github-actions/
 
 WAFcontrol (Python 3.10+, MIT) applica in modo dichiarativo da config/cloudflare.yaml le impostazioni di sicurezza (security_level, browser_integrity_check, automatic_https_rewrites) e le regole WAF custom (http_request_firewall_custom: block, challenge, allow, log, bypass) su più domini Cloudflare tramite scripts/apply_cloudflare.py. Una sezione default vale per tutte le zone e ogni blocco zona sovrascrive solo ciò che serve.
+
+## Come funziona cloudflare-backup-actions per il backup schedulato di zone e record DNS Cloudflare in JSON?
+https://chat.fabriziosalmi.com/q/cloudflare-backup-actions-zone-dns-json-privato/
+
+cloudflare-backup-actions automatizza via GitHub Actions il backup periodico di tutte le zone e dei record DNS di un account Cloudflare in file JSON versionati dentro un repository GitHub privato. L'esecuzione è sequenziale in due workflow separati: prima gira zones.yml (di default via cron '0 2 ' alle 02:00 UTC o workflow_dispatch), poi records.yml parte automaticamente solo quando il backup delle zone ha completato con successo. on: schedule: cron: '0 2 ' workflow_dispatch:
 
 # Strumenti e app
 

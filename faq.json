@@ -26731,6 +26731,240 @@
         "speedmate-cache-wordpress-beast-mode-limiti",
         "cos-e-mcp-model-context-protocol"
       ]
+    },
+    {
+      "id": "repo-certmate-agent-rag-locale-slash-command-fly-io",
+      "slug": "certmate-agent-rag-locale-slash-command-fly-io",
+      "question": "Come funziona certmate-agent con RAG locale, slash command deterministici e deploy su Fly.io?",
+      "vertical": "ai",
+      "keywords": [
+        "certmate-agent rag locale",
+        "slash command deterministici fly.io",
+        "certmate-agent docs_search index.json.gz",
+        "certmate-agent agent_admin_token reindex",
+        "certmate-agent deploy fly.io bootstrap sha256",
+        "certmate-agent fallback openrouter circuit breaker"
+      ],
+      "answers": [
+        "**certmate-agent** (FastAPI + web component vanilla via SSE) è un assistente dedicato alla sola documentazione di CertMate: **non si collega a nessuna istanza CertMate attiva e non detiene credenziali** (dalla 0.2.0 il mapping live è stato rimosso perché CertMate espone il proprio server MCP). Espone un solo tool (`docs_search`) sopra un indice gzippato locale `docs_index/index.json.gz` (~2 MB per 271 chunk) con cosine ranking in pure Python senza vector DB, più slash command deterministici (`/help`, `/docs <query>`, `/reindex`) che saltano l'LLM rispondendo in meno di 200 ms.\n\n```bash\npython -m agent.rag.indexer\npython -m agent.main\n```",
+        "Di default usa LM Studio (`google/gemma-4-e2b` per chat, `text-embedding-embeddinggemma-300m` per embedding; se il modello thinking restituisce risposte vuote, alza `AGENT_MAX_TOKENS` a 2048+ o passa a `qwen/qwen3-8b`), con fallback opzionale su OpenRouter protetto da circuit breaker e persistenza opzionale in SQLite (`AGENT_PERSIST_CONVERSATIONS=true`). `/reindex` richiede `AGENT_ADMIN_TOKEN` (header `X-Agent-Admin`, confronto constant-time). In produzione su Fly.io l'indice viene ricostruito ogni lunedì via GitHub Actions e verificato al cold start con `AGENT_INDEX_BOOTSTRAP_SHA256`."
+      ],
+      "suggest": [
+        "certmate-tools-stack-astro-peculiar-x509-no-upload",
+        "certmate-agent-assistente-documentazione",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-certmate-tools-stack-astro-peculiar-x509-no-upload",
+      "slug": "certmate-tools-stack-astro-peculiar-x509-no-upload",
+      "question": "Qual è lo stack di certmate-tools e come si aggiunge un nuovo tool client-side senza upload?",
+      "vertical": "security",
+      "keywords": [
+        "stack di certmate-tools",
+        "aggiunge un nuovo tool",
+        "tool client-side senza upload",
+        "stack certmate-tools astro",
+        "peculiar x509 senza upload",
+        "certmate-tools tailwind v4 oxide typescript"
+      ],
+      "answers": [
+        "**certmate-tools** è una raccolta di utility online per TLS, certificati SSL, ACME, domini e DNS progettata con approccio **privacy-first, client-side e zero upload**: tutto il parsing crittografico gira nel browser usando `@peculiar/x509` e la Web Crypto API, così certificati e chiavi non lasciano mai la macchina dell'utente. Lo stack è **Astro 6** (SSG con routing file-based: una cartella per tool = un URL = una keyword), **Tailwind v4** (engine Oxide) e **TypeScript strict**.\n\n```bash\nnpm install && npm run dev\n# Apre il server locale su http://localhost:4321\n```",
+        "La struttura separa `src/layouts/` (shell comuni), `src/components/` (Header, Footer, primitive), `src/pages/<tool-slug>/index.astro` (uno per strumento), `src/lib/` (parser client-side e helper crittografici) e `src/data/tools.ts` (registro dei tool). Per aggiungere un nuovo strumento bastano tre passi: creare `src/pages/<tool-slug>/index.astro`, registrarlo in `src/data/tools.ts` e usare `Layout.astro` mantenendo il pattern above-the-fold e zero upload. Il repo ha CI, CodeQL e OpenSSF Scorecard attivi."
+      ],
+      "suggest": [
+        "certmate-agent-rag-locale-slash-command-fly-io",
+        "certmate-tools-strumenti-tls-online",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-cloudflare-backup-actions-zone-dns-json-privato",
+      "slug": "cloudflare-backup-actions-zone-dns-json-privato",
+      "question": "Come funziona cloudflare-backup-actions per il backup schedulato di zone e record DNS Cloudflare in JSON?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "funziona cloudflare-backup-actions",
+        "backup schedulato di zone",
+        "zone e record dns",
+        "record dns cloudflare in json",
+        "cloudflare in json",
+        "zones.yml records.yml",
+        "cloudflare_api_token repo privato",
+        "cron 0 2 utc",
+        "workflow sequenziale cloudflare-backup-actions"
+      ],
+      "answers": [
+        "**cloudflare-backup-actions** automatizza via GitHub Actions il backup periodico di tutte le zone e dei record DNS di un account Cloudflare in file JSON versionati dentro un **repository GitHub privato**. L'esecuzione è sequenziale in due workflow separati: prima gira `zones.yml` (di default via cron `'0 2 * * *'` alle 02:00 UTC o `workflow_dispatch`), poi `records.yml` parte automaticamente solo quando il backup delle zone ha completato con successo.\n\n```yaml\non:\n  schedule:\n    - cron: '0 2 * * *'\n  workflow_dispatch:\n```",
+        "Requisito di sicurezza critico: il fork del repository **deve essere impostato subito su Private**, altrimenti tutte le zone e i record DNS finiscono esposti pubblicamente. L'autenticazione usa il secret `CLOUDFLARE_API_TOKEN`, preferibilmente un token custom con permessi di sola lettura limitati alle zone da salvare (principio del minimo privilegio). Nota sul perimetro: il workflow gestisce solo il backup in formato JSON, mentre l'eventuale restore su Cloudflare richiede uno script separato."
+      ],
+      "suggest": [
+        "security-audit-cli-macchina-stati-hard-gate-mcp",
+        "zonecontrol-yaml-multi-dominio-cloudflare",
+        "cos-e-gitops"
+      ]
+    },
+    {
+      "id": "repo-newsgator-docker-lm-studio-modalita-generate-serve",
+      "slug": "newsgator-docker-lm-studio-modalita-generate-serve",
+      "question": "Come si esegue Newsgator in Docker con LM Studio o OpenAI e quali modalità generate/serve/both supporta?",
+      "vertical": "ai",
+      "keywords": [
+        "newsgator docker lm studio",
+        "modalita generate serve both interval",
+        "newsgator host.docker.internal phi-4-mini-instruct",
+        "newsgator docs github pages rss italiano",
+        "newsgator llm_provider openai porta 8080",
+        "esegue newsgator docker"
+      ],
+      "answers": [
+        "**Newsgator** raccoglie feed RSS, raggruppa gli articoli simili per contenuto, li traduce e riscrive in italiano in stile giornalistico tramite LLM (**LM Studio** di default con `phi-4-mini-instruct` su `http://localhost:1234/v1`, oppure **OpenAI** via `LLM_PROVIDER=openai` e `OPENAI_API_KEY`) e salva l'edizione HTML in stile quotidiano più il feed RSS nella cartella `docs/`, pronta per essere servita localmente o pubblicata su GitHub Pages.\n\n```bash\ndocker build -t newsgator .\ndocker run -p 8080:8080 -e LLM_PROVIDER=\"lmstudio\" newsgator --mode both --interval 24\n```",
+        "Il container supporta tre modalità operative tramite `--mode`: `generate` (solo generazione in `docs/` senza web server), `serve` (serve i contenuti già generati sulla porta `8080`) e `both --interval <ore>` (rigenerazione periodica + serving continuo). Da Docker il container contatta LM Studio su `host.docker.internal:1234`: funziona out-of-the-box su macOS/Windows, mentre su Linux va aggiunto `--add-host=host.docker.internal:host-gateway` (o `--network host`). Limiti noti: ottimizzato per italiano, massimo 5 articoli per categoria di default e contesto limitato a 32K token su `phi-4`."
+      ],
+      "suggest": [
+        "proxmox-lxc-autoscale-ml-isolationforest-pct-systemd",
+        "newsgator-giornale-da-feed-rss-llm",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-nginx-waf-ai-isolation-forest-regole-ssh",
+      "slug": "nginx-waf-ai-isolation-forest-regole-ssh",
+      "question": "Come genera e distribuisce regole WAF nginx-waf-ai con Isolation Forest, Random Forest e SSH rollback?",
+      "vertical": "security",
+      "keywords": [
+        "genera e distribuisce regole",
+        "regole waf nginx-waf-ai",
+        "isolation forest random forest",
+        "ssh rollback",
+        "nginx-waf-ai isolation forest",
+        "cli.py train deploy",
+        "limitazioni auth login"
+      ],
+      "answers": [
+        "**nginx-waf-ai** è una pipeline Python 3.10+ (FastAPI + Redis + scikit-learn) che raccoglie richieste HTTP dai nodi nginx (`src/traffic_collector.py`), rileva minacce combinando **Isolation Forest** (anomalie non supervisionate) e **Random Forest** (classificazione di SQLi, XSS e brute force in `src/ml_engine.py`), genera regole nginx `deny`/`allow` (`src/waf_rule_generator.py`) e le distribuisce via **SSH** con backup preventivo e rollback automatico se il reload fallisce (`src/nginx_manager.py`).\n\n```bash\ndocker-compose up -d\npython cli.py train --training-data data/sample_training_data.json --model-output models/waf_model.joblib\n```",
+        "Lo stack Docker Compose avvia API (porta `8000`), Control Panel (`8090`), Redis (`6379`), Prometheus (`9090`), Grafana (`3080`), Loki (`3100`) e due nodi nginx di test (`8081`/`8082`). L'API usa JWT con ruoli RBAC (`Admin`, `Operator`, `Viewer`) e offre anche una CLI (`cli.py serve|train|collect|generate-rules|deploy|status`). Limitazioni note e dichiarate: il progetto è early-stage, `/auth/login` e `/auth/api-key` sono commentati nel sorgente (si usano le credenziali default o `/auth/users`), mancano WebSocket e MLflow, e il rollback richiede accesso SSH diretto ai nodi nginx."
+      ],
+      "suggest": [
+        "proxmox-lxc-autoscale-ml-isolationforest-pct-systemd",
+        "cloudflare-backup-actions-zone-dns-json-privato",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-pdf-ocr-flask-tesseract-poppler-docker-hardening",
+      "slug": "pdf-ocr-flask-tesseract-poppler-docker-hardening",
+      "question": "Come funziona pdf-ocr con Flask, Poppler, Tesseract e quali limiti di sicurezza ha in Docker?",
+      "vertical": "ai",
+      "keywords": [
+        "pdf-ocr con flask poppler",
+        "limiti di sicurezza ha in docker",
+        "tesseract e quali limiti",
+        "docker read-only cap-drop",
+        "secret_key werkzeug",
+        "pdf-ocr easyocr paddleocr 2.x pyocr"
+      ],
+      "answers": [
+        "**pdf-ocr** è una web app Flask single-module (`app.py`, porta `8011`, Python 3.11+) che converte PDF scansionati in **DOCX, TXT, Markdown o HTML** seguendo la pipeline `PDF -> Poppler (PNG) -> motore OCR -> testo`. Supporta Tesseract di default e opzionalmente **EasyOCR**, **PyOCR** e **PaddleOCR 2.x** (pinnato sotto 3.0 per compatibilità API), con qualità 300/600 DPI, preprocessing opzionale (grayscale, sharpen, contrasto, Otsu), stato task su filesystem multi-worker safe e memoria limitata via `RENDER_BATCH_SIZE=4`, `MAX_UPLOAD_MB=64` e `MAX_PAGES=200`.\n\n```bash\ndocker run -d -p 8011:8011 -e SECRET_KEY=\"$(python -c 'import secrets; print(secrets.token_hex(32))')\" \\\n  -v \"$PWD/uploads:/app/uploads\" --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \\\n  ghcr.io/fabriziosalmi/pdf-ocr:latest\n```",
+        "L'app rifiuta di avviarsi senza `SECRET_KEY` (a meno di `FLASK_ENV=development`, mai da usare in deploy perché abilita il debugger Werkzeug) e lega ogni conversione alla sessione browser che l'ha avviata, con cancellazione pulita al confine di pagina e cleanup automatico ogni ora. Scelte dichiarate: **niente autenticazione né rate limiting integrati** (va esposta solo su rete privata o dietro reverse proxy autenticante, poiché Poppler e Tesseract parsano input non fidato) e nessuna preservazione del layout DOCX o deskew OpenCV."
+      ],
+      "suggest": [
+        "newsgator-docker-lm-studio-modalita-generate-serve",
+        "glm-ocr-ita-ocr-italiano-8bit-mlx-benchmark",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-proxmox-lxc-autoscale-ml-isolationforest-pct-systemd",
+      "slug": "proxmox-lxc-autoscale-ml-isolationforest-pct-systemd",
+      "question": "Come funziona proxmox-lxc-autoscale-ml con IsolationForest, tre servizi systemd e pct set senza riavvio?",
+      "vertical": "proxmox",
+      "keywords": [
+        "funziona proxmox-lxc-autoscale-ml",
+        "proxmox-lxc-autoscale-ml con isolationforest",
+        "tre servizi systemd",
+        "pct set senza riavvio",
+        "lxcfs loadavg",
+        "lxc_monitor lxc_autoscale_ml lxc_autoscale_api",
+        "proxmox-lxc-autoscale-ml min_confidence circuit breaker"
+      ],
+      "answers": [
+        "**proxmox-lxc-autoscale-ml** scala CPU e RAM dei container LXC su Proxmox VE 8 (Debian 12, Python 3.11-3.13) tramite `pct set` senza riavviare i container, usando **tre servizi systemd disaccoppiati** che condividono solo `/var/log/lxc_metrics.json`: `lxc_monitor.service` raccoglie le metriche via `pct exec` (mantenendo gli ultimi 1000 cicli con write atomico), `lxc_autoscale_ml.service` addestra un **IsolationForest** per singolo container a ogni ciclo e `lxc_autoscale_api.service` (gunicorn su porta `5000`) esegue i comandi `pct` come liste di argomenti senza shell.\n\n```bash\nsystemctl status lxc_autoscale_api.service lxc_monitor.service lxc_autoscale_ml.service\ncurl -s http://127.0.0.1:5000/health/check\n```",
+        "Il modello muove le risorse di uno step alla volta tra floor e ceiling usando `min_confidence` (distanza dal boundary mappata 0-100), circuit breaker per container, `dry_run: true` per simulazione e metriche Prometheus su `/metrics`. Prerequisito operativo chiave: abilitare `-l` in `/lib/systemd/system/lxcfs.service` per avere il `loadavg` corretto per container. Sicurezza: l'API di default è senza autenticazione e ascolta su tutte le interfacce; imposta `server.host: 127.0.0.1` o abilita l'autenticazione via header `X-API-Key` (il parametro `?api_key=` è stato rimosso nella 1.4.0). Non fa resize automatico dei dischi, non migra tra nodi e `/proc/diskstats` riflette i dischi dell'host."
+      ],
+      "suggest": [
+        "proxmox-cluster-balancer-suggerimenti-migrazione-lxc",
+        "nginx-waf-ai-isolation-forest-regole-ssh",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-scanprivacy-audit-gdpr-eprivacy-sarif-attestation",
+      "slug": "scanprivacy-audit-gdpr-eprivacy-sarif-attestation",
+      "question": "Come funziona scanprivacy per audit passivi GDPR, ePrivacy e AI Act con evidence digest, SARIF e cosign?",
+      "vertical": "security",
+      "keywords": [
+        "scanprivacy audit passivi gdpr",
+        "eprivacy ai act sarif cosign",
+        "scanprivacy consent-pass refusal pass",
+        "scanprivacy sarif cosign keyless attestation",
+        "scanprivacy egress proxy ssrf serve api key",
+        "scanprivacy diff verify evidence digest"
+      ],
+      "answers": [
+        "**scanprivacy** è un motore deterministico (CLI e HTTP API su `scanprivacy serve`) per osservazione passiva di conformità **GDPR, ePrivacy e AI Act**: dato un URL, visita il sito come primo visitatore tramite Chromium (`scanprivacy install-browser` obbligatorio dopo l'installazione), confronta ciò che la privacy policy dichiara con i recipienti realmente contattati (`PM-DIS-01`) e produce grafo, inventario Art. 30, report Markdown/PDF multilingua (EN/IT) e **SARIF 2.1.0** ancorato alla riga di codice del repository.\n\n```bash\nscanprivacy scan https://example.org --pages 5 --pdf report.pdf --json evidence.json\nscanprivacy verify evidence.json && scanprivacy diff before.json after.json\n```",
+        "Principi architetturali chiave: regole generiche e fatti separati in YAML (`knowledge/vendors.yml`, `knowledge/consent.yml`), postura fail-closed (sito irraggiungibile = `INCONCLUSIVE`), verifica anti-SSRF a tre livelli con egress proxy locale e blocco di `serve` fuori da loopback senza `SCANPRIVACY_API_KEY`. Include anche `scanprivacy consent-pass` (documento separato che testa il rifiuto documentato su CMP note senza mai cliccare alla cieca), controllo passivo della superficie identity (IdP contattati, `HttpOnly`/`Secure` sui cookie di sessione, login form) e firma crittografica in-toto + **cosign keyless** verificabile con `scanprivacy verify-attestation`."
+      ],
+      "suggest": [
+        "tanstack-compromise-checker-dead-mans-switch-remediation-ci",
+        "agssh-verifica-deterministica-air-gap-siti-statici",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-security-audit-cli-macchina-stati-hard-gate-mcp",
+      "slug": "security-audit-cli-macchina-stati-hard-gate-mcp",
+      "question": "Come impone security-audit-cli (sec-audit) gate deterministici, separazione dei ruoli e verifiche su disco negli audit AI?",
+      "vertical": "security",
+      "keywords": [
+        "security-audit-cli sec-audit gate deterministici",
+        "sec-audit separazione ruoli hunter verifier",
+        "sec-audit artifact-promote sha256 drift",
+        "sec-audit mcp sarif manifest.sha256",
+        "sec-audit demo 22 step"
+      ],
+      "answers": [
+        "**security-audit-cli (`sec-audit`)** è un singolo binario Go 1.24+ (solo standard library, zero dipendenze esterne) che trasforma un audit di sicurezza eseguito da agenti AI in una **macchina a stati a 6 fasi con hard gate su disco**: gli agenti propongono, il binario decide. Ogni citazione `file:line` viene aperta con `os.OpenRoot` e verificata contro il numero reale di righe, i ruoli sono rigidamente separati con `agent_id` monouso (`verifier != hunter`, `record_verifier != hunter, verifier`) e ogni file revisionato è pinnato via SHA-256 così `validate`, `status` e `render` rifiutano su qualsiasi drift.\n\n```bash\nsec-audit demo\nsec-audit validate --output-dir ./run --fail-on high\n```",
+        "Le prove passano da `scratch/` ad `artifacts/` tramite `artifact-promote` con copia descriptor-based in 11 step (`os.Root`, `O_NOFOLLOW`, `nlink == 1`, doppio `fstat`, nessun symlink o FIFO); il parser JSON rifiuta chiavi duplicate a qualsiasi profondità. CLI e server MCP (`sec-audit mcp`, con `sec-audit setup claude|cursor|claude-desktop`) sono generati dallo stesso registro, più estensione VS Code. L'output include `REPORT.md`, `FINDINGS-DETAIL.md`, `NEEDS-VALIDATION.md`, `findings.sarif` (SARIF 2.1.0), advisory `advisories/GHSA-*.md` e `manifest.sha256`. Su Apple M4 `sec-audit demo` (22 step, 4 invii invalidi bloccati) gira in 351 ms mediani."
+      ],
+      "suggest": [
+        "scanprivacy-audit-gdpr-eprivacy-sarif-attestation",
+        "l0-graph-grafo-codice-deterministico-blast-radius",
+        "workflow-sviluppo-ai-deterministico-anti-vibecoding"
+      ]
+    },
+    {
+      "id": "repo-tanstack-compromise-checker-dead-mans-switch-remediation-ci",
+      "slug": "tanstack-compromise-checker-dead-mans-switch-remediation-ci",
+      "question": "Quali 8 controlli esegue tanstack-compromise-checker e come si ferma il dead-man's switch prima di revocare i token?",
+      "vertical": "security",
+      "keywords": [
+        "8 controlli esegue tanstack-compromise-checker",
+        "ferma il dead-man's switch",
+        "prima di revocare i token",
+        "dead-man switch gh-token-monitor",
+        "tanstack-compromise-checker cve-2026-45321 ghsa",
+        "tanstack-compromise-checker docker github action exit code 2"
+      ],
+      "answers": [
+        "**tanstack-compromise-checker** rileva gli indicatori dell'attacco supply-chain npm su `@tanstack/*` (**CVE-2026-45321 / GHSA-g7cv-rxg3-hmpx**, 84 versioni malevole su 42 pacchetti) tramite lo stesso motore in tre formati: script Bash (`check.sh`), immagine Docker multi-arch (`ghcr.io/fabriziosalmi/tanstack-compromise-checker:1`) con attestazione SLSA e GitHub Action. Esegue **8 controlli**: dead-man's switch (`gh-token-monitor.sh`, LaunchAgents/systemd), persistenza (rc, cron, `core.hooksPath`), esposizione credenziali, connessioni TCP di processi `node`, `package.json`/lockfile, `node_modules` (con `--online` interroga GHSA e `time[<version>]` su npm), hint su workflow GitHub Actions e IOC Mini Shai-Hulud (`router_init.js`, `tanstack_runner.js`, `@tanstack/setup`).\n\n```bash\nsha256sum -c check.sh.sha256 && bash check.sh --online --json > findings.json\n```",
+        "Exit code: `0` pulito, `1` warning, `2` IOC presenti, `3` errore uso. Famiglie colpite: `@tanstack/router`, `react-router`, `history`, `start`, `eslint-plugin-router`; pulite invece `react-query`, `react-table`, `react-virtual`, `form` e `store`. **Regola critica di remediation**: non revocare mai il token GitHub prima di aver fermato il daemon (`launchctl bootout gui/$UID ~/Library/LaunchAgents/com.user.gh-token-monitor.plist` su macOS 14+ o `systemctl --user stop gh-token-monitor` su Linux) e rimosso `~/.local/bin/gh-token-monitor.sh`, perché il dead-man's switch esegue `rm -rf ~/` appena il token viene invalidato."
+      ],
+      "suggest": [
+        "pdf-ocr-flask-tesseract-poppler-docker-hardening",
+        "tanstack-compromise-checker",
+        "ai-dependency-guard-slopsquatting-github-action"
+      ]
     }
   ],
   "fallbacks": [
