@@ -1,0 +1,407 @@
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:e64dd5b630c053d6 */
+/* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
+ * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
+ * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.FabEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const CMD_MIN = 2.0;          // a card must reach this AND strictly beat the KB
+  const GROUND_MIN = 2.0;       // same contract for the ground-truth layer
+  const CTX_CONFIDENT = 2;      // pass-1 score at/above which context is never consulted
+  const CTX_MIN = 2;            // a contextual candidate must reach this combined score
+  const CTX_CAP = 24;           // max context tokens carried from the previous entry
+  const CTX_MAX_TOKENS = 4;     // context applies to follow-up inputs (<= this many content words)
+
+  const STOPWORDS = new Set(('il lo la i gli le un uno una di a da in con su per tra fra e o ma se che chi cosa come dove quando quanto ' +
+    'perche non mi ti si ci vi ne del della dei delle dello degli al allo alla ai agli alle sul sullo sulla sui sugli sulle nel nella nei ' +
+    'sono sei e siamo siete ho hai ha abbiamo avete hanno posso puoi puo vorrei voglio sapere dimmi parlami spiegami raccontami esiste esistono ' +
+    'c è ce cos cose cioe questo questa questi queste quello quella mio mia tuo tua suo sua piu meno molto poco anche ancora gia solo cose roba ' +
+    'the a an of to is are was were be been what who how why when where and or me my your tell about does do can could would please').split(/\s+/));
+
+  // Deterministic EN->IT technical token bridge (mirrored 1:1 in qa.py).
+  const EN_TO_IT = {
+    leaked: 'compromessa', breached: 'compromessa', compromised: 'compromessa',
+    expired: 'scaduto', expiry: 'scadenza', renew: 'rinnovo', renewal: 'rinnovo',
+    certificate: 'certificato', certificates: 'certificati',
+    reduce: 'ridurre', prevent: 'evitare', avoid: 'evitare',
+    hallucinations: 'allucinazioni', hallucination: 'allucinazioni',
+    projects: 'progetti',
+    expose: 'esporre', opening: 'aprire',
+    ports: 'porte', services: 'servizi', without: 'senza',
+    redact: 'redazione', redaction: 'redazione', pii: 'sensibili', parallel: 'parallela',
+    encode: 'codifica', binary: 'binari',
+    archive: 'archiviare', archiving: 'archiviazione', logs: 'log',
+    encryption: 'crittografia', encrypted: 'cifrato',
+    symmetric: 'simmetrica', asymmetric: 'asimmetrica',
+    availability: 'disponibilita',
+    sovereignty: 'sovranita', sovereign: 'sovrano', european: 'europeo',
+    locally: 'locale', private: 'privato',
+    signature: 'firma', verify: 'verificare', downloaded: 'scaricato', slow: 'lento',
+    installation: 'installazione',
+    difference: 'differenza', differences: 'differenze',
+    pros: 'pro', cons: 'contro', attack: 'attacco',
+    protect: 'proteggere',
+    rules: 'regole', inspect: 'ispezione', requests: 'richieste',
+    migration: 'migrazione', replace: 'migrazione',
+    disk: 'disco', locked: 'bloccato', blocked: 'bloccato',
+    strategy: 'strategia', harden: 'hardening', scratch: 'base',
+  };
+
+  function norm(s) {
+    return String(s || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s-]/g, ' ')
+      .replace(/[-\s]+/g, ' ')
+      .trim();
+  }
+
+  function expandEnTokens(toks) {
+    const out = toks.slice();
+    for (let i = 0; i < toks.length; i++) {
+      const it = EN_TO_IT[toks[i]];
+      if (it && out.indexOf(it) === -1) out.push(it);
+    }
+    return out;
+  }
+
+  function bigrams(w) {
+    const out = [];
+    for (let i = 0; i < w.length - 1; i++) out.push(w.slice(i, i + 2));
+    return out;
+  }
+
+  // Sorensen-Dice similarity between two words, for typo tolerance.
+  function dice(a, b) {
+    if (a === b) return 1;
+    if (a.length < 2 || b.length < 2) return 0;
+    const A = bigrams(a), B = new Map();
+    for (const g of bigrams(b)) B.set(g, (B.get(g) || 0) + 1);
+    let hits = 0;
+    for (const g of A) {
+      const n = B.get(g) || 0;
+      if (n > 0) { hits++; B.set(g, n - 1); }
+    }
+    return (2 * hits) / (a.length - 1 + b.length - 1);
+  }
+
+  // True if a and b are within one edit (incl. adjacent transposition).
+  function damerau1(a, b) {
+    if (a === b) return true;
+    let la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    if (la === lb) {
+      const diffs = [];
+      for (let k = 0; k < la; k++) if (a[k] !== b[k]) diffs.push(k);
+      if (diffs.length === 1) return true;
+      return diffs.length === 2 && diffs[1] === diffs[0] + 1 &&
+        a[diffs[0]] === b[diffs[1]] && a[diffs[1]] === b[diffs[0]];
+    }
+    if (la > lb) { const tmp = a; a = b; b = tmp; const tl = la; la = lb; lb = tl; }
+    let i = 0;
+    while (i < la && a[i] === b[i]) i++;
+    return a.slice(i) === b.slice(i + 1);
+  }
+
+  // Best fuzzy match of one keyword word against the input tokens.
+  function wordBest(w, inputTokens) {
+    let best = 0;
+    for (let idx = 0; idx < inputTokens.length; idx++) {
+      const t = inputTokens[idx];
+      if (t === w) return 1;
+      if (t.length > 3 && w.length > 3 && Math.abs(t.length - w.length) <= 3) {
+        const sim = dice(t, w);
+        if (sim >= 0.7) best = Math.max(best, sim * 0.95);
+      }
+      // short-word typos that bigram similarity misses (toen -> token);
+      // first char must match: bash!=hash are different words, not typos
+      if (best < 0.8 && t.length >= 4 && w.length >= 4 && Math.abs(t.length - w.length) <= 1 && t[0] === w[0] && damerau1(t, w)) {
+        best = 0.8;
+      }
+    }
+    return best;
+  }
+
+  function cardEntry(bc) {
+    return {
+      id: 'cmd/' + bc.id,
+      question: bc.q,
+      keywords: bc.keywords,
+      answers: ['**' + bc.q + '**\n\n```bash\n' + bc.cmd + '\n```\n' + bc.note +
+                '\n\n[Scheda completa dei comandi →](comandi/' + bc.group + '/#' + bc.id + ')'],
+      suggest: bc.related || [],
+      kind: 'command',
+      group: bc.group,
+      cardId: bc.id,
+    };
+  }
+
+  function scoreEntry(entry, inputNorm, inputTokens, allowSpaceless) {
+    let score = 0;
+    const inputNoSp = (allowSpaceless && inputNorm) ? inputNorm.replace(/ /g, '') : '';
+    const kws = entry.keywords || [];
+    for (let i = 0; i < kws.length; i++) {
+      const kw = norm(kws[i]);
+      if (!kw) continue;
+      if (kw.includes(' ')) {
+        // Multi-word keyword: exact substring wins (phrases >= 5 chars);
+        // spaceless match runs only in Pass 2 fallback (fused words like "come tichiami").
+        if (kw.length >= 5 && inputNorm.includes(kw)) { score += 2; continue; }
+        if (allowSpaceless) {
+          const kwNoSp = kw.replace(/ /g, '');
+          if (kwNoSp.length >= 6 && inputNoSp.includes(kwNoSp)) { score += 2; continue; }
+        }
+        const words = [...new Set(kw.split(' ').filter(w => w.length > 1 && !STOPWORDS.has(w)))];
+        if (words.length < 2) continue;
+        let total = 0, all = true;
+        for (let j = 0; j < words.length; j++) {
+          const b = wordBest(words[j], inputTokens);
+          if (!b) { all = false; break; }
+          total += b;
+        }
+        if (all) score += 2 * (total / words.length);
+        continue;
+      }
+      score += wordBest(kw, inputTokens);
+    }
+    return score;
+  }
+
+  function create(initial) {
+    let DB = (initial && initial.db) || null;
+    let COMMANDS = (initial && initial.commands) || [];
+    let GROUND = (initial && initial.ground) || [];
+    let DIALOG = (initial && initial.dialog) || null;
+    let GUARD = (initial && initial.guard) || null;
+    let TOOLS = (initial && initial.tools) || null;
+    let PORTS = (initial && initial.ports) || {};
+    const VOCAB = new Set();
+    let ctxEntry = null;
+    const threadStack = [];
+
+    function buildVocab() {
+      VOCAB.clear();
+      const sources = (DB && DB.entries ? DB.entries : [])
+        .concat(DB && DB.smalltalk ? DB.smalltalk : [])
+        .concat(COMMANDS || []);
+      for (const item of sources) {
+        for (const kw of (item.keywords || [])) {
+          for (const w of norm(kw).split(' ')) if (w.length >= 3 && !STOPWORDS.has(w)) VOCAB.add(w);
+        }
+        if (item.question) {
+          for (const w of norm(item.question).split(' ')) if (w.length >= 3 && !STOPWORDS.has(w)) VOCAB.add(w);
+        }
+      }
+    }
+
+    function setData(data) {
+      if (!data) return;
+      if ('db' in data) DB = data.db;
+      if ('commands' in data) COMMANDS = data.commands || [];
+      if ('ground' in data) GROUND = data.ground || [];
+      if ('dialog' in data) DIALOG = data.dialog || null;
+      if ('guard' in data) GUARD = data.guard || null;
+      if ('tools' in data) TOOLS = data.tools || null;
+      if ('ports' in data) PORTS = data.ports || {};
+      if ('db' in data || 'commands' in data) buildVocab();
+    }
+
+    function tokens(s) {
+      const raw = norm(s).split(' ').filter(t => t.length > 1 && !STOPWORDS.has(t));
+      if (!VOCAB.size) return raw;
+      const out = [];
+      for (const t of raw) {
+        out.push(t);
+        if (t.length >= 6 && !VOCAB.has(t)) {
+          for (let k = 2; k <= t.length - 3; k++) {
+            const left = t.slice(0, k), right = t.slice(k);
+            if (STOPWORDS.has(left) && VOCAB.has(right)) {
+              if (!out.includes(right)) out.push(right);
+              break;
+            }
+            if (k >= 3 && VOCAB.has(left) && VOCAB.has(right)) {
+              if (!out.includes(left)) out.push(left);
+              if (!out.includes(right)) out.push(right);
+              break;
+            }
+          }
+        }
+      }
+      return out;
+    }
+
+    function ctxTokens(entry) {
+      const seen = [];
+      for (const src of [entry.question].concat(entry.keywords || [])) {
+        for (const t of tokens(src)) if (!seen.includes(t)) seen.push(t);
+      }
+      return seen.slice(0, CTX_CAP);
+    }
+
+    function setCtx(entry) {
+      ctxEntry = entry;
+      if (entry && (!threadStack.length || threadStack[threadStack.length - 1].id !== entry.id)) {
+        threadStack.push(entry);
+      }
+    }
+
+    function getCtx() { return ctxEntry; }
+
+    function resetCtx() {
+      ctxEntry = null;
+      threadStack.length = 0;
+    }
+
+    function match(text) {
+      if (!DB) return null;
+      const inputNorm = norm(text);
+      const inputTokens = expandEnTokens(tokens(text));
+      if (GUARD && GUARD.keywords.some(p => (' ' + inputNorm + ' ').includes(' ' + p + ' '))) return GUARD;
+
+      const pool = (DB.entries || []).concat(DB.smalltalk || []);
+      let best = null, bestScore = 0;
+      for (const entry of pool) {
+        const s = scoreEntry(entry, inputNorm, inputTokens, false);
+        if (s > bestScore) { bestScore = s; best = entry; }
+      }
+      if (!best) {
+        for (const entry of pool) {
+          const s = scoreEntry(entry, inputNorm, inputTokens, true);
+          if (s > bestScore) { bestScore = s; best = entry; }
+        }
+      }
+
+      let bc = null, sc = 0;
+      if (COMMANDS.length) {
+        for (const card of COMMANDS) {
+          const s = scoreEntry(card, inputNorm, inputTokens);
+          if (s > sc) { sc = s; bc = card; }
+        }
+      }
+
+      if (ctxEntry && bestScore < CTX_CONFIDENT && sc < CMD_MIN && inputTokens.length <= CTX_MAX_TOKENS) {
+        const extra = ctxTokens(ctxEntry).filter(t => !inputTokens.includes(t));
+        if (extra.length) {
+          const combined = inputTokens.concat(extra);
+          let b2 = null, s2 = 0;
+          for (const entry of (DB.entries || [])) {
+            if (entry.id === ctxEntry.id) continue;
+            const comb = scoreEntry(entry, inputNorm, combined);
+            if (comb <= s2 || comb < CTX_MIN) continue;
+            if (comb > scoreEntry(entry, '', extra)) { b2 = entry; s2 = comb; }
+          }
+          for (const card of COMMANDS) {
+            if (ctxEntry.id === 'cmd/' + card.id) continue;
+            const comb = scoreEntry(card, inputNorm, combined);
+            if (comb <= s2 || comb < CTX_MIN) continue;
+            if (comb > scoreEntry(card, '', extra)) { b2 = cardEntry(card); s2 = comb; }
+          }
+          if (b2 && s2 > bestScore) return b2;
+        }
+      }
+
+      let bg = null, sg = 0;
+      for (const g of GROUND) {
+        const s = scoreEntry(g, inputNorm, inputTokens);
+        if (s > sg) { sg = s; bg = g; }
+      }
+
+      const threshold = (DB.config && typeof DB.config.matchThreshold === 'number') ? DB.config.matchThreshold : 1;
+      if (COMMANDS.length) {
+        if (bc && sc > bestScore &&
+            (sc >= CMD_MIN || (sc >= 1 && sc > sg && bestScore < threshold))) {
+          return cardEntry(bc);
+        }
+      }
+
+      const kb = (best && bestScore >= threshold) ? best : null;
+      if (bg) {
+        const deflector = kb && (kb.id === 'st-cultura-generale' || kb.id === 'st-matematica');
+        if ((sg >= GROUND_MIN && (!kb || sg > bestScore || deflector)) ||
+            (sg >= 1 && !kb)) return bg;
+      }
+      return kb;
+    }
+
+    function detectAct(text) {
+      if (!DIALOG) return null;
+      const n = norm(text);
+      const cands = [n];
+      const sp = n.indexOf(' ');
+      if (sp > 0 && DIALOG.fillers.includes(n.slice(0, sp))) cands.push(n.slice(sp + 1));
+      for (const a of DIALOG.acts) {
+        for (const c of cands) if (a.triggers.includes(c)) return a.id;
+      }
+      return null;
+    }
+
+    function suggest(raw, limit) {
+      if (!DB || !DB.entries) return [];
+      const cap = limit || 5;
+      const inputNorm = norm(raw);
+      const inputTokens = tokens(raw);
+      if (!inputTokens.length && inputNorm.length < 3) return [];
+      const scored = [];
+      for (const entry of DB.entries) {
+        let s = scoreEntry(entry, inputNorm, inputTokens);
+        if (inputNorm.length >= 4 && norm(entry.question).includes(inputNorm)) s += 3;
+        if (s >= 1) scored.push({ entry: entry, s: s });
+      }
+      scored.sort((a, b) => b.s - a.s);
+      return scored.slice(0, cap).map(x => x.entry);
+    }
+
+    function query(text, opts) {
+      if (TOOLS && typeof TOOLS.detect === 'function') {
+        const fp = TOOLS.detect(text, Object.assign({ ports: PORTS }, opts || {}));
+        if (fp) return { layer: 'tool', fastPath: fp, entry: null };
+      }
+      const entry = match(text);
+      if (!entry) return { layer: 'none', fastPath: null, entry: null };
+      const layer = entry.kind || (entry.slug ? 'kb' : 'smalltalk');
+      if (entry.slug || entry.kind === 'command' || entry.kind === 'ground') setCtx(entry);
+      return { layer: layer, fastPath: null, entry: entry };
+    }
+
+    if (DB || COMMANDS.length) buildVocab();
+
+    return {
+      setData: setData,
+      buildVocab: buildVocab,
+      tokens: tokens,
+      scoreEntry: scoreEntry,
+      match: match,
+      detectAct: detectAct,
+      setCtx: setCtx,
+      getCtx: getCtx,
+      resetCtx: resetCtx,
+      suggest: suggest,
+      query: query,
+      threadStack: threadStack,
+    };
+  }
+
+  return {
+    CMD_MIN: CMD_MIN,
+    GROUND_MIN: GROUND_MIN,
+    CTX_CONFIDENT: CTX_CONFIDENT,
+    CTX_MIN: CTX_MIN,
+    CTX_CAP: CTX_CAP,
+    CTX_MAX_TOKENS: CTX_MAX_TOKENS,
+    STOPWORDS: STOPWORDS,
+    EN_TO_IT: EN_TO_IT,
+    norm: norm,
+    expandEnTokens: expandEnTokens,
+    dice: dice,
+    damerau1: damerau1,
+    wordBest: wordBest,
+    cardEntry: cardEntry,
+    scoreEntry: scoreEntry,
+    create: create,
+  };
+});
+
+/* @fabgpt-provenance-end | file:engine.js | fp:e64dd5b630c053d6 | https://chat.fabriziosalmi.com/ */

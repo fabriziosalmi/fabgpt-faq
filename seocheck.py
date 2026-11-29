@@ -105,7 +105,7 @@ def main():
     disk_pages = {
         str(p.relative_to(ROOT))
         for p in ROOT.rglob("index.html")
-        if not str(p.relative_to(ROOT)).startswith("examples/")
+        if not str(p.relative_to(ROOT)).startswith(("examples/", "embed/"))
     }
     missing = sorted(disk_pages - sm_paths)
     broken = sorted(sm_paths - disk_pages)
