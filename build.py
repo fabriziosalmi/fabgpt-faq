@@ -141,11 +141,21 @@ def md_to_plain(text: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def meta_description(text: str, limit: int = 158) -> str:
+def meta_description(text: str, limit: int = 152) -> str:
     plain = md_to_plain(text)
     if len(plain) <= limit:
         return plain
-    return plain[: limit - 1].rsplit(" ", 1)[0] + "…"
+    return plain[: limit - 1].rsplit(" ", 1)[0].rstrip(".,;:") + "…"
+
+
+def seo_title(q: str, brand: str = " | FabGPT-FAQ", max_len: int = 64) -> str:
+    """Keep <title> within SERP pixel/char budget without truncating <h1>."""
+    q = q.strip()
+    if len(q) + len(brand) <= max_len:
+        return q + brand
+    if len(q) <= max_len:
+        return q
+    return q[: max_len - 1].rsplit(" ", 1)[0].rstrip(".,;:?") + "…"
 
 
 def _wrap(text: str, width: int) -> list:
@@ -1953,46 +1963,6 @@ def build() -> None:
             f'<li><a href="../{o["slug"]}/">{html.escape(o["question"])}</a></li>' for o in others[:6]
         )
         vlabel = verticals.get(e["vertical"], "")
-        jsonld = [
-            {
-                "@context": "https://schema.org",
-                "@type": "TechArticle",
-                "headline": e["question"],
-                "description": meta_description(answer_md),
-                "author": {
-                    "@type": "Person",
-                    "name": "Fabrizio Salmi",
-                    "url": "https://github.com/fabriziosalmi",
-                },
-                "publisher": {
-                    "@type": "Organization",
-                    "name": "FabGPT-FAQ",
-                    "url": f"{site}/",
-                },
-                "inLanguage": "it",
-                "articleSection": vlabel,
-            },
-            {
-                "@context": "https://schema.org",
-                "@type": "FAQPage",
-                "mainEntity": [
-                    {
-                        "@type": "Question",
-                        "name": e["question"],
-                        "acceptedAnswer": {"@type": "Answer", "text": md_to_plain(answer_md)},
-                    }
-                ],
-            },
-            {
-                "@context": "https://schema.org",
-                "@type": "BreadcrumbList",
-                "itemListElement": [
-                    {"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": f"{site}/"},
-                    {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": f"{site}/q/"},
-                    {"@type": "ListItem", "position": 3, "name": vlabel, "item": f"{site}/q/{e['slug']}/"},
-                ],
-            },
-        ]
         d = OUT / e["slug"]
         d.mkdir(parents=True, exist_ok=True)
         # concept diagram (inline SVG) after the answer, in a <figure>
@@ -2018,10 +1988,61 @@ def build() -> None:
         else:
             ogimg = f"{site}/og/default.png"
         canon = f"{site}/q/{e['slug']}/"
+        jsonld = [
+            {
+                "@context": "https://schema.org",
+                "@type": "TechArticle",
+                "headline": e["question"],
+                "description": meta_description(answer_md),
+                "mainEntityOfPage": {"@type": "WebPage", "@id": canon},
+                "image": ogimg,
+                "author": {
+                    "@type": "Person",
+                    "name": "Fabrizio Salmi",
+                    "url": "https://github.com/fabriziosalmi",
+                    "sameAs": [
+                        "https://github.com/fabriziosalmi",
+                        "https://www.linkedin.com/in/fabriziosalmi",
+                        "https://fabriziosalmi.github.io/identity/",
+                    ],
+                },
+                "publisher": {
+                    "@type": "Organization",
+                    "name": "FabGPT-FAQ",
+                    "url": f"{site}/",
+                },
+                "inLanguage": "it",
+                "articleSection": vlabel,
+                "speakable": {
+                    "@type": "SpeakableSpecification",
+                    "cssSelector": ["h1", ".answer"],
+                },
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": e["question"],
+                        "acceptedAnswer": {"@type": "Answer", "text": md_to_plain(answer_md)},
+                    }
+                ],
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": f"{site}/"},
+                    {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": f"{site}/q/"},
+                    {"@type": "ListItem", "position": 3, "name": vlabel, "item": canon},
+                ],
+            },
+        ]
         share_x = f"https://x.com/intent/tweet?text={quote(e['question'] + ' | FabGPT-FAQ')}&url={quote(canon)}"
         share_li = f"https://www.linkedin.com/sharing/share-offsite/?url={quote(canon)}"
         page = PAGE.format(
-            title=html.escape(e["question"]) + " | FabGPT-FAQ",
+            title=html.escape(seo_title(e["question"])),
             ogtitle=html.escape(e["question"]),
             description=html.escape(meta_description(answer_md)),
             canonical=canon,
@@ -2205,42 +2226,45 @@ def build() -> None:
     (ROOT / "search-index.json").write_text(json.dumps(sidx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     # --- sitemap.xml + robots.txt ---
-    import subprocess
-    try:
-        lastmod = subprocess.check_output(
-            ["git", "log", "-1", "--format=%cs"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
-        ).strip()
-    except Exception:
-        lastmod = ""
-    lm_tag = f"<lastmod>{lastmod}</lastmod>" if lastmod else ""
-    urls = [f"{site}/", f"{site}/q/"] + path_urls + [f"{site}/q/{e['slug']}/" for e in entries]
+    # Omit global commit-date <lastmod> (Google ignores identical bulk lastmod churn).
+    extra_hubs = [f"{site}/porte/"] if (ROOT / "porte" / "index.html").exists() else []
+    urls = [f"{site}/", f"{site}/q/"] + extra_hubs + path_urls + [f"{site}/q/{e['slug']}/" for e in entries]
     sitemap = (
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     )
-    sitemap += "".join(f"  <url><loc>{u}</loc>{lm_tag}</url>\n" for u in urls)
+    sitemap += "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls)
     sitemap += "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
     (ROOT / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\n\nSitemap: {site}/sitemap.xml\n", encoding="utf-8"
     )
 
-    # --- llms.txt: concise map for answer engines (title + url, per vertical) ---
+    # --- llms.txt (compact <20 KB AEO map) + llms-<vertical>.txt (per-vertical indexes) ---
     lt = [
         "# FabGPT-FAQ (chat.fabriziosalmi.com)\n",
-        "> **chat.fabriziosalmi.com** è la nuova sede ufficiale e versione evoluta di **FabGPT-FAQ** "
-        "(precedentemente su fabriziosalmi.github.io/fabgpt-faq): FAQ interattiva e motore tecnico deterministico "
-        "di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura. Risposte pre-scritte e verificate, "
-        "zero allucinazioni. Fa parte dell'ecosistema FabGPT di Fabrizio Salmi (distinto dal paper accademico FabGPT sui semiconduttori), "
-        "insieme a **FabGPT-coder** (con sede dedicata su code.fabriziosalmi.com).\n",
-        f"Chat: {site}/  ·  Indice: {site}/q/  ·  Corpus completo: {site}/llms-full.txt  ·  Trasparenza: {site}/trasparenza/\n",
+        "> **chat.fabriziosalmi.com** è la sede canonica di **FabGPT-FAQ**: motore tecnico deterministico "
+        "di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura. Risposte verificate, "
+        "zero allucinazioni. Ecosistema FabGPT insieme a **FabGPT-coder** (code.fabriziosalmi.com).\n",
+        f"- Chat interattiva: {site}/",
+        f"- Indice completo ({len(entries)} voci): {site}/q/",
+        f"- Corpus integrale per LLM: {site}/llms-full.txt",
+        f"- Trasparenza e metodologia: {site}/trasparenza/",
+        f"- Identity Graph autore: https://fabriziosalmi.github.io/identity/graph.json\n",
+        "## Indici per verticale (AEO)\n",
     ]
     for vid, label in verticals.items():
         ventries = [e for e in entries if e["vertical"] == vid]
         if not ventries:
             continue
-        lt.append(f"\n## {label}\n")
+        vfile = f"llms-{vid}.txt"
+        lt.append(f"- [{label} ({len(ventries)} voci)]({site}/{vfile})")
+        vlines = [
+            f"# FabGPT-FAQ: {label} ({len(ventries)} voci)\n",
+            f"Indice verticale completo. Home: {site}/ · Corpus integrale: {site}/llms-full.txt\n",
+        ]
         for e in ventries:
-            lt.append(f"- [{e['question']}]({site}/q/{e['slug']}/)")
+            vlines.append(f"- [{e['question']}]({site}/q/{e['slug']}/)")
+        (ROOT / vfile).write_text("\n".join(vlines) + "\n", encoding="utf-8")
     if paths_meta:
         lt.append("\n## Percorsi guidati\n")
         for p in paths_meta:
@@ -2252,14 +2276,11 @@ def build() -> None:
             n = sum(1 for c in _cd["cards"] if c["group"] == g["slug"])
             if n:
                 lt.append(f"- [{g['title']}]({site}/comandi/{g['slug']}/): {g['tagline']} ({n} comandi)")
-    lt.append("\n## Tools deterministici\n")
+    lt.append("\n## Tools deterministici offline\n")
     for t in TOOLS:
         lt.append(f"- [{t['title']}]({site}/tools/{t['slug']}/): {t['tagline']}")
-    if (ROOT / "ports.json").exists():
-        _ports = json.loads((ROOT / "ports.json").read_text(encoding="utf-8"))["ports"]
-        lt.append("\n## Porte well-known\n")
-        for p in sorted(_ports.values(), key=lambda x: x["port"]):
-            lt.append(f"- [Porta {p['port']}: {p['service']}]({site}/porta/{p['port']}/): {meta_description(p['desc'], 110)}")
+    lt.append(f"- [Diagnostica guidata interattiva]({site}/diagnostica/): 5 alberi decisionali offline")
+    lt.append(f"- [Porte TCP/UDP well-known]({site}/porte/): riferimento porte di rete e rischi operativi")
     (ROOT / "llms.txt").write_text("\n".join(lt) + "\n", encoding="utf-8")
 
     # --- llms-full.txt: every Q&A as plain text (full corpus for citation) ---
