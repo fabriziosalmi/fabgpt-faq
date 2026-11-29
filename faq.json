@@ -24871,8 +24871,8 @@
         "agpl3"
       ],
       "answers": [
-        "Monta i tuoi `feeds.txt` e `config.yaml` nel container ufficiale esponendo `8501` (UI Streamlit) e `8001` (server HTTP per `uglyfeed.xml`):\n\n```bash\ndocker run -p 8001:8001 -p 8501:8501 \\\n  -v /path/to/local/feeds.txt:/app/input/feeds.txt \\\n  -v /path/to/local/config.yaml:/app/config.yaml \\\n  fabriziosalmi/uglyfeed:latest\n```",
-        "In alternativa UglyFeed è installabile via pip (`uglypy`) o eseguibile in automazione tramite GitHub Actions. Licenza **AGPL-3.0**; la documentazione include una nota esplicita sull'uso responsabile per evitare generazione di contenuti ingannevoli."
+        "**Via Docker (consigliato):** monta `feeds.txt` e `config.yaml` esponendo la porta `8501` (UI Streamlit) e `8001` (server HTTP per `uglyfeed.xml`):\n\n```bash\ndocker run -p 8001:8001 -p 8501:8501 \\\n  -v /path/to/local/feeds.txt:/app/input/feeds.txt \\\n  -v /path/to/local/config.yaml:/app/config.yaml \\\n  fabriziosalmi/uglyfeed:latest\n```\n\n**Via pip (`uglypy`) in virtualenv locale:**\n\n```bash\npython3 -m venv .venv && source .venv/bin/activate\npip install uglypy\n# Configura feeds.txt e config.yaml (API/modello LLM), poi esegui la pipeline:\npython main.py && python llm_processor.py && python json2rss.py\n```",
+        "Dalla UI Streamlit (`http://localhost:8501`) puoi modificare `config.yaml` in **Configuration**, lanciare in sequenza `main.py`, `llm_processor.py` e `json2rss.py` da **Run scripts**, servire `http://<host>:8001/uglyfeed.xml` da **View and Serve XML** o pubblicare il feed su GitHub/GitLab da **Deploy** (oppure schedularlo con GitHub Actions). Licenza **AGPL-3.0**, con nota esplicita sull'uso responsabile per evitare contenuti ingannevoli."
       ],
       "suggest": [
         "uglyfeed-pipeline-rss-riscrittura-llm",
@@ -24974,8 +24974,8 @@
         "per_path"
       ],
       "answers": [
-        "`error_count_timeout` (introdotto in v1.1.0, es. `1h` o `30m`) attiva una **finestra scorrevole**: se tra un errore e il successivo passa più tempo del timeout impostato, il contatore dell'IP si azzera a `1`. Senza timeout (default `0`), gli errori si accumulano per sempre e, scaduto il ban, basta 1 solo errore per far scattare subito un nuovo ban. I blocchi `per_path` ereditano il valore globale se non lo sovrascrivono.\n\n```bash\n# Richiede Go 1.20+ e Caddy v2.9.0+\nxcaddy build --with github.com/fabriziosalmi/caddy-mib=./\n./caddy version\n```",
-        "In produzione conviene combinare `error_count_timeout`, `whitelist` sulle reti interne (per evitare auto-ban), `ban_status_code 429` e soglie dedicate sugli endpoint sensibili come `/login`:\n\n```caddyfile\ncaddy_mib {\n    error_codes 404 401 500\n    max_error_count 10\n    ban_duration 10m\n    ban_duration_multiplier 1.5\n    error_count_timeout 1h\n    whitelist 127.0.0.1 ::1 192.168.1.0/24\n    ban_status_code 429\n    per_path /login {\n        error_codes 401 404\n        max_error_count 5\n        ban_duration 15m\n        ban_duration_multiplier 2\n        error_count_timeout 15m\n    }\n}\n```\n\nPer verificare ban e scadenza in locale è incluso `python3 test.py`, mentre nei log di Caddy (`http.handlers.caddy_mib`) compaiono `client_ip`, `error_code` e `ban_expires`."
+        "`error_count_timeout` (introdotto in v1.1.0, es. `1h` o `30m`) attiva una **finestra scorrevole**: se tra un errore e il successivo passa più tempo del timeout, il contatore dell'IP si azzera a `1`. Con il default `0` (disabilitato) gli errori non scadono mai e, finito il ban, basta 1 solo errore per far scattare subito un nuovo ban. Ogni blocco `per_path` eredita il timeout globale ma può sovrascriverlo con una finestra più stretta.\n\n**Build e verifica con `xcaddy` (richiede Go 1.20+ e Caddy v2.9.0+):**\n\n```bash\ngit clone https://github.com/fabriziosalmi/caddy-mib.git && cd caddy-mib\nxcaddy build --with github.com/fabriziosalmi/caddy-mib=./\n./caddy version   # verifica che caddy-mib compaia nei moduli\npython3 test.py   # verifica ban, moltiplicatore e scadenza in locale\n```",
+        "**Direttive chiave per la produzione:** `error_codes`, `max_error_count` e `ban_duration` (obbligatorie); `ban_duration_multiplier` (crescita esponenziale per recidivi, default `1.0`), `error_count_timeout`, `whitelist` (IP/CIDR esclusi per evitare auto-ban), `cidr_bans` (ban statici per subnet), `ban_status_code` (`403` o `429`), `ban_response_body`, `custom_response_header`, `log_request_headers` e `log_level` (`debug|info|warn|error`).\n\n```caddyfile\ncaddy_mib {\n    error_codes 404 401 500\n    max_error_count 10\n    ban_duration 10m\n    ban_duration_multiplier 1.5\n    error_count_timeout 1h\n    whitelist 127.0.0.1 ::1 192.168.1.0/24\n    cidr_bans 10.0.0.0/8\n    ban_status_code 429\n    ban_response_body \"Too many errors. Try again later.\"\n    log_request_headers User-Agent X-Custom-Header\n    per_path /login {\n        error_codes 401 404\n        max_error_count 5\n        ban_duration 15m\n        ban_duration_multiplier 2\n        error_count_timeout 15m\n    }\n}\n```\n\nNei log di Caddy (`http.handlers.caddy_mib`) vengono tracciati `client_ip`, `error_code`, durata e `ban_expires`."
       ],
       "suggest": [
         "caddy-mib-ban-ip-errori-http-caddy",
@@ -25110,8 +25110,8 @@
         "ipv4"
       ],
       "answers": [
-        "**CertMate** è progettato fin dall'origine per la riduzione della durata dei certificati pubblici (CA/Browser Forum SC-081: 200 giorni dal 2026, 100 dal 2027, **47 giorni dal 2029**). Ogni certificato mantiene la propria data `renews_at` e rispetta **ACME ARI** (Renewal Information), così è la CA stessa a segnalare quando anticipare il rinnovo.\n\nSupporta già oggi i profili brevi di Let's Encrypt (45 giorni e 160 ore, inclusi i certificati per **indirizzi IPv4 pubblici**).",
-        "Sul piano architetturale, rinnovare un certificato non basta: CertMate separa il ciclo in **emissione -> deploy hook / webhook -> deployment probe**. La probe verifica sul serio che il servizio remoto stia servendo il nuovo certificato, evitando il classico guasto silenzioso di certificato rinnovato su disco ma mai ricaricato dal proxy."
+        "**CertMate** è progettato per la riduzione della durata dei certificati pubblici (CA/Browser Forum SC-081: 200 giorni dal 2026, 100 dal 2027, **47 giorni dal 2029**). Ogni certificato ha il proprio `renews_at` e rispetta **ACME ARI** (RFC 9773), così la CA stessa può anticipare il rinnovo; supporta già i profili brevi Let's Encrypt (45 giorni e 160 ore, inclusi certificati per **IPv4 pubblici**).\n\n**Esempio via CLI (`certmate-cli`):**\n\n```bash\npip install certmate-cli\nexport CERTMATE_URL=https://certmate.example.com CERTMATE_TOKEN=your_token\ncertmate cert create app.example.com --dns cloudflare --wait\n```\n\n**Esempio via REST API:**\n\n```bash\ncurl -X POST http://localhost:8000/api/certificates/create \\\n  -H \"Authorization: Bearer $CERTMATE_TOKEN\" -H \"Content-Type: application/json\" \\\n  -d '{\"domain\": \"app.example.com\"}'\ncurl -H \"Authorization: Bearer $CERTMATE_TOKEN\" \\\n  http://localhost:8000/api/certificates/app.example.com/download/fullchain -o fullchain.pem\n```",
+        "**Percorso guidato via Web UI (4 fasi):** (1) apri `http://localhost:8000` e crea l'utente admin usando `API_BEARER_TOKEN`; (2) in **Settings** configura uno dei **29 provider DNS** (o HTTP-01 / alias zone / CSR-only); (3) crea il certificato scegliendo la CA (Let's Encrypt, ZeroSSL, Google Trust Services, Actalis, DigiCert, Sectigo, SSL.com o CA privata interna) e il profilo breve (`45-day` o `160-hour`); (4) aggancia **deploy hook / webhook** e una **deployment probe**, che verifica realmente che il servizio remoto stia servendo il certificato nuovo prima di considerare chiuso il rinnovo."
       ],
       "suggest": [
         "certmate-istanza-singola-alta-disponibilita",
@@ -25141,8 +25141,8 @@
         "certmate in produzione"
       ],
       "answers": [
-        "Bastano il `docker-compose.yml` ufficiale e un file `.env` con permessi `600` contenente i tre segreti obbligatori (`API_BEARER_TOKEN`, `SECRET_KEY`, `CERTMATE_BACKUP_PASSPHRASE`). Il servizio ascolta di default su `127.0.0.1:8000`.\n\n```bash\n# Genera i tre segreti obbligatori e avvia CertMate su 127.0.0.1:8000\nprintf 'API_BEARER_TOKEN=%s\\nSECRET_KEY=%s\\nCERTMATE_BACKUP_PASSPHRASE=%s\\n' \\\n  \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" > .env\nchmod 600 .env && docker compose up -d\n```",
-        "Per l'accesso remoto metti sempre un reverse proxy davanti a `127.0.0.1:8000` e imposta `BEHIND_PROXY=true` in `.env`. Senza `CERTMATE_BACKUP_PASSPHRASE` i backup cifrati automatici non possono essere ripristinati: salvala subito nel tuo secrets manager."
+        "**Fase 1 - Download e segreti (`.env` con `chmod 600`):** scarica `deploy/docker-compose.yml` e genera i tre segreti obbligatori (`API_BEARER_TOKEN` per creare l'admin al primo avvio, `SECRET_KEY` per le sessioni, `CERTMATE_BACKUP_PASSPHRASE` per i backup cifrati). Opzionalmente aggiungi `CLOUDFLARE_TOKEN=...` per il bootstrap DNS.\n\n```bash\nmkdir certmate && cd certmate\ncurl -fsSLO https://raw.githubusercontent.com/fabriziosalmi/certmate/main/deploy/docker-compose.yml\nprintf 'API_BEARER_TOKEN=%s\\nSECRET_KEY=%s\\nCERTMATE_BACKUP_PASSPHRASE=%s\\n' \\\n  \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" > .env\nchmod 600 .env && docker compose up -d && docker compose logs -f certmate\n```",
+        "**Fase 2 - Primo certificato e produzione:** CertMate ascolta su `127.0.0.1:8000`. Apri `http://localhost:8000`, crea l'admin, configura il provider DNS in Settings ed emetti il primo certificato (oppure via `POST /api/certificates/create`). Per esporlo in remoto metti sempre un reverse proxy TLS davanti a `127.0.0.1:8000` e imposta `BEHIND_PROXY=true` in `.env`. Salva subito `CERTMATE_BACKUP_PASSPHRASE` nel tuo secrets manager (senza di essa i backup automatici non si ripristinano). Alternative a Docker: installer Linux systemd (`deploy/install.sh`) o chart Helm (`oci://ghcr.io/fabriziosalmi/charts/certmate`, singola replica per design)."
       ],
       "suggest": [
         "certmate-istanza-singola-alta-disponibilita",
@@ -25383,8 +25383,8 @@
         "waf"
       ],
       "answers": [
-        "Su **Traefik**, Patterns genera una configurazione middleware TOML per il plugin `traefik-plugin-blockuseragent` (testato in CI contro Traefik reale con il plugin non modificato). Poiché quel plugin ispeziona **solo lo header `User-Agent`**, delle 748 regole OWASP CRS solo **3** risultano traducibili per Traefik (1 piena + 2 approssimate, mentre 562 vengono scartate perché lavorano su URI/args/body): il grosso della protezione su Traefik arriva dalle **liste bad-bot**.\n\n```bash\ncurl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/traefik_waf.zip\nunzip traefik_waf.zip -d /etc/traefik/waf_patterns\n```",
-        "**Politica anti-falsi positivi verificata sui 5 server reali:** motori di ricerca, link preview e monitor di uptime sono esclusi intenzionalmente dal blocco (`#78`), mentre librerie HTTP grezze e scanner (`curl`, `python-requests`, `OkHttp`) vengono rifiutati di proposito.\n\n**Quando spostarsi su un altro layer (scelta architetturale):** se su Traefik ti serve filtrare anche SQLi, XSS, LFI o richieste percent-encoded su URI/parametri, il blocco solo `User-Agent` non basta: metti davanti HAProxy (14/21 attacchi encoded), Nginx/Envoy con gli archivi di Patterns, oppure un WAF stateful completo come **caddy-waf** o ModSecurity."
+        "Su **Traefik**, Patterns genera una configurazione TOML per il plugin `traefik-plugin-blockuseragent` (testato in CI contro Traefik reale). Poiché quel plugin ispeziona **solo lo header `User-Agent`**, delle **748 regole OWASP CRS v4.30.0** solo **3** sono traducibili (1 piena + 2 approssimate; 745 scartate, di cui **562** perché lavorano su URI/args/body e **127** perché sono chain). Di conseguenza su Traefik la protezione reale arriva quasi tutta dalle **liste bad-bot** (mentre su Nginx Patterns traduce 170 regole, su HAProxy 179 e su Envoy 183).\n\n```bash\ncurl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/traefik_waf.zip\nunzip traefik_waf.zip -d /etc/traefik/waf_patterns\n```",
+        "**Politica anti-falsi positivi misurata (0/164 richieste ordinarie bloccate):** motori di ricerca, link preview e monitor di uptime sono esclusi di proposito dal blocco (`#78`), mentre scanner e client HTTP grezzi (`curl`, `python-requests`, `OkHttp`) vengono rifiutati.\n\n**Percorso decisionale multi-turno in base al tuo scenario:**\n1. **Ti basta fermare scanner e bad-bot su Traefik?** Usa `traefik_waf.zip` e aggiornalo dalla release notturna.\n2. **Ti serve bloccare anche SQLi/XSS/LFI su URI e query senza un WAF pesante?** Metti davanti **HAProxy** (14/21 attacchi percent-encoded bloccati grazie a `url_dec`) oppure **Nginx/Envoy** (17/21 in chiaro) con gli archivi di Patterns.\n3. **Ti servono trasformazioni complete, anomaly scoring e ispezione body?** Passa a un WAF stateful come **`caddy-waf`** o Apache+ModSecurity (17/21 anche percent-encoded)."
       ],
       "suggest": [
         "patterns-copertura-reale-owasp-crs",
@@ -26287,13 +26287,15 @@
         "brutal-coding-tool temperature 0.7"
       ],
       "answers": [
-        "**Brutal Rep Auditor** (`brutal-coding-tool`, React 19 + Vite, MIT) gira interamente nel browser senza backend: incolli l'URL di un repository GitHub pubblico e la tua chiave Google Gemini (**BYO-key**, salvata solo in `localStorage` e mai inclusa nel build, così l'app è pubblicabile in sicurezza), e produce un report esportabile in Markdown/PDF in 3 fasi: **Matrice 20 punti** (5 categorie x 4 metriche), **Vibe Check** e **Fix Plan** prioritizzato.",
-        "**Limiti onesti dichiarati nel README:** è uno strumento esplorativo per sviluppatori, **non una ground truth** né una security review. I punteggi sono **non deterministici** (`temperature 0.7`), l'analisi è **campionata** (invia a Gemini solo README, ultimi 20 commit, primi 300 path, max 3 manifest e i 2 file sorgente più grandi tra 1-50 KB per le prime 200 righe), supporta solo repository pubblici e senza GitHub token opzionale incontra presto il rate limit `403` di `api.github.com`."
+        "**Brutal Rep Auditor** (`brutal-coding-tool`, React 19 + Vite, MIT) gira interamente nel browser senza backend: incolli l'URL di un repository GitHub pubblico e la tua chiave Google Gemini (**BYO-key**, salvata solo in `localStorage` e mai inclusa nel build), ottenendo un report Markdown/PDF in 3 fasi: **Matrice 20 punti** (5 categorie x 4 metriche), **Vibe Check** e **Fix Plan** prioritizzato.",
+        "**Limiti onesti dichiarati:** è uno strumento esplorativo, **non una security review né una ground truth**: i punteggi non sono deterministici (`temperature 0.7`), l'analisi è campionata (README, ultimi 20 commit, primi 300 path, max 3 manifest e 2 file sorgente 1-50 KB per 200 righe) e senza GitHub token incontra il rate limit `403`. **Quando serve rigore reale in produzione**, passa ai tool deterministici della stessa suite: **`security-audit-cli` (`sec-audit`)** per audit di sicurezza multi-agente con hard gate su disco e output SARIF, **`slopless`** (152 regole anti-AI-slop), **`l0-git`** (36 gate di igiene repo) e **`naso`** per monitoraggio esposizione breach."
       ],
       "suggest": [
-        "ai-dependency-guard-slopsquatting-github-action",
-        "git-flare-coordinamento-agenti-coding-merge-queue",
-        "workflow-sviluppo-ai-deterministico-anti-vibecoding"
+        "security-audit-cli-macchina-stati-hard-gate-mcp",
+        "slopless-152-regole-lexical-scoping-provenance",
+        "l0-git-36-gate-igiene-repo-deterministici",
+        "naso-monitoraggio-esposizione-breach-self-hosted",
+        "git-flare-coordinamento-agenti-coding-merge-queue"
       ]
     },
     {
@@ -26390,8 +26392,8 @@
         "limiti ha misurato"
       ],
       "answers": [
-        "**GLM-OCR-ita** (v1.5.0, MIT, pesi 8-bit MLX `1,2 GB` contro `2,7 GB` dell'originale, `2,10 GB` RAM di picco e `72 tok/s` su M4 16 GB) combina un fine-tuning LoRA rank-8 fuso nei pesi con tre meccanismi di harness: **lettura nativa del text layer PDF** quando supera 4 check di integrità (evitando OCR inutile), **loop retry** (penalità `1.1` / `1.3` sui campi a caselle come codici fiscali) e **bande top-16% / bottom-14%** per intestazioni e piè di pagina. Su **XFUND IT** sale da `74,6%` a **`79,9%`**, su `ocr-bench` da `83,7%` a **`96,6%`**, su Omni Parse Bench da `56,0%` a **`77,2%`** (e su 100 pagine batte MiniCPM-OCR, PaddleOCR-VL e Xiaomi-OCR-0: `89,6%` vs `76,8%`/`74,5%`/`72,9%`).",
-        "Limiti misurati e pubblicati nel ledger: su **cinese a pagina intera** peggiora (`-4,8` edit distance, recuperabile con `--regions`), le **pagine ruotate di 90 gradi** vanno raddrizzate prima, le **fatture** non sono ancora nel benchmark formale, e sui PDF con testo disegnato come path/immagine il text layer non contiene quel testo (usa `--mode ocr`). Esiste anche il build GGUF per `llama.cpp`, non dimostrato equivalente all'MLX."
+        "**GLM-OCR-ita** (v1.5.0, MIT, 8-bit MLX `1,2 GB` contro `2,7 GB` bf16, `2,10 GB` RAM di picco, `72 tok/s` su M4 16 GB) unisce un fine-tuning LoRA rank-8 fuso nei pesi a tre livelli di harness: **text layer PDF** (usato se supera 4 check di integrità), **loop retry** (penalità `1.1`/`1.3` sui campi a caselle) e **bande top-16% / bottom-14%** per intestazioni e piè di pagina.\n\n**Benchmark ufficiali v1.5.0 (M4 16 GB, 95% CI):**\n- **XFUND IT (50 moduli reali):** `74,6%` -> **`79,9%`** (`+2,2` dalle bande)\n- **ocr-bench-v1 (50 stress):** `83,7%` -> **`96,6%`**\n- **Omni Parse Bench (80 PDF):** `56,0%` -> **`77,2%`**\n- **200 lettere unseen IT/EN:** `92,4%` -> **`96,1%`**\n- **XFUND DE/ES/FR/PT:** tutti migliorati (`+2,5` / `+3,8` / `+4,0` / `+3,2`); DocAtlas `98,3%`, SROIE `92,0%`.",
+        "**Comparazione su 100 pagine contro altri modelli OCR:** **GLM-OCR-ita v1.5.0 `89,6%`** (solo modello `84,2%`) vs **MiniCPM-OCR 1.0 con stesso harness `83,1%`** (`76,8%` solo), **PaddleOCR-VL-1.6 `74,5%`**, **Xiaomi-OCR-0 `72,9%`** (nota metodologica: i rivali sono stati eseguiti a pagina intera su `llama.cpp` senza il loro layout detector, e su XFUND puro MiniCPM-OCR non è statisticamente separabile).\n\n**Limiti misurati nel ledger:** peggiora sul **cinese a pagina intera** (`-4,8` edit distance, recuperabile con `--regions`), le **pagine ruotate di 90 gradi** vanno raddrizzate prima, le **fatture** non sono ancora nel benchmark formale, sui PDF con testo disegnato come path va forzato `--mode ocr`, e il build GGUF per `llama.cpp` non è dimostrato equivalente all'MLX."
       ],
       "suggest": [
         "silicondev-fine-tuning-lora-dpo-mlx-apple-silicon",
@@ -26622,8 +26624,8 @@
         "senza montare il socket docker"
       ],
       "answers": [
-        "**Secure Proxy Manager (SPM)** (MIT, immagini GHCR firmate `cosign` per `amd64`/`arm64`) è un forward proxy egress self-hosted in Docker Compose composto da **Squid** (`:3128`), un **WAF in Go via ICAP** (`:1344`, 179 regole richiesta + 5 risposta + OWASP CRS PL1, **fail-closed** `WAF_FAIL_OPEN=0`), **dnsmasq** come DNS sinkhole (`0.0.0.0`/`::`), backend Go/SQLite (`127.0.0.1:5001`) e UI React (`:8443`). Nessun container monta il socket Docker: i reload passano da file trigger nella directory `./config` osservati da watchdog interni.",
-        "Su HTTPS supporta sia l'**ispezione SNI senza decifratura** (con controllo SSRF/DGA/typosquatting e fingerprint **JA4**, senza installare CA sui client) sia lo **SSL bump** opzionale, oltre a modalità **default-deny allowlist** e `spm-mcp` (read-only di default). Ogni PR passa da `make adversarial` su 5 piani reali: block matrix (41 casi), API attacker (18 casi), latenza k6 (< 800 ms p95), config matrix e resilienza fail-closed a WAF spento."
+        "**Secure Proxy Manager (SPM)** (v3.45+, MIT, immagini GHCR firmate `cosign` per `amd64`/`arm64`) è un forward proxy egress self-hosted in Docker Compose con 5 servizi core + 1 opzionale: **`proxy`** (Ubuntu 26.04 `squid-openssl` `:3128`), **`waf`** (Go ICAP `:1344`, 179 regole richiesta + 5 risposta + 6 euristiche + OWASP CRS PL1, **fail-closed** `WAF_FAIL_OPEN=0`), **`dns`** (`dnsmasq` sinkhole `0.0.0.0`/`::`), **`backend`** (Go/chi/SQLite `127.0.0.1:5001`), **`web`** (nginx+React `:443/:8443`) e **`tailscale`** (`--profile tailscale`). Nessun container monta il socket Docker: i reload passano da file trigger in `./config` (`.reload-squid`, `.reload-dns`, `.clear-cache`).\n\n```bash\ncurl -fsSL https://raw.githubusercontent.com/fabriziosalmi/secure-proxy-manager/main/deploy/install.sh | sudo bash\n```",
+        "Su HTTPS supporta sia l'**ispezione SNI senza decifrare** (SSRF/DGA/typosquatting + fingerprint **JA4**, senza CA sui client) sia lo **SSL bump** opzionale, oltre a **default-deny allowlist**, **proxy login** dedicato (`407` con bcrypt separato dalla UI, fail-closed `403` senza credenziali), policy di accesso (fasce orarie UTC, banda, SafeSearch, blocco estensioni), log con durata per richiesta + feed WebSocket + audit log a 365 giorni e alert cifrati AES-256-GCM (webhook, Gotify, Telegram, ntfy, Teams) con digest 10 min. L'integrità SQLite è verificata con `PRAGMA quick_check` al boot e `PRAGMA integrity_check` dopo 30s (`/readyz` 503 su errore). Include **`spm-mcp 0.5.0`** (PyPI, generato da OpenAPI, read-only di default, `confirm: true` per delete) e gate CI `make adversarial` su 5 piani reali (41 casi block matrix, 18 API attacker, k6 p95 < 800 ms, config matrix e resilienza a WAF spento)."
       ],
       "suggest": [
         "flareover-stack-sovrano-eu-wireguard-garage",
@@ -26730,6 +26732,240 @@
         "agssh-verifica-deterministica-air-gap-siti-statici",
         "speedmate-cache-wordpress-beast-mode-limiti",
         "cos-e-mcp-model-context-protocol"
+      ]
+    },
+    {
+      "id": "repo-certmate-agent-rag-locale-slash-command-fly-io",
+      "slug": "certmate-agent-rag-locale-slash-command-fly-io",
+      "question": "Come funziona certmate-agent con RAG locale, slash command deterministici e deploy su Fly.io?",
+      "vertical": "ai",
+      "keywords": [
+        "certmate-agent rag locale",
+        "slash command deterministici fly.io",
+        "certmate-agent docs_search index.json.gz",
+        "certmate-agent agent_admin_token reindex",
+        "certmate-agent deploy fly.io bootstrap sha256",
+        "certmate-agent fallback openrouter circuit breaker"
+      ],
+      "answers": [
+        "**certmate-agent** (FastAPI + web component vanilla via SSE) è un assistente dedicato alla sola documentazione di CertMate: **non si collega a nessuna istanza CertMate attiva e non detiene credenziali** (dalla 0.2.0 il mapping live è stato rimosso perché CertMate espone il proprio server MCP). Espone un solo tool (`docs_search`) sopra un indice gzippato locale `docs_index/index.json.gz` (~2 MB per 271 chunk) con cosine ranking in pure Python senza vector DB, più slash command deterministici (`/help`, `/docs <query>`, `/reindex`) che saltano l'LLM rispondendo in meno di 200 ms.\n\n```bash\npython -m agent.rag.indexer\npython -m agent.main\n```",
+        "Di default usa LM Studio (`google/gemma-4-e2b` per chat, `text-embedding-embeddinggemma-300m` per embedding; se il modello thinking restituisce risposte vuote, alza `AGENT_MAX_TOKENS` a 2048+ o passa a `qwen/qwen3-8b`), con fallback opzionale su OpenRouter protetto da circuit breaker e persistenza opzionale in SQLite (`AGENT_PERSIST_CONVERSATIONS=true`). `/reindex` richiede `AGENT_ADMIN_TOKEN` (header `X-Agent-Admin`, confronto constant-time). In produzione su Fly.io l'indice viene ricostruito ogni lunedì via GitHub Actions e verificato al cold start con `AGENT_INDEX_BOOTSTRAP_SHA256`."
+      ],
+      "suggest": [
+        "certmate-tools-stack-astro-peculiar-x509-no-upload",
+        "certmate-agent-assistente-documentazione",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-certmate-tools-stack-astro-peculiar-x509-no-upload",
+      "slug": "certmate-tools-stack-astro-peculiar-x509-no-upload",
+      "question": "Qual è lo stack di certmate-tools e come si aggiunge un nuovo tool client-side senza upload?",
+      "vertical": "security",
+      "keywords": [
+        "stack di certmate-tools",
+        "aggiunge un nuovo tool",
+        "tool client-side senza upload",
+        "stack certmate-tools astro",
+        "peculiar x509 senza upload",
+        "certmate-tools tailwind v4 oxide typescript"
+      ],
+      "answers": [
+        "**certmate-tools** è una raccolta di utility online per TLS, certificati SSL, ACME, domini e DNS progettata con approccio **privacy-first, client-side e zero upload**: tutto il parsing crittografico gira nel browser usando `@peculiar/x509` e la Web Crypto API, così certificati e chiavi non lasciano mai la macchina dell'utente. Lo stack è **Astro 6** (SSG con routing file-based: una cartella per tool = un URL = una keyword), **Tailwind v4** (engine Oxide) e **TypeScript strict**.\n\n```bash\nnpm install && npm run dev\n# Apre il server locale su http://localhost:4321\n```",
+        "La struttura separa `src/layouts/` (shell comuni), `src/components/` (Header, Footer, primitive), `src/pages/<tool-slug>/index.astro` (uno per strumento), `src/lib/` (parser client-side e helper crittografici) e `src/data/tools.ts` (registro dei tool). Per aggiungere un nuovo strumento bastano tre passi: creare `src/pages/<tool-slug>/index.astro`, registrarlo in `src/data/tools.ts` e usare `Layout.astro` mantenendo il pattern above-the-fold e zero upload. Il repo ha CI, CodeQL e OpenSSF Scorecard attivi."
+      ],
+      "suggest": [
+        "certmate-agent-rag-locale-slash-command-fly-io",
+        "certmate-tools-strumenti-tls-online",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-cloudflare-backup-actions-zone-dns-json-privato",
+      "slug": "cloudflare-backup-actions-zone-dns-json-privato",
+      "question": "Come funziona cloudflare-backup-actions per il backup schedulato di zone e record DNS Cloudflare in JSON?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "funziona cloudflare-backup-actions",
+        "backup schedulato di zone",
+        "zone e record dns",
+        "record dns cloudflare in json",
+        "cloudflare in json",
+        "zones.yml records.yml",
+        "cloudflare_api_token repo privato",
+        "cron 0 2 utc",
+        "workflow sequenziale cloudflare-backup-actions"
+      ],
+      "answers": [
+        "**cloudflare-backup-actions** automatizza via GitHub Actions il backup periodico di tutte le zone e dei record DNS di un account Cloudflare in file JSON versionati dentro un **repository GitHub privato**. L'esecuzione è sequenziale in due workflow separati: prima gira `zones.yml` (di default via cron `'0 2 * * *'` alle 02:00 UTC o `workflow_dispatch`), poi `records.yml` parte automaticamente solo quando il backup delle zone ha completato con successo.\n\n```yaml\non:\n  schedule:\n    - cron: '0 2 * * *'\n  workflow_dispatch:\n```",
+        "Requisito di sicurezza critico: il fork del repository **deve essere impostato subito su Private**, altrimenti tutte le zone e i record DNS finiscono esposti pubblicamente. L'autenticazione usa il secret `CLOUDFLARE_API_TOKEN`, preferibilmente un token custom con permessi di sola lettura limitati alle zone da salvare (principio del minimo privilegio). Nota sul perimetro: il workflow gestisce solo il backup in formato JSON, mentre l'eventuale restore su Cloudflare richiede uno script separato."
+      ],
+      "suggest": [
+        "security-audit-cli-macchina-stati-hard-gate-mcp",
+        "zonecontrol-yaml-multi-dominio-cloudflare",
+        "cos-e-gitops"
+      ]
+    },
+    {
+      "id": "repo-newsgator-docker-lm-studio-modalita-generate-serve",
+      "slug": "newsgator-docker-lm-studio-modalita-generate-serve",
+      "question": "Come si esegue Newsgator in Docker con LM Studio o OpenAI e quali modalità generate/serve/both supporta?",
+      "vertical": "ai",
+      "keywords": [
+        "newsgator docker lm studio",
+        "modalita generate serve both interval",
+        "newsgator host.docker.internal phi-4-mini-instruct",
+        "newsgator docs github pages rss italiano",
+        "newsgator llm_provider openai porta 8080",
+        "esegue newsgator docker"
+      ],
+      "answers": [
+        "**Newsgator** raccoglie feed RSS, raggruppa gli articoli simili per contenuto, li traduce e riscrive in italiano in stile giornalistico tramite LLM (**LM Studio** di default con `phi-4-mini-instruct` su `http://localhost:1234/v1`, oppure **OpenAI** via `LLM_PROVIDER=openai` e `OPENAI_API_KEY`) e salva l'edizione HTML in stile quotidiano più il feed RSS nella cartella `docs/`, pronta per essere servita localmente o pubblicata su GitHub Pages.\n\n```bash\ndocker build -t newsgator .\ndocker run -p 8080:8080 -e LLM_PROVIDER=\"lmstudio\" newsgator --mode both --interval 24\n```",
+        "Il container supporta tre modalità operative tramite `--mode`: `generate` (solo generazione in `docs/` senza web server), `serve` (serve i contenuti già generati sulla porta `8080`) e `both --interval <ore>` (rigenerazione periodica + serving continuo). Da Docker il container contatta LM Studio su `host.docker.internal:1234`: funziona out-of-the-box su macOS/Windows, mentre su Linux va aggiunto `--add-host=host.docker.internal:host-gateway` (o `--network host`). Limiti noti: ottimizzato per italiano, massimo 5 articoli per categoria di default e contesto limitato a 32K token su `phi-4`."
+      ],
+      "suggest": [
+        "proxmox-lxc-autoscale-ml-isolationforest-pct-systemd",
+        "newsgator-giornale-da-feed-rss-llm",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-nginx-waf-ai-isolation-forest-regole-ssh",
+      "slug": "nginx-waf-ai-isolation-forest-regole-ssh",
+      "question": "Come genera e distribuisce regole WAF nginx-waf-ai con Isolation Forest, Random Forest e SSH rollback?",
+      "vertical": "security",
+      "keywords": [
+        "genera e distribuisce regole",
+        "regole waf nginx-waf-ai",
+        "isolation forest random forest",
+        "ssh rollback",
+        "nginx-waf-ai isolation forest",
+        "cli.py train deploy",
+        "limitazioni auth login"
+      ],
+      "answers": [
+        "**nginx-waf-ai** è una pipeline Python 3.10+ (FastAPI + Redis + scikit-learn) che raccoglie richieste HTTP dai nodi nginx (`src/traffic_collector.py`), rileva minacce combinando **Isolation Forest** (anomalie non supervisionate) e **Random Forest** (classificazione di SQLi, XSS e brute force in `src/ml_engine.py`), genera regole nginx `deny`/`allow` (`src/waf_rule_generator.py`) e le distribuisce via **SSH** con backup preventivo e rollback automatico se il reload fallisce (`src/nginx_manager.py`).\n\n```bash\ndocker-compose up -d\npython cli.py train --training-data data/sample_training_data.json --model-output models/waf_model.joblib\n```",
+        "Lo stack Docker Compose avvia API (porta `8000`), Control Panel (`8090`), Redis (`6379`), Prometheus (`9090`), Grafana (`3080`), Loki (`3100`) e due nodi nginx di test (`8081`/`8082`). L'API usa JWT con ruoli RBAC (`Admin`, `Operator`, `Viewer`) e offre anche una CLI (`cli.py serve|train|collect|generate-rules|deploy|status`). Limitazioni note e dichiarate: il progetto è early-stage, `/auth/login` e `/auth/api-key` sono commentati nel sorgente (si usano le credenziali default o `/auth/users`), mancano WebSocket e MLflow, e il rollback richiede accesso SSH diretto ai nodi nginx."
+      ],
+      "suggest": [
+        "proxmox-lxc-autoscale-ml-isolationforest-pct-systemd",
+        "cloudflare-backup-actions-zone-dns-json-privato",
+        "cos-e-un-waf-web-application-firewall"
+      ]
+    },
+    {
+      "id": "repo-pdf-ocr-flask-tesseract-poppler-docker-hardening",
+      "slug": "pdf-ocr-flask-tesseract-poppler-docker-hardening",
+      "question": "Come funziona pdf-ocr con Flask, Poppler, Tesseract e quali limiti di sicurezza ha in Docker?",
+      "vertical": "ai",
+      "keywords": [
+        "pdf-ocr con flask poppler",
+        "limiti di sicurezza ha in docker",
+        "tesseract e quali limiti",
+        "docker read-only cap-drop",
+        "secret_key werkzeug",
+        "pdf-ocr easyocr paddleocr 2.x pyocr"
+      ],
+      "answers": [
+        "**pdf-ocr** è una web app Flask single-module (`app.py`, porta `8011`, Python 3.11+) che converte PDF scansionati in **DOCX, TXT, Markdown o HTML** seguendo la pipeline `PDF -> Poppler (PNG) -> motore OCR -> testo`. Supporta Tesseract di default e opzionalmente **EasyOCR**, **PyOCR** e **PaddleOCR 2.x** (pinnato sotto 3.0 per compatibilità API), con qualità 300/600 DPI, preprocessing opzionale (grayscale, sharpen, contrasto, Otsu), stato task su filesystem multi-worker safe e memoria limitata via `RENDER_BATCH_SIZE=4`, `MAX_UPLOAD_MB=64` e `MAX_PAGES=200`.\n\n```bash\ndocker run -d -p 8011:8011 -e SECRET_KEY=\"$(python -c 'import secrets; print(secrets.token_hex(32))')\" \\\n  -v \"$PWD/uploads:/app/uploads\" --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \\\n  ghcr.io/fabriziosalmi/pdf-ocr:latest\n```",
+        "L'app rifiuta di avviarsi senza `SECRET_KEY` (a meno di `FLASK_ENV=development`, mai da usare in deploy perché abilita il debugger Werkzeug) e lega ogni conversione alla sessione browser che l'ha avviata, con cancellazione pulita al confine di pagina e cleanup automatico ogni ora. Scelte dichiarate: **niente autenticazione né rate limiting integrati** (va esposta solo su rete privata o dietro reverse proxy autenticante, poiché Poppler e Tesseract parsano input non fidato) e nessuna preservazione del layout DOCX o deskew OpenCV."
+      ],
+      "suggest": [
+        "newsgator-docker-lm-studio-modalita-generate-serve",
+        "glm-ocr-ita-ocr-italiano-8bit-mlx-benchmark",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-proxmox-lxc-autoscale-ml-isolationforest-pct-systemd",
+      "slug": "proxmox-lxc-autoscale-ml-isolationforest-pct-systemd",
+      "question": "Come funziona proxmox-lxc-autoscale-ml con IsolationForest, tre servizi systemd e pct set senza riavvio?",
+      "vertical": "proxmox",
+      "keywords": [
+        "funziona proxmox-lxc-autoscale-ml",
+        "proxmox-lxc-autoscale-ml con isolationforest",
+        "tre servizi systemd",
+        "pct set senza riavvio",
+        "lxcfs loadavg",
+        "lxc_monitor lxc_autoscale_ml lxc_autoscale_api",
+        "proxmox-lxc-autoscale-ml min_confidence circuit breaker"
+      ],
+      "answers": [
+        "**proxmox-lxc-autoscale-ml** scala CPU e RAM dei container LXC su Proxmox VE 8 (Debian 12, Python 3.11-3.13) tramite `pct set` senza riavviare i container, usando **tre servizi systemd disaccoppiati** che condividono solo `/var/log/lxc_metrics.json`: `lxc_monitor.service` raccoglie le metriche via `pct exec` (mantenendo gli ultimi 1000 cicli con write atomico), `lxc_autoscale_ml.service` addestra un **IsolationForest** per singolo container a ogni ciclo e `lxc_autoscale_api.service` (gunicorn su porta `5000`) esegue i comandi `pct` come liste di argomenti senza shell.\n\n```bash\nsystemctl status lxc_autoscale_api.service lxc_monitor.service lxc_autoscale_ml.service\ncurl -s http://127.0.0.1:5000/health/check\n```",
+        "Il modello muove le risorse di uno step alla volta tra floor e ceiling usando `min_confidence` (distanza dal boundary mappata 0-100), circuit breaker per container, `dry_run: true` per simulazione e metriche Prometheus su `/metrics`. Prerequisito operativo chiave: abilitare `-l` in `/lib/systemd/system/lxcfs.service` per avere il `loadavg` corretto per container. Sicurezza: l'API di default è senza autenticazione e ascolta su tutte le interfacce; imposta `server.host: 127.0.0.1` o abilita l'autenticazione via header `X-API-Key` (il parametro `?api_key=` è stato rimosso nella 1.4.0). Non fa resize automatico dei dischi, non migra tra nodi e `/proc/diskstats` riflette i dischi dell'host."
+      ],
+      "suggest": [
+        "proxmox-cluster-balancer-suggerimenti-migrazione-lxc",
+        "nginx-waf-ai-isolation-forest-regole-ssh",
+        "cos-e-proxmox-ve"
+      ]
+    },
+    {
+      "id": "repo-scanprivacy-audit-gdpr-eprivacy-sarif-attestation",
+      "slug": "scanprivacy-audit-gdpr-eprivacy-sarif-attestation",
+      "question": "Come funziona scanprivacy per audit passivi GDPR, ePrivacy e AI Act con evidence digest, SARIF e cosign?",
+      "vertical": "security",
+      "keywords": [
+        "scanprivacy audit passivi gdpr",
+        "eprivacy ai act sarif cosign",
+        "scanprivacy consent-pass refusal pass",
+        "scanprivacy sarif cosign keyless attestation",
+        "scanprivacy egress proxy ssrf serve api key",
+        "scanprivacy diff verify evidence digest"
+      ],
+      "answers": [
+        "**scanprivacy** è un motore deterministico (CLI e HTTP API su `scanprivacy serve`) per osservazione passiva di conformità **GDPR, ePrivacy e AI Act**: dato un URL, visita il sito come primo visitatore tramite Chromium (`scanprivacy install-browser` obbligatorio dopo l'installazione), confronta ciò che la privacy policy dichiara con i recipienti realmente contattati (`PM-DIS-01`) e produce grafo, inventario Art. 30, report Markdown/PDF multilingua (EN/IT) e **SARIF 2.1.0** ancorato alla riga di codice del repository.\n\n```bash\nscanprivacy scan https://example.org --pages 5 --pdf report.pdf --json evidence.json\nscanprivacy verify evidence.json && scanprivacy diff before.json after.json\n```",
+        "Principi architetturali chiave: regole generiche e fatti separati in YAML (`knowledge/vendors.yml`, `knowledge/consent.yml`), postura fail-closed (sito irraggiungibile = `INCONCLUSIVE`), verifica anti-SSRF a tre livelli con egress proxy locale e blocco di `serve` fuori da loopback senza `SCANPRIVACY_API_KEY`. Include anche `scanprivacy consent-pass` (documento separato che testa il rifiuto documentato su CMP note senza mai cliccare alla cieca), controllo passivo della superficie identity (IdP contattati, `HttpOnly`/`Secure` sui cookie di sessione, login form) e firma crittografica in-toto + **cosign keyless** verificabile con `scanprivacy verify-attestation`."
+      ],
+      "suggest": [
+        "tanstack-compromise-checker-dead-mans-switch-remediation-ci",
+        "agssh-verifica-deterministica-air-gap-siti-statici",
+        "progetti-open-source-fabrizio-salmi"
+      ]
+    },
+    {
+      "id": "repo-security-audit-cli-macchina-stati-hard-gate-mcp",
+      "slug": "security-audit-cli-macchina-stati-hard-gate-mcp",
+      "question": "Come impone security-audit-cli (sec-audit) gate deterministici, separazione dei ruoli e verifiche su disco negli audit AI?",
+      "vertical": "security",
+      "keywords": [
+        "security-audit-cli sec-audit gate deterministici",
+        "sec-audit separazione ruoli hunter verifier",
+        "sec-audit artifact-promote sha256 drift",
+        "sec-audit mcp sarif manifest.sha256",
+        "sec-audit demo 22 step"
+      ],
+      "answers": [
+        "**security-audit-cli (`sec-audit`)** è un singolo binario Go 1.24+ (solo standard library, zero dipendenze esterne) che trasforma un audit di sicurezza eseguito da agenti AI in una **macchina a stati a 6 fasi con hard gate su disco**: gli agenti propongono, il binario decide. Ogni citazione `file:line` viene aperta con `os.OpenRoot` e verificata contro il numero reale di righe, i ruoli sono rigidamente separati con `agent_id` monouso (`verifier != hunter`, `record_verifier != hunter, verifier`) e ogni file revisionato è pinnato via SHA-256 così `validate`, `status` e `render` rifiutano su qualsiasi drift.\n\n```bash\nsec-audit demo\nsec-audit validate --output-dir ./run --fail-on high\n```",
+        "Le prove passano da `scratch/` ad `artifacts/` tramite `artifact-promote` con copia descriptor-based in 11 step (`os.Root`, `O_NOFOLLOW`, `nlink == 1`, doppio `fstat`, nessun symlink o FIFO); il parser JSON rifiuta chiavi duplicate a qualsiasi profondità. CLI e server MCP (`sec-audit mcp`, con `sec-audit setup claude|cursor|claude-desktop`) sono generati dallo stesso registro, più estensione VS Code. L'output include `REPORT.md`, `FINDINGS-DETAIL.md`, `NEEDS-VALIDATION.md`, `findings.sarif` (SARIF 2.1.0), advisory `advisories/GHSA-*.md` e `manifest.sha256`. Su Apple M4 `sec-audit demo` (22 step, 4 invii invalidi bloccati) gira in 351 ms mediani."
+      ],
+      "suggest": [
+        "scanprivacy-audit-gdpr-eprivacy-sarif-attestation",
+        "l0-graph-grafo-codice-deterministico-blast-radius",
+        "workflow-sviluppo-ai-deterministico-anti-vibecoding"
+      ]
+    },
+    {
+      "id": "repo-tanstack-compromise-checker-dead-mans-switch-remediation-ci",
+      "slug": "tanstack-compromise-checker-dead-mans-switch-remediation-ci",
+      "question": "Quali 8 controlli esegue tanstack-compromise-checker e come si ferma il dead-man's switch prima di revocare i token?",
+      "vertical": "security",
+      "keywords": [
+        "8 controlli esegue tanstack-compromise-checker",
+        "ferma il dead-man's switch",
+        "prima di revocare i token",
+        "dead-man switch gh-token-monitor",
+        "tanstack-compromise-checker cve-2026-45321 ghsa",
+        "tanstack-compromise-checker docker github action exit code 2"
+      ],
+      "answers": [
+        "**tanstack-compromise-checker** rileva gli indicatori dell'attacco supply-chain npm su `@tanstack/*` (**CVE-2026-45321 / GHSA-g7cv-rxg3-hmpx**, 84 versioni malevole su 42 pacchetti) tramite lo stesso motore in tre formati: script Bash (`check.sh`), immagine Docker multi-arch (`ghcr.io/fabriziosalmi/tanstack-compromise-checker:1`) con attestazione SLSA e GitHub Action. Esegue **8 controlli**: dead-man's switch (`gh-token-monitor.sh`, LaunchAgents/systemd), persistenza (rc, cron, `core.hooksPath`), esposizione credenziali, connessioni TCP di processi `node`, `package.json`/lockfile, `node_modules` (con `--online` interroga GHSA e `time[<version>]` su npm), hint su workflow GitHub Actions e IOC Mini Shai-Hulud (`router_init.js`, `tanstack_runner.js`, `@tanstack/setup`).\n\n```bash\nsha256sum -c check.sh.sha256 && bash check.sh --online --json > findings.json\n```",
+        "Exit code: `0` pulito, `1` warning, `2` IOC presenti, `3` errore uso. Famiglie colpite: `@tanstack/router`, `react-router`, `history`, `start`, `eslint-plugin-router`; pulite invece `react-query`, `react-table`, `react-virtual`, `form` e `store`. **Regola critica di remediation**: non revocare mai il token GitHub prima di aver fermato il daemon (`launchctl bootout gui/$UID ~/Library/LaunchAgents/com.user.gh-token-monitor.plist` su macOS 14+ o `systemctl --user stop gh-token-monitor` su Linux) e rimosso `~/.local/bin/gh-token-monitor.sh`, perché il dead-man's switch esegue `rm -rf ~/` appena il token viene invalidato."
+      ],
+      "suggest": [
+        "pdf-ocr-flask-tesseract-poppler-docker-hardening",
+        "tanstack-compromise-checker",
+        "ai-dependency-guard-slopsquatting-github-action"
       ]
     }
   ],
