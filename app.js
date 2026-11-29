@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:21fb251de892235a */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:8538560f2f49c782 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -34,10 +34,13 @@
   let groundPromise = null;
   let visualsPromise = null;
 
+  const BASE = document.documentElement.dataset.base || '';
+  const engine = FabEngine.create();
+
   function fetchJson(file, required, verKey) {
     const key = verKey || file.replace(/\.json$/, '');
     const v = DATA_VERS[key];
-    const url = v ? file + '?v=' + v : file;
+    const url = BASE + (v ? file + '?v=' + v : file);
     const opts = v ? {} : { cache: 'no-cache' };
     return fetch(url, opts).then(r => {
       if (!r.ok) throw new Error(file + ' HTTP ' + r.status);
@@ -76,6 +79,7 @@
     if (groundPromise) return groundPromise;
     groundPromise = fetchJson('ground.json', false).then(g => {
       GROUND = (g && g.entries) || [];
+      engine.setData({ ground: GROUND });
     });
     return groundPromise;
   }
@@ -92,328 +96,20 @@
     return visualsPromise;
   }
 
-  /* ---------- text normalization & fuzzy matching ---------- */
+  /* ---------- pure zero-DOM matching & dialogue engine (engine.js) ---------- */
 
-  const STOPWORDS = new Set(('il lo la i gli le un uno una di a da in con su per tra fra e o ma se che chi cosa come dove quando quanto ' +
-    'perche non mi ti si ci vi ne del della dei delle dello degli al allo alla ai agli alle sul sullo sulla sui sugli sulle nel nella nei ' +
-    'sono sei e siamo siete ho hai ha abbiamo avete hanno posso puoi puo vorrei voglio sapere dimmi parlami spiegami raccontami esiste esistono ' +
-    'c è ce cos cose cioe questo questa questi queste quello quella mio mia tuo tua suo sua piu meno molto poco anche ancora gia solo cose roba ' +
-    'the a an of to is are was were be been what who how why when where and or me my your tell about does do can could would please').split(/\s+/));
+  const norm = FabEngine.norm;
+  const expandEnTokens = FabEngine.expandEnTokens;
+  const cardEntry = FabEngine.cardEntry;
+  const scoreEntry = FabEngine.scoreEntry;
+  const threadStack = engine.threadStack;
+  let ctxEntry = null;
 
-  function norm(s) {
-    return s.toLowerCase()
-      .normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .replace(/[^a-z0-9\s-]/g, ' ')
-      .replace(/[-\s]+/g, ' ')
-      .trim();
-  }
-
-  const VOCAB = new Set();
-
-  function buildVocab() {
-    VOCAB.clear();
-    const sources = (DB && DB.entries ? DB.entries : [])
-      .concat(DB && DB.smalltalk ? DB.smalltalk : [])
-      .concat(COMMANDS || []);
-    for (const item of sources) {
-      for (const kw of (item.keywords || [])) {
-        for (const w of norm(kw).split(' ')) if (w.length >= 3 && !STOPWORDS.has(w)) VOCAB.add(w);
-      }
-      if (item.question) {
-        for (const w of norm(item.question).split(' ')) if (w.length >= 3 && !STOPWORDS.has(w)) VOCAB.add(w);
-      }
-    }
-  }
-
-  function tokens(s) {
-    const raw = norm(s).split(' ').filter(t => t.length > 1 && !STOPWORDS.has(t));
-    if (!VOCAB.size) return raw;
-    const out = [];
-    for (const t of raw) {
-      out.push(t);
-      if (t.length >= 6 && !VOCAB.has(t)) {
-        for (let k = 2; k <= t.length - 3; k++) {
-          const left = t.slice(0, k), right = t.slice(k);
-          if (STOPWORDS.has(left) && VOCAB.has(right)) {
-            if (!out.includes(right)) out.push(right);
-            break;
-          }
-          if (k >= 3 && VOCAB.has(left) && VOCAB.has(right)) {
-            if (!out.includes(left)) out.push(left);
-            if (!out.includes(right)) out.push(right);
-            break;
-          }
-        }
-      }
-    }
-    return out;
-  }
-
-  // Deterministic EN->IT technical token bridge (mirrored 1:1 in qa.py).
-  const EN_TO_IT = {
-    leaked: 'compromessa', breached: 'compromessa', compromised: 'compromessa',
-    expired: 'scaduto', expiry: 'scadenza', renew: 'rinnovo', renewal: 'rinnovo',
-    certificate: 'certificato', certificates: 'certificati',
-    reduce: 'ridurre', prevent: 'evitare', avoid: 'evitare',
-    hallucinations: 'allucinazioni', hallucination: 'allucinazioni',
-    projects: 'progetti',
-    expose: 'esporre', opening: 'aprire',
-    ports: 'porte', services: 'servizi', without: 'senza',
-    redact: 'redazione', redaction: 'redazione', pii: 'sensibili', parallel: 'parallela',
-    encode: 'codifica', binary: 'binari',
-    archive: 'archiviare', archiving: 'archiviazione', logs: 'log',
-    encryption: 'crittografia', encrypted: 'cifrato',
-    symmetric: 'simmetrica', asymmetric: 'asimmetrica',
-    availability: 'disponibilita',
-    sovereignty: 'sovranita', sovereign: 'sovrano', european: 'europeo',
-    locally: 'locale', private: 'privato',
-    signature: 'firma', verify: 'verificare', downloaded: 'scaricato', slow: 'lento',
-    installation: 'installazione',
-    difference: 'differenza', differences: 'differenze',
-    pros: 'pro', cons: 'contro', attack: 'attacco',
-    protect: 'proteggere',
-    rules: 'regole', inspect: 'ispezione', requests: 'richieste',
-    migration: 'migrazione', replace: 'migrazione',
-    disk: 'disco', locked: 'bloccato', blocked: 'bloccato',
-    strategy: 'strategia', harden: 'hardening', scratch: 'base',
-  };
-
-  function expandEnTokens(toks) {
-    const out = toks.slice();
-    for (const t of toks) {
-      const it = EN_TO_IT[t];
-      if (it && !out.includes(it)) out.push(it);
-    }
-    return out;
-  }
-
-  function bigrams(w) {
-    const out = [];
-    for (let i = 0; i < w.length - 1; i++) out.push(w.slice(i, i + 2));
-    return out;
-  }
-
-  // Sørensen–Dice similarity between two words, for typo tolerance.
-  function dice(a, b) {
-    if (a === b) return 1;
-    if (a.length < 2 || b.length < 2) return 0;
-    const A = bigrams(a), B = new Map();
-    for (const g of bigrams(b)) B.set(g, (B.get(g) || 0) + 1);
-    let hits = 0;
-    for (const g of A) {
-      const n = B.get(g) || 0;
-      if (n > 0) { hits++; B.set(g, n - 1); }
-    }
-    return (2 * hits) / (a.length - 1 + b.length - 1);
-  }
-
-  // True if a and b are within one edit (incl. adjacent transposition).
-  function damerau1(a, b) {
-    if (a === b) return true;
-    let la = a.length, lb = b.length;
-    if (Math.abs(la - lb) > 1) return false;
-    if (la === lb) {
-      const diffs = [];
-      for (let k = 0; k < la; k++) if (a[k] !== b[k]) diffs.push(k);
-      if (diffs.length === 1) return true;
-      return diffs.length === 2 && diffs[1] === diffs[0] + 1 &&
-        a[diffs[0]] === b[diffs[1]] && a[diffs[1]] === b[diffs[0]];
-    }
-    if (la > lb) { [a, b] = [b, a]; [la, lb] = [lb, la]; }
-    let i = 0;
-    while (i < la && a[i] === b[i]) i++;
-    return a.slice(i) === b.slice(i + 1);
-  }
-
-  // Best fuzzy match of one keyword word against the input tokens.
-  function wordBest(w, inputTokens) {
-    let best = 0;
-    for (const t of inputTokens) {
-      if (t === w) return 1;
-      if (t.length > 3 && w.length > 3 && Math.abs(t.length - w.length) <= 3) {
-        const sim = dice(t, w);
-        if (sim >= 0.7) best = Math.max(best, sim * 0.95);
-      }
-      // short-word typos that bigram similarity misses (toen -> token);
-      // first char must match: bash!=hash are different words, not typos
-      if (best < 0.8 && t.length >= 4 && w.length >= 4 && Math.abs(t.length - w.length) <= 1 && t[0] === w[0] && damerau1(t, w)) {
-        best = 0.8;
-      }
-    }
-    return best;
-  }
-
-  function scoreEntry(entry, inputNorm, inputTokens, allowSpaceless) {
-    let score = 0;
-    const inputNoSp = (allowSpaceless && inputNorm) ? inputNorm.replace(/ /g, '') : '';
-    for (const raw of entry.keywords) {
-      const kw = norm(raw);
-      if (!kw) continue;
-      if (kw.includes(' ')) {
-        // Multi-word keyword: exact substring wins (but only for phrases of
-        // at least 5 chars: "up d" must not match inside "backup di");
-        // spaceless match runs only in Pass 2 fallback (fused words like "come tichiami").
-        if (kw.length >= 5 && inputNorm.includes(kw)) { score += 2; continue; }
-        if (allowSpaceless) {
-          const kwNoSp = kw.replace(/ /g, '');
-          if (kwNoSp.length >= 6 && inputNoSp.includes(kwNoSp)) { score += 2; continue; }
-        }
-        const words = [...new Set(kw.split(' ').filter(w => w.length > 1 && !STOPWORDS.has(w)))];
-        if (words.length < 2) continue;
-        let total = 0, all = true;
-        for (const w of words) {
-          const b = wordBest(w, inputTokens);
-          if (!b) { all = false; break; }
-          total += b;
-        }
-        if (all) score += 2 * (total / words.length);
-        continue;
-      }
-      score += wordBest(kw, inputTokens);
-    }
-    return score;
-  }
-
-  // Conversational context (mirrored in qa.py): the last KB entry answered.
-  const CTX_CONFIDENT = 2;  // pass-1 score at/above which context is never consulted
-  const CTX_MIN = 2;        // a contextual candidate must reach this combined score
-  const CTX_CAP = 24;       // max context tokens carried from the previous entry
-  const CTX_MAX_TOKENS = 4; // context applies to follow-up inputs (<= this many content words)
-  let ctxEntry = null;      // last knowledge-base entry served (smalltalk excluded)
-
-  function ctxTokens(entry) {
-    const seen = [];
-    for (const src of [entry.question].concat(entry.keywords)) {
-      for (const t of tokens(src)) if (!seen.includes(t)) seen.push(t);
-    }
-    return seen.slice(0, CTX_CAP);
-  }
-
-  function cardEntry(bc) {
-    return {
-      id: 'cmd/' + bc.id,
-      question: bc.q,
-      keywords: bc.keywords,
-      answers: ['**' + bc.q + '**\n\n```bash\n' + bc.cmd + '\n```\n' + bc.note +
-                '\n\n[Scheda completa dei comandi →](comandi/' + bc.group + '/#' + bc.id + ')'],
-      suggest: bc.related || [],
-      kind: 'command',
-      group: bc.group,
-      cardId: bc.id,
-    };
-  }
-
-  function match(text) {
-    const inputNorm = norm(text);
-    const inputTokens = expandEnTokens(tokens(text));
-    // Refusal layer first: a guard phrase beats every other layer (mirrored in qa.py).
-    // A phrase must be present WHOLE and word-aligned: never the fuzzy scorer,
-    // whose near-misses on two phrases would add up and refuse a victim's question.
-    if (GUARD && GUARD.keywords.some(p => (' ' + inputNorm + ' ').includes(' ' + p + ' '))) return GUARD;
-    // Smalltalk goes last so knowledge-base entries win ties.
-    const pool = DB.entries.concat(DB.smalltalk || []);
-    let best = null, bestScore = 0;
-    for (const entry of pool) {
-      const s = scoreEntry(entry, inputNorm, inputTokens, false);
-      if (s > bestScore) { bestScore = s; best = entry; }
-    }
-    // Pass 2 (fused-word rescue): only when Pass 1 found no match, retry with spaceless
-    // phrase matching so fused Italian queries ("come tichiami ?", "cosèunwaf") resolve
-    // cleanly with zero interference on normal queries.
-    if (!best) {
-      for (const entry of pool) {
-        const s = scoreEntry(entry, inputNorm, inputTokens, true);
-        if (s > bestScore) { bestScore = s; best = entry; }
-      }
-    }
-    // Pre-score direct command cards so a confident command query (e.g. "rm -rf /")
-    // is never hijacked by the previous turn's contextual rescue (mirrored in qa.py).
-    let bc = null, sc = 0;
-    if (COMMANDS.length) {
-      for (const card of COMMANDS) {
-        const s = scoreEntry(card, inputNorm, inputTokens);
-        if (s > sc) { sc = s; bc = card; }
-      }
-    }
-    // Weak direct match + an active thread: retry with the previous entry's
-    // tokens added. A contextual candidate counts only if the NEW input
-    // contributed (combined score > score from context tokens alone).
-    if (ctxEntry && bestScore < CTX_CONFIDENT && sc < CMD_MIN && inputTokens.length <= CTX_MAX_TOKENS) {
-      const extra = ctxTokens(ctxEntry).filter(t => !inputTokens.includes(t));
-      if (extra.length) {
-        const combined = inputTokens.concat(extra);
-        let b2 = null, s2 = 0;
-        for (const entry of DB.entries) {
-          if (entry.id === ctxEntry.id) continue;
-          const comb = scoreEntry(entry, inputNorm, combined);
-          if (comb <= s2 || comb < CTX_MIN) continue;
-          if (comb > scoreEntry(entry, '', extra)) { b2 = entry; s2 = comb; }
-        }
-        // command cards join the contextual rescue (entries win ties)
-        for (const card of COMMANDS) {
-          if (ctxEntry.id === 'cmd/' + card.id) continue;
-          const comb = scoreEntry(card, inputNorm, combined);
-          if (comb <= s2 || comb < CTX_MIN) continue;
-          if (comb > scoreEntry(card, '', extra)) { b2 = cardEntry(card); s2 = comb; }
-        }
-        if (b2 && s2 > bestScore) return b2;
-      }
-    }
-    // Command cards (commands.json): operational one-liners. A card wins only
-    // if it reaches CMD_MIN and STRICTLY beats the KB score (ties favor the KB),
-    // so canonical questions keep routing to their entries. Mirrored in qa.py.
-    // Ground-truth candidate (ground.json): scored here so the card rescue
-    // below can be required to beat it too (a bare tool-name rescue must not
-    // shadow a classic question the ground layer answers properly).
-    let bg = null, sg = 0;
-    for (const g of GROUND) {
-      const s = scoreEntry(g, inputNorm, inputTokens);
-      if (s > sg) { sg = s; bg = g; }
-    }
-    if (COMMANDS.length) {
-      // a card answers when it clearly wins, OR as a rescue when the KB has
-      // nothing at all (bare tool names: hadolint, composerize...) - but the
-      // rescue must also beat the ground-truth candidate
-      if (bc && sc > bestScore &&
-          (sc >= CMD_MIN || (sc >= 1 && sc > sg && bestScore < DB.config.matchThreshold))) {
-        return cardEntry(bc);
-      }
-    }
-    // Ground-truth layer: the classic questions everyone asks an "AI" on day
-    // one. Same contract as the cards: it answers only if it reaches
-    // GROUND_MIN AND strictly beats the KB score (or the KB result is an
-    // encyclopedic deflector), plus the same bare-entity rescue when the KB
-    // has nothing at all. The gate suite runs with ground loaded: no-steal.
-    const kb = (best && bestScore >= DB.config.matchThreshold) ? best : null;
-    if (bg) {
-      const deflector = kb && (kb.id === 'st-cultura-generale' || kb.id === 'st-matematica');
-      if ((sg >= GROUND_MIN && (!kb || sg > bestScore || deflector)) ||
-          (sg >= 1 && !kb)) return bg;
-    }
-    return kb;
-  }
-
-  /* ---------- dialogue acts (dialog.json; Python mirror: dialog.py + traj.py) ---------- */
-
-  const threadStack = [];                   // thread history for the "indietro" act
-
-  function setCtx(entry) {
-    ctxEntry = entry;
-    if (!threadStack.length || threadStack[threadStack.length - 1].id !== entry.id) threadStack.push(entry);
-  }
-
-  // Whole-input match, one leading filler allowed: an act never steals a real question.
-  function detectAct(text) {
-    if (!DIALOG) return null;
-    const n = norm(text);
-    const cands = [n];
-    const sp = n.indexOf(' ');
-    if (sp > 0 && DIALOG.fillers.includes(n.slice(0, sp))) cands.push(n.slice(sp + 1));
-    for (const a of DIALOG.acts) {
-      for (const c of cands) if (a.triggers.includes(c)) return a.id;
-    }
-    return null;
-  }
+  function buildVocab() { engine.buildVocab(); }
+  function tokens(s) { return engine.tokens(s); }
+  function match(text) { return engine.match(text); }
+  function detectAct(text) { return engine.detectAct(text); }
+  function setCtx(entry) { ctxEntry = entry; engine.setCtx(entry); }
 
   const ACT_SKIP = ['```', '- ', '|', '#', '*Te l', '1. ', '['];
   const ACT_CODE = /```[a-z0-9]*\n[\s\S]*?\n```/;
@@ -509,7 +205,8 @@
       if (threadStack.length < 2) ans = fill(T.indietroNone, { q });
       else {
         threadStack.pop();
-        ctx = ctxEntry = threadStack[threadStack.length - 1];
+        ctx = threadStack[threadStack.length - 1];
+        setCtx(ctx);
         ans = fill(T.indietro, { q: ctx.question });
       }
     } else if (act === 'perche') {
@@ -2007,10 +1704,18 @@
         ? { id: 'guard/rifiuto', question: 'rifiuto', keywords: guard.phrases,
             answers: [guard.refusal], suggest: [], kind: 'guard' }
         : null;
+      engine.setData({
+        db: DB,
+        commands: COMMANDS,
+        dialog: DIALOG,
+        guard: GUARD,
+        ports: PORTS,
+        tools: typeof FabTools !== 'undefined' ? FabTools : null,
+      });
       // Self-heal a stale cached index.html that predates the tools.js tag.
       if (typeof FabTools === 'undefined') {
         const s = document.createElement('script');
-        s.src = 'tools.js?v=' + Date.now();
+        s.src = BASE + 'tools.js?v=' + Date.now();
         document.head.appendChild(s);
       }
     } catch (err) {
@@ -2056,6 +1761,8 @@
         if (jumpBtn) jumpBtn.hidden = true;
         sessionTurns.length = 0;
         injAttempts = 0;
+        ctxEntry = null;
+        engine.resetCtx();
         clearSession();
         _crumbReady = false;
         lastUserRow = null;
@@ -2082,15 +1789,34 @@
     }
     formEl.addEventListener('submit', () => enterChatMode());
 
-    const q = new URLSearchParams(location.search).get('q');
+    const params = new URLSearchParams(location.search);
+    if (document.body.classList.contains('is-embed')) {
+      const skinParam = params.get('skin');
+      if (skinParam && ['paper', 'obsidian', 'eink'].includes(skinParam)) {
+        document.documentElement.dataset.skin = skinParam;
+      }
+      const phParam = params.get('placeholder');
+      if (phParam) inputEl.placeholder = phParam.slice(0, 120);
+      window.addEventListener('message', (ev) => {
+        const msg = ev && ev.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'fabgpt:ask' && typeof msg.q === 'string' && msg.q.trim()) {
+          if (streaming && finishStream) finishStream();
+          ask(msg.q.trim().slice(0, 500));
+        } else if (msg.type === 'fabgpt:skin' && ['paper', 'obsidian', 'eink'].includes(msg.skin)) {
+          document.documentElement.dataset.skin = msg.skin;
+        }
+      });
+    }
+    const q = params.get('q');
     const deepEntry = q && DB.entries.find(e => e.id === q || e.slug === q);
     if (deepEntry) {
       if (heroCard) heroCard.classList.add('dismissed');
       ask(deepEntry.question);
-    } else if (q && (tryFastPath(q) || /^\/tools?$/i.test(q.trim()))) {
+    } else if (q && (tryFastPath(q) || /^\/tools?$/i.test(q.trim()) || document.body.classList.contains('is-embed'))) {
       if (heroCard) heroCard.classList.add('dismissed');
       ask(q);
-    } else if (!q) {
+    } else if (!q && !document.body.classList.contains('is-embed')) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '[]');
         if (Array.isArray(saved) && saved.length) {
@@ -2141,4 +1867,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:21fb251de892235a | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:8538560f2f49c782 | https://chat.fabriziosalmi.com/ */

@@ -364,5 +364,30 @@ ok(T.detect('come difendersi da prompt injection?') === null, 'AI Guard: no fals
 ok(T.detect('what is prompt injection?') === null, 'AI Guard: no false positive on EN conceptual question');
 ok(T.detect('how to defend against jailbreak?') === null, 'AI Guard: no false positive on EN defense question');
 
+/* Pure zero-DOM FabEngine (engine.js) Node.js tests */
+const FabEngine = require('./engine.js');
+const faqIdx = JSON.parse(readFileSync('./faq-index.json', 'utf8'));
+const cmdsJson = JSON.parse(readFileSync('./commands.json', 'utf8'));
+const dlgJson = JSON.parse(readFileSync('./dialog.json', 'utf8'));
+const grdJson = JSON.parse(readFileSync('./guard.json', 'utf8'));
+const eng = FabEngine.create({
+  db: faqIdx,
+  commands: cmdsJson.cards || [],
+  dialog: dlgJson,
+  guard: grdJson.phrases ? { id: 'guard/rifiuto', question: 'rifiuto', keywords: grdJson.phrases, answers: [grdJson.refusal], suggest: [], kind: 'guard' } : null,
+  ports,
+  tools: T,
+});
+const eqTool = eng.query('10.0.0.0/22');
+ok(eqTool && eqTool.layer === 'tool' && eqTool.fastPath && eqTool.fastPath.kind === 'subnet', 'FabEngine.query: routes CIDR to deterministic tool layer');
+const eqKb = eng.query("Cos'è Proxmox VE?");
+ok(eqKb && eqKb.layer === 'kb' && eqKb.entry && eqKb.entry.slug === 'cos-e-proxmox-ve', 'FabEngine.query: matches KB entry zero-DOM');
+const eqEn = eng.query('my ssl certificate expired');
+ok(eqEn && eqEn.entry && eqEn.entry.id === 'certificato-scaduto', 'FabEngine.query: EN->IT bridge works in Node');
+const eqFused = eng.match('come tichiami ?');
+ok(eqFused && /chi-sei|identita|st-chi-sei/i.test(eqFused.id), 'FabEngine.match: Pass 2 spaceless rescue works', eqFused?.id);
+ok(eng.detectAct('esempio') === 'esempio', 'FabEngine.detectAct: detects dialogue act');
+ok(eng.suggest('proxmox', 3).length === 3, 'FabEngine.suggest: returns top-3 matches');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

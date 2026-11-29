@@ -2265,7 +2265,7 @@ def inject_csp() -> None:
             " https://api.pwnedpasswords.com",
     }
     targets = [ROOT / "index.html", ROOT / "404.html"]
-    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget"):
+    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget", "embed"):
         targets += sorted((ROOT / sub).rglob("index.html"))
     for f in targets:
         if not f.exists():
@@ -2297,18 +2297,18 @@ def stamp_assets(site: str) -> str:
     content hash, stamp JSON dataset hashes into index.html, stamp search-index
     hash everywhere, and keep index.html URLs synced with config.siteUrl."""
     import hashlib
-    asset_names = ("style.css", "app.js", "tools.js", "page.js", "palette.js", "scenes.js", "ambient.js")
+    asset_names = ("style.css", "app.js", "engine.js", "tools.js", "page.js", "palette.js", "scenes.js", "ambient.js")
     ver = {}
     for name in asset_names:
         p = ROOT / name
         if p.exists():
             ver[name] = hashlib.md5(p.read_bytes()).hexdigest()[:8]
-    pat = re.compile(r"(style\.css|app\.js|tools\.js|page\.js|palette\.js|scenes\.js|ambient\.js)(\?v=[0-9a-f]{8})?")
+    pat = re.compile(r"(style\.css|app\.js|engine\.js|tools\.js|page\.js|palette\.js|scenes\.js|ambient\.js)(\?v=[0-9a-f]{8})?")
     idx_p = ROOT / "search-index.json"
     idx_hash = hashlib.md5(idx_p.read_bytes()).hexdigest()[:8] if idx_p.exists() else ""
     idx_meta_re = re.compile(r'\n?\s*<meta name="fab-index-v"[^>]*>')
     targets = [ROOT / "index.html", ROOT / "404.html"]
-    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget"):
+    for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget", "embed"):
         targets += sorted((ROOT / sub).rglob("index.html"))
     for f in targets:
         if not f.exists():
@@ -2918,7 +2918,71 @@ def build() -> None:
         if out != raw:
             path.write_text(out, encoding="utf-8")
 
-    for _code_name in ("app.js", "tools.js", "palette.js", "page.js", "style.css"):
+    # --- /embed/ minimal air-gapped iframe/drawer assistant ---
+    embed_dir = ROOT / "embed"
+    embed_dir.mkdir(exist_ok=True)
+    embed_html = f"""<!DOCTYPE html>
+<html lang="it" data-base="../">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8f7f4">
+  <script>try{{var p=new URLSearchParams(location.search).get("skin");var k=p||localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;}}catch(e){{}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,follow">
+  <title>FabGPT Embed · Air-Gapped Assistant</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    body.is-embed .embed-bar{{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--bg);font-size:12px}}
+    body.is-embed .embed-brand{{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--text);text-decoration:none}}
+    body.is-embed .embed-badge{{font-size:11px;color:var(--muted);padding:2px 7px;border:1px solid var(--border);border-radius:999px}}
+    body.is-embed .embed-ext{{font-size:11.5px;color:var(--muted);text-decoration:none}}
+    body.is-embed .embed-ext:hover{{color:var(--accent)}}
+    body.is-embed .hero-card{{padding:28px 16px 8px}}
+    body.is-embed .hero-card h1{{font-size:22px}}
+    body.is-embed .composer-hint{{display:none}}
+  </style>
+</head>
+<body class="is-empty is-embed">
+  <header class="embed-bar">
+    <a class="embed-brand" id="brand-home" href="./" title="Nuova sessione">
+      <span class="brand-dot" style="width:20px;height:20px;font-size:11px">F</span>
+      <span>FabGPT</span>
+      <span class="embed-badge">air-gapped · &lt;1ms</span>
+    </a>
+    <a class="embed-ext" href="{site}/" target="_blank" rel="noopener noreferrer">Apri completo ↗</a>
+  </header>
+
+  <main id="chat" class="chat" aria-live="polite">
+    <section class="hero-card" id="hero-card" aria-label="Assistente air-gapped">
+      <h1>Assistente tecnico <em>deterministico.</em></h1>
+      <p class="hero-sub">Zero LLM, zero rete esterna. Cerca runbook o usa i tool offline.</p>
+    </section>
+  </main>
+
+  <footer class="composer">
+    <button type="button" id="jump-bottom" class="jump-bottom" hidden aria-label="Torna in fondo">↓ Torna in basso</button>
+    <div id="suggestbox" class="suggestbox" role="listbox" aria-label="Suggerimenti" hidden></div>
+    <button type="button" id="omnibar" class="omnibar" hidden aria-live="polite" aria-label="Risultato rapido"></button>
+    <form id="composer-form" class="composer-inner" autocomplete="off">
+      <textarea id="input" rows="1" placeholder="Chiedi o incolla: CIDR, cron, JWT, porta..." aria-label="Scrivi una domanda" enterkeyhint="send" spellcheck="false"></textarea>
+      <button id="send" type="submit" aria-label="Invia" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+    <p class="composer-note" id="composer-note"></p>
+  </footer>
+
+  <script src="../tools.js"></script>
+  <script src="../engine.js"></script>
+  <script src="../app.js"></script>
+</body>
+</html>
+"""
+    (embed_dir / "index.html").write_text(embed_html, encoding="utf-8")
+
+    for _code_name in ("app.js", "engine.js", "tools.js", "palette.js", "page.js", "style.css"):
         _stamp_code_file(ROOT / _code_name)
 
     inject_csp()
@@ -2978,6 +3042,7 @@ const CORE = [
   './index.html',
   './style.css',
   './app.js',
+  './engine.js',
   './tools.js',
   './palette.js',
   './faq-index.json',
