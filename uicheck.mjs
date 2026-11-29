@@ -725,6 +725,27 @@ try {
   })()`);
   check(rEnChat.hasEnBody && rEnChat.hasEnBadge, 'EN-3 Chat: "what is a waf?" serves English answer with Verified runbook · EN badge', JSON.stringify(rEnChat));
 
+  // Interactive regression test 30: Wave 4 /tools/audit-bash/ + /en/tools/verifica-caa-mta-sts/
+  await go('/tools/audit-bash/', 'paper', 1280);
+  const rW4Bash = await ev(`(async () => {
+    const btn = document.querySelector('.tool-ex .ex');
+    if (btn) btn.click();
+    await new Promise(r => setTimeout(r, 80));
+    const txt = document.getElementById('tool-out')?.textContent || '';
+    return { ok: /DANGEROUS/.test(txt) && /pipe-to-shell/.test(txt) };
+  })()`);
+  check(rW4Bash.ok, 'Wave 4 /tools/audit-bash/: offline Bash Safety Quick-Check flags curl|bash', JSON.stringify(rW4Bash));
+
+  await go('/en/tools/verifica-caa-mta-sts/', 'paper', 1280);
+  const rW4Caa = await ev(`(async () => {
+    const btn = document.querySelector('.tool-ex .ex');
+    if (btn) btn.click();
+    await new Promise(r => setTimeout(r, 80));
+    const txt = document.getElementById('tool-out')?.textContent || '';
+    return { lang: document.documentElement.lang, ok: /RFC 8659/.test(txt) && /letsencrypt\.org/.test(txt) };
+  })()`);
+  check(rW4Caa.lang === 'en' && rW4Caa.ok, 'Wave 4 /en/tools/verifica-caa-mta-sts/: lang=en + offline CAA generator', JSON.stringify(rW4Caa));
+
   ws.close();
 } finally {
   chrome.kill();
