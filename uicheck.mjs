@@ -769,6 +769,25 @@ try {
   }))()`);
   check(rEmbMeta.hasDataV, 'Hardening /embed/: carries fab-data-v immutable dataset hashes', JSON.stringify(rEmbMeta));
 
+  // Interactive regression test 32: <fabgpt-assistant> Shadow DOM Web Component SDK on /widget/
+  await go('/widget/', 'paper', 1280);
+  const rSdk = await ev(`(async () => {
+    const el = document.getElementById('wb-live');
+    if (!el || !el.shadowRoot) return { mounted: false };
+    let events = [];
+    el.addEventListener('fabgpt:answer', e => events.push(e.detail));
+    const r1 = await el.ask('10.0.0.0/22');
+    const r2 = await el.ask('what is a waf?');
+    const logTxt = el.shadowRoot.querySelector('.log')?.textContent || '';
+    return {
+      mounted: true,
+      cidrOk: !!(r1 && r1.kind === 'subnet' && /1\\.022|1,022|1022/.test(logTxt)),
+      enKbOk: !!(r2 && r2.entryId === 'cos-e-un-waf' && /Layer 7/i.test(logTxt)),
+      eventCount: events.length
+    };
+  })()`);
+  check(rSdk.mounted && rSdk.cidrOk && rSdk.enKbOk && rSdk.eventCount === 2, 'SDK <fabgpt-assistant> Shadow DOM: CIDR + EN KB + fabgpt:answer events', JSON.stringify(rSdk));
+
   ws.close();
 } finally {
   chrome.kill();

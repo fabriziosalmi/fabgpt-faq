@@ -2398,13 +2398,13 @@ def stamp_assets(site: str) -> str:
     content hash, stamp JSON dataset hashes into index.html, stamp search-index
     hash everywhere, and keep index.html URLs synced with config.siteUrl."""
     import hashlib
-    asset_names = ("style.css", "app.js", "engine.js", "tools.js", "page.js", "palette.js", "scenes.js", "ambient.js")
+    asset_names = ("style.css", "app.js", "engine.js", "tools.js", "fabgpt-assistant.js", "page.js", "palette.js", "scenes.js", "ambient.js")
     ver = {}
     for name in asset_names:
         p = ROOT / name
         if p.exists():
             ver[name] = hashlib.md5(p.read_bytes()).hexdigest()[:8]
-    pat = re.compile(r"(style\.css|app\.js|engine\.js|tools\.js|page\.js|palette\.js|scenes\.js|ambient\.js)(\?v=[0-9a-f]{8})?")
+    pat = re.compile(r"(style\.css|app\.js|engine\.js|tools\.js|fabgpt-assistant\.js|page\.js|palette\.js|scenes\.js|ambient\.js)(\?v=[0-9a-f]{8})?")
     idx_p = ROOT / "search-index.json"
     idx_hash = hashlib.md5(idx_p.read_bytes()).hexdigest()[:8] if idx_p.exists() else ""
     idx_meta_re = re.compile(r'\n?\s*<meta name="fab-index-v"[^>]*>')
@@ -3308,7 +3308,7 @@ def build() -> None:
 """
     (embed_dir / "index.html").write_text(embed_html, encoding="utf-8")
 
-    for _code_name in ("app.js", "engine.js", "tools.js", "palette.js", "page.js", "style.css"):
+    for _code_name in ("app.js", "engine.js", "tools.js", "fabgpt-assistant.js", "palette.js", "page.js", "style.css"):
         _stamp_code_file(ROOT / _code_name)
 
     inject_csp()
@@ -3370,6 +3370,7 @@ const CORE = [
   './app.js',
   './engine.js',
   './tools.js',
+  './fabgpt-assistant.js',
   './palette.js',
   './faq-index.json',
   './faq-en.json',
