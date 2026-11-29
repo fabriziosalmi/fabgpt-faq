@@ -259,6 +259,7 @@ TOPBAR_CONTROLS = (
     '<button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito">'
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
     '<kbd>⌘K</kbd></button>'
+    '<button type="button" class="lang-btn" id="lang-toggle" aria-label="Switch language (IT / EN)" title="Switch to English (EN)">EN</button>'
     '<button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Tema: Paper (clicca per cambiare)">'
     '<span class="skin-ic" id="skin-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>'
     '</button>'
@@ -313,6 +314,9 @@ def path_head(**kw):
         kw["sbar"] = section_bar(kw["base"], active)
     kw.setdefault("theme_head", THEME_HEAD)
     kw.setdefault("top_controls", TOPBAR_CONTROLS)
+    kw.setdefault("lang", "it")
+    kw.setdefault("og_locale", "en_US" if kw["lang"] == "en" else "it_IT")
+    kw.setdefault("extra_head", "")
     return PATH_HEAD.format(**kw)
 
 
@@ -570,7 +574,7 @@ INDEX = """<!DOCTYPE html>
 
 
 PATH_HEAD = """<!DOCTYPE html>
-<html lang="it" data-base="{base}">
+<html lang="{lang}" data-base="{base}">
 <head>
 <meta charset="UTF-8">
 {theme_head}
@@ -580,7 +584,7 @@ PATH_HEAD = """<!DOCTYPE html>
 <meta name="description" content="{description}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{canonical}">
-<meta property="og:type" content="article">
+{extra_head}<meta property="og:type" content="article">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{canonical}">
@@ -589,7 +593,7 @@ PATH_HEAD = """<!DOCTYPE html>
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
 <meta property="og:site_name" content="FabGPT-FAQ">
-<meta property="og:locale" content="it_IT">
+<meta property="og:locale" content="{og_locale}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{site}/og/default.png">
 <link rel="stylesheet" href="{base}style.css">
@@ -1536,14 +1540,41 @@ TOOL_BANNERS = {
 }
 
 
+TOOLS_EN = {
+    "calcolatore-subnet": ("IPv4 Subnet & CIDR Calculator", "Compute network, broadcast, netmask, wildcard, and usable host range offline in your browser."),
+    "spiega-cron": ("Cron Expression Explainer + Next 5 Runs", "Decode any 5-field cron schedule, spot DOM+DOW OR traps, and preview the next 5 runs locally."),
+    "calcolatore-chmod": ("Linux chmod Permissions Calculator", "Convert octal and rwx permissions (SUID, SGID, sticky bit) with security notes offline."),
+    "decodifica-jwt": ("Offline JWT Decoder (No Upload)", "Inspect JWT header, payload, and expiration timestamps locally without sending tokens anywhere."),
+    "timestamp-unix": ("Unix Epoch & Timestamp Converter", "Convert Unix timestamps (seconds or milliseconds) to UTC and local browser time offline."),
+    "dns-lookup": ("DNS Lookup Reference (DoH)", "Inspect A, AAAA, MX, TXT, and NS records with clear diagnostics."),
+    "password-compromessa": ("Password Breach Check (k-Anonymity)", "Verify password exposure using SHA-1 k-anonymity without sending the plaintext password."),
+    "calcolatore-zfs": ("ZFS RAIDZ & Mirror Capacity Calculator", "Compute raw TB, parity overhead, usable TiB, 80% CoW ceiling, and ashift=12 recommendations."),
+    "calcolatore-vram-llm": ("LLM VRAM & Hardware Fit Calculator", "Estimate weights + KV cache VRAM across quantization levels (Q4/Q8/FP16) and Apple Silicon / GPU tiers."),
+    "linter-docker-compose": ("Docker Compose Security Quick-Linter", "Audit docker-compose.yml offline for :latest tags, privileged mode, docker.sock mounts, and missing limits."),
+    "decoder-certificato-pem": ("PEM & X.509 ASN.1 Certificate Decoder", "Validate PEM envelopes and decode X.509 Subject, Issuer, validity dates, and SANs 100% offline."),
+    "calcolatore-rinnovo-47-giorni": ("47-Day TLS Renewal Calculator (SC-081v3)", "Plan exact certificate renewal windows under the CA/B Forum SC-081v3 200d -> 100d -> 47d schedule."),
+    "validatore-hostname-san": ("RFC 6125 Hostname & SAN Wildcard Tester", "Test TLS wildcard and SAN hostname matching rules offline with zero network calls."),
+    "acme-dns-01": ("ACME DNS-01 Challenge Helper", "Build exact _acme-challenge TXT record names and verification commands offline."),
+    "verifica-spf-dmarc": ("SPF (10-Lookup) & DMARC Inspector", "Audit SPF records against the RFC 7208 10-DNS-lookup limit and check DMARC policy enforcement offline."),
+    "verifica-csp": ("Content-Security-Policy (CSP) Grader", "Grade CSP headers from A+ to F offline, flagging unsafe-inline, unsafe-eval, and missing directives."),
+}
+
+
 def build_tools(db, entries, site) -> list:
-    """Render /tools/ (index + one interactive page per micro-tool)."""
+    """Render /tools/ (IT) + /en/tools/ (EN) with bi-directional hreflang."""
     by_id = {e["id"]: e for e in entries}
-    urls = [f"{site}/tools/"]
+    urls = [f"{site}/tools/", f"{site}/en/tools/"]
     for t in TOOLS:
         for r in t["related"]:
             assert any(e["slug"] == r for e in entries), f"tools: unknown slug {r}"
     for t in TOOLS:
+        it_url = f"{site}/tools/{t['slug']}/"
+        en_url = f"{site}/en/tools/{t['slug']}/"
+        hreflang = (
+            f'<link rel="alternate" hreflang="it" href="{it_url}">\n'
+            f'<link rel="alternate" hreflang="en" href="{en_url}">\n'
+            f'<link rel="alternate" hreflang="x-default" href="{it_url}">\n'
+        )
         related = "".join(
             f'<li><a href="../../q/{r}/">{html.escape(next(e["question"] for e in entries if e["slug"] == r))}</a></li>'
             for r in t["related"]
@@ -1557,7 +1588,8 @@ def build_tools(db, entries, site) -> list:
                 "@context": "https://schema.org",
                 "@type": "WebApplication",
                 "name": t["title"],
-                "url": f"{site}/tools/{t['slug']}/",
+                "url": it_url,
+                "inLanguage": "it",
                 "applicationCategory": "DeveloperApplication",
                 "operatingSystem": "Any (browser)",
                 "description": t["tagline"],
@@ -1569,16 +1601,17 @@ def build_tools(db, entries, site) -> list:
                 "itemListElement": [
                     {"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": f"{site}/"},
                     {"@type": "ListItem", "position": 2, "name": "Tools", "item": f"{site}/tools/"},
-                    {"@type": "ListItem", "position": 3, "name": t["title"], "item": f"{site}/tools/{t['slug']}/"},
+                    {"@type": "ListItem", "position": 3, "name": t["title"], "item": it_url},
                 ],
             },
         ]
         page = path_head(
             title=html.escape(t["title"]),
             description=html.escape(t["tagline"]),
-            canonical=f"{site}/tools/{t['slug']}/",
+            canonical=it_url,
             site=site,
             base="../../",
+            extra_head=hreflang,
             jsonld=json.dumps(jsonld, ensure_ascii=False),
         )
         if "custom_html" in t:
@@ -1661,9 +1694,94 @@ def build_tools(db, entries, site) -> list:
         d = ROOT / "tools" / t["slug"]
         d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(page, encoding="utf-8")
-        urls.append(f"{site}/tools/{t['slug']}/")
+        urls.append(it_url)
 
-    # tools index
+        # English counterpart /en/tools/<slug>/ (100% air-gapped, hreflang linked)
+        en_title, en_tag = TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))
+        en_related = "".join(
+            f'<li><a href="../../../q/{r}/">{html.escape(next(e["question"] for e in entries if e["slug"] == r))}</a></li>'
+            for r in t["related"]
+        )
+        en_jsonld = [
+            {
+                "@context": "https://schema.org",
+                "@type": "WebApplication",
+                "name": en_title,
+                "url": en_url,
+                "inLanguage": "en",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Any (browser)",
+                "description": en_tag,
+                "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": f"{site}/?lang=en"},
+                    {"@type": "ListItem", "position": 2, "name": "Tools", "item": f"{site}/en/tools/"},
+                    {"@type": "ListItem", "position": 3, "name": en_title, "item": en_url},
+                ],
+            },
+        ]
+        en_page = path_head(
+            title=html.escape(en_title),
+            description=html.escape(en_tag),
+            canonical=en_url,
+            site=site,
+            base="../../../",
+            lang="en",
+            extra_head=hreflang,
+            jsonld=json.dumps(en_jsonld, ensure_ascii=False),
+        )
+        en_script = script.replace('src="../../tools.js"', 'src="../../../tools.js"')
+        en_intro = html.escape(en_tag) + (" Everything runs locally: <b>no data leaves your browser</b>." if "custom_html" not in t else "")
+        en_page += f"""<nav class="crumbs" aria-label="Breadcrumb"><a href="../../../?lang=en">FabGPT-FAQ</a> › <a href="../">Tools</a> › <span>{html.escape(en_title)}</span></nav>
+<h1>{icon(t["icon"], 20)} {html.escape(en_title)}</h1>
+<p class="intro">{en_intro}</p>
+{body}
+<div class="related"><h2>Related guides (IT)</h2><ul>{en_related}</ul></div>
+<a class="ask" href="../../../?lang=en">{icon("chat")} Ask in chat</a>
+<style>
+  .tool-box {{ border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); padding: 16px; }}
+  .tool-box input {{ width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--text); transition: border-color var(--t), box-shadow var(--t); }}
+  .tool-box input:focus {{ outline: none; border-color: var(--accent); box-shadow: var(--ring); }}
+  .tool-ex {{ margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }}
+  .tool-ex .ex {{ font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text-dim); cursor: pointer; }}
+  .tool-ex .ex:hover {{ border-color: var(--accent); color: var(--text); }}
+  .tool-out {{ margin-top: 14px; font-size: 14.5px; line-height: 1.55; }}
+  .tool-out:empty {{ display: none; }}
+  .tool-out code {{ background: var(--code-bg); border-radius: 5px; padding: 1px 5px; font-family: ui-monospace, Menlo, monospace; font-size: .9em; }}
+  .tool-out pre {{ background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }}
+  .tool-out ul {{ padding-left: 20px; }}
+  .related {{ margin-top: 28px; border-top: 1px solid var(--border); padding-top: 16px; }}
+  .related h2 {{ font-size: 16px; margin-bottom: 10px; }}
+  .related a {{ color: var(--link); text-decoration: none; }}
+  .related a:hover {{ text-decoration: underline; }}
+  .tool-box select, .tool-box button.ask {{ font-family: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; }}
+  .tool-box button.ask {{ background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }}
+  .tool-privacy {{ font-size: 12.5px; color: var(--text-dim); margin: 10px 0 0; }}
+  .tool-privacy code {{ background: var(--code-bg); border-radius: 4px; padding: 0 4px; }}
+  .tool-out h3 {{ font-size: 15px; margin: 14px 0 6px; }}
+  .tool-out table {{ border-collapse: collapse; width: 100%; font-size: 13.5px; }}
+  .tool-out th, .tool-out td {{ text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }}
+  .dns-ok {{ color: var(--accent); font-weight: 600; }}
+  .dns-diff {{ font-weight: 600; }}
+</style>
+{en_script}
+"""
+        en_page += close_page("../../../")
+        ed = ROOT / "en" / "tools" / t["slug"]
+        ed.mkdir(parents=True, exist_ok=True)
+        (ed / "index.html").write_text(en_page, encoding="utf-8")
+        urls.append(en_url)
+
+    # tools index (IT + EN)
+    idx_hreflang = (
+        f'<link rel="alternate" hreflang="it" href="{site}/tools/">\n'
+        f'<link rel="alternate" hreflang="en" href="{site}/en/tools/">\n'
+        f'<link rel="alternate" hreflang="x-default" href="{site}/tools/">\n'
+    )
     cards = "".join(
         f'<a class="path-card" href="{t["slug"]}/"><b>{icon(t["icon"])} {html.escape(t["title"])}</b>'
         f"<p>{html.escape(t['tagline'])}</p></a>\n"
@@ -1675,6 +1793,7 @@ def build_tools(db, entries, site) -> list:
         canonical=f"{site}/tools/",
         site=site,
         base="../",
+        extra_head=idx_hreflang,
         jsonld=json.dumps({
             "@context": "https://schema.org", "@type": "ItemList",
             "name": "Tools FabGPT-FAQ",
@@ -1693,6 +1812,39 @@ def build_tools(db, entries, site) -> list:
     page += close_page("../")
     (ROOT / "tools").mkdir(parents=True, exist_ok=True)
     (ROOT / "tools" / "index.html").write_text(page, encoding="utf-8")
+
+    en_cards = "".join(
+        f'<a class="path-card" href="{t["slug"]}/"><b>{icon(t["icon"])} {html.escape(TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))[0])}</b>'
+        f"<p>{html.escape(TOOLS_EN.get(t['slug'], (t['title'], t['tagline']))[1])}</p></a>\n"
+        for t in TOOLS
+    )
+    en_idx = path_head(
+        title="Deterministic Air-Gapped Tools",
+        description="16 offline deterministic tools running 100% in your browser: PEM/X.509, SC-081v3 47-day TLS, RFC 6125, ZFS, CIDR, Cron, SPF/DMARC, CSP.",
+        canonical=f"{site}/en/tools/",
+        site=site,
+        base="../../",
+        lang="en",
+        extra_head=idx_hreflang,
+        jsonld=json.dumps({
+            "@context": "https://schema.org", "@type": "ItemList",
+            "name": "FabGPT-FAQ Deterministic Tools",
+            "inLanguage": "en",
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": TOOLS_EN.get(t["slug"], (t["title"],))[0], "url": f"{site}/en/tools/{t['slug']}/"}
+                for i, t in enumerate(TOOLS)
+            ],
+        }, ensure_ascii=False),
+    )
+    en_idx += (
+        '<nav class="crumbs" aria-label="Breadcrumb"><a href="../../?lang=en">FabGPT-FAQ</a> › <span>Tools</span></nav>\n'
+        "<h1>Deterministic Air-Gapped Tools</h1>\n"
+        '<p class="intro">Tools that <b>compute</b>, never guess: every answer is exact by construction, runs locally in your browser, and sends zero data over the network. The same engines also work directly inside the <a href="../../?lang=en">chat</a>.</p>\n'
+        + en_cards
+    )
+    en_idx += close_page("../../")
+    (ROOT / "en" / "tools").mkdir(parents=True, exist_ok=True)
+    (ROOT / "en" / "tools" / "index.html").write_text(en_idx, encoding="utf-8")
     return urls
 
 
@@ -2883,7 +3035,7 @@ self.addEventListener('fetch', (e) => {{
     _stamp_code_file(ROOT / "sw.js")
     for _top_html in ("index.html", "404.html"):
         _stamp_html_file(ROOT / _top_html)
-    for _html_dir in ("q", "tools", "comandi", "percorsi", "porta", "diagnostica", "trasparenza", "widget"):
+    for _html_dir in ("q", "tools", "en", "comandi", "percorsi", "porta", "diagnostica", "trasparenza", "widget"):
         _d = ROOT / _html_dir
         if _d.is_dir():
             for _hf in sorted(_d.rglob("*.html")):
