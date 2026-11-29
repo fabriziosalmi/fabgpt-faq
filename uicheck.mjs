@@ -370,6 +370,21 @@ try {
   })()`);
   check(rPki.sanOk && rPki.renOk, 'Home PKI plugins: RFC 6125 + SC-081v3 omnibar 0ms', JSON.stringify(rPki));
 
+  // Interactive regression test 13: Infra Plugins in Home Omnibar (ZFS RAIDZ2 + Transfer Time)
+  const rInf = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = 'zfs raidz2 6x4tb';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const zfsOmni = document.getElementById('omnibar').textContent;
+    inp.value = '500gb @ 100mbps';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const xferOmni = document.getElementById('omnibar').textContent;
+    return { zfsOk: /ZFS RAIDZ2/i.test(zfsOmni), xferOk: /Transfer 500GB/i.test(xferOmni) };
+  })()`);
+  check(rInf.zfsOk && rInf.xferOk, 'Home Infra plugins: ZFS RAIDZ2 + Transfer Time omnibar 0ms', JSON.stringify(rInf));
+
   ws.close();
 } finally {
   chrome.kill();
