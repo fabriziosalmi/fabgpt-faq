@@ -1648,6 +1648,109 @@
       return lintDockerCompose(t);
     }
   });
+
+  /* ---------- 5. Systemd .service Hardening Quick-Linter ---------- */
+
+  function lintSystemdUnit(raw) {
+    if (!/^\s*\[Service\]/m.test(raw)) return null;
+    if (!/^\s*(?:ExecStart|\[Unit\]|\[Install\])/m.test(raw)) return null;
+
+    var score = 100;
+    var crit = [];
+    var warn = [];
+    var okList = [];
+    var fixes = [];
+
+    var userM = raw.match(/^\s*User\s*=\s*(\S+)/im);
+    if (!userM || /^root$/i.test(userM[1])) {
+      score -= 25;
+      crit.push('Servizio eseguito come `root` (' + (userM ? '`User=root`' : 'manca `User=`') + '). Crea un utente di sistema dedicato o usa `DynamicUser=yes`.');
+      fixes.push('DynamicUser=yes');
+    } else {
+      okList.push('Utente non-root (`User=' + userM[1] + '`)');
+    }
+
+    if (!/^\s*NoNewPrivileges\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
+      score -= 15;
+      warn.push('Manca `NoNewPrivileges=yes`: un processo compromesso puo ottenere privilegi via setuid/file capabilities.');
+      fixes.push('NoNewPrivileges=yes');
+    } else {
+      okList.push('`NoNewPrivileges=yes`');
+    }
+
+    var psM = raw.match(/^\s*ProtectSystem\s*=\s*(\S+)/im);
+    if (!psM || !/^(?:strict|full)$/i.test(psM[1])) {
+      score -= 15;
+      warn.push('Manca `ProtectSystem=strict` (filesystem di sistema montato in sola lettura; aggiungi `ReadWritePaths=` solo dove serve).');
+      fixes.push('ProtectSystem=strict');
+    } else {
+      okList.push('`ProtectSystem=' + psM[1] + '`');
+    }
+
+    if (!/^\s*PrivateTmp\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
+      score -= 10;
+      warn.push('Manca `PrivateTmp=yes`: il servizio condivide `/tmp` con il resto dell\'host.');
+      fixes.push('PrivateTmp=yes');
+    } else {
+      okList.push('`PrivateTmp=yes`');
+    }
+
+    if (!/^\s*ProtectHome\s*=\s*(?:yes|true|read-only|tmpfs)\b/im.test(raw)) {
+      score -= 10;
+      warn.push('Manca `ProtectHome=yes`: `/home` e `/root` restano accessibili al processo.');
+      fixes.push('ProtectHome=yes');
+    } else {
+      okList.push('`ProtectHome` attivo');
+    }
+
+    if (!/^\s*Restart\s*=\s*\S+/im.test(raw)) {
+      score -= 10;
+      warn.push('Manca `Restart=on-failure`: in caso di crash il daemon resta fermo.');
+      fixes.push('Restart=on-failure\nRestartSec=5');
+    } else {
+      okList.push('Policy `Restart=` definita');
+    }
+
+    if (!/^\s*Memory(?:Max|High)\s*=\s*\S+/im.test(raw)) {
+      score -= 10;
+      warn.push('Manca `MemoryMax=`: un memory leak puo saturare la RAM dell\'host.');
+      fixes.push('MemoryMax=512M');
+    } else {
+      okList.push('Limite RAM (`MemoryMax`/`MemoryHigh`) presente');
+    }
+
+    if (!/^\s*(?:CapabilityBoundingSet|RestrictAddressFamilies)\s*=/im.test(raw)) {
+      score -= 5;
+      warn.push('Valuta `CapabilityBoundingSet=` (vuoto se non servono capability) per ridurre la superficie di attacco.');
+    }
+
+    score = Math.max(0, Math.min(100, score));
+    var grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 55 ? 'C' : score >= 35 ? 'D' : 'F';
+    var md = '**Systemd Unit Hardening Linter** (offline): voto **' + grade + '** (' + score + '/100)\n\n';
+    if (crit.length) md += '**Critici**:\n' + crit.map(function (x) { return '- ' + x; }).join('\n') + '\n\n';
+    if (warn.length) md += '**Miglioramenti consigliati**:\n' + warn.map(function (x) { return '- ' + x; }).join('\n') + '\n\n';
+    if (okList.length) md += '**OK**: ' + okList.join(' · ') + '\n\n';
+    if (fixes.length) {
+      md += '**Blocco hardening da aggiungere sotto `[Service]`**:\n```ini\n' + fixes.join('\n') + '\n```\n\nVerifica poi lo score reale con `systemd-analyze security <unit>.service`.';
+    }
+    return {
+      kind: 'systemd_unit',
+      answer: md.trim(),
+      suggest: ['systemd-sandboxing-hardening', 'systemd-servizi', 'systemd-unit-failed'],
+      label: 'Systemd Hardening: ' + grade + ' (' + score + '/100)'
+    };
+  }
+
+  FT.register({
+    id: 'systemd_unit',
+    category: 'infra',
+    mode: 'airgap',
+    priority: 90,
+    detect: function (t) {
+      if (t.indexOf('\n') === -1) return null;
+      return lintSystemdUnit(t);
+    }
+  });
 })(typeof self !== 'undefined' ? self : this);
 
 /* FabGPT-FAQ: Networking, Status Codes & Dev Air-Gapped Plugin Module (tools_src/30-net-dev.js).
@@ -1966,6 +2069,174 @@
         answer: md,
         suggest: item.suggest,
         label: item.title
+      };
+    }
+  });
+
+  /* ---------- 4. IPv6 RFC 5952 Compressor / Expander & Prefix Calc ---------- */
+
+  function parseIpv6(addr) {
+    if (!addr || addr.indexOf(':') === -1) return null;
+    if (addr.indexOf(':::') !== -1) return null;
+    var halves = addr.split('::');
+    if (halves.length > 2) return null;
+    var left = halves[0] ? halves[0].split(':') : [];
+    var right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+    var groups;
+    if (halves.length === 1) {
+      if (left.length !== 8) return null;
+      groups = left;
+    } else {
+      var missing = 8 - (left.length + right.length);
+      if (missing < 1) return null;
+      groups = left.concat(Array(missing).fill('0')).concat(right);
+    }
+    var nums = [];
+    for (var i = 0; i < 8; i++) {
+      if (!/^[0-9a-fA-F]{1,4}$/.test(groups[i])) return null;
+      nums.push(parseInt(groups[i], 16));
+    }
+    return nums;
+  }
+
+  function formatIpv6Rfc5952(nums) {
+    // RFC 5952: compress longest run of >=2 consecutive 0 hextets (leftmost wins ties)
+    var bestStart = -1, bestLen = 0, curStart = -1, curLen = 0;
+    for (var i = 0; i < 8; i++) {
+      if (nums[i] === 0) {
+        if (curStart === -1) curStart = i;
+        curLen++;
+        if (curLen > bestLen) { bestStart = curStart; bestLen = curLen; }
+      } else {
+        curStart = -1; curLen = 0;
+      }
+    }
+    var hex = nums.map(function (n) { return n.toString(16); });
+    if (bestLen < 2) return hex.join(':');
+    var pre = hex.slice(0, bestStart).join(':');
+    var post = hex.slice(bestStart + bestLen).join(':');
+    return pre + '::' + post;
+  }
+
+  function classifyIpv6(nums) {
+    var allZero = nums.every(function (n) { return n === 0; });
+    if (allZero) return 'Unspecified (`::/128`)';
+    if (nums.slice(0, 7).every(function (n) { return n === 0; }) && nums[7] === 1) return 'Loopback (`::1/128`)';
+    if ((nums[0] & 0xffc0) === 0xfe80) return 'Link-Local (`fe80::/10`, non instradabile)';
+    if ((nums[0] & 0xfe00) === 0xfc00) return 'Unique Local Address / ULA (`fc00::/7`, privato RFC 4193)';
+    if ((nums[0] & 0xff00) === 0xff00) return 'Multicast (`ff00::/8`)';
+    if (nums[0] === 0x2001 && nums[1] === 0x0db8) return 'Documentation (`2001:db8::/32`, RFC 3849)';
+    if (nums[0] === 0 && nums[1] === 0 && nums[2] === 0 && nums[3] === 0 && nums[4] === 0 && nums[5] === 0xffff) return 'IPv4-mapped IPv6 (`::ffff:0:0/96`)';
+    if ((nums[0] & 0xe000) === 0x2000) return 'Global Unicast (`2000::/3`, pubblico instradabile)';
+    return 'Riservato IANA';
+  }
+
+  function maskIpv6Prefix(nums, prefix) {
+    var out = nums.slice();
+    for (var i = 0; i < 8; i++) {
+      var bitStart = i * 16;
+      if (prefix <= bitStart) out[i] = 0;
+      else if (prefix < bitStart + 16) {
+        var keep = prefix - bitStart;
+        var mask = (0xffff << (16 - keep)) & 0xffff;
+        out[i] = out[i] & mask;
+      }
+    }
+    return out;
+  }
+
+  FT.register({
+    id: 'ipv6',
+    category: 'net',
+    mode: 'airgap',
+    priority: 87,
+    detect: function (t) {
+      var m = t.match(/^\s*(?:ipv6\s+)?([0-9a-fA-F:]{2,39})(?:\/(\d{1,3}))?\s*[?!.]*\s*$/i);
+      if (!m) return null;
+      var rawAddr = m[1];
+      if ((rawAddr.match(/:/g) || []).length < 2) return null;
+      var nums = parseIpv6(rawAddr);
+      if (!nums) return null;
+      var pfx = m[2] !== undefined ? parseInt(m[2], 10) : null;
+      if (pfx !== null && (pfx < 0 || pfx > 128)) return null;
+
+      var compressed = formatIpv6Rfc5952(nums);
+      var expanded = nums.map(function (n) { return ('0000' + n.toString(16)).slice(-4); }).join(':');
+      var scope = classifyIpv6(nums);
+      var title = compressed + (pfx !== null ? '/' + pfx : '');
+
+      var md = '**IPv6 `' + title + '` (RFC 5952)**:\n\n';
+      md += '- **Forma canonica (compressa)**: `' + compressed + '`\n';
+      md += '- **Forma espansa (128 bit)**: `' + expanded + '`\n';
+      md += '- **Scope / Classe**: ' + scope;
+      if (pfx !== null) {
+        var netComp = formatIpv6Rfc5952(maskIpv6Prefix(nums, pfx));
+        md += '\n- **Prefisso di rete**: `' + netComp + '/' + pfx + '`';
+        if (pfx <= 64) {
+          var sub64 = Math.pow(2, 64 - pfx);
+          var subTxt = (64 - pfx) <= 53 ? sub64.toLocaleString('it-IT') : ('2^' + (64 - pfx));
+          md += '\n- **Sottoreti `/64` (LAN standard SLAAC)**: **' + subTxt + '**';
+        } else {
+          var hostBits = 128 - pfx;
+          var hostTxt = hostBits <= 53 ? Math.pow(2, hostBits).toLocaleString('it-IT') : ('2^' + hostBits);
+          md += '\n- **Indirizzi nel prefisso**: **' + hostTxt + '** (attenzione: SLAAC richiede `/64`)';
+        }
+      }
+      return {
+        kind: 'ipv6',
+        answer: md,
+        suggest: ['ipv4-vs-ipv6', 'linux-ipv6-slaac-dhcpv6-ndp'],
+        label: 'IPv6 ' + title
+      };
+    }
+  });
+
+  /* ---------- 5. ISO-8601 Log Timestamp & Delta Parser ---------- */
+
+  function fmtDelta(diffMs) {
+    var abs = Math.abs(diffMs);
+    var sec = Math.round(abs / 1000);
+    if (sec < 60) return diffMs >= 0 ? ('tra ' + sec + 's') : (sec + 's fa');
+    var d = Math.floor(sec / 86400); sec %= 86400;
+    var h = Math.floor(sec / 3600); sec %= 3600;
+    var m = Math.floor(sec / 60);
+    var parts = [];
+    if (d) parts.push(d + 'g');
+    if (h) parts.push(h + 'h');
+    if (m || !parts.length) parts.push(m + 'm');
+    var txt = parts.join(' ');
+    return diffMs >= 0 ? ('tra ' + txt) : (txt + ' fa');
+  }
+
+  FT.register({
+    id: 'iso_time',
+    category: 'dev',
+    mode: 'airgap',
+    priority: 67,
+    detect: function (t) {
+      if (t.length > 80 || t.indexOf('\n') !== -1) return null;
+      var m = t.match(/\b(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:?\d{2}))\b/i);
+      if (!m) return null;
+      var d = new Date(m[1]);
+      if (isNaN(d.getTime())) return null;
+      var ms = d.getTime();
+      var sec = Math.floor(ms / 1000);
+      var utcStr = d.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC');
+      var locStr = (typeof Intl !== 'undefined' && Intl.DateTimeFormat)
+        ? new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeStyle: 'medium' }).format(d)
+        : d.toLocaleString();
+      var delta = fmtDelta(ms - Date.now());
+
+      var md = '**Timestamp ISO-8601 `' + m[1] + '`**:\n\n';
+      md += '- **UTC**: `' + utcStr + '`\n';
+      md += '- **Ora locale**: `' + locStr + '`\n';
+      md += '- **Unix Epoch**: `' + sec + '` s (`' + ms + '` ms)\n';
+      md += '- **Delta rispetto ad adesso**: **' + delta + '**';
+      return {
+        kind: 'iso_time',
+        answer: md,
+        suggest: ['ntp-chrony-nts-clock', 'log-linux'],
+        label: 'ISO-8601: ' + utcStr
       };
     }
   });

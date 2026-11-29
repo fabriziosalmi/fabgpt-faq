@@ -794,10 +794,28 @@
   // Type `text` into a fresh bot row, re-rendering partial markdown each tick.
   let finishStream = null; // set while streaming: fast-forwards to the full answer
 
-  // Track complete dialogue turns for incremental session export
+  // Track complete dialogue turns for incremental session export & F5 survival
   const sessionTurns = [];
+  const SESSION_KEY = 'fabgpt_session_v1';
 
-  // Copy Q&A action bar (copies single turn Q&A, and full incremental session thread up to this point).
+  function saveSession() {
+    try {
+      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a }));
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(compact));
+    } catch (_) {}
+  }
+
+  function clearSession() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+  }
+
+  function formatSessionMd(snapshot) {
+    const sep = '\n\n' + '-'.repeat(3) + '\n\n';
+    const mdTurns = snapshot.map((t, idx) => `### ${idx + 1}. ${t.q}\n\n${t.a}`).join(sep);
+    return `# Sessione FabGPT-FAQ (${snapshot.length} turni)\n\n${mdTurns}\n`;
+  }
+
+  // Copy Q&A action bar (copies single turn Q&A, full session clipboard, and .md file download).
   function copyQaAction(questionText, answerText, historySnapshot) {
     const bar = document.createElement('div');
     bar.className = 'qa-actions';
@@ -827,7 +845,7 @@
     });
     bar.appendChild(btnQa);
 
-    // 2. Copy incremental session thread (all turns up to this point)
+    // 2. Copy incremental session thread + download .md (all turns up to this point)
     if (historySnapshot && historySnapshot.length > 1) {
       const btnSess = document.createElement('button');
       btnSess.type = 'button';
@@ -840,8 +858,7 @@
         + "<line x1='16' y1='17' x2='8' y2='17'></line><polyline points='10 9 9 9 8 9'></polyline></svg>"
         + `<span>Copia sessione (${historySnapshot.length} turni)</span>`;
       btnSess.addEventListener('click', () => {
-        const mdTurns = historySnapshot.map((t, idx) => `### ${idx + 1}. ${t.q}\n\n${t.a}`).join('\n\n---\n\n');
-        const exportText = `# Sessione FabGPT-FAQ (${historySnapshot.length} turni)\n\n${mdTurns}`;
+        const exportText = formatSessionMd(historySnapshot);
         if (navigator.clipboard) {
           navigator.clipboard.writeText(exportText).then(() => {
             btnSess.classList.add('copied');
@@ -854,6 +871,35 @@
         }
       });
       bar.appendChild(btnSess);
+
+      const btnMd = document.createElement('button');
+      btnMd.type = 'button';
+      btnMd.className = 'copy-session-btn export-md-btn';
+      btnMd.setAttribute('aria-label', `Scarica sessione Markdown (${historySnapshot.length} turni)`);
+      btnMd.innerHTML = "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' "
+        + "stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+        + "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'></path>"
+        + "<polyline points='7 10 12 15 17 10'></polyline><line x1='12' y1='15' x2='12' y2='3'></line></svg>"
+        + "<span>Scarica .md</span>";
+      btnMd.addEventListener('click', () => {
+        const md = formatSessionMd(historySnapshot);
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'fabgpt-session-' + new Date().toISOString().slice(0, 10) + '.md';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        btnMd.classList.add('copied');
+        btnMd.querySelector('span').textContent = 'Scaricato!';
+        setTimeout(() => {
+          btnMd.classList.remove('copied');
+          btnMd.querySelector('span').textContent = 'Scarica .md';
+        }, 1500);
+      });
+      bar.appendChild(btnMd);
     }
 
     return bar;
@@ -992,6 +1038,7 @@
     }
     if (questionText) {
       sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
+      saveSession();
       const snapshot = sessionTurns.slice();
       const bar = copyQaAction(questionText, text, snapshot);
       contentEl.appendChild(bar);
@@ -1101,6 +1148,17 @@
     if (!omniEl || !DB) return;
     const raw = inputEl.value.trim();
     if (raw.length < 2 || raw.length > 100) { hideOmnibar(); return; }
+    if (/^\/tools?$/i.test(raw)) {
+      hideSuggest();
+      const pCnt = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins().length : 0;
+      omniQuery = raw;
+      omniEl.innerHTML =
+        '<span class="omnibar-left"><span class="omnibar-tag">✦ live</span>' +
+        '<span class="omnibar-val">Tool offline (' + pCnt + ' plugin + 16 core) → esempi 1-click</span></span>' +
+        '<span class="omnibar-go">↵ Apri</span>';
+      omniEl.hidden = false;
+      return;
+    }
     // 1. Deterministic 0ms tools ONLY (CIDR, cron, port, chmod, JWT, epoch, calc).
     // KB suggestions live exclusively in #suggestbox so we never render two duplicate bars.
     const fp = tryFastPath(raw);
@@ -1395,26 +1453,30 @@
       return true;
     }
 
-    // 4. Offline Tools Launcher
-    if (n === 'tool offline' || n === 'usa un tool offline' || n === 'usa un tool' || n === 'strumenti offline') {
+    // 4. Offline Tools Launcher (/tools, "tool offline", etc.)
+    const rawTrim = text.trim().toLowerCase();
+    if (rawTrim === '/tools' || rawTrim === '/tool' || n === 'tool offline' || n === 'usa un tool offline' || n === 'usa un tool' || n === 'strumenti offline' || n === 'lista tool' || n === 'elenco tool' || n === 'strumenti disponibili') {
       activeRunbook = null;
+      const plugs = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins() : [];
+      const summary =
+        '**Motore deterministico air-gapped (' + plugs.length + ' plugin + 16 tool core, <1ms, zero rete).**\n\n' +
+        '- **Infra & Storage:** ZFS RAIDZ/Mirror, ZFS ARC tuner, Transfer time, Docker Compose & Systemd `.service` Quick-Linter (incolla YAML/unit)\n' +
+        '- **PKI & Security:** PEM/X.509 decoder (incolla certificato), Rinnovo 47g SC-081v3, RFC 6125 SAN match, HTTP Headers Grader (incolla `curl -sI`), SPF/DMARC/CSP\n' +
+        '- **Net & Dev:** CIDR, Netmask & Subnet Split, IPv6 RFC 5952, Cloudflare 5xx/HTTP/DNS RCODE, Cron + Next-5, JSON Validator, ISO-8601 log timestamp, VRAM LLM, chmod, JWT, IBAN/CF/PIVA\n\n' +
+        'Tocca un esempio per eseguirlo subito o incolla il tuo input direttamente in chat:';
       streamAnswer(
-        'Tutti questi strumenti girano **in locale nel tuo browser in <1ms** (zero dati inviati in rete). Tocca un esempio per provarlo subito o scrivi il tuo input:',
+        summary,
         null,
         [
-          { label: 'SPF Inspector (10 lookup)', q: 'v=spf1 include:_spf.google.com ~all' },
-          { label: 'DMARC Inspector', q: 'v=DMARC1; p=quarantine; rua=mailto:dmarc@esempio.it' },
-          { label: 'CSP AGSSH Grader', q: "Content-Security-Policy: default-src 'self'; script-src 'unsafe-inline'" },
+          { label: 'ZFS RAIDZ2 · 6x4TB', q: 'zfs raidz2 6x4tb' },
+          { label: 'Transfer · 500GB @ 100Mbps', q: '500gb @ 100mbps' },
+          { label: 'Subnet Split · /22 -> /24', q: '10.0.0.0/22 split /24' },
+          { label: 'Cloudflare 522 · diagnosi', q: '522' },
+          { label: 'RFC 6125 · *.esempio.it', q: '*.esempio.it match api.esempio.it' },
           { label: 'VRAM LLM · Qwen 32B Q4', q: 'qwen 32b q4 16k' },
-          { label: 'Subnet CIDR · 10.0.0.0/22', q: '10.0.0.0/22' },
-          { label: 'Cron · */15 * * * *', q: '*/15 * * * *' },
-          { label: 'Permessi · chmod 640', q: 'chmod 640' },
-          { label: 'Porta · 8006 (Proxmox)', q: '8006' },
-          { label: 'Valida Codice Fiscale', q: 'RSSMRA85M01H501Q' },
-          { label: 'Valida IBAN italiano', q: 'IT60X0542811101000000123456' },
-          { label: 'Genera UUID v4', q: 'uuid' },
+          { label: 'JSON Validator', q: '{"host":"pve1","ram_gb":32,"zfs":true}' },
         ],
-        null, text, 'Tool offline · <1ms'
+        null, text, 'Tool offline · ' + plugs.length + ' plugin'
       );
       return true;
     }
@@ -1905,6 +1967,8 @@
         if (cb) cb.hidden = true;
         if (jumpBtn) jumpBtn.hidden = true;
         sessionTurns.length = 0;
+        clearSession();
+        _crumbReady = false;
         lastEntry = null;
         activeRunbook = null;
         if (window.location.search) history.replaceState(null, '', window.location.pathname);
@@ -1933,14 +1997,35 @@
     if (deepEntry) {
       if (heroCard) heroCard.classList.add('dismissed');
       ask(deepEntry.question);
-    } else if (q && tryFastPath(q)) {
+    } else if (q && (tryFastPath(q) || /^\/tools?$/i.test(q.trim()))) {
       if (heroCard) heroCard.classList.add('dismissed');
       ask(q);
+    } else if (!q) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '[]');
+        if (Array.isArray(saved) && saved.length) {
+          enterChatMode();
+          for (const turn of saved) {
+            if (!turn || !turn.q || !turn.a) continue;
+            addUserMessage(turn.q);
+            const { wrap, body } = addBotRow('Sessione ripristinata');
+            body.innerHTML = renderMd(turn.a);
+            sessionTurns.push({ q: turn.q, a: turn.a, diagramId: null, svg: null });
+            wrap.appendChild(copyQaAction(turn.q, turn.a, sessionTurns.slice()));
+          }
+          scrollToBottom(true);
+        }
+      } catch (_) {}
     }
 
     // Power-user keyboard ergonomics:
     // 1) Type-anywhere autofocus on zero-state
     // 2) Cmd/Ctrl+Shift+C copies latest answer as clean Markdown
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+      const regSw = () => navigator.serviceWorker.register('sw.js').catch(() => {});
+      if (document.readyState === 'complete') regSw();
+      else window.addEventListener('load', regSw, { once: true });
+    }
     document.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
         if (sessionTurns.length && navigator.clipboard) {

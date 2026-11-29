@@ -154,7 +154,7 @@ ok(T.detect("quanta vram serve per un llm?") === null, 'VRAM conceptual question
 
 /* Plugin Registry + PKI/TLS Air-Gapped Suite (tools_src/10-pki.js) */
 const plugins = T.listPlugins();
-ok(plugins.length >= 10 && plugins.every(p => p.mode === 'airgap'), 'Registry lists >=10 airgap plugins (PKI + Infra + Net/Dev)');
+ok(plugins.length >= 13 && plugins.every(p => p.mode === 'airgap'), 'Registry lists >=13 airgap plugins (PKI + Infra + Net/Dev)');
 
 const D5 = '-'.repeat(5);
 const samplePemBad = D5 + 'BEGIN CERTIFICATE' + D5 + '\nnot-valid-base64!!!\n' + D5 + 'END CERTIFICATE' + D5;
@@ -266,6 +266,23 @@ const rcode = T.detect('SERVFAIL');
 ok(rcode && rcode.kind === 'status_code' && /DNSSEC/.test(rcode.answer), 'Bare SERVFAIL decoded with DNSSEC hint');
 ok(T.detect('perche mi da errore 522 connection timed out cloudflare?') === null, 'Full sentence 522 falls through to KB');
 ok(T.detect('differenze rcode noerror nxdomain servfail') === null, 'Full sentence RCODE falls through to KB');
+
+/* Blocco 3: Systemd Hardening Linter, IPv6 RFC 5952, ISO-8601 Timestamp */
+const sdBad = T.detect('[Unit]\nDescription=Demo\n[Service]\nExecStart=/usr/bin/demo\n');
+ok(sdBad && sdBad.kind === 'systemd_unit' && /root/.test(sdBad.answer) && /ProtectSystem=strict/.test(sdBad.answer), 'Systemd root unit flagged');
+const sdGood = T.detect('[Service]\nUser=app\nExecStart=/usr/bin/demo\nNoNewPrivileges=yes\nProtectSystem=strict\nPrivateTmp=yes\nProtectHome=yes\nRestart=on-failure\nMemoryMax=256M\nCapabilityBoundingSet=\n');
+ok(sdGood && sdGood.kind === 'systemd_unit' && /voto \*\*A\*\*/.test(sdGood.answer) && /100\/100/.test(sdGood.answer), 'Systemd hardened unit gets A 100/100');
+ok(T.detect('come funziona systemd?') === null, 'Systemd conceptual question falls through');
+
+const v6Doc = T.detect('2001:0db8:0000:0000:0000:0000:0000:0001/48');
+ok(v6Doc && v6Doc.kind === 'ipv6' && /`2001:db8::1`/.test(v6Doc.answer) && /Documentation/.test(v6Doc.answer) && /65\.536|65,536/.test(v6Doc.answer), 'IPv6 RFC 5952 compression + /48 -> 65536 /64s');
+const v6Ula = T.detect('fd12:3456:789a::1/64');
+ok(v6Ula && v6Ula.kind === 'ipv6' && /ULA/.test(v6Ula.answer), 'IPv6 ULA classification');
+ok(T.detect('meglio ipv4 o ipv6?') === null, 'IPv6 conceptual question falls through');
+
+const iso = T.detect('2026-11-29T14:30:00Z');
+ok(iso && iso.kind === 'iso_time' && /2026-11-29 14:30:00 UTC/.test(iso.answer) && /1795962600/.test(iso.answer), 'ISO-8601 UTC + exact Unix epoch');
+ok(T.detect('che cos e ntp?') === null, 'Non-ISO query falls through');
 
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

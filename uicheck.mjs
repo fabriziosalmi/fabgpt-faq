@@ -441,6 +441,60 @@ try {
   })()`);
   check(rClip.crumbHidden && rClip.bubTop >= rClip.hdrBottom, 'Chat 1-turn: ctxcrumb hidden and user bubble unclipped below topbar', JSON.stringify(rClip));
 
+  // Interactive regression test 17: /tools launcher + 1-click chip + F5 sessionStorage restore + Scarica .md
+  await go('/?q=/tools', 'paper', 1280);
+  const rTools = await ev(`(async () => {
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      if (document.querySelectorAll('.chips .chip').length >= 5) break;
+    }
+    const chips = Array.from(document.querySelectorAll('.chips .chip'));
+    const zfsChip = chips.find(c => /ZFS RAIDZ2/i.test(c.textContent));
+    if (zfsChip) zfsChip.click();
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      if (document.querySelector('.export-md-btn')) break;
+    }
+    return {
+      chipCount: chips.length,
+      hasExportMd: !!document.querySelector('.export-md-btn'),
+      turns: document.querySelectorAll('.msg-user').length
+    };
+  })()`);
+  check(rTools.chipCount >= 5 && rTools.hasExportMd && rTools.turns >= 2, 'Home /tools: 1-click chip runs tool & surfaces Scarica .md', JSON.stringify(rTools));
+  await go('/', 'paper', 1280);
+  const rRestore = await ev(`(() => ({
+    turns: document.querySelectorAll('.msg-user').length,
+    hasExportMd: !!document.querySelector('.export-md-btn')
+  }))()`);
+  check(rRestore.turns >= 2 && rRestore.hasExportMd, 'Home reload (F5): sessionStorage restores multi-turn session & Scarica .md', JSON.stringify(rRestore));
+
+  // Interactive regression test 18: Blocco 3 Plugins in Home Omnibar (IPv6 RFC 5952 + ISO-8601)
+  const rB3 = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = '2001:0db8:0000:0000:0000:0000:0000:0001/48';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const v6Omni = document.getElementById('omnibar').textContent;
+    inp.value = '2026-11-29T14:30:00Z';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const isoOmni = document.getElementById('omnibar').textContent;
+    return { v6Ok: /IPv6 2001:db8::1\\/48/i.test(v6Omni), isoOk: /ISO-8601: 2026-11-29 14:30:00 UTC/i.test(isoOmni) };
+  })()`);
+  check(rB3.v6Ok && rB3.isoOk, 'Home Blocco 3 plugins: IPv6 RFC 5952 + ISO-8601 omnibar 0ms', JSON.stringify(rB3));
+
+  // Interactive regression test 19: Offline-first Service Worker registers and activates cleanly
+  const rSw = await ev(`(async () => {
+    if (!('serviceWorker' in navigator)) return { supported: false };
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise(r => setTimeout(() => r(null), 3000))
+    ]);
+    return { supported: true, active: !!(reg && reg.active), scriptURL: reg && reg.active ? reg.active.scriptURL : '' };
+  })()`);
+  check(rSw.supported && rSw.active && /\/sw\.js$/.test(rSw.scriptURL), 'Offline-first Service Worker: sw.js registers and activates cleanly', JSON.stringify(rSw));
+
   ws.close();
 } finally {
   chrome.kill();
