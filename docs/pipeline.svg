@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">FabGPT-FAQ deterministic message resolution pipeline</title>
+  <desc id="desc">Sequential six-layer deterministic pipeline: refusal guard, dialogue acts, deterministic tools, fuzzy KB, command cards, ground truth, and curated fallback.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0d1117; }
+      .panel { fill: #161b22; stroke: #30363d; stroke-width: 1.25; rx: 8; }
+      .panel-guard { fill: #1f161b; stroke: #f85149; stroke-width: 1.25; rx: 8; }
+      .panel-core { fill: #131d2a; stroke: #58a6ff; stroke-width: 1.4; rx: 8; }
+      .panel-out { fill: #13211b; stroke: #3fb950; stroke-width: 1.25; rx: 8; }
+      .title { font: 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; }
+      .sub { font: 400 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #8b949e; }
+      .label { font: 600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; }
+      .mono { font: 500 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #79c0ff; }
+      .mono-red { font: 500 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #ff7b72; }
+      .mono-green { font: 500 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #56d364; }
+      .step { font: 700 10px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #8b949e; }
+      .arrow { stroke: #6e7681; stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+      .arrow-hit { stroke: #3fb950; stroke-width: 1.4; stroke-dasharray: 4 3; fill: none; marker-end: url(#ah-green); }
+      .tag { font: 500 10.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #8b949e; }
+    </style>
+    <marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <polygon points="0 0, 8 3.5, 0 7" fill="#6e7681"/>
+    </marker>
+    <marker id="ah-green" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <polygon points="0 0, 8 3.5, 0 7" fill="#3fb950"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="960" height="360" rx="10"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Deterministic Message Resolution Pipeline</text>
+  <text x="28" y="53" class="sub">Zero LLM calls at runtime. Each layer answers only when every upstream layer declines. Mirrored 1:1 in Python for CI gating.</text>
+
+  <!-- Row 1: Input -> Guard -> Dialog -> Tools -->
+  <rect x="28" y="80" width="160" height="86" class="panel"/>
+  <text x="42" y="100" class="step">INPUT</text>
+  <text x="42" y="120" class="label">User query</text>
+  <text x="42" y="138" class="sub">Lowercase, de-accent,</text>
+  <text x="42" y="153" class="sub">tokenize, IT+EN stopwords</text>
+
+  <line x1="188" y1="123" x2="220" y2="123" class="arrow"/>
+
+  <rect x="222" y="80" width="212" height="86" class="panel-guard"/>
+  <text x="236" y="100" class="step">LAYER 0 / PRE-FILTER</text>
+  <text x="236" y="120" class="label">Refusal guard</text>
+  <text x="236" y="138" class="mono-red">guard.json</text>
+  <text x="236" y="154" class="sub">Multi-word phrases only</text>
+
+  <line x1="434" y1="123" x2="466" y2="123" class="arrow"/>
+
+  <rect x="468" y="80" width="212" height="86" class="panel"/>
+  <text x="482" y="100" class="step">LAYER 1 / THREAD ACTS</text>
+  <text x="482" y="120" class="label">Dialogue acts</text>
+  <text x="482" y="138" class="mono">dialog.json</text>
+  <text x="482" y="154" class="sub">Derived verbatim from active thread</text>
+
+  <line x1="680" y1="123" x2="712" y2="123" class="arrow"/>
+
+  <rect x="714" y="80" width="218" height="86" class="panel-core"/>
+  <text x="728" y="100" class="step">LAYER 2 / COMPUTATION</text>
+  <text x="728" y="120" class="label">Deterministic fast-path</text>
+  <text x="728" y="138" class="mono">tools.js</text>
+  <text x="728" y="154" class="sub">CIDR, JWT, chmod, cron, ports, IBAN</text>
+
+  <!-- Connector from Row 1 right to Row 2 left -->
+  <path d="M 823 166 L 823 190 L 108 190 L 108 214" class="arrow"/>
+  <text x="400" y="185" class="tag">declined (no exact computation match)</text>
+
+  <!-- Row 2: KB -> Commands -> Ground -> Fallback -->
+  <rect x="28" y="216" width="224" height="92" class="panel-core"/>
+  <text x="42" y="236" class="step">LAYER 3 / PRIMARY KB</text>
+  <text x="42" y="256" class="label">Curated Q&amp;A + context</text>
+  <text x="42" y="274" class="mono">faq.json</text>
+  <text x="42" y="290" class="sub">Dice bigrams + Damerau-1 + multi-turn</text>
+
+  <line x1="252" y1="262" x2="280" y2="262" class="arrow"/>
+
+  <rect x="282" y="216" width="204" height="92" class="panel"/>
+  <text x="296" y="236" class="step">LAYER 4 / CHEAT-SHEETS</text>
+  <text x="296" y="256" class="label">Command cards</text>
+  <text x="296" y="274" class="mono">commands.json</text>
+  <text x="296" y="290" class="sub">Wins only if clearly above KB score</text>
+
+  <line x1="486" y1="262" x2="514" y2="262" class="arrow"/>
+
+  <rect x="516" y="216" width="204" height="92" class="panel"/>
+  <text x="530" y="236" class="step">LAYER 5 / CHAT-ONLY</text>
+  <text x="530" y="256" class="label">Ground-truth layer</text>
+  <text x="530" y="274" class="mono">ground.json</text>
+  <text x="530" y="290" class="sub">No pages, no sitemap, no steal</text>
+
+  <line x1="720" y1="262" x2="748" y2="262" class="arrow"/>
+
+  <rect x="750" y="216" width="182" height="92" class="panel-out"/>
+  <text x="764" y="236" class="step">LAYER 6 / RECOVERY</text>
+  <text x="764" y="256" class="label">Curated fallback</text>
+  <text x="764" y="274" class="mono-green">suggest chips</text>
+  <text x="764" y="290" class="sub">Rotated, always offers path back</text>
+
+  <!-- Footer -->
+  <text x="28" y="340" class="sub">Tie-breaking: highest score wins; ties favor earliest entry; KB beats smalltalk, command cards and ground on equal score.</text>
+</svg>
