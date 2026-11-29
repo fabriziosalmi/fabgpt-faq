@@ -192,39 +192,60 @@ def build_widget_builder(site: str, path_head, close_page) -> list:
     )
     page += f"""<nav class="crumbs" aria-label="Percorso"><a href="../">FabGPT-FAQ</a> › <span>Widget Builder</span></nav>
 <h1>Embed Widget Builder (Shadow DOM)</h1>
-<p class="intro">Incorpora il motore deterministico di FabGPT-FAQ in qualsiasi sito, documentazione o SaaS con un singolo tag <code>&lt;script&gt;</code> isolato in Shadow DOM. Zero dipendenze, zero conflitti CSS, zero costi API. Puoi provarlo dal vivo in basso a destra su questa stessa pagina.</p>
+<p class="intro">Incorpora l'assistente deterministico e air-gapped di FabGPT-FAQ in qualsiasi app o documentazione con il Web Component Shadow DOM <code>&lt;fabgpt-assistant&gt;</code> (oppure via iframe su <a href="../embed/"><code>/embed/</code></a>). Zero dipendenze, zero conflitti CSS, zero chiamate LLM.</p>
+<div style="margin:18px 0 22px">
+  <fabgpt-assistant id="wb-live" base="../" skin="paper" lang="it" title="FabGPT · Live Shadow DOM SDK"></fabgpt-assistant>
+</div>
 <div class="tool-box">
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px">
-    <label style="font-size:12.5px;color:var(--text-dim)">Titolo widget<br><input id="wb-title" type="text" value="Assistente Tecnico" style="margin-top:4px"></label>
-    <label style="font-size:12.5px;color:var(--text-dim)">Colore accento<br><input id="wb-color" type="text" value="#0d946e" style="margin-top:4px"></label>
-    <label style="font-size:12.5px;color:var(--text-dim)">Posizione<br><select id="wb-pos" style="margin-top:4px;width:100%"><option value="bottom-right" selected>In basso a destra</option><option value="bottom-left">In basso a sinistra</option></select></label>
-    <label style="font-size:12.5px;color:var(--text-dim)">URL faq.json<br><input id="wb-faq" type="text" value="{site}/faq.json" style="margin-top:4px"></label>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px">
+    <label style="font-size:12.5px;color:var(--text-dim)">Titolo<br><input id="wb-title" type="text" value="FabGPT Assistant" style="margin-top:4px"></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Skin<br><select id="wb-skin" style="margin-top:4px;width:100%"><option value="paper" selected>paper</option><option value="obsidian">obsidian</option><option value="eink">eink</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Lingua<br><select id="wb-lang" style="margin-top:4px;width:100%"><option value="it" selected>it</option><option value="en">en</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Plugin<br><input id="wb-plugins" type="text" value="all" style="margin-top:4px"></label>
   </div>
   <pre><code id="wb-code"></code></pre>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
     <button type="button" class="ask" style="margin:0" id="wb-copy">Copia snippet HTML</button>
-    <a class="copy-qa-btn" href="https://github.com/fabriziosalmi/fabgpt-faq/tree/main/engine" target="_blank" rel="noopener">Codice engine/ su GitHub ↗</a>
+    <a class="copy-qa-btn" href="../embed/">Apri /embed/ iframe ↗</a>
+    <a class="copy-qa-btn" href="https://github.com/fabriziosalmi/fabgpt-faq" target="_blank" rel="noopener">GitHub ↗</a>
   </div>
 </div>
+<script src="../tools.js"></script>
+<script src="../engine.js"></script>
+<script src="../fabgpt-assistant.js"></script>
 <script>
 (function () {{
   var tEl = document.getElementById('wb-title');
-  var cEl = document.getElementById('wb-color');
-  var pEl = document.getElementById('wb-pos');
-  var fEl = document.getElementById('wb-faq');
+  var sEl = document.getElementById('wb-skin');
+  var lEl = document.getElementById('wb-lang');
+  var pEl = document.getElementById('wb-plugins');
+  var live = document.getElementById('wb-live');
   var codeEl = document.getElementById('wb-code');
   var copyBtn = document.getElementById('wb-copy');
   function escAttr(s) {{ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }}
   function update() {{
+    var title = tEl.value.trim() || 'FabGPT';
+    var skin = sEl.value;
+    var lang = lEl.value;
+    var plugins = pEl.value.trim() || 'all';
+    if (live) {{
+      live.setAttribute('title', title);
+      live.setAttribute('skin', skin);
+      live.setAttribute('lang', lang);
+      live.setAttribute('plugins', plugins);
+    }}
     var snippet =
-      '<script src="{site}/engine/widget.js"\\n' +
-      '        data-faq="' + escAttr(fEl.value.trim()) + '"\\n' +
-      '        data-title="' + escAttr(tEl.value.trim()) + '"\\n' +
-      '        data-color="' + escAttr(cEl.value.trim()) + '"\\n' +
-      '        data-position="' + escAttr(pEl.value) + '"><\\/script>';
+      '<script src="{site}/tools.js"><\\/script>\\n' +
+      '<script src="{site}/engine.js"><\\/script>\\n' +
+      '<script src="{site}/fabgpt-assistant.js"><\\/script>\\n' +
+      '<fabgpt-assistant base="{site}/"\\n' +
+      '  title="' + escAttr(title) + '"\\n' +
+      '  skin="' + escAttr(skin) + '"\\n' +
+      '  lang="' + escAttr(lang) + '"\\n' +
+      '  plugins="' + escAttr(plugins) + '"></fabgpt-assistant>';
     codeEl.textContent = snippet;
   }}
-  [tEl, cEl, pEl, fEl].forEach(function (el) {{ el.addEventListener('input', update); el.addEventListener('change', update); }});
+  [tEl, sEl, lEl, pEl].forEach(function (el) {{ el.addEventListener('input', update); el.addEventListener('change', update); }});
   copyBtn.addEventListener('click', function () {{
     if (navigator.clipboard) {{
       navigator.clipboard.writeText(codeEl.textContent).then(function () {{
@@ -236,7 +257,6 @@ def build_widget_builder(site: str, path_head, close_page) -> list:
   update();
 }})();
 </script>
-<script src="../engine/widget.js" data-faq="../faq.json" data-title="FabGPT-FAQ Live Demo" data-color="#0d946e" data-position="bottom-right"></script>
 """
     page += close_page("../")
     (out_dir / "index.html").write_text(page, encoding="utf-8")
