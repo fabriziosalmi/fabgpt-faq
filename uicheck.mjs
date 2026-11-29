@@ -385,6 +385,29 @@ try {
   })()`);
   check(rInf.zfsOk && rInf.xferOk, 'Home Infra plugins: ZFS RAIDZ2 + Transfer Time omnibar 0ms', JSON.stringify(rInf));
 
+  // Interactive regression test 14: Tier 1 Plugins in Home Omnibar (Netmask Split + CF 522 + JSON)
+  const rT1 = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = '10.0.0.0/22 split /24';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const splitOmni = document.getElementById('omnibar').textContent;
+    inp.value = '522';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const cfOmni = document.getElementById('omnibar').textContent;
+    inp.value = '{"ok":true,"nodes":3}';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const jsonOmni = document.getElementById('omnibar').textContent;
+    return {
+      splitOk: /Split 10\\.0\\.0\\.0\\/22/i.test(splitOmni),
+      cfOk: /Cloudflare 522/i.test(cfOmni),
+      jsonOk: /JSON valido/i.test(jsonOmni)
+    };
+  })()`);
+  check(rT1.splitOk && rT1.cfOk && rT1.jsonOk, 'Home Tier 1 plugins: Subnet Split + CF 522 + JSON omnibar 0ms', JSON.stringify(rT1));
+
   ws.close();
 } finally {
   chrome.kill();
