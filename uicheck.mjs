@@ -441,6 +441,34 @@ try {
   })()`);
   check(rClip.crumbHidden && rClip.bubTop >= rClip.hdrBottom, 'Chat 1-turn: ctxcrumb hidden and user bubble unclipped below topbar', JSON.stringify(rClip));
 
+  // Interactive regression test 17: /tools launcher + 1-click chip + F5 sessionStorage restore + Scarica .md
+  await go('/?q=/tools', 'paper', 1280);
+  const rTools = await ev(`(async () => {
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      if (document.querySelectorAll('.chips .chip').length >= 5) break;
+    }
+    const chips = Array.from(document.querySelectorAll('.chips .chip'));
+    const zfsChip = chips.find(c => /ZFS RAIDZ2/i.test(c.textContent));
+    if (zfsChip) zfsChip.click();
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      if (document.querySelector('.export-md-btn')) break;
+    }
+    return {
+      chipCount: chips.length,
+      hasExportMd: !!document.querySelector('.export-md-btn'),
+      turns: document.querySelectorAll('.msg-user').length
+    };
+  })()`);
+  check(rTools.chipCount >= 5 && rTools.hasExportMd && rTools.turns >= 2, 'Home /tools: 1-click chip runs tool & surfaces Scarica .md', JSON.stringify(rTools));
+  await go('/', 'paper', 1280);
+  const rRestore = await ev(`(() => ({
+    turns: document.querySelectorAll('.msg-user').length,
+    hasExportMd: !!document.querySelector('.export-md-btn')
+  }))()`);
+  check(rRestore.turns >= 2 && rRestore.hasExportMd, 'Home reload (F5): sessionStorage restores multi-turn session & Scarica .md', JSON.stringify(rRestore));
+
   ws.close();
 } finally {
   chrome.kill();
