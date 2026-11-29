@@ -8,6 +8,84 @@
   <language>it-IT</language>
   <lastBuildDate>Sat, 28 Nov 2026 12:00:00 +0000</lastBuildDate>
   <item>
+    <title>Come migra Zion una configurazione Nginx e come gestisce hot-reload e build flavors?</title>
+    <link>https://chat.fabriziosalmi.com/q/zion-migrazione-nginx-hot-reload-build/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/zion-migrazione-nginx-hot-reload-build/</guid>
+    <description>zion import nginx &lt;file.conf&gt; -o zion.toml traduce il subset reverse-proxy di Nginx in un zion.toml validato e stampa un report onesto per ogni direttiva (convert, partial, auto, unsupported): ciò che non mappa fedelmente viene segnalato, mai tradotto silenziosamente. Un equivalence harness (./tests/equivalence/run.sh)</description>
+  </item>
+  <item>
+    <title>Come funzionano il WAF zero-regex Aho-Corasick e la cache RAM a due livelli in Zion?</title>
+    <link>https://chat.fabriziosalmi.com/q/zion-waf-zero-regex-aho-corasick-cache-ram/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/zion-waf-zero-regex-aho-corasick-cache-ram/</guid>
+    <description>Zion (reverse proxy TLS 1.3 single-binary in Rust, ~107k req/s proxy TLS e 222k req/s da cache su Apple M4) elimina le regex dal percorso critico: il WAF usa uno scanner Aho-Corasick O(N) single-pass in due profili (balanced ~100 pattern ad alta precisione, aggressive ~240 ad alto recall), analisi di entropia di Shanno</description>
+  </item>
+  <item>
+    <title>Come evita Slopless i falsi positivi con il lexical scoping e come protegge la propria supply chain su npm?</title>
+    <link>https://chat.fabriziosalmi.com/q/slopless-152-regole-lexical-scoping-provenance/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/slopless-152-regole-lexical-scoping-provenance/</guid>
+    <description>Slopless (@fabriziosalmi/slopless, MIT) esegue 152 regole (ognuna dotata di esempi eseguibili fire e quiet testati a ogni commit) con lexical scoping: prima di applicare qualsiasi regola mappa stringhe, commenti e regex (via scanner TypeScript o tokeniser dichiarativo su Python, Go, Rust, Shell, Java, C/C++, Ruby, ecc.</description>
+  </item>
+  <item>
+    <title>Come archivia RainLogs i log Cloudflare per la conformità NIS2 e GDPR con catena WORM?</title>
+    <link>https://chat.fabriziosalmi.com/q/rainlogs-archiviazione-log-cloudflare-nis2-worm/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/rainlogs-archiviazione-log-cloudflare-nis2-worm/</guid>
+    <description>RainLogs (Go 1.24 + Echo + Asynq/Redis + PostgreSQL 16, Apache-2.0) risolve il limite di retention di Cloudflare (7 giorni su Logpull) archiviando i log in NDJSON strutturati su object storage S3 esclusivamente in UE (Garage, Hetzner, Contabo, con failover multi-provider) per periodi configurabili (es. 13+ mesi / 395 g</description>
+  </item>
+  <item>
+    <title>Come funziona il motore DSP Rust/Wasm di MIXI, l&#x27;AutoMixer stateless e quali header servono per l&#x27;hosting statico?</title>
+    <link>https://chat.fabriziosalmi.com/q/mixi-architettura-dsp-rust-wasm-automixer/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mixi-architettura-dsp-rust-wasm-automixer/</guid>
+    <description>MIXI (mixidaw.com/app/, licenza PolyForm NC 1.0.0) è una DJ workstation dual-deck e step sequencer browser-native (anche Electron desktop) senza wrapper di terze parti. Il motore DSP opzionale in Rust/Wasm (mixi-core) gira dentro un AudioWorklet zero-alloc (128 campioni @ 44,1 kHz in ~10 us/blocco, 99,6% di headroom) r</description>
+  </item>
+  <item>
+    <title>Come funzionano la catena di audit HMAC e la tool policy di LLMProxy contro le indirect prompt injection?</title>
+    <link>https://chat.fabriziosalmi.com/q/llmproxy-audit-chain-hmac-e-tool-policy/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/llmproxy-audit-chain-hmac-e-tool-policy/</guid>
+    <description>LLMProxy (gateway OpenAI-compatible self-hosted in Python 3.12, MIT, porta 8090) registra ogni richiesta in una hash chain verificabile (/api/v1/audit/head e /api/v1/audit/verify). Impostando LLM_PROXY_AUDIT_KEY (32+ caratteri conservati fuori dal DB), ogni riga è sigillata con HMAC-SHA-256: anche chi ha accesso in scr</description>
+  </item>
+  <item>
+    <title>Come si collega l0-memory a Claude Code o altri client MCP e come protegge l&#x27;API locale ltm serve?</title>
+    <link>https://chat.fabriziosalmi.com/q/l0-memory-mcp-cli-sicurezza-serve/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/l0-memory-mcp-cli-sicurezza-serve/</guid>
+    <description>ltm mcp parla MCP su stdio ed espone 14 tool (memory_save, memory_get, memory_search, memory_query con JSON Pointer RFC 6901, memory_pin, memory_verify, memory_supersede, memory_link/traverse). Su Claude Code basta registrare il binario e, se si vuole il richiamo automatico a inizio sessione, installare l&#x27;hook SessionS</description>
+  </item>
+  <item>
+    <title>Come funzionano la ricerca FTS5, il retrieval ibrido RRF e il knowledge graph in l0-memory?</title>
+    <link>https://chat.fabriziosalmi.com/q/l0-memory-ricerca-fts5-ibrida-rrf-grafo/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/l0-memory-ricerca-fts5-ibrida-rrf-grafo/</guid>
+    <description>l0-memory (ltm, singolo binario Go senza CGO) memorizza le memorie in un SQLite locale in modalità WAL (~/.long-term-memory/memories.db) condivisibile contemporaneamente da più host MCP, CLI ed estensione VS Code. Di default non apre porte di rete né usa embedding: la ricerca è pura SQLite FTS5 (unicode61, ranking BM25</description>
+  </item>
+  <item>
+    <title>Cosa controllano i 36 gate deterministici di l0-git e come gestisce falsi positivi e ricette di fix?</title>
+    <link>https://chat.fabriziosalmi.com/q/l0-git-36-gate-igiene-repo-deterministici/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/l0-git-36-gate-igiene-repo-deterministici/</guid>
+    <description>l0-git (lgit, singolo binario Go senza CGO, licenza MIT) esegue 36 gate deterministici su igiene di progetto (README, LICENSE, SECURITY, CODEOWNERS, CI), git hygiene (.gitignore, merge marker, file grandi, bit eseguibili), sicurezza (secret scan, connection string, opzionalmente .git history), container (Dockerfile/Com</description>
+  </item>
+  <item>
+    <title>Quanto risparmia davvero l0-compressor sui token LLM e come funziona la sua pipeline streaming?</title>
+    <link>https://chat.fabriziosalmi.com/q/l0-compressor-compressione-output-benchmark-token/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/l0-compressor-compressione-output-benchmark-token/</guid>
+    <description>l0-compressor (proxy CLI in Rust, MIT) comprime l&#x27;output dei comandi shell letti dagli agenti di coding usando filtri streaming generici (funziona identico anche su CLI sconosciute o proprietarie): normalizzazione progress bar/JSON giganti, strip ANSI, collasso contesto unified-diff, dedup righe ripetute (xN), finestra</description>
+  </item>
+  <item>
+    <title>Quale stack sovrano UE genera flareover e come distingue i provider europei dagli hyperscaler USA?</title>
+    <link>https://chat.fabriziosalmi.com/q/flareover-stack-sovrano-eu-wireguard-garage/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/flareover-stack-sovrano-eu-wireguard-garage/</guid>
+    <description>Lo stack target predefinito di flareover è interamente self-hosted e open source: PowerDNS (DNS autoritativo + DNSSEC), Caddy + souin + caddy-waf (reverse proxy, cache edge, WAF), CertMate (Let&#x27;s Encrypt o CA europea Actalis via DNS-01), Garage per object storage S3/R2 (scelto al posto di MinIO archiviato upstream), Wi</description>
+  </item>
+  <item>
+    <title>Come garantisce flareover una migrazione deterministica da Cloudflare senza sorprese silenziose?</title>
+    <link>https://chat.fabriziosalmi.com/q/flareover-migrazione-deterministica-auto-ask-manual/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/flareover-migrazione-deterministica-auto-ask-manual/</guid>
+    <description>flareover (binario Go statico, AGPL-3.0-only) legge una zona Cloudflare in sola lettura (extract) e classifica ogni impostazione con un contratto netto: AUTO (equivalente esatto dimostrato -&gt; config generata), ASK (dettaglio ambiguo -&gt; una domanda sì/no salvata in decisions.lock) e MANUAL (nessun mapping fedele, es. Wo</description>
+  </item>
+  <item>
+    <title>Come redige i dati sensibili AI DLP Proxy senza corrompere i JSON e quali hardening ha introdotto la v3.0?</title>
+    <link>https://chat.fabriziosalmi.com/q/aidlp-proxy-dlp-llm-redazione-parallela-fail-closed/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/aidlp-proxy-dlp-llm-redazione-parallela-fail-closed/</guid>
+    <description>AI DLP Proxy (aidlp, Python 3.12+ su mitmproxy, MIT) intercetta le chiamate verso endpoint LLM (OpenAI, Anthropic) e redige i dati sensibili con un motore parallelo: FlashText (regole statiche) e Presidio/SpaCy (NLP su worker asyncio.Queue limitati per evitare OOM) girano entrambi sul testo originale, fondono gli offse</description>
+  </item>
+  <item>
     <title>Come si gestiscono circuit breaker, rate limit, connection drop e reasoning runaway negli orchestratori LLM?</title>
     <link>https://chat.fabriziosalmi.com/q/resilienza-llm-circuit-breaker-reasoning-runaway/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/resilienza-llm-circuit-breaker-reasoning-runaway/</guid>
@@ -168,84 +246,6 @@
     <link>https://chat.fabriziosalmi.com/q/certmate-server-mcp-agenti-ai/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-server-mcp-agenti-ai/</guid>
     <description>CertMate include un server MCP nativo con 16 tool (inventario, emissione, rinnovo, deploy) che passa esattamente attraverso le stesse API REST, gli stessi ruoli RBAC e la stessa audit chain tamper-evident dell&#x27;interfaccia web.</description>
-  </item>
-  <item>
-    <title>CertMate può fare da server ACME interno per nomi privati e indirizzi IPv4?</title>
-    <link>https://chat.fabriziosalmi.com/q/certmate-server-acme-interno-mtls/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-server-acme-interno-mtls/</guid>
-    <description>Sì: CertMate integra una CA privata e un server ACME dedicato ai nomi interni e agli indirizzi IPv4 privati. Client standard come certbot, lego, acme.sh e cert-manager possono richiedere certificati (default 45 giorni con supporto ARI) via http-01, dns-01 o tls-alpn-01.</description>
-  </item>
-  <item>
-    <title>Perché CertMate gira come istanza singola e come si gestisce l&#x27;alta disponibilità?</title>
-    <link>https://chat.fabriziosalmi.com/q/certmate-istanza-singola-alta-disponibilita/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-istanza-singola-alta-disponibilita/</guid>
-    <description>CertMate gira intenzionalmente come istanza singola: lo scheduler dei rinnovi vive dentro il processo web, quindi una seconda replica attiva in parallelo lancerebbe rinnovi duplicati contro le stesse CA. Anche il chart Helm (oci://ghcr.io/fabriziosalmi/charts/certmate) rifiuta per design di renderizzare più di una repl</description>
-  </item>
-  <item>
-    <title>Come si avvia CertMate con Docker Compose in produzione?</title>
-    <link>https://chat.fabriziosalmi.com/q/certmate-avvio-rapido-docker/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-avvio-rapido-docker/</guid>
-    <description>Bastano il docker-compose.yml ufficiale e un file .env con permessi 600 contenente i tre segreti obbligatori (API_BEARER_TOKEN, SECRET_KEY, CERTMATE_BACKUP_PASSPHRASE). Il servizio ascolta di default su 127.0.0.1:8000. # Genera i tre segreti obbligatori e avvia CertMate su 127.0.0.1:8000 printf &#x27;API_BEARER_TOKEN=%s\nSE</description>
-  </item>
-  <item>
-    <title>Come gestisce CertMate i certificati a 47 giorni e ACME ARI?</title>
-    <link>https://chat.fabriziosalmi.com/q/certmate-certificati-47-giorni-e-ari/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-certificati-47-giorni-e-ari/</guid>
-    <description>CertMate è progettato fin dall&#x27;origine per la riduzione della durata dei certificati pubblici (CA/Browser Forum SC-081: 200 giorni dal 2026, 100 dal 2027, 47 giorni dal 2029). Ogni certificato mantiene la propria data renews_at e rispetta ACME ARI (Renewal Information), così è la CA stessa a segnalare quando anticipare</description>
-  </item>
-  <item>
-    <title>caddy-waf supporta hot reload delle regole e un endpoint di metriche?</title>
-    <link>https://chat.fabriziosalmi.com/q/caddy-waf-hot-reload-regole-e-metriche/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-hot-reload-regole-e-metriche/</guid>
-    <description>Sì: caddy-waf usa watcher fsnotify sui file delle regole (rules.json), della IP blacklist (ip_blacklist.txt, memorizzata in una prefix trie IPv4/IPv6) e della DNS blacklist (dns_blacklist.txt), ricaricandoli a caldo senza riavviare Caddy.</description>
-  </item>
-  <item>
-    <title>Come evita caddy-waf di saturare la RAM su upload o risposte grandi?</title>
-    <link>https://chat.fabriziosalmi.com/q/caddy-waf-limiti-memoria-body-e-geoip/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-limiti-memoria-body-e-geoip/</guid>
-    <description>I body delle richieste sono letti tramite io.LimitReader con limite max_request_body_size (default 10 MiB) e poi ricostruiti con io.MultiReader così l&#x27;upstream riceve il payload integro senza doppie copie inutili. Il body di risposta viene bufferizzato solo se esistono regole di Fase 4, mai oltre max_response_body_size</description>
-  </item>
-  <item>
-    <title>Come si installa caddy-waf in produzione: xcaddy, Docker, binario precompilato o caddy add-package?</title>
-    <link>https://chat.fabriziosalmi.com/q/caddy-waf-installazione-xcaddy-o-docker/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-installazione-xcaddy-o-docker/</guid>
-    <description>Per ambienti riproducibili e automatizzati le scelte consigliate sono tre: build con xcaddy (richiede Go 1.26.0+ e Caddy v2.11+), immagine Docker multi-arch su GHCR (linux/amd64 e linux/arm64, tag senza prefisso v, es. 0.4.18), oppure il binario precompilato allegato alle release da v0.4.18 (Linux, macOS e Windows) con</description>
-  </item>
-  <item>
-    <title>Come ispeziona le richieste caddy-waf e come funziona l&#x27;anomaly scoring?</title>
-    <link>https://chat.fabriziosalmi.com/q/caddy-waf-fasi-ispezione-anomaly-scoring/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-fasi-ispezione-anomaly-scoring/</guid>
-    <description>caddy-waf (http.handlers.waf) ispeziona il traffico HTTP in 4 fasi: Fase 1 (allowlist IP, blacklist IP/DNS, rate limit, GeoIP/ASN/Tor, URL e header richiesta), Fase 2 (body richiesta), Fase 3 (header risposta) e Fase 4 (body risposta). Ogni regola in match somma il proprio score al totale della richiesta: al raggiungim</description>
-  </item>
-  <item>
-    <title>A cosa serve error_count_timeout in caddy-mib e come si compila e configura con xcaddy?</title>
-    <link>https://chat.fabriziosalmi.com/q/caddy-mib-error-count-timeout-sliding-window/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-mib-error-count-timeout-sliding-window/</guid>
-    <description>error_count_timeout (introdotto in v1.1.0, es. 1h o 30m) attiva una finestra scorrevole: se tra un errore e il successivo passa più tempo del timeout impostato, il contatore dell&#x27;IP si azzera a 1. Senza timeout (default 0), gli errori si accumulano per sempre e, scaduto il ban, basta 1 solo errore per far scattare subi</description>
-  </item>
-  <item>
-    <title>Come funziona caddy-mib per bannare automaticamente gli IP che generano errori 404/401/500 su Caddy?</title>
-    <link>https://chat.fabriziosalmi.com/q/caddy-mib-ban-ip-errori-http-caddy/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-mib-ban-ip-errori-http-caddy/</guid>
-    <description>Caddy MIB (Middleware IP Ban) è un modulo HTTP custom in Go per Caddy v2.9+ (compilabile via xcaddy) che conta gli errori HTTP specifici generati da ogni IP client (error_codes 404 500 401). Superata la soglia max_error_count, banna temporaneamente l&#x27;IP rispondendo 403 o 429 con corpo e header personalizzabili.</description>
-  </item>
-  <item>
-    <title>Perché la blocklist generata da blacklists ha licenza GPL-3.0-only e cosa implica ridistribuirla?</title>
-    <link>https://chat.fabriziosalmi.com/q/blacklists-licenza-gpl3-only-e-attribuzione/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/blacklists-licenza-gpl3-only-e-attribuzione/</guid>
-    <description>Sia gli script di aggregazione sia i file generati (blacklist.txt, unbound_blacklist.txt, rpz_blacklist.txt) sono distribuiti sotto GPL-3.0-only. Poiché le 39 sorgenti vengono fuse e deduplicate in un file unico indivisibile (combined work) e dodici sorgenti upstream sono GPL-3.0-only, la licenza risultante è strettame</description>
-  </item>
-  <item>
-    <title>Cosa contiene la blocklist DNS di blacklists, in quali formati esce e cosa blocca oltre a malware e ads?</title>
-    <link>https://chat.fabriziosalmi.com/q/blacklists-domini-formati-pihole-unbound-rpz/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/blacklists-domini-formati-pihole-unbound-rpz/</guid>
-    <description>blacklists aggrega e deduplica ogni giorno (mezzanotte UTC) 39 sorgenti upstream in oltre 5,6 milioni di domini (con ~2.000 domini in whitelist) e pubblica tre formati pronti all&#x27;uso nelle GitHub Releases latest: blacklist.txt (Pi-hole, AdGuard, uBlock Origin, Squid), unbound_blacklist.txt (Unbound) e rpz_blacklist.txt</description>
-  </item>
-  <item>
-    <title>Come si avvia UglyFeed in Docker con i propri feed e config.yaml?</title>
-    <link>https://chat.fabriziosalmi.com/q/uglyfeed-avvio-docker-e-configurazione/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/uglyfeed-avvio-docker-e-configurazione/</guid>
-    <description>Monta i tuoi feeds.txt e config.yaml nel container ufficiale esponendo 8501 (UI Streamlit) e 8001 (server HTTP per uglyfeed.xml): docker run -p 8001:8001 -p 8501:8501 \ -v /path/to/local/feeds.txt:/app/input/feeds.txt \ -v /path/to/local/config.yaml:/app/config.yaml \ fabriziosalmi/uglyfeed:latest</description>
   </item>
 </channel>
 </rss>
