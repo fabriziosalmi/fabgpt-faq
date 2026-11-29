@@ -308,7 +308,7 @@
     mode: 'airgap',
     priority: 69,
     detect: function (t) {
-      var m = t.match(/\b(\d+(?:[.,]\d+)?)\s*(mb|gb|tb|mib|gib|tib)\s*(?:@|su|over)\s*(\d+(?:[.,]\d+)?)\s*(kbps|mbps|gbps)\b/i);
+      var m = t.match(/\b(\d+(?:[.,]\d+)?)\s*(mb|gb|tb|mib|gib|tib)\s*(?:@|su|over|at)\s*(\d+(?:[.,]\d+)?)\s*(kbps|mbps|gbps)\b/i);
       if (!m) return null;
       var sz = parseFloat(m[1].replace(',', '.'));
       var szUnit = m[2].toLowerCase();
