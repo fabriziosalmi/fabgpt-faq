@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/mysql-innodb-buffer-pool-redo-log-tuning/index.html | fp:81efd30b3439f2b8 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/mysql-innodb-buffer-pool-redo-log-tuning/index.html | fp:7e2ab7c51491ea6d -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Quali sono i 4 parametri InnoDB essenziali su MySQL/MariaDB in produzione (`buffer_pool`, redo log, `flush_log`)?">
 <meta name="twitter:description" content="L&#x27;80% delle prestazioni di MySQL / MariaDB con motore InnoDB dipende da soli 4 parametri in my.cnf: 1. innodb_buffer_pool_size: su un server DB…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
-<link rel="stylesheet" href="../../style.css?v=ea1b92d4">
+<link rel="stylesheet" href="../../style.css?v=55ab4a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -63,7 +63,7 @@
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
     </div>
     
-    <div class="answer" id="page-answer" itemprop="articleBody"><p>L&#x27;80% delle prestazioni di <strong>MySQL / MariaDB</strong> con motore <strong>InnoDB</strong> dipende da soli 4 parametri in <code>my.cnf</code>:</p><p>1. <strong><code>innodb_buffer_pool_size</code></strong>: su un server DB dedicato impostalo al <strong>60-75% della RAM totale</strong> (tiene in memoria dati e indici caldi; il default da 128 MB uccide le prestazioni).<br>2. <strong><code>innodb_redo_log_capacity</code></strong> (MySQL 8.0.30+, ex <code>innodb_log_file_size</code>): dimensiona per contenere ~1 ora di scritture (es. <code>1G</code>-<code>4G</code>) per ridurre checkpoint aggressivi.<br>3. <strong><code>innodb_flush_log_at_trx_commit = 1</code></strong>: garanzia ACID piena su disco a ogni commit (imposta <code>2</code> solo se accetti di perdere fino a 1 secondo di transazioni in caso di crash OS).<br>4. <strong><code>innodb_flush_method = O_DIRECT</code></strong>: evita il doppio caching tra InnoDB e page cache Linux.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">INI</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-ini has-lines"><span class="cl">[mysqld]</span>
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>L&#x27;80% delle prestazioni di <strong>MySQL / MariaDB</strong> con motore <strong>InnoDB</strong> dipende da soli 4 parametri in <code>my.cnf</code>:</p><p>1. <strong><code>innodb_buffer_pool_size</code></strong>: su un server DB dedicato impostalo al <strong>60-75% della RAM totale</strong> (tiene in memoria dati e indici caldi; il default da 128 MB uccide le prestazioni).<br>2. <strong><code>innodb_redo_log_capacity</code></strong> (MySQL 8.0.30+, ex <code>innodb_log_file_size</code>): dimensiona per contenere ~1 ora di scritture (es. <code>1G</code>-<code>4G</code>) per ridurre checkpoint aggressivi.<br>3. <strong><code>innodb_flush_log_at_trx_commit = 1</code></strong>: garanzia ACID piena su disco a ogni commit (imposta <code>2</code> solo se accetti di perdere fino a 1 secondo di transazioni in caso di crash OS).<br>4. <strong><code>innodb_flush_method = O_DIRECT</code></strong>: evita il doppio caching tra InnoDB e page cache Linux.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">INI</span></span><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-ini has-lines"><span class="cl">[mysqld]</span>
 <span class="cl">innodb_buffer_pool_size = 8G</span>
 <span class="cl">innodb_redo_log_capacity = 2G</span>
 <span class="cl">innodb_flush_log_at_trx_commit = 1</span>
@@ -112,9 +112,9 @@
   </article>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../page.js?v=51e4cd19" defer></script>
+<script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=b1fadb07" defer></script>
+<script src="../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/mysql-innodb-buffer-pool-redo-log-tuning/index.html | fp:81efd30b3439f2b8 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/mysql-innodb-buffer-pool-redo-log-tuning/index.html | fp:7e2ab7c51491ea6d | https://chat.fabriziosalmi.com/ -->

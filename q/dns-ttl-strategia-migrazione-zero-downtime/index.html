@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/dns-ttl-strategia-migrazione-zero-downtime/index.html | fp:09dad0b9729856c8 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/dns-ttl-strategia-migrazione-zero-downtime/index.html | fp:65d30a051c7e9f3f -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Come pianificare la riduzione del DNS TTL prima di una migrazione server per ottenere zero downtime?">
 <meta name="twitter:description" content="Abbassare il TTL da 3600 (1 ora) o 86400 (24 ore) a 60 secondi cinque minuti prima del cutover non serve a nulla: i resolver ricorsivi che hanno già…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
-<link rel="stylesheet" href="../../style.css?v=ea1b92d4">
+<link rel="stylesheet" href="../../style.css?v=55ab4a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -63,7 +63,7 @@
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
     </div>
     
-    <div class="answer" id="page-answer" itemprop="articleBody"><p>Abbassare il <strong>TTL</strong> da <code>3600</code> (1 ora) o <code>86400</code> (24 ore) a <code>60</code> secondi <em>cinque minuti prima</em> del cutover non serve a nulla: i resolver ricorsivi che hanno già in cache il vecchio record continueranno a servire il vecchio IP finché non scade il <strong>vecchio</strong> TTL.</p><p>La sequenza corretta di migrazione DNS:<br>1. <strong>Almeno 48 ore prima</strong> (o <code>&gt;= 2 × vecchio TTL</code>): abbassa il TTL dei record <code>A</code>/<code>AAAA</code>/<code>CNAME</code>/<code>MX</code> a <code>60</code> o <code>120</code> secondi.<br>2. <strong>Al cutover</strong>: cambia l&#x27;IP e mantieni il vecchio server attivo in modalità proxy/read-only per 15-30 minuti per catturare resolver che ignorano TTL bassi.<br>3. <strong>Dopo 24 ore stabili</strong>: rialza il TTL a <code>300</code>-<code>3600</code> secondi per ridurre query DNS e latenza.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">BASH</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-bash has-lines"><span class="cl"><span class="hl-cm"># Verificare il TTL residuo visto da resolver pubblici diversi</span></span>
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>Abbassare il <strong>TTL</strong> da <code>3600</code> (1 ora) o <code>86400</code> (24 ore) a <code>60</code> secondi <em>cinque minuti prima</em> del cutover non serve a nulla: i resolver ricorsivi che hanno già in cache il vecchio record continueranno a servire il vecchio IP finché non scade il <strong>vecchio</strong> TTL.</p><p>La sequenza corretta di migrazione DNS:<br>1. <strong>Almeno 48 ore prima</strong> (o <code>&gt;= 2 × vecchio TTL</code>): abbassa il TTL dei record <code>A</code>/<code>AAAA</code>/<code>CNAME</code>/<code>MX</code> a <code>60</code> o <code>120</code> secondi.<br>2. <strong>Al cutover</strong>: cambia l&#x27;IP e mantieni il vecchio server attivo in modalità proxy/read-only per 15-30 minuti per catturare resolver che ignorano TTL bassi.<br>3. <strong>Dopo 24 ore stabili</strong>: rialza il TTL a <code>300</code>-<code>3600</code> secondi per ridurre query DNS e latenza.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">BASH</span></span><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-bash has-lines"><span class="cl"><span class="hl-cm"># Verificare il TTL residuo visto da resolver pubblici diversi</span></span>
 <span class="cl">for r in 1.1.1.1 8.8.8.8 9.9.9.9; do echo <span class="hl-str">&quot;=== $r ===&quot;</span>; <span class="hl-kw">dig</span> @$r +noall +answer esempio.it A; done</span></code></pre></div><p>Se migri anche il DNS autoritativo (cambio <code>NS</code>) con DNSSEC attivo, rimuovi o coordina prima il record <code>DS</code> sul registrar.</p></div>
     <div class="qa-actions">
       <button type="button" class="qa-icon-btn" id="copy-page-btn" title="Copia Q&A" aria-label="Copia domanda e risposta">
@@ -109,9 +109,9 @@
   </article>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../page.js?v=51e4cd19" defer></script>
+<script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=b1fadb07" defer></script>
+<script src="../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/dns-ttl-strategia-migrazione-zero-downtime/index.html | fp:09dad0b9729856c8 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/dns-ttl-strategia-migrazione-zero-downtime/index.html | fp:65d30a051c7e9f3f | https://chat.fabriziosalmi.com/ -->

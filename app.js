@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:21ea79429336d037 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:324a266d8363edf5 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -305,10 +305,13 @@
       if (lineCount > 1) classes.push('has-lines');
       const cleanLang = classes.length ? ` class="${classes.join(' ')}"` : '';
       const headerLang = escapeHtml((lang || 'CODE').toUpperCase());
+      const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang || '').startsWith('en');
+      const tipCopy = isEnUi ? 'Copy code to clipboard' : 'Copia codice';
       const copyBtnHtml =
-        `<button type="button" class="copy-code-btn" aria-label="Copia codice">` +
-        `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>` +
-        `<span>Copia</span></button>`;
+        `<button type="button" class="copy-code-btn" data-tip="${tipCopy}" aria-label="${tipCopy}">` +
+        `<svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>` +
+        `<svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>` +
+        `</button>`;
       const expandBar = clamped
         ? `<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="${extra}" aria-expanded="false">Espandi (+${extra} righe)</button>${copyBtnHtml}</div>`
         : (lineCount >= 12 ? `<div class="code-expand-wrap copy-only">${copyBtnHtml}</div>` : '');
@@ -1510,11 +1513,12 @@
       if (code && navigator.clipboard) {
         navigator.clipboard.writeText(code).then(() => {
           if (navigator.vibrate) navigator.vibrate(12);
+          const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang || '').startsWith('en');
           copyCodeBtn.classList.add('copied');
-          copyCodeBtn.querySelector('span').textContent = '✓ Copiato';
+          copyCodeBtn.setAttribute('data-tip', isEnUi ? 'Copied!' : 'Copiato!');
           setTimeout(() => {
             copyCodeBtn.classList.remove('copied');
-            copyCodeBtn.querySelector('span').textContent = 'Copia';
+            copyCodeBtn.setAttribute('data-tip', isEnUi ? 'Copy code to clipboard' : 'Copia codice');
           }, 1500);
         });
       }
@@ -1942,4 +1946,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:21ea79429336d037 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:324a266d8363edf5 | https://chat.fabriziosalmi.com/ */

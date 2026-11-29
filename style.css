@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:87658d821a5ab8bd */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:8331940e5be819d6 */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -3109,6 +3109,82 @@ body.is-empty #export-chat-pdf {
   line-height: 1.3;
 }
 
+/* ---------- GitHub-style icon-only copy code button + left dark tooltip ---------- */
+.code-header .copy-code-btn,
+.code-expand-wrap .copy-code-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.code-header .copy-code-btn:hover,
+.code-expand-wrap .copy-code-btn:hover,
+.code-header .copy-code-btn:focus-visible,
+.code-expand-wrap .copy-code-btn:focus-visible {
+  background: var(--bg-soft);
+  border-color: var(--border);
+  color: var(--text);
+}
+.code-header .copy-code-btn .ic-ok,
+.code-expand-wrap .copy-code-btn .ic-ok {
+  display: none;
+}
+.code-header .copy-code-btn.copied .ic-copy,
+.code-expand-wrap .copy-code-btn.copied .ic-copy {
+  display: none;
+}
+.code-header .copy-code-btn.copied .ic-ok,
+.code-expand-wrap .copy-code-btn.copied .ic-ok {
+  display: block;
+  color: var(--accent);
+}
+.code-header .copy-code-btn::before,
+.code-expand-wrap .copy-code-btn::before {
+  content: attr(data-tip);
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%) translateX(3px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #1f2328;
+  color: #ffffff;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 130ms ease, transform 130ms ease;
+  z-index: 20;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+:root[data-skin="obsidian"] .code-header .copy-code-btn::before,
+:root[data-skin="obsidian"] .code-expand-wrap .copy-code-btn::before {
+  background: #f0f3f6;
+  color: #0f172a;
+}
+.code-header .copy-code-btn:hover::before,
+.code-expand-wrap .copy-code-btn:hover::before,
+.code-header .copy-code-btn:focus-visible::before,
+.code-expand-wrap .copy-code-btn:focus-visible::before,
+.code-header .copy-code-btn.copied::before,
+.code-expand-wrap .copy-code-btn.copied::before {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
 /* ---------- print: entries and cheat-sheets are runbooks ---------- */
 @media print {
   #ambient-field,
@@ -3122,4 +3198,4 @@ body.is-empty #export-chat-pdf {
   .cmd-card { page-break-inside: avoid; }
 }
 
-/* @fabgpt-provenance-end | file:style.css | fp:87658d821a5ab8bd | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:style.css | fp:8331940e5be819d6 | https://chat.fabriziosalmi.com/ */

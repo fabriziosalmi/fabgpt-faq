@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/regex-redos-backtracking-catastrofico/index.html | fp:1de3cca04bc6146b -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/regex-redos-backtracking-catastrofico/index.html | fp:7193881ed1713fbb -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Cos&#x27;è un attacco ReDoS (catastrophic backtracking nelle regex) e come renderle sicure in produzione?">
 <meta name="twitter:description" content="I motori regex più diffusi (Python re, JavaScript, Java, PCRE) usano backtracking: su pattern con quantificatori annidati ambigui come (a+)+$ o…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
-<link rel="stylesheet" href="../../style.css?v=ea1b92d4">
+<link rel="stylesheet" href="../../style.css?v=55ab4a12">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -63,7 +63,7 @@
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
     </div>
     
-    <div class="answer" id="page-answer" itemprop="articleBody"><p>I motori regex più diffusi (Python <code>re</code>, JavaScript, Java, PCRE) usano backtracking: su pattern con <strong>quantificatori annidati ambigui</strong> come <code>(a+)+$</code> o <code>([a-zA-Z]+)*$</code>, una stringa di appena 30 caratteri che non matcha (<code>aaaaaaaaaaaaaaaaaaaaaaaaaaaaX</code>) esplode in tempo <strong>esponenziale <code>O(2^n)</code></strong>, bloccando il thread/CPU al 100% con una singola richiesta HTTP (<strong>ReDoS</strong>).</p><p>Tre difese pratiche:<br>1. <strong>Evita quantificatori annidati</strong> e alternative sovrapposte; testa sempre le regex su input lunghi non-matching.<br>2. <strong>Imponi limiti di lunghezza</strong> sull&#x27;input prima di eseguire la regex.<br>3. <strong>Usa motori a tempo lineare <code>O(n)</code></strong> basati su automi finiti: <strong><code>RE2</code></strong> (Go <code>regexp</code>, Rust <code>regex</code>, Google <code>re2</code> in Python) sono immuni per costruzione al backtracking catastrofico.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">PYTHON</span></span><button type="button" class="copy-code-btn" aria-label="Copia codice"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copia</span></button></div><pre><code class="language-python has-lines"><span class="cl"># In Python 3.11+ puoi usare atomic grouping (?&gt;...) o google-re2 per garanzie O(n)</span>
+    <div class="answer" id="page-answer" itemprop="articleBody"><p>I motori regex più diffusi (Python <code>re</code>, JavaScript, Java, PCRE) usano backtracking: su pattern con <strong>quantificatori annidati ambigui</strong> come <code>(a+)+$</code> o <code>([a-zA-Z]+)*$</code>, una stringa di appena 30 caratteri che non matcha (<code>aaaaaaaaaaaaaaaaaaaaaaaaaaaaX</code>) esplode in tempo <strong>esponenziale <code>O(2^n)</code></strong>, bloccando il thread/CPU al 100% con una singola richiesta HTTP (<strong>ReDoS</strong>).</p><p>Tre difese pratiche:<br>1. <strong>Evita quantificatori annidati</strong> e alternative sovrapposte; testa sempre le regex su input lunghi non-matching.<br>2. <strong>Imponi limiti di lunghezza</strong> sull&#x27;input prima di eseguire la regex.<br>3. <strong>Usa motori a tempo lineare <code>O(n)</code></strong> basati su automi finiti: <strong><code>RE2</code></strong> (Go <code>regexp</code>, Rust <code>regex</code>, Google <code>re2</code> in Python) sono immuni per costruzione al backtracking catastrofico.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">PYTHON</span></span><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-python has-lines"><span class="cl"># In Python 3.11+ puoi usare atomic grouping (?&gt;...) o google-re2 per garanzie O(n)</span>
 <span class="cl">import re</span>
 <span class="cl">SAFE_SLUG = re.compile(r&quot;^[a-z0-9]+(?:-[a-z0-9]+)*$&quot;)</span></code></pre></div></div>
     <div class="qa-actions">
@@ -110,9 +110,9 @@
   </article>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../page.js?v=51e4cd19" defer></script>
+<script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=b1fadb07" defer></script>
+<script src="../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/regex-redos-backtracking-catastrofico/index.html | fp:1de3cca04bc6146b | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/regex-redos-backtracking-catastrofico/index.html | fp:7193881ed1713fbb | https://chat.fabriziosalmi.com/ -->

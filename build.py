@@ -96,9 +96,10 @@ def render_md(text: str) -> str:
         if line_count > 1:
             hl = "\n".join(f'<span class="cl">{ln}</span>' for ln in hl.split("\n"))
         copy_btn = (
-            '<button type="button" class="copy-code-btn" aria-label="Copia codice">'
-            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>'
-            '<span>Copia</span></button>'
+            '<button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice">'
+            '<svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>'
+            '<svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+            '</button>'
         )
         expand_bar = (
             f'<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="{extra}" aria-expanded="false">Espandi (+{extra} righe)</button>{copy_btn}</div>'
@@ -2748,7 +2749,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
       <a href="../../../q/{it_e['slug']}/">Leggi in Italiano</a>
     </div>
     <h1 id="page-question">{html.escape(en_q)}</h1>
-    <div class="answer" id="page-answer">{render_md(en_ans)}</div>
+    <div class="answer" id="page-answer">{render_md(en_ans).replace('Copia codice', 'Copy code to clipboard')}</div>
     <div class="qa-actions" style="margin-top:20px">
       <button type="button" class="qa-pdf-btn" id="export-pdf-btn" title="Export runbook to editorial PDF offline" aria-label="Export runbook to PDF">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>

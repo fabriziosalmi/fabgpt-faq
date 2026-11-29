@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:94e9f662aa49134c */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:8d5f72dfa9170e91 */
 /* FabGPT-FAQ: Lazy-loaded client-side Typst WASM PDF and .typ exporter (Enterprise v2).
  * Zero bytes of WASM or fonts are fetched on page load; assets load strictly on first PDF click.
  */
@@ -1204,10 +1204,23 @@ ${stepBlocks}
     }
   });
 
-  // Automatically enhance any .tool-out-actions bar on /tools/ and /en/tools/ pages
+  // Automatically enhance any .tool-out-actions bar OR custom #tool-out across all 27 tools
   function enhanceToolActions(root) {
     const lang = getLang();
-    const bars = (root || document).querySelectorAll('.tool-out-actions');
+    const scope = root || document;
+    let bars = Array.from(scope.querySelectorAll('.tool-out-actions'));
+    if (!bars.length && root && root.id === 'tool-out') {
+      const hasRealOut =
+        root.children.length > 0 &&
+        !(root.children.length === 1 && root.firstElementChild.classList.contains('tool-empty')) &&
+        root.innerText.trim().length > 0;
+      if (hasRealOut && !root.querySelector('.tool-pdf-btn')) {
+        const autoBar = document.createElement('div');
+        autoBar.className = 'tool-out-actions';
+        root.appendChild(autoBar);
+        bars = [autoBar];
+      }
+    }
     bars.forEach((bar) => {
       if (bar.querySelector('.tool-pdf-btn')) return;
       const pdfBtn = document.createElement('button');
@@ -1245,4 +1258,4 @@ ${stepBlocks}
   };
 })();
 
-/* @fabgpt-provenance-end | file:pdf-export.js | fp:94e9f662aa49134c | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:pdf-export.js | fp:8d5f72dfa9170e91 | https://chat.fabriziosalmi.com/ */
