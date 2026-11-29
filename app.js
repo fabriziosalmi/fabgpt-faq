@@ -28,6 +28,68 @@
   let vertStreak = { v: null, n: 0 };        // consecutive KB answers in one vertical
   const offeredPaths = new Set();            // percorso invites already shown this session
   let PATHS = null;                          // lazy: paths.json, each with dominant vertical
+  const DATA_VERS = Object.create(null);     // dataset key -> content hash from fab-data-v
+  const chunkPromises = Object.create(null); // vertical -> Promise<void>
+  let groundPromise = null;
+  let visualsPromise = null;
+
+  function fetchJson(file, required, verKey) {
+    const key = verKey || file.replace(/\.json$/, '');
+    const v = DATA_VERS[key];
+    const url = v ? file + '?v=' + v : file;
+    const opts = v ? {} : { cache: 'no-cache' };
+    return fetch(url, opts).then(r => {
+      if (!r.ok) throw new Error(file + ' HTTP ' + r.status);
+      return r.json();
+    }).catch(err => {
+      if (required) throw err;
+      return null;
+    });
+  }
+
+  function ensureAnswers(entry) {
+    if (!entry || entry.answers) return Promise.resolve();
+    const v = entry.vertical || 'other';
+    if (!chunkPromises[v]) {
+      chunkPromises[v] = fetchJson('chunks/faq-' + v + '.json', false, 'faq-' + v).then(map => {
+        if (map && DB && DB.entries) {
+          for (const e of DB.entries) {
+            if ((e.vertical || 'other') === v && map[e.id]) e.answers = map[e.id];
+          }
+        }
+        if (!entry.answers) {
+          return fetchJson('faq.json', true).then(full => {
+            if (full && full.entries && DB && DB.entries) {
+              const byId = Object.create(null);
+              for (const fe of full.entries) byId[fe.id] = fe.answers;
+              for (const e of DB.entries) if (!e.answers && byId[e.id]) e.answers = byId[e.id];
+            }
+          });
+        }
+      });
+    }
+    return chunkPromises[v];
+  }
+
+  function ensureGround() {
+    if (groundPromise) return groundPromise;
+    groundPromise = fetchJson('ground.json', false).then(g => {
+      GROUND = (g && g.entries) || [];
+    });
+    return groundPromise;
+  }
+
+  function ensureVisuals() {
+    if (visualsPromise) return visualsPromise;
+    visualsPromise = Promise.all([
+      fetchJson('diagrams.json', false),
+      fetchJson('scenes.json', false),
+    ]).then(([diagrams, scenes]) => {
+      DIAGRAMS = diagrams || {};
+      SCENES = scenes || {};
+    });
+    return visualsPromise;
+  }
 
   /* ---------- text normalization & fuzzy matching ---------- */
 
@@ -367,9 +429,10 @@
   }
 
   // Serve an act on ctxEntry -> { entry, answer, suggest } or null (fall through to match()).
-  function runAct(act) {
+  async function runAct(act) {
     const T = DIALOG.templates;
     let ctx = ctxEntry;
+    await ensureAnswers(ctx);
     const q = ctx.question;
     let idx = answerCursor[ctx.id] ?? 0;
     const slug = ctx.slug;
@@ -390,6 +453,7 @@
         return { entry: { id: 'act/dopo' }, answer: fill(T.dopoNone, { q }), suggest: DB.config.suggest || [] };
       }
       const nxt = bySlug[nxtSlug];
+      await Promise.all([ensureAnswers(nxt), ensureVisuals()]);
       if (!(nxt.id in answerCursor)) answerCursor[nxt.id] = 0;
       servedCount[nxt.id] = (servedCount[nxt.id] || 0) + 1;
       lastEntryId = nxt.id;
@@ -1162,7 +1226,7 @@
     },
   };
 
-  function serveRunbookStep(path, idx, userText) {
+  async function serveRunbookStep(path, idx, userText) {
     const total = path.steps.length;
     const step = path.steps[idx];
     const stepKey = step && (step.entry || step.id || step.slug);
@@ -1172,6 +1236,7 @@
       streamAnswer('Percorso completato! Vuoi aprirne un altro o fare una domanda libera?', null, CIAO_CHIPS, null, userText, 'Runbook completato');
       return;
     }
+    await Promise.all([ensureAnswers(entry), ensureVisuals()]);
     activeRunbook = { path, idx };
     askedSlugs.add(entry.slug);
     setCtx(entry);
@@ -1193,7 +1258,7 @@
     streamAnswer(body, null, chips, entry.id, entry.question, `Runbook live · ${idx + 1}/${total}`);
   }
 
-  function tryGuidedFlow(text) {
+  async function tryGuidedFlow(text) {
     const n = norm(text);
     // 1. Live Runbook navigation (natural Italian continuation: ok / avanti / continua / fatto)
     if (activeRunbook) {
@@ -1312,9 +1377,10 @@
     // 5. Surprise me (verified entry with diagram or deep-dive)
     if (n === 'sorprendimi' || n === 'sorprendimi con una perla tecnica' || n === 'perla tecnica' || n === 'un altra perla') {
       activeRunbook = null;
-      const pool = DB.entries.filter(e => !askedSlugs.has(e.slug) && ((DIAGRAMS && DIAGRAMS[e.id]) || (e.answers && e.answers.length > 1)));
+      const pool = DB.entries.filter(e => !askedSlugs.has(e.slug) && ((DIAGRAMS && DIAGRAMS[e.id]) || ((e.ac || (e.answers ? e.answers.length : 0)) > 1)));
       const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : DB.entries[Math.floor(Math.random() * DB.entries.length)];
       if (pick) {
+        await Promise.all([ensureAnswers(pick), ensureVisuals()]);
         askedSlugs.add(pick.slug);
         setCtx(pick);
         crumbForEntry(pick);
@@ -1332,10 +1398,10 @@
     return false;
   }
 
-  function ask(text) {
+  async function ask(text) {
     enterChatMode();
     addUserMessage(text);
-    if (tryGuidedFlow(text)) return;
+    if (await tryGuidedFlow(text)) return;
     const fp = tryFastPath(text);
     if (fp) {
       const pn = fp.kind === 'port' && fp.label.match(/\d+/);
@@ -1347,18 +1413,20 @@
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
     const act = ctxEntry ? detectAct(text) : null;
     if (act) {
-      const hit = runAct(act);
+      const hit = await runAct(act);
       if (hit) {
         if (hit.entry.slug) crumbForEntry(hit.entry);
         streamAnswer(hit.answer, null, hit.suggest, hit.entry.slug ? hit.entry.id : null, text, 'Azione contesto · derivata');
         return;
       }
     }
+    await ensureGround();
     let entry = match(text);
     // "approfondisci" on an active thread: serve the next answer variant of
     // the last KB entry instead of the generic smalltalk reply (qa.py mirrors).
-    if (entry && entry.id === 'st-approfondisci' && ctxEntry && ctxEntry.answers.length > 1) {
+    if (entry && entry.id === 'st-approfondisci' && ctxEntry && ((ctxEntry.ac || (ctxEntry.answers ? ctxEntry.answers.length : 0)) > 1)) {
       entry = ctxEntry;
+      await Promise.all([ensureAnswers(entry), ensureVisuals()]);
       const n = entry.answers.length;
       const idx = ((answerCursor[entry.id] ?? 0) + 1) % n;
       answerCursor[entry.id] = idx;
@@ -1367,6 +1435,9 @@
       crumbForEntry(entry);
       streamAnswer(entry.answers[idx], null, entry.suggest, entry.id, entry.question, layerLabelFor(entry));
       return;
+    }
+    if (entry && entry.slug) {
+      await Promise.all([ensureAnswers(entry), ensureVisuals()]);
     }
     const codingBridge = !entry && isCodingOutOfScope(text);
     const answer = entry ? pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback());
@@ -1705,36 +1776,17 @@
 
   async function boot() {
     try {
-      const vers = dataVersions();
-      const fetchJson = (file, required) => {
-        const key = file.replace(/\.json$/, '');
-        const v = vers[key];
-        const url = v ? file + '?v=' + v : file;
-        const opts = v ? {} : { cache: 'no-cache' };
-        return fetch(url, opts).then(r => {
-          if (!r.ok) throw new Error(file + ' HTTP ' + r.status);
-          return r.json();
-        }).catch(err => {
-          if (required) throw err;
-          return null;
-        });
-      };
-      const [faq, diagrams, scenes, ports, commands, ground, dialog, guard] = await Promise.all([
-        fetchJson('faq.json', true),
-        fetchJson('diagrams.json', false),
-        fetchJson('scenes.json', false),
+      Object.assign(DATA_VERS, dataVersions());
+      const [faqIdx, ports, commands, dialog, guard] = await Promise.all([
+        fetchJson('faq-index.json', false).then(d => d || fetchJson('faq.json', true)),
         fetchJson('ports.json', false),
         fetchJson('commands.json', false),
-        fetchJson('ground.json', false),
         fetchJson('dialog.json', false),
         fetchJson('guard.json', false),
       ]);
-      DB = faq;
-      DIAGRAMS = diagrams || {};
-      SCENES = scenes || {};
+      DB = faqIdx;
       PORTS = (ports && ports.ports) || {};
       COMMANDS = (commands && commands.cards) || [];
-      GROUND = (ground && ground.entries) || [];
       DIALOG = dialog || null;
       GUARD = (guard && guard.phrases)
         ? { id: 'guard/rifiuto', question: 'rifiuto', keywords: guard.phrases,

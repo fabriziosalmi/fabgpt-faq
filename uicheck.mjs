@@ -265,6 +265,27 @@ try {
   check(rAmb.pe === 'none' && rAmb.aria === 'true', 'Ambient field: pointer-events none and aria-hidden true', JSON.stringify(rAmb));
   check(rAmb.einkDisplay === 'none', 'Ambient field: disabled in E-Ink skin', JSON.stringify(rAmb));
 
+  // Interactive regression test 7: Lazy boot payload (faq-index.json only at boot, vertical chunk on demand)
+  await go('/', 'obsidian', 1280);
+  const rLazy = await ev(`(async () => {
+    const bootRes = performance.getEntriesByType('resource').map(r => r.name);
+    const hasIndex = bootRes.some(u => /faq-index\\.json/.test(u));
+    const hasFullFaq = bootRes.some(u => /\\/faq\\.json/.test(u));
+    const hasDeferredAtBoot = bootRes.some(u => /\\/(ground|diagrams|scenes)\\.json/.test(u));
+    const inp = document.getElementById('input');
+    const form = document.getElementById('composer-form');
+    inp.value = 'proxmox ve';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise(r => setTimeout(r, 350));
+    const afterRes = performance.getEntriesByType('resource').map(r => r.name);
+    const loadedChunk = afterRes.some(u => /chunks\\/faq-proxmox\\.json/.test(u));
+    const body = document.getElementById('chat').innerText;
+    return { hasIndex, hasFullFaq, hasDeferredAtBoot, loadedChunk, hasProxmoxAns: /Proxmox/i.test(body) && body.length > 120 };
+  })()`);
+  check(rLazy.hasIndex && !rLazy.hasFullFaq && !rLazy.hasDeferredAtBoot, 'Home lazy boot: loads faq-index.json only (no faq.json/ground/diagrams/scenes)', JSON.stringify(rLazy));
+  check(rLazy.loadedChunk && rLazy.hasProxmoxAns, 'Home lazy chunk: on-demand chunks/faq-proxmox.json hydrates and renders answer', JSON.stringify(rLazy));
+
   ws.close();
 } finally {
   chrome.kill();
