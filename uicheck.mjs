@@ -538,6 +538,21 @@ try {
   })()`);
   check(rTurn2.lastBubTop >= rTurn2.chatTop && rTurn2.offsetFromChatTop <= 40, 'Multi-turn scroll: turn 2 anchors cleanly at top of #chat', JSON.stringify(rTurn2));
 
+  // Interactive regression test 21: Airlock /airlock status + EOL/LTS lookup in live omnibar (0ms)
+  const rAl = await ev(`(async () => {
+    const inp = document.getElementById('input');
+    inp.value = '/airlock';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const alOmni = document.getElementById('omnibar').textContent;
+    inp.value = 'eol debian 12';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 120));
+    const eolOmni = document.getElementById('omnibar').textContent;
+    return { alOk: /Airlock: AIRGAP/i.test(alOmni), eolOk: /Debian 12 Bookworm/i.test(eolOmni) };
+  })()`);
+  check(rAl.alOk && rAl.eolOk, 'Airlock contract: /airlock status + eol debian 12 omnibar 0ms', JSON.stringify(rAl));
+
   ws.close();
 } finally {
   chrome.kill();
