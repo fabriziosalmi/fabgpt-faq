@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:511abafe86e7622a */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:21fb251de892235a */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1120,10 +1120,13 @@
     datetime: ['cron-la-sintassi-spiegata', 'dove-sono-i-log-su-linux', 'gestire-servizi-linux-con-systemctl'],
   };
 
+  let injAttempts = 0;
+
   function tryFastPath(text) {
     if (typeof FabTools === 'undefined') return null;
     const hit = FabTools.detect(text, {
       ports: PORTS,
+      injAttempts: injAttempts,
       subnetSuggest: TOOL_SUGGEST.subnet, cronSuggest: TOOL_SUGGEST.cron,
       chmodSuggest: TOOL_SUGGEST.chmod, jwtSuggest: TOOL_SUGGEST.jwt,
       epochSuggest: TOOL_SUGGEST.epoch, datetimeSuggest: TOOL_SUGGEST.datetime,
@@ -1591,10 +1594,14 @@
     if (await tryGuidedFlow(text)) return;
     const fp = tryFastPath(text);
     if (fp) {
+      if (fp.kind === 'ai_guard') injAttempts += 1;
       const pn = fp.kind === 'port' && fp.label.match(/\d+/);
       updateCrumb(fp.kind === 'port' ? 'port' : 'tool', fp.label,
         fp.kind === 'port' ? (pn ? 'porta/' + pn[0] + '/' : null) : TOOL_PAGES[fp.kind]);
-      streamAnswer(fp.answer, null, fp.suggest, null, text, 'Calcolo deterministico · <1ms');
+      const fpLabel = fp.kind === 'ai_guard'
+        ? 'Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01') + ' · <1ms'
+        : 'Calcolo deterministico · <1ms';
+      streamAnswer(fp.answer, null, fp.suggest, null, text, fpLabel);
       return;
     }
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
@@ -2048,6 +2055,7 @@
         if (cb) cb.hidden = true;
         if (jumpBtn) jumpBtn.hidden = true;
         sessionTurns.length = 0;
+        injAttempts = 0;
         clearSession();
         _crumbReady = false;
         lastUserRow = null;
@@ -2133,4 +2141,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:511abafe86e7622a | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:21fb251de892235a | https://chat.fabriziosalmi.com/ */
