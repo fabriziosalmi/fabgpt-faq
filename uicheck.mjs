@@ -600,6 +600,29 @@ try {
   })()`);
   check(rEn1.timeOk && rEn1.fbOk, 'EN-1 + P0 fallback fix: "what time is it?" answers in EN and unknown query never blanks', JSON.stringify(rEn1));
 
+  // Interactive regression test 24: EN-2 IT/EN switcher (0ms chrome) + /en/tools/ + hreflang
+  await go('/', 'paper', 1280);
+  const rEn2 = await ev(`(() => {
+    localStorage.removeItem('fab-lang');
+    const btn = document.getElementById('lang-toggle');
+    const wBefore = Math.round(btn.getBoundingClientRect().width);
+    btn.click();
+    const wAfter = Math.round(btn.getBoundingClientRect().width);
+    const h1 = document.querySelector('#hero-card h1')?.textContent || '';
+    const navs = Array.from(document.querySelectorAll('.topbar-links a')).map(a => a.textContent.trim());
+    btn.click(); // restore IT
+    return { wDrift: Math.abs(wBefore - wAfter), enH1: /never hallucinates/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions') };
+  })()`);
+  check(rEn2.wDrift <= 1 && rEn2.enH1 && rEn2.enNav, 'EN-2 Switcher: 0ms chrome translation (H1 + Nav) with 0px width drift', JSON.stringify(rEn2));
+
+  await go('/en/tools/validatore-hostname-san/', 'paper', 1280);
+  const rEnTool = await ev(`(() => ({
+    lang: document.documentElement.lang,
+    hasHreflangIt: !!document.querySelector('link[rel="alternate"][hreflang="it"]'),
+    hasOut: /COPERTO/.test(document.getElementById('tool-out')?.innerText || '')
+  }))()`);
+  check(rEnTool.lang === 'en' && rEnTool.hasHreflangIt && rEnTool.hasOut, 'EN-2 /en/tools/validatore-hostname-san/: lang=en, hreflang=it, live tool works', JSON.stringify(rEnTool));
+
   ws.close();
 } finally {
   chrome.kill();

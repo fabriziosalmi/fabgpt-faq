@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:feb7890f4ded15e4 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:4aaf07fceebd718e */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -89,6 +89,111 @@
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('#theme-toggle')) cycleSkin(e);
+  });
+
+  /* ---------- Minimal IT / EN Language Switcher (0ms UI chrome + /tools/ <-> /en/tools/) ---------- */
+  const LANG_KEY = 'fab-lang';
+  const I18N_NAV = {
+    it: ['Chat', 'Percorsi', 'Comandi', 'Tools', 'Porte', 'Domande'],
+    en: ['Chat', 'Paths', 'Commands', 'Tools', 'Ports', 'Questions']
+  };
+  const I18N_HOME = {
+    it: {
+      h1: 'Il motore tecnico <em>che non inventa mai.</em>',
+      sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare e infrastruttura.',
+      placeholder: 'Cerca tra le risposte verificate o incolla CIDR, cron, PEM, JSON, curl -sI…',
+      hint: 'Invio invia · Shift+Invio a capo · ↑ modifica ultimo · ⌘K cerca tutto',
+      jump: '↓ Torna in basso',
+      waf: 'Schema WAF',
+      pve: 'Proxmox LXC'
+    },
+    en: {
+      h1: 'The technical engine <em>that never hallucinates.</em>',
+      sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare, and infrastructure.',
+      placeholder: 'Ask a technical question or paste CIDR, cron, PEM, JSON, curl -sI…',
+      hint: 'Enter sends · Shift+Enter newline · ↑ edit last · ⌘K search all',
+      jump: '↓ Jump to bottom',
+      waf: 'WAF Diagram',
+      pve: 'Proxmox LXC'
+    }
+  };
+
+  function getLang() {
+    const qp = new URLSearchParams(location.search).get('lang');
+    if (qp === 'en' || qp === 'it') return qp;
+    if (location.pathname.indexOf('/en/') === 0) return 'en';
+    try {
+      const s = localStorage.getItem(LANG_KEY);
+      if (s === 'en' || s === 'it') return s;
+    } catch (_) {}
+    return document.documentElement.lang === 'en' ? 'en' : 'it';
+  }
+
+  function applyLang(lang, persist) {
+    const l = lang === 'en' ? 'en' : 'it';
+    document.documentElement.lang = l;
+    document.documentElement.dataset.lang = l;
+    if (persist) {
+      try { localStorage.setItem(LANG_KEY, l); } catch (_) {}
+    }
+    const btn = document.getElementById('lang-toggle');
+    if (btn) {
+      btn.textContent = l === 'en' ? 'IT' : 'EN';
+      btn.setAttribute('title', l === 'en' ? 'Passa a Italiano (IT)' : 'Switch to English (EN)');
+      btn.setAttribute('aria-label', l === 'en' ? 'Passa a Italiano' : 'Switch to English');
+    }
+    const navLinks = document.querySelectorAll('.topbar-links a');
+    if (navLinks.length === 6) {
+      const labels = I18N_NAV[l];
+      navLinks.forEach((a, i) => {
+        a.textContent = labels[i];
+        if (i === 3) {
+          const curHref = a.getAttribute('href') || '';
+          if (l === 'en' && /(?:^|\/)tools\/$/.test(curHref) && curHref.indexOf('en/tools/') === -1) {
+            a.setAttribute('href', curHref.replace(/tools\/$/, 'en/tools/'));
+          } else if (l === 'it' && /en\/tools\/$/.test(curHref)) {
+            a.setAttribute('href', curHref.replace(/en\/tools\/$/, 'tools/'));
+          }
+        }
+      });
+    }
+    const hero = document.getElementById('hero-card');
+    if (hero) {
+      const copy = I18N_HOME[l];
+      const h1 = hero.querySelector('h1');
+      const sub = hero.querySelector('.hero-sub');
+      if (h1) h1.innerHTML = copy.h1;
+      if (sub) sub.innerHTML = copy.sub;
+      const inp = document.getElementById('input');
+      if (inp) inp.setAttribute('placeholder', copy.placeholder);
+      const hint = document.querySelector('.composer-hint');
+      if (hint) hint.textContent = copy.hint;
+      const jb = document.getElementById('jump-bottom');
+      if (jb) jb.textContent = copy.jump;
+      const pills = document.querySelectorAll('#starter-grid .starter-pill span');
+      if (pills[0]) pills[0].textContent = copy.waf;
+      if (pills[1]) pills[1].textContent = copy.pve;
+    }
+    window.dispatchEvent(new CustomEvent('fabgpt:lang', { detail: { lang: l } }));
+  }
+
+  applyLang(getLang(), false);
+
+  document.addEventListener('click', (e) => {
+    const lb = e.target.closest('#lang-toggle');
+    if (!lb) return;
+    const next = getLang() === 'en' ? 'it' : 'en';
+    try { localStorage.setItem(LANG_KEY, next); } catch (_) {}
+    // Direct route swap between /tools/ and /en/tools/
+    if (/^\/en\/tools\/(.*)$/.test(location.pathname)) {
+      location.href = location.pathname.replace(/^\/en\/tools\//, '/tools/');
+      return;
+    }
+    if (/^\/tools\/(.*)$/.test(location.pathname) && next === 'en') {
+      location.href = location.pathname.replace(/^\/tools\//, '/en/tools/');
+      return;
+    }
+    applyLang(next, true);
   });
 
   /* ---------- interactive 13-Gate Popover ---------- */
@@ -429,4 +534,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:feb7890f4ded15e4 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:4aaf07fceebd718e | https://chat.fabriziosalmi.com/ */

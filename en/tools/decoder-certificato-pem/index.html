@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/decoder-certificato-pem/index.html | fp:18db4fc51c223dc6 -->
+<html lang="en" data-base="../../../">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f8f7f4">
+<script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>PEM &amp; X.509 ASN.1 Certificate Decoder | FabGPT-FAQ</title>
+<meta name="description" content="Validate PEM envelopes and decode X.509 Subject, Issuer, validity dates, and SANs 100% offline.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://chat.fabriziosalmi.com/en/tools/decoder-certificato-pem/">
+<link rel="alternate" hreflang="it" href="https://chat.fabriziosalmi.com/tools/decoder-certificato-pem/">
+<link rel="alternate" hreflang="en" href="https://chat.fabriziosalmi.com/en/tools/decoder-certificato-pem/">
+<link rel="alternate" hreflang="x-default" href="https://chat.fabriziosalmi.com/tools/decoder-certificato-pem/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="PEM &amp; X.509 ASN.1 Certificate Decoder">
+<meta property="og:description" content="Validate PEM envelopes and decode X.509 Subject, Issuer, validity dates, and SANs 100% offline.">
+<meta property="og:url" content="https://chat.fabriziosalmi.com/en/tools/decoder-certificato-pem/">
+<meta property="og:image" content="https://chat.fabriziosalmi.com/og/default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:site_name" content="FabGPT-FAQ">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
+<link rel="stylesheet" href="../../../style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "PEM & X.509 ASN.1 Certificate Decoder", "url": "https://chat.fabriziosalmi.com/en/tools/decoder-certificato-pem/", "inLanguage": "en", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (browser)", "description": "Validate PEM envelopes and decode X.509 Subject, Issuer, validity dates, and SANs 100% offline.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/?lang=en"}, {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://chat.fabriziosalmi.com/en/tools/"}, {"@type": "ListItem", "position": 3, "name": "PEM & X.509 ASN.1 Certificate Decoder", "item": "https://chat.fabriziosalmi.com/en/tools/decoder-certificato-pem/"}]}]</script>
+<style>
+  .page { max-width: 768px; margin: 0 auto; padding: 24px 16px 48px; }
+  .page h1 { font-size: clamp(22px, 4.5vw, 27px); line-height: 1.25; letter-spacing: -0.01em; margin: 6px 0 10px; }
+  .crumbs { font-size: 13px; color: var(--text-dim); margin-bottom: 6px; }
+  .crumbs a { color: var(--text-dim); text-decoration: none; }
+  .crumbs a:hover { color: var(--text); }
+  .page .intro { color: var(--text-dim); margin-bottom: 20px; }
+  .steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
+  .steps li { counter-increment: step; position: relative; padding: 14px 16px 14px 56px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); margin: 10px 0; }
+  .steps li::before { content: counter(step); position: absolute; left: 16px; top: 16px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .steps a { color: var(--link); text-decoration: none; font-weight: 600; }
+  .steps a:hover { text-decoration: underline; }
+  .steps p { margin: 4px 0 0; font-size: 14px; color: var(--text-dim); }
+  .step-check { position: absolute; right: 14px; top: 16px; width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .steps li { padding-right: 44px; }
+  .steps li.done { opacity: .55; }
+  .steps li.done a { text-decoration: line-through; }
+  .prog { display: flex; align-items: center; gap: 12px; margin: 4px 0 16px; }
+  .prog-track { flex: 1; height: 6px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border); overflow: hidden; }
+  .prog-fill { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .25s ease; }
+  .prog-txt { font-size: 13px; color: var(--text-dim); white-space: nowrap; }
+  .prog-reset { font-size: 12px; color: var(--text-dim); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 8px 6px; margin: -8px -6px; }
+  .path-prog { margin: 6px 0 0 !important; font-size: 12.5px !important; color: var(--accent) !important; font-weight: 600; }
+  .path-card { display: block; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); padding: 16px 18px; margin: 12px 0; text-decoration: none; color: inherit; transition: border-color var(--t); }
+  .path-card:hover { border-color: var(--accent); }
+  .path-card b { color: var(--link); font-size: 17px; }
+  .path-card p { margin: 6px 0 0; font-size: 14px; color: var(--text-dim); }
+  .path-card .n { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em; }
+  .page .ask { display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 999px; padding: 8px 16px; text-decoration: none; font-weight: 600; font-size: 13px; margin-top: 20px; transition: background var(--t); }
+  .page .ask:hover { background: var(--link); }
+</style>
+</head>
+<body>
+<header class="topbar topbar-unified">
+  <div class="brand-wrap">
+    <a class="brand" href="../../../">
+      <span class="brand-dot">F</span>
+      <span class="brand-name">FabGPT</span>
+    </a>
+    <details class="brand-switch">
+      <summary class="brand-tag" aria-label="Ecosistema FabGPT">FAQ <span class="sw-caret" aria-hidden="true">▾</span></summary>
+      <div class="brand-menu" role="menu">
+        <span class="bm-item is-cur" role="menuitem"><span class="bm-dot on" aria-hidden="true"></span><span><strong>FAQ</strong><small>chat.fabriziosalmi.com</small></span></span>
+        <a class="bm-item" role="menuitem" href="https://code.fabriziosalmi.com/" target="_blank" rel="noopener noreferrer"><span class="bm-dot" aria-hidden="true"></span><span><strong>Coder</strong><small>code.fabriziosalmi.com ↗</small></span></a>
+      </div>
+    </details>
+  </div>
+  <nav class="statnav topbar-links" aria-label="Sezioni"><a href="../../../" title="Chat interattiva">Chat</a><a href="../../../percorsi/" title="Percorsi">Percorsi</a><a href="../../../comandi/" title="Comandi">Comandi</a><a href="../../../tools/" title="Tools" class="on" aria-current="page">Tools</a><a href="../../../porta/" title="Porte">Porte</a><a href="../../../q/" title="Tutte le domande">Domande</a></nav>
+  <nav class="topnav" aria-label="Azioni rapide"><button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><kbd>⌘K</kbd></button><button type="button" class="lang-btn" id="lang-toggle" aria-label="Switch language (IT / EN)" title="Switch to English (EN)">EN</button><button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Tema: Paper (clicca per cambiare)"><span class="skin-ic" id="skin-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span></button></nav>
+</header>
+<main class="page">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../../../?lang=en">FabGPT-FAQ</a> › <a href="../">Tools</a> › <span>PEM &amp; X.509 ASN.1 Certificate Decoder</span></nav>
+<h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> PEM &amp; X.509 ASN.1 Certificate Decoder</h1>
+<p class="intro">Validate PEM envelopes and decode X.509 Subject, Issuer, validity dates, and SANs 100% offline.</p>
+<div class="tool-box">
+  <textarea id="pem-in" rows="8" placeholder="Incolla qui uno o più blocchi PEM (BEGIN CERTIFICATE ... END CERTIFICATE)" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)" aria-label="Certificato PEM"></textarea>
+  <p class="tool-privacy">Parsing ASN.1 DER + Web Crypto SHA-256 eseguiti <b>100% nel tuo browser</b>: nessun certificato o chiave lascia il dispositivo.</p>
+  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p></div>
+</div>
+<div class="related"><h2>Related guides (IT)</h2><ul><li><a href="../../../q/cos-e-certmate-gestione-certificati-tls/">Cos&#x27;è CertMate e come gestisce i certificati TLS/SSL?</a></li><li><a href="../../../q/certmate-certificati-47-giorni-e-ari/">Come gestisce CertMate i certificati a 47 giorni e ACME ARI?</a></li><li><a href="../../../q/certificato-tls-scaduto-cosa-fare/">Certificato TLS scaduto: perché succede e come evitarlo?</a></li><li><a href="../../../q/certificato-wildcard-e-san/">Cos&#x27;è un certificato wildcard (e i SAN)?</a></li></ul></div>
+<a class="ask" href="../../../?lang=en"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Ask in chat</a>
+<style>
+  .tool-box { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); box-shadow: var(--elev); padding: 16px; }
+  .tool-box input { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--text); transition: border-color var(--t), box-shadow var(--t); }
+  .tool-box input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+  .tool-ex { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tool-ex .ex { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text-dim); cursor: pointer; }
+  .tool-ex .ex:hover { border-color: var(--accent); color: var(--text); }
+  .tool-out { margin-top: 14px; font-size: 14.5px; line-height: 1.55; }
+  .tool-out:empty { display: none; }
+  .tool-out code { background: var(--code-bg); border-radius: 5px; padding: 1px 5px; font-family: ui-monospace, Menlo, monospace; font-size: .9em; }
+  .tool-out pre { background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+  .tool-out ul { padding-left: 20px; }
+  .related { margin-top: 28px; border-top: 1px solid var(--border); padding-top: 16px; }
+  .related h2 { font-size: 16px; margin-bottom: 10px; }
+  .related a { color: var(--link); text-decoration: none; }
+  .related a:hover { text-decoration: underline; }
+  .tool-box select, .tool-box button.ask { font-family: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; }
+  .tool-box button.ask { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  .tool-privacy { font-size: 12.5px; color: var(--text-dim); margin: 10px 0 0; }
+  .tool-privacy code { background: var(--code-bg); border-radius: 4px; padding: 0 4px; }
+  .tool-out h3 { font-size: 15px; margin: 14px 0 6px; }
+  .tool-out table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  .tool-out th, .tool-out td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  .dns-ok { color: var(--accent); font-weight: 600; }
+  .dns-diff { font-weight: 600; }
+</style>
+<script>
+(function () {
+  var inp = document.getElementById('pem-in');
+  var out = document.getElementById('tool-out');
+  var D5 = '-'.repeat(5);
+  var RE_BEG = new RegExp(D5 + 'BEGIN ([A-Z0-9 ]+)' + D5, 'g');
+  var RE_END = new RegExp(D5 + 'END ([A-Z0-9 ]+)' + D5, 'g');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function validatePem(raw) {
+    var trimmed = raw.trim();
+    if (!trimmed) return null;
+    var begins = Array.from(trimmed.matchAll(RE_BEG));
+    var ends = Array.from(trimmed.matchAll(RE_END));
+    if (!begins.length) return { ok: false, error: 'Nessun blocco PEM trovato (atteso BEGIN CERTIFICATE).' };
+    if (begins.length !== ends.length) return { ok: false, error: 'Busta sbilanciata: ' + begins.length + ' BEGIN contro ' + ends.length + ' END.' };
+    var blocks = [], cursor = 0;
+    for (var i = 0; i < begins.length; i++) {
+      var label = begins[i][1], bIdx = begins[i].index;
+      if (bIdx < cursor) return { ok: false, error: 'Blocco sovrapposto per ' + label };
+      var endMarker = D5 + 'END ' + label + D5;
+      var eIdx = trimmed.indexOf(endMarker, bIdx);
+      if (eIdx === -1) return { ok: false, error: 'Manca ' + endMarker };
+      var lines = trimmed.slice(bIdx + begins[i][0].length, eIdx).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+      if (!lines.length) return { ok: false, error: 'Corpo PEM vuoto per ' + label };
+      var b64 = lines.join('');
+      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64) || b64.length % 4 !== 0) return { ok: false, error: 'Base64 non valido in ' + label };
+      var bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+      blocks.push({ label: label, der: bytes, lines: lines.length });
+      cursor = eIdx + endMarker.length;
+    }
+    return { ok: true, blocks: blocks };
+  }
+  function readDer(bytes, pos) {
+    var tag = bytes[pos++];
+    var len = bytes[pos++];
+    if (len & 0x80) {
+      var n = len & 0x7f; len = 0;
+      for (var i = 0; i < n; i++) len = (len << 8) | bytes[pos++];
+    }
+    return { tag: tag, start: pos, end: pos + len, len: len };
+  }
+  function readChildren(bytes, node) {
+    var list = [], p = node.start;
+    while (p < node.end) { var c = readDer(bytes, p); list.push(c); p = c.end; }
+    return list;
+  }
+  function decodeStr(bytes, node) {
+    return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(node.start, node.end));
+  }
+  function parseTime(bytes, node) {
+    var s = decodeStr(bytes, node);
+    var m = node.tag === 0x17
+      ? s.match(/^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/)
+      : s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/);
+    if (!m) return null;
+    var y = node.tag === 0x17 ? (+m[1] >= 50 ? 1900 + +m[1] : 2000 + +m[1]) : +m[1];
+    return new Date(Date.UTC(y, +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+  }
+  function parseDn(bytes, seq) {
+    var out = [], sets = readChildren(bytes, seq);
+    for (var i = 0; i < sets.length; i++) {
+      var pairs = readChildren(bytes, sets[i]);
+      for (var j = 0; j < pairs.length; j++) {
+        var kv = readChildren(bytes, pairs[j]);
+        if (kv.length >= 2) {
+          var oid = Array.from(bytes.subarray(kv[0].start, kv[0].end)).join('.');
+          var val = decodeStr(bytes, kv[1]);
+          var k = oid === '85.4.3' ? 'CN' : oid === '85.4.10' ? 'O' : oid === '85.4.6' ? 'C' : '';
+          if (k) out.push(k + '=' + val);
+        }
+      }
+    }
+    return out.join(', ') || '(n/d)';
+  }
+  function parseCert(der) {
+    var root = readDer(der, 0), top = readChildren(der, root);
+    var tbs = readChildren(der, top[0]);
+    var idx = (tbs[0].tag === 0xa0) ? 1 : 0;
+    var issuer = parseDn(der, tbs[idx + 2]);
+    var valKids = readChildren(der, tbs[idx + 3]);
+    var notBefore = parseTime(der, valKids[0]), notAfter = parseTime(der, valKids[1]);
+    var subject = parseDn(der, tbs[idx + 4]);
+    var sans = [];
+    for (var i = idx + 6; i < tbs.length; i++) {
+      if (tbs[i].tag === 0xa3) {
+        var exts = readChildren(der, readChildren(der, tbs[i])[0]);
+        for (var j = 0; j < exts.length; j++) {
+          var ek = readChildren(der, exts[j]);
+          var oid = Array.from(der.subarray(ek[0].start, ek[0].end)).join('.');
+          if (oid === '85.29.17') {
+            var oct = ek[ek.length - 1];
+            var gn = readChildren(der, readDer(der, oct.start));
+            for (var g = 0; g < gn.length; g++) {
+              if (gn[g].tag === 0x82) sans.push('DNS:' + decodeStr(der, gn[g]));
+              else if (gn[g].tag === 0x87 && gn[g].len === 4) sans.push('IP:' + Array.from(der.subarray(gn[g].start, gn[g].end)).join('.'));
+            }
+          }
+        }
+      }
+    }
+    return { subject: subject, issuer: issuer, notBefore: notBefore, notAfter: notAfter, sans: sans };
+  }
+  async function sha256Hex(der) {
+    if (!crypto || !crypto.subtle) return '(WebCrypto non disponibile)';
+    var buf = await crypto.subtle.digest('SHA-256', der);
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0').toUpperCase(); }).join(':');
+  }
+  async function run() {
+    var res = validatePem(inp.value);
+    if (!res) { out.innerHTML = '<p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p>'; return; }
+    if (!res.ok) { out.innerHTML = '<p class="dns-diff"><b>Errore PEM:</b> ' + esc(res.error) + '</p>'; return; }
+    var htmlOut = '<p class="dns-ok"><b>Busta PEM valida:</b> ' + res.blocks.length + ' blocco/i rilevati.</p>';
+    for (var i = 0; i < res.blocks.length; i++) {
+      var b = res.blocks[i];
+      var fp = await sha256Hex(b.der);
+      htmlOut += '<h3>Blocco #' + (i + 1) + ': ' + esc(b.label) + ' (' + b.der.length + ' byte DER)</h3>';
+      if (b.label === 'CERTIFICATE') {
+        try {
+          var c = parseCert(b.der);
+          var days = c.notAfter ? Math.ceil((c.notAfter.getTime() - Date.now()) / 86400000) : null;
+          var st = days === null ? 'n/d' : (days <= 0 ? 'SCADUTO (' + days + 'g)' : days <= 15 ? 'URGENTE (' + days + 'g)' : 'Valido (' + days + ' giorni)');
+          htmlOut += '<table>'
+            + '<tr><th>Subject</th><td><code>' + esc(c.subject) + '</code></td></tr>'
+            + '<tr><th>Issuer</th><td><code>' + esc(c.issuer) + '</code></td></tr>'
+            + '<tr><th>Validità</th><td>' + esc(c.notBefore ? c.notBefore.toISOString().slice(0, 10) : 'n/d') + ' -> ' + esc(c.notAfter ? c.notAfter.toISOString().slice(0, 10) : 'n/d') + ' (<b>' + esc(st) + '</b>)</td></tr>'
+            + '<tr><th>SAN (' + c.sans.length + ')</th><td><code>' + esc(c.sans.join(', ') || 'nessuno') + '</code></td></tr>'
+            + '<tr><th>SHA-256</th><td><code style="word-break:break-all">' + esc(fp) + '</code></td></tr>'
+            + '</table>';
+        } catch (e) {
+          htmlOut += '<p class="dns-diff">Busta valida ma parsing X.509 parziale: ' + esc(e.message) + '</p>';
+        }
+      } else {
+        htmlOut += '<p>SHA-256 DER: <code style="word-break:break-all">' + esc(fp) + '</code></p>';
+      }
+    }
+    out.innerHTML = htmlOut;
+  }
+  inp.addEventListener('input', run);
+})();
+</script>
+</main>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../../">Chat</a><a href="../../../percorsi/">Percorsi</a><a href="../../../comandi/">Comandi</a><a href="../../../tools/">Tools</a><a href="../../../diagnostica/">Diagnostica</a><a href="../../../porta/">Porte</a><a href="../../../q/">Domande</a><a href="../../../widget/">Widget</a><a href="../../../trasparenza/">Trasparenza</a><a href="../../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<script src="../../../palette.js" defer></script>
+</body>
+</html>
+<!-- @fabgpt-provenance-end | path:en/tools/decoder-certificato-pem/index.html | fp:18db4fc51c223dc6 | https://chat.fabriziosalmi.com/ -->
