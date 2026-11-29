@@ -620,7 +620,7 @@ try {
   const rEnTool = await ev(`(() => ({
     lang: document.documentElement.lang,
     hasHreflangIt: !!document.querySelector('link[rel="alternate"][hreflang="it"]'),
-    hasOut: /COPERTO/.test(document.getElementById('tool-out')?.innerText || '')
+    hasOut: /MATCHED/.test(document.getElementById('tool-out')?.innerText || '') && !/COPERTO/.test(document.getElementById('tool-out')?.innerText || '')
   }))()`);
   check(rEnTool.lang === 'en' && rEnTool.hasHreflangIt && rEnTool.hasOut, 'EN-2 /en/tools/validatore-hostname-san/: lang=en, hreflang=it, live tool works', JSON.stringify(rEnTool));
 

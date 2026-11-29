@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/validatore-hostname-san/index.html | fp:a8bdb8577ac3b7f6 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/validatore-hostname-san/index.html | fp:f879de52b93a3dac -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-gKPHl1vhhSKTbEyvDQc2YuatCcB95k1QZKtYMWX3acI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-cYwMOnECwDIDhOG9ezrmGpGf5vgffnRpyuhIykPITxA='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -89,9 +89,9 @@
 <h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> RFC 6125 Hostname &amp; SAN Wildcard Tester</h1>
 <p class="intro">Test TLS wildcard and SAN hostname matching rules offline with zero network calls.</p>
 <div class="tool-box">
-  <label style="display:block;font-size:13px;color:var(--text-dim)">SAN del certificato (uno per riga o separati da virgola)<input id="san-list" type="text" value="*.esempio.it, esempio.it, 192.0.2.10" style="margin-top:4px" spellcheck="false"></label>
-  <label style="display:block;margin-top:10px;font-size:13px;color:var(--text-dim)">Hostname / IP da testare (separati da virgola o spazio)<input id="host-list" type="text" value="esempio.it, api.esempio.it, a.b.esempio.it, 192.0.2.10" style="margin-top:4px" spellcheck="false"></label>
-  <p class="tool-privacy">Regole <b>RFC 6125</b> client-side: il wildcard copre una sola label a sinistra (<code>a.b.esempio.it</code> non è coperto da <code>*.esempio.it</code>) e gli IP richiedono SAN di tipo IP.</p>
+  <label style="display:block;font-size:13px;color:var(--text-dim)">Certificate SANs (one per line or comma-separated)<input id="san-list" type="text" value="*.esempio.it, esempio.it, 192.0.2.10" style="margin-top:4px" spellcheck="false"></label>
+  <label style="display:block;margin-top:10px;font-size:13px;color:var(--text-dim)">Hostnames / IPs to test (comma or space-separated)<input id="host-list" type="text" value="esempio.it, api.esempio.it, a.b.esempio.it, 192.0.2.10" style="margin-top:4px" spellcheck="false"></label>
+  <p class="tool-privacy">Rules <b>RFC 6125</b> client-side: wildcards match a single leftmost label (<code>a.b.esempio.it</code> is not matched by <code>*.esempio.it</code>) and IPs require IP-type SANs.</p>
   <div id="tool-out" class="tool-out" aria-live="polite"></div>
 </div>
 <div class="related"><h2>Related guides (IT)</h2><ul><li><a href="../../../q/certificato-wildcard-e-san/">Cos&#x27;è un certificato wildcard (e i SAN)?</a></li><li><a href="../../../q/errore-err-cert-authority-invalid/">Errore ERR_CERT_AUTHORITY_INVALID: cosa significa e come si risolve?</a></li><li><a href="../../../q/cos-e-certmate-gestione-certificati-tls/">Cos&#x27;è CertMate e come gestisce i certificati TLS/SSL?</a></li></ul></div>
@@ -138,7 +138,7 @@
     var rest = pat.slice(2), pLab = rest.split('.'), hLab = host.split('.');
     if (pLab.length < 2) return { ok: false, why: 'wildcard su TLD rifiutato' };
     if (hLab.length !== pLab.length + 1) return { ok: false, why: 'profondità label diversa (wildcard copre 1 solo livello)' };
-    if (hLab.slice(1).join('.') !== rest) return { ok: false, why: 'suffisso diverso' };
+    if (hLab.slice(1).join('.') !== rest) return { ok: false, why: 'suffisso dito' };
     return { ok: true, why: 'wildcard ' + pat };
   }
   function run() {
@@ -159,7 +159,7 @@
           if (r.ok) { hit = sans[i]; reason = r.why; break; }
         }
       }
-      return '<tr><td><code>' + esc(h) + '</code></td><td><b>' + (hit ? 'COPERTO' : 'NON COPERTO') + '</b></td><td>' + esc(reason) + '</td></tr>';
+      return '<tr><td><code>' + esc(h) + '</code></td><td><b>' + (hit ? 'MATCHED' : 'NOT MATCHED') + '</b></td><td>' + esc(reason) + '</td></tr>';
     }).join('');
     out.innerHTML = '<table><tr><th>Hostname</th><th>Esito RFC 6125</th><th>Dettaglio</th></tr>' + rows + '</table>';
   }
@@ -174,4 +174,4 @@
 <script src="../../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/validatore-hostname-san/index.html | fp:a8bdb8577ac3b7f6 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/validatore-hostname-san/index.html | fp:f879de52b93a3dac | https://chat.fabriziosalmi.com/ -->

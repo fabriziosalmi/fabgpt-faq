@@ -1911,20 +1911,91 @@ def build_tools(db, entries, site) -> list:
             extra_head=hreflang,
             jsonld=json.dumps(en_jsonld, ensure_ascii=False),
         )
-        en_body = (
-            body
-            .replace("Il risultato appare qui, calcolato in locale: digita o tocca un esempio.", "Result appears here, computed locally: type or click an example.")
-            .replace('aria-label="Input dello strumento"', 'aria-label="Tool input"')
-        )
+        en_custom_pairs = [
+            # Generic tool copy
+            ("Il risultato appare qui, calcolato in locale: digita o tocca un esempio.", "Result appears here, computed locally: type or click an example."),
+            ('aria-label="Input dello strumento"', 'aria-label="Tool input"'),
+            ("Copia risultato", "Copy result"),
+            ("Input non riconosciuto: prova uno degli esempi qui sopra.", "Unrecognized input: try one of the examples above."),
+            # acme-dns-01
+            ('placeholder="esempio.it"', 'placeholder="example.com"'),
+            ('aria-label="Dominio"', 'aria-label="Domain"'),
+            ('placeholder="Token ACME (16-200 caratteri base64url)"', 'placeholder="ACME token (16-200 base64url chars)"'),
+            ('aria-label="Token ACME"', 'aria-label="ACME Token"'),
+            ("Genera chiave RSA-2048 di prova (locale)", "Generate local test RSA-2048 key"),
+            ("Thumbprint JWK (RFC 7638) e digest", "JWK thumbprint (RFC 7638) and"),
+            ("calcolati con", "computed with local"),
+            ("locale: nessuna chiave lascia il browser.", ": no key leaves your browser."),
+            ("Incolla il JWK pubblico dell'account ACME o genera una chiave di prova per vedere il record TXT.", "Paste the ACME account public JWK or generate a test key to compute the TXT record."),
+            # calcolatore-rinnovo-47-giorni
+            ("Data scadenza certificato (notAfter)", "Certificate expiry date (notAfter)"),
+            ("Anticipo rinnovo (giorni)", "Renewal lead time (days)"),
+            ("Calcolo 100% locale secondo la tabella ufficiale", "100% local calculation per official"),
+            ("(200g dal 2026-03-15, 100g dal 2027-03-15, 47g dal 2029-03-15).", "(200d from 2026-03-15, 100d from 2027-03-15, 47d from 2029-03-15)."),
+            ("Seleziona la data di scadenza del certificato per calcolare la finestra di rinnovo e la prontezza 47 giorni.", "Select the certificate expiry date to calculate the renewal window and 47-day readiness."),
+            # calcolatore-vram-llm
+            ("Parametri modello (B)", "Model parameters (B)"),
+            ("Quantizzazione", "Quantization"),
+            ("4K token", "4K tokens"),
+            ("8K token", "8K tokens"),
+            ("32K token", "32K tokens"),
+            ("64K token", "64K tokens"),
+            # calcolatore-zfs
+            ("Dischi nel vdev", "Disks per vdev"),
+            ("Taglia disco (TB)", "Disk size (TB)"),
+            ("Topologia", "Topology"),
+            ("RAIDZ1 (1 parita)", "RAIDZ1 (1 parity)"),
+            ("RAIDZ2 (2 parita)", "RAIDZ2 (2 parity)"),
+            ("RAIDZ3 (3 parita)", "RAIDZ3 (3 parity)"),
+            ("Stripe (0 ridondanza)", "Stripe (0 redundancy)"),
+            ("RAM host (GB)", "Host RAM (GB)"),
+            # decoder-certificato-pem
+            ("Incolla qui uno o più blocchi PEM (BEGIN CERTIFICATE ... END CERTIFICATE)", "Paste one or more PEM blocks here (BEGIN CERTIFICATE ... END CERTIFICATE)"),
+            ('aria-label="Certificato PEM"', 'aria-label="PEM Certificate"'),
+            ("Parsing ASN.1 DER + Web Crypto SHA-256 eseguiti", "ASN.1 DER parsing + Web Crypto SHA-256 run"),
+            (": nessun certificato o chiave lascia il dispositivo.", ": no certificate or key leaves your device."),
+            ("Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.", "Paste a PEM certificate or chain to validate the envelope and inspect fields, SANs, and expiry."),
+            # dns-lookup
+            ('aria-label="Tipo di record"', 'aria-label="Record type"'),
+            (">Interroga<", ">Query<"),
+            ("Le query partono dal", "Queries run directly from"),
+            ("tuo browser", "your browser"),
+            ("verso", "to"),
+            ("in DNS-over-HTTPS: questo sito non vede né registra nulla.", "over DNS-over-HTTPS: this site sees and logs nothing."),
+            ("Record, TTL e confronto tra i due resolver appaiono qui.", "Records, TTL, and side-by-side resolver comparison appear here."),
+            # linter-docker-compose
+            ("Incolla qui il tuo docker-compose.yml...", "Paste your docker-compose.yml here..."),
+            ('aria-label="Contenuto docker-compose.yml"', 'aria-label="docker-compose.yml content"'),
+            ("Carica esempio vulnerabile", "Load vulnerable example"),
+            ("Incolla un file Compose o carica l'esempio per avviare l'audit locale.", "Paste a Compose file or load the sample to run the local security audit."),
+            ("Incolla un file Compose o carica l\\'esempio per avviare l\\'audit locale.", "Paste a Compose file or load the sample to run the local security audit."),
+            # password-compromessa
+            ('placeholder="La password da verificare"', 'placeholder="Password to check"'),
+            ('aria-label="Password da verificare"', 'aria-label="Password to check"'),
+            (">Verifica<", ">Check<"),
+            ("Come funziona (k-anonymity): il browser calcola l'hash SHA-1 in locale e invia a", "How it works (k-anonymity): your browser hashes SHA-1 locally and sends to"),
+            ("solo i primi 5 caratteri", "only the first 5 characters"),
+            ("Il verdetto appare qui: la password non lascia mai questo browser.", "The verdict appears here: your password never leaves this browser."),
+            # validatore-hostname-san
+            ("SAN del certificato (uno per riga o separati da virgola)", "Certificate SANs (one per line or comma-separated)"),
+            ("Hostname / IP da testare (separati da virgola o spazio)", "Hostnames / IPs to test (comma or space-separated)"),
+            ("Regole", "Rules"),
+            ("client-side: il wildcard copre una sola label a sinistra (", "client-side: wildcards match a single leftmost label ("),
+            ("non è coperto da", "is not matched by"),
+            (") e gli IP richiedono SAN di tipo IP.", ") and IPs require IP-type SANs."),
+            ("NON COPERTO", "NOT MATCHED"),
+            ("COPERTO", "MATCHED"),
+        ]
+        en_body = body
         en_script = (
             script
             .replace('src="../../tools.js"', 'src="../../../tools.js"')
             .replace("FabTools.detect(v)", "FabTools.detect(v, { lang: 'en' })")
             .replace("FabTools.detect(q)", "FabTools.detect(q, { lang: 'en' })")
-            .replace("Il risultato appare qui, calcolato in locale: digita o tocca un esempio.", "Result appears here, computed locally: type or click an example.")
-            .replace("Copia risultato", "Copy result")
-            .replace("Input non riconosciuto: prova uno degli esempi qui sopra.", "Unrecognized input: try one of the examples above.")
         )
+        for it_s, en_s in en_custom_pairs:
+            en_body = en_body.replace(it_s, en_s)
+            en_script = en_script.replace(it_s, en_s)
         en_intro = html.escape(en_tag) + (" Everything runs locally: <b>no data leaves your browser</b>." if "custom_html" not in t else "")
         en_page += f"""<nav class="crumbs" aria-label="Breadcrumb"><a href="../../../?lang=en">FabGPT-FAQ</a> › <a href="../">Tools</a> › <span>{html.escape(en_title)}</span></nav>
 <h1>{icon(t["icon"], 20)} {html.escape(en_title)}</h1>

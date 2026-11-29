@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/linter-docker-compose/index.html | fp:0cdda49b3506d461 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/linter-docker-compose/index.html | fp:e90f7cea3eb134e7 -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-RPEa25iM6vD1h/gD3S4lMQ9HR+OPi6+oFvCBh+Q10bs='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-tjXKANXl9DAz1bLXo6JsZAU9Fjj+2zaRS/Ox04C37Vk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -89,9 +89,9 @@
 <h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Docker Compose Security Quick-Linter</h1>
 <p class="intro">Audit docker-compose.yml offline for :latest tags, privileged mode, docker.sock mounts, and missing limits.</p>
 <div class="tool-box">
-  <textarea id="dc-in" rows="9" placeholder="Incolla qui il tuo docker-compose.yml..." spellcheck="false" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)" aria-label="Contenuto docker-compose.yml"></textarea>
-  <div class="tool-ex" style="margin-top:8px"><button type="button" class="ex" id="dc-sample">Carica esempio vulnerabile</button></div>
-  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Incolla un file Compose o carica l'esempio per avviare l'audit locale.</p></div>
+  <textarea id="dc-in" rows="9" placeholder="Paste your docker-compose.yml here..." spellcheck="false" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)" aria-label="docker-compose.yml content"></textarea>
+  <div class="tool-ex" style="margin-top:8px"><button type="button" class="ex" id="dc-sample">Load vulnerable example</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Paste a Compose file or load the sample to run the local security audit.</p></div>
 </div>
 <div class="related"><h2>Related guides (IT)</h2><ul><li><a href="../../../q/cos-e-docker-compose/">Cos&#x27;è Docker Compose?</a></li><li><a href="../../../q/cos-e-docker/">Cos&#x27;è Docker e a cosa serve?</a></li><li><a href="../../../q/distroless-scratch-container-hardening/">Cosa sono le immagini scratch e distroless e come riducono la superficie di attacco dei container?</a></li><li><a href="../../../q/vincolare-i-database-a-localhost/">Come si vincola un database ad ascoltare solo in locale (bind localhost)?</a></li></ul></div>
 <a class="ask" href="../../../?lang=en"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Ask in chat</a>
@@ -130,7 +130,7 @@
   function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function audit() {
     var txt = inp.value;
-    if (!txt.trim()) { out.innerHTML = '<p class="tool-empty">Incolla un file Compose o carica l\'esempio per avviare l\'audit locale.</p>'; return; }
+    if (!txt.trim()) { out.innerHTML = '<p class="tool-empty">Paste a Compose file or load the sample to run the local security audit.</p>'; return; }
     var findings = [];
     var score = 100;
     function add(sev, pts, title, fix) { score = Math.max(0, score - pts); findings.push({ sev: sev, title: title, fix: fix }); }
@@ -161,4 +161,4 @@
 <script src="../../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/linter-docker-compose/index.html | fp:0cdda49b3506d461 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/linter-docker-compose/index.html | fp:e90f7cea3eb134e7 | https://chat.fabriziosalmi.com/ -->
