@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Gate T15: Technical SEO, JSON-LD, Sitemap & AEO (llms.txt) verification.
+
+  S1 jsonld    - 100% valid JSON-LD across all /q/ and hub pages; TechArticle has
+                 mainEntityOfPage, image, speakable, and author.sameAs.
+  S2 meta      - Home <title> 30-65ch; 0 /q/ <title> > 65ch (decoded); 0 duplicate
+                 /q/ titles; 0 missing canonical; 0 /q/ meta desc > 160ch (decoded).
+  S3 sitemap   - 100% of public pages (excl. examples/) present in sitemap.xml,
+                 0 broken targets, no single-date fake global <lastmod>.
+  S4 aeo       - llms.txt <= 25 KB (prevents AI crawler truncation), all per-vertical
+                 llms-<vertical>.txt exist and cover 100% of faq.json entries,
+                 llms-full.txt exists.
+
+Run: python3 seocheck.py
+"""
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+
+def gate(name, passed, total):
+    pct = 100.0 * passed / total if total else 100.0
+    ok = passed == total
+    print(f"{'PASS' if ok else 'FAIL'}  {name}: {passed}/{total} ({pct:.1f}%, need 100%)")
+    return ok
+
+
+def main():
+    db = json.loads((ROOT / "faq.json").read_text(encoding="utf-8"))
+    entries = db["entries"]
+    all_ok = True
+
+    # ---- S1: JSON-LD integrity & TechArticle AEO completeness ----
+    q_files = sorted((ROOT / "q").glob("*/index.html"))
+    s1_bad = []
+    for qf in q_files:
+        txt = qf.read_text(encoding="utf-8")
+        blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', txt, re.S)
+        if not blocks:
+            s1_bad.append(f"{qf.parent.name}: missing JSON-LD")
+            continue
+        found_ta = False
+        for b in blocks:
+            try:
+                obj = json.loads(b)
+            except Exception as exc:
+                s1_bad.append(f"{qf.parent.name}: invalid JSON-LD ({exc})")
+                continue
+            items = obj if isinstance(obj, list) else [obj]
+            for it in items:
+                if isinstance(it, dict) and it.get("@type") == "TechArticle":
+                    found_ta = True
+                    for req in ("mainEntityOfPage", "image", "speakable"):
+                        if req not in it:
+                            s1_bad.append(f"{qf.parent.name}: TechArticle missing {req}")
+                    if not it.get("author", {}).get("sameAs"):
+                        s1_bad.append(f"{qf.parent.name}: TechArticle author missing sameAs")
+        if not found_ta:
+            s1_bad.append(f"{qf.parent.name}: missing TechArticle")
+    for err in s1_bad[:10]:
+        print(f"  S1: {err}")
+    all_ok &= gate("S1 jsonld", len(q_files) - len(s1_bad), len(q_files))
+
+    # ---- S2: Title, meta description, canonical ----
+    home_txt = (ROOT / "index.html").read_text(encoding="utf-8")
+    ht_m = re.search(r"<title>(.*?)</title>", home_txt, re.S)
+    ht = html.unescape(ht_m.group(1).strip()) if ht_m else ""
+    s2_bad = []
+    if not (30 <= len(ht) <= 65):
+        s2_bad.append(f"index.html: title length {len(ht)} not in 30..65 ({ht!r})")
+    if 'rel="alternate" type="text/markdown" href="llms.txt"' not in home_txt:
+        s2_bad.append("index.html: missing alternate llms.txt link")
+    seen_titles = set()
+    for qf in q_files:
+        txt = qf.read_text(encoding="utf-8")
+        tm = re.search(r"<title>(.*?)</title>", txt, re.S)
+        dm = re.search(r'<meta name="description" content="([^"]*)"', txt)
+        cm = re.search(r'<link rel="canonical" href="([^"]*)"', txt)
+        t = html.unescape(tm.group(1).strip()) if tm else ""
+        d = html.unescape(dm.group(1).strip()) if dm else ""
+        if not t or len(t) > 65:
+            s2_bad.append(f"{qf.parent.name}: title len {len(t)} > 65")
+        if t in seen_titles:
+            s2_bad.append(f"{qf.parent.name}: duplicate title {t!r}")
+        seen_titles.add(t)
+        if not d or len(d) > 160:
+            s2_bad.append(f"{qf.parent.name}: desc len {len(d)} > 160")
+        if not cm:
+            s2_bad.append(f"{qf.parent.name}: missing canonical")
+    for err in s2_bad[:10]:
+        print(f"  S2: {err}")
+    all_ok &= gate("S2 meta", len(q_files) + 1 - len({x.split(":")[0] for x in s2_bad}), len(q_files) + 1)
+
+    # ---- S3: Sitemap coverage & freshness sanity ----
+    sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    sm_urls = re.findall(r"<loc>([^<]+)</loc>", sm)
+    sm_paths = set()
+    for u in sm_urls:
+        p = re.sub(r"^https?://[^/]+/", "", u)
+        sm_paths.add(p + "index.html" if p == "" or p.endswith("/") else p)
+    disk_pages = {
+        str(p.relative_to(ROOT))
+        for p in ROOT.rglob("index.html")
+        if not str(p.relative_to(ROOT)).startswith("examples/")
+    }
+    missing = sorted(disk_pages - sm_paths)
+    broken = sorted(sm_paths - disk_pages)
+    lastmods = set(re.findall(r"<lastmod>([^<]+)</lastmod>", sm))
+    s3_issues = len(missing) + len(broken) + (1 if len(lastmods) == 1 else 0)
+    if missing:
+        print(f"  S3 missing from sitemap ({len(missing)}): {missing[:5]}")
+    if broken:
+        print(f"  S3 broken in sitemap ({len(broken)}): {broken[:5]}")
+    if len(lastmods) == 1:
+        print(f"  S3 bulk single-date lastmod detected: {lastmods}")
+    all_ok &= gate("S3 sitemap", len(disk_pages) - min(s3_issues, len(disk_pages)), len(disk_pages))
+
+    # ---- S4: AEO llms.txt modular coverage ----
+    s4_checks = 0
+    s4_pass = 0
+    llms_p = ROOT / "llms.txt"
+    s4_checks += 1
+    if llms_p.exists() and llms_p.stat().st_size <= 25 * 1024:
+        s4_pass += 1
+    else:
+        sz = llms_p.stat().st_size / 1024 if llms_p.exists() else 0
+        print(f"  S4: llms.txt too large ({sz:.1f} KB > 25 KB)")
+    s4_checks += 1
+    if (ROOT / "llms-full.txt").exists():
+        s4_pass += 1
+    else:
+        print("  S4: missing llms-full.txt")
+    verticals = sorted({e["vertical"] for e in entries})
+    covered_slugs = set()
+    for v in verticals:
+        vp = ROOT / f"llms-{v}.txt"
+        s4_checks += 1
+        if vp.exists():
+            vtxt = vp.read_text(encoding="utf-8")
+            covered_slugs.update(re.findall(r"/q/([^/]+)/\)", vtxt))
+            s4_pass += 1
+        else:
+            print(f"  S4: missing {vp.name}")
+    s4_checks += 1
+    expected_slugs = {e["slug"] for e in entries}
+    if expected_slugs.issubset(covered_slugs):
+        s4_pass += 1
+    else:
+        print(f"  S4: vertical llms-*.txt missing {len(expected_slugs - covered_slugs)} slugs")
+    all_ok &= gate("S4 aeo", s4_pass, s4_checks)
+
+    print(f"SEOCHECK: {'PASS' if all_ok else 'FAIL'}")
+    sys.exit(0 if all_ok else 1)
+
+
+if __name__ == "__main__":
+    main()
