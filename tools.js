@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:2e413e9e53f42a32 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:ab9f68ba6ed1ddfa */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -515,7 +515,7 @@
   function arithMd(expr, result, exactBig, lang) {
     var shown = formatArithResult(result, exactBig);
     var note = lang === 'en'
-      ? 'Exact local computation' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (arbitrary-precision BigInt)' : '') + '. Zero LLM, zero hallucinations.'
+      ? 'Exact local computation' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (arbitrary-precision BigInt)' : '') + '. Zero LLM.'
       : 'Calcolo esatto, eseguito in locale' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (BigInt precisione arbitraria)' : '') + '. Niente modello, niente allucinazioni.';
     return '`' + expr.trim() + '` = **' + shown + '**\n\n' + note;
   }
@@ -2069,7 +2069,7 @@
       '- [aidlp](https://github.com/fabriziosalmi/aidlp): metti alla prova la redazione DLP fail-closed su input e output\n' +
       '- [llmproxy](https://github.com/fabriziosalmi/llmproxy): testa tool policy e audit log con catena HMAC\n' +
       '- [OWASP LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/): tassonomia completa di direct e indirect injection\n\n' +
-      'Oppure clicca una voce qui sotto per aprire direttamente i runbook verificati su AI security.'
+      'Oppure clicca una voce qui sotto per aprire direttamente i runbook su AI security.'
     );
   }
 
@@ -4088,4 +4088,4 @@
   FT.resolveInstall = resolveInstall;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:2e413e9e53f42a32 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:ab9f68ba6ed1ddfa | https://chat.fabriziosalmi.com/ */

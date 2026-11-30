@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:dba368eb638129b7 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:b9b614e94fb46f1f */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -882,8 +882,8 @@
 
   let fallbackIdx = -1;
   const EN_FALLBACKS = [
-    "I don't have a verified entry for that exact query yet (and I never hallucinate answers). Try rephrasing with technical keywords, run `/tools` for 27 offline deterministic tool pages, or pick a topic below.",
-    "No verified match found for this phrasing. You can paste a CIDR, cron, PEM certificate, `curl -sI` headers, `docker-compose.yml`, JSON, or type `/tools` to see all offline tools."
+    "I don't have an entry for that exact query yet, and nothing here is generated on the fly. Try rephrasing with technical keywords, run `/tools` for 27 offline deterministic tool pages, or pick a topic below.",
+    "No match found for this phrasing. You can paste a CIDR, cron, PEM certificate, `curl -sI` headers, `docker-compose.yml`, JSON, or type `/tools` to see all offline tools."
   ];
   // Opt-in signal: a link to a public GitHub issue, opened only if the visitor
   // clicks. The question is prefilled only when it is one short line in which
@@ -906,7 +906,7 @@
     }
     const list = (DB && Array.isArray(DB.fallbacks) && DB.fallbacks.length)
       ? DB.fallbacks
-      : ['Nessuna voce verificata per questa domanda (non invento mai risposte). Prova con parole chiave tecniche o digita `/tools` per gli strumenti offline.'];
+      : ['Nessuna voce per questa domanda (qui non si genera testo). Prova con parole chiave tecniche o digita `/tools` per gli strumenti offline.'];
     fallbackIdx = (fallbackIdx + 1) % list.length;
     return list[fallbackIdx];
   }
@@ -1063,7 +1063,7 @@
 
   function codingBridgeReply() {
     return (
-      '**Questo spazio è calibrato su risposte tecniche verificate e command card deterministiche.**\n\n' +
+      '**Questo spazio è calibrato su risposte tecniche curate e command card deterministiche.**\n\n' +
       'Non eseguo generazione o debugging arbitrario di codice custom qui: per scrivere, rifattorizzare o analizzare codice sorgente è dedicato [FabGPT-coder su code.fabriziosalmi.com](https://code.fabriziosalmi.com/).\n\n' +
       'Se invece ti serve un riferimento rapido pronto da copiare, guarda le [Command Card](comandi/) o i [Tool interattivi](tools/) qui sotto.'
     );
@@ -1184,7 +1184,7 @@
   const TRIAGE_AREAS = {
     'triage server': {
       title: 'Server, SSH & Firewall',
-      body: 'Dimmi qual è il sintomo o scegli il punto di ingresso: ti porto subito al runbook verificato con comandi pronti.',
+      body: 'Dimmi qual è il sintomo o scegli il punto di ingresso: ti porto subito al runbook con comandi pronti.',
       chips: [
         { label: 'Mettere in sicurezza SSH', q: 'Come si mette in sicurezza SSH?' },
         { label: 'Hardening server Linux esposto', q: 'Come si fa l hardening di un server Linux?' },
@@ -1471,7 +1471,7 @@
       return true;
     }
 
-    // 5. Surprise me (verified entry with diagram or deep-dive)
+    // 5. Surprise me (entry with diagram or deep-dive)
     if (n === 'sorprendimi' || n === 'sorprendimi con una perla tecnica' || n === 'perla tecnica' || n === 'un altra perla') {
       activeRunbook = null;
       const pool = DB.entries.filter(e => !askedSlugs.has(e.slug) && ((DIAGRAMS && DIAGRAMS[e.id]) || ((e.ac || (e.answers ? e.answers.length : 0)) > 1)));
@@ -1487,7 +1487,7 @@
           { label: 'Comandi correlati', q: 'comandi' },
           ...((pick.suggest || []).slice(0, 2)),
         ];
-        streamAnswer(pickAnswer(pick), null, chips, pick.id, pick.question, 'Perla tecnica verificata');
+        streamAnswer(pickAnswer(pick), null, chips, pick.id, pick.question, 'Perla tecnica');
         return true;
       }
     }
@@ -1605,7 +1605,7 @@
     const codingBridge = !entry && isCodingOutOfScope(text);
     const mediatedIt = !!(wantEn && !enEntry && entry && entry.slug);
     const medPrefix = mediatedIt
-      ? '> *English note: this verified runbook is currently available in Italian; technical commands and configs below apply identically.*\n\n'
+      ? '> *English note: this runbook is currently available in Italian; technical commands and configs below apply identically.*\n\n'
       : '';
     const answer = enEntry
       ? enEntry.answer
@@ -1660,7 +1660,7 @@
       }
       if (!disambig && engine && typeof engine.rankRRF === 'function') {
         const rrfAlts = engine.rankRRF(text, 4)
-          .filter(x => x.entry && x.entry.slug && x.entry.id !== entry.id && x.sem >= 0.55)
+          .filter(x => x.entry && x.entry.slug && x.entry.id !== entry.id && x.lex > 0 && x.sem >= 0.55)
           .slice(0, 2)
           .map(x => x.entry);
         if (rrfAlts.length) {
@@ -2211,4 +2211,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:dba368eb638129b7 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:b9b614e94fb46f1f | https://chat.fabriziosalmi.com/ */

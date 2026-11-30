@@ -277,7 +277,7 @@ def build_site(target_dir: Path) -> None:
     <span style="font-size:13px; color:var(--muted);">{html.escape(vert_label)}</span>
   </header>
   <main>
-    <span class="badge">Risposta verificata · Zero allucinazioni</span>
+    <span class="badge">Risposta curata · Nessun testo generato</span>
     <h1>{html.escape(question)}</h1>
     <div class="answer-box">
       {render_md(answer)}
@@ -285,7 +285,7 @@ def build_site(target_dir: Path) -> None:
     {chips_section}
   </main>
   <footer>
-    <p>Generato da <strong>{html.escape(bot_name)}</strong> · Nessun modello generativo · Risposte verificate e deterministiche.</p>
+    <p>Generato da <strong>{html.escape(bot_name)}</strong> · Nessun modello generativo · Risposte curate e deterministiche.</p>
   </footer>
 </body>
 </html>"""
@@ -345,7 +345,7 @@ Sitemap: {site}/sitemap.xml
     # 5. Generate llms.txt & llms-full.txt (Answer Engine Optimization)
     llms_txt = [
         f"# {bot_name}",
-        f"> {cfg.get('description', 'Domande e risposte verificate con zero allucinazioni.')}",
+        f"> {cfg.get('description', 'Domande e risposte curate, nessun testo generato.')}",
         f"> Live: {site}",
         "",
         "## Domande frequenti",
@@ -359,7 +359,7 @@ Sitemap: {site}/sitemap.xml
 
     llms_full = [
         f"# {bot_name} (Full Knowledge Base)",
-        f"> Generated from verified human sources. Zero hallucinations.",
+        f"> Built from curated sources. No generated text.",
         ""
     ]
     for e in entries:

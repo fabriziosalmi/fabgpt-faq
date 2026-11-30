@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:30e4b786c6623f9c */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:4629f0c5fc2e7843 */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -99,7 +99,7 @@
   };
   const I18N_HOME = {
     it: {
-      h1: 'Il motore tecnico <em>che non inventa mai.</em>',
+      h1: 'Il motore tecnico <em>senza testo generato.</em>',
       sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare e infrastruttura.',
       placeholder: 'Cerca tra le risposte curate o incolla CIDR, cron, PEM, JSON, curl -sI…',
       hint: 'Invio invia · Shift+Invio a capo · ↑ modifica ultimo · ⌘K cerca tutto',
@@ -108,7 +108,7 @@
       pve: 'Proxmox LXC'
     },
     en: {
-      h1: 'The technical engine <em>that never hallucinates.</em>',
+      h1: 'The technical engine <em>with no generated text.</em>',
       sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare, and infrastructure.',
       placeholder: 'Ask a technical question or paste CIDR, cron, PEM, JSON, curl -sI…',
       hint: 'Enter sends · Shift+Enter newline · ↑ edit last · ⌘K search all',
@@ -585,4 +585,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:30e4b786c6623f9c | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:4629f0c5fc2e7843 | https://chat.fabriziosalmi.com/ */

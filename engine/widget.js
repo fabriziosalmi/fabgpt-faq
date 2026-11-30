@@ -1,6 +1,6 @@
 /**
  * ZeroGPT Embeddable Chat Widget
- * 100% client-side, zero backend, zero hallucinations, Shadow DOM isolation.
+ * 100% client-side, zero backend, no generated text, Shadow DOM isolation.
  *
  * Usage via script tag:
  *   <script src="path/to/widget.js" data-faq="faq.json" data-title="Assistente NIS2" data-color="#0284c7"></script>
@@ -182,7 +182,7 @@
       this.config = Object.assign({
         faqUrl: 'faq.json',
         title: 'Assistente AI',
-        subtitle: '100% Deterministico · Zero Allucinazioni',
+        subtitle: '100% Deterministico · Nessun testo generato',
         accentColor: '#0284c7',
         position: 'bottom-right',
         greeting: null,
@@ -607,7 +607,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
             </button>
           </div>
-          <div class="composer-badge">Zero allucinazioni · Risposte verificate</div>
+          <div class="composer-badge">Nessun testo generato · Risposte curate</div>
         </div>
       `;
       this.shadow.appendChild(this.winEl);
@@ -735,7 +735,7 @@
 
         this.streamBotAnswer(ans, chips);
       } else {
-        const fallbacks = this.db.fallbacks || ['Non ho una risposta verificata per questa richiesta. Prova a riformulare o scegli uno degli argomenti suggeriti.'];
+        const fallbacks = this.db.fallbacks || ['Non ho una risposta per questa richiesta. Prova a riformulare o scegli uno degli argomenti suggeriti.'];
         const fb = fallbacks[Math.floor(Math.random() * fallbacks.length)];
         const restartChips = (this.db.config?.suggest || []).map(s => {
           const e = this.bySlug.get(s);

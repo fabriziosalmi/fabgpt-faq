@@ -36,7 +36,7 @@ python3 ../../engine/md_parser.py cartella_markdown/ faq.json --bot-name "MioBot
 Ogni voce include:
 - `question`: Domanda canonica.
 - `keywords`: Parole chiave singole e frasi (ricerca fuzzy Sørensen–Dice e Damerau-1).
-- `answers`: Array di risposte verificate (varianti servite a rotazione).
+- `answers`: Array di risposte curate (varianti servite a rotazione).
 - `suggest`: Slug delle voci correlate per la navigazione contestuale.
 
 ### 2. (Opzionale) Aggiungere Micro-Tool Deterministici

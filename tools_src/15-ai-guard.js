@@ -221,7 +221,7 @@
       '- [aidlp](https://github.com/fabriziosalmi/aidlp): metti alla prova la redazione DLP fail-closed su input e output\n' +
       '- [llmproxy](https://github.com/fabriziosalmi/llmproxy): testa tool policy e audit log con catena HMAC\n' +
       '- [OWASP LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/): tassonomia completa di direct e indirect injection\n\n' +
-      'Oppure clicca una voce qui sotto per aprire direttamente i runbook verificati su AI security.'
+      'Oppure clicca una voce qui sotto per aprire direttamente i runbook su AI security.'
     );
   }
 

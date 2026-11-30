@@ -1,5 +1,5 @@
 /* ZeroGPT / Engine – Deterministic micro-tools & fast-path calculator.
- * Pure functions, zero network, zero hallucinations.
+ * Pure functions, zero network, no generated text.
  * Supports Subnet/CIDR, Cron, Chmod, JWT, Epoch, Ports, and Custom Tool registration.
  */
 (function (root, factory) {
