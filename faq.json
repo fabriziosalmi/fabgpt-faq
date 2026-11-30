@@ -186,7 +186,8 @@
         "dns-01",
         "certbot",
         "challenge",
-        "encrypt"
+        "encrypt",
+        "protocollo acme"
       ],
       "answers": [
         "**ACME (RFC 8555)** automatizza emissione e rinnovo dei certificati TLS dimostrando il controllo del dominio via `HTTP-01` (file sulla porta 80), `DNS-01` (record TXT, obbligatorio per wildcard e reti interne non esposte) o `TLS-ALPN-01`.\n\n```bash\n# Verifica catena, soggetto e data di scadenza del certificato servito realmente sulla porta 443\nopenssl s_client -servername example.com -connect example.com:443 </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates\n```\n\nPer governare inventario, rinnovi brevi (fino a 47 giorni + ACME ARI) e deploy verifica automatica: [certmate](https://github.com/fabriziosalmi/certmate).",
@@ -1128,7 +1129,8 @@
         "ollama run",
         "modelli ollama",
         "installare ollama",
-        "llama in locale"
+        "llama in locale",
+        "cos'è ollama"
       ],
       "answers": [
         "**Ollama** è il modo più rapido di avere un LLM locale: un demone che scarica, gestisce ed esegue modelli open-weights con un comando: `ollama run llama3` e stai chattando. Sotto usa llama.cpp e i formati quantizzati GGUF; sopra espone una **API HTTP locale** (porta 11434, anche in dialetto OpenAI-compatibile) che qualsiasi applicazione può usare.\n\nQuel dettaglio dell'API è ciò che lo rende un mattone d'infrastruttura: molti tool del portfolio di Fabrizio si agganciano a \"un endpoint OpenAI-compatibile\" proprio pensando a Ollama: [l0-memory](https://github.com/fabriziosalmi/l0-memory) per gli embeddings del retrieval ibrido, [nis2-public](https://github.com/fabriziosalmi/nis2-public) per il copilot AI, [NASO](https://github.com/fabriziosalmi/naso) per il triage dei leak. Il pattern è sempre lo stesso: intelligenza locale, dati che non escono.\n\n```bash\ncurl -fsSL https://ollama.com/install.sh | sh\nollama pull qwen2.5:7b-instruct\nollama run qwen2.5:7b-instruct \"Spiega ZFS ARC in 3 righe\"\n```"
@@ -1504,7 +1506,8 @@
         "clonare vm",
         "provisioning",
         "immagine cloud",
-        "vm in un minuto"
+        "vm in un minuto",
+        "template e cloud-init"
       ],
       "answers": [
         "Il flusso artigianale: ISO, installer, configurazione a mano. Ha senso una volta sola. Poi si passa a **template + cloud-init**:\n\n- scarichi l'**immagine cloud** ufficiale della distro (Debian/Ubuntu `.qcow2`), la importi in una VM con `qm importdisk`\n- aggiungi il **drive cloud-init**, imposti utente, chiave SSH e rete, e converti la VM in **template**\n- da lì, ogni nuova macchina è un **clone** che al primo avvio si configura da solo: hostname, IP, chiavi; pronta in un minuto\n\nÈ il mattone dell'infrastruttura ripetibile: sopra ci si mette Terraform/OpenTofu (provider Proxmox) o Ansible e il provisioning diventa codice. E quando le VM così create diventano tante, [proxmox-vm-autoscale](https://github.com/fabriziosalmi/proxmox-vm-autoscale) tiene le loro risorse allineate al carico reale.\n\n```bash\nqm create 9000 --name ubuntu-cloud --memory 2048 --net0 virtio,bridge=vmbr0\nqm importdisk 9000 noble-server-cloudimg-amd64.img local-lvm\nqm set 9000 --scsihw virtio-scsi-pci --scsi0 local-lvm:vm-9000-disk-0 --ide2 local-lvm:cloudinit --boot c --bootdisk scsi0 --serial0 socket --vga serial0\nqm template 9000\n```"
@@ -2925,7 +2928,8 @@
         "nginx",
         "nginx reverse proxy",
         "configurare nginx",
-        "nginx web server"
+        "nginx web server",
+        "cos'è nginx"
       ],
       "answers": [
         "Nginx è un web server open-source ad alte prestazioni: serve file statici, fa da reverse proxy e bilancia il carico, con un'architettura event-driven che regge moltissime connessioni con poca RAM. Lo trovi davanti a quasi tutto: siti statici, app, API, e si configura in `nginx.conf` a blocchi (`server`, `location`). Per HTTPS vedi [come configurarlo](q/configurare-https-su-nginx/); il confronto con Apache è [qui](q/apache-vs-nginx-quale-web-server/).\n\n```bash\nsudo nginx -t\nsudo systemctl reload nginx\nsudo tail -n 30 /var/log/nginx/error.log\n```",
@@ -3740,7 +3744,8 @@
         "container docker",
         "immagine docker",
         "volumi e reti docker",
-        "docker containerizzazione"
+        "docker containerizzazione",
+        "cos'è docker"
       ],
       "answers": [
         "Docker impacchetta un'app con tutto ciò che le serve e la fa girare uguale ovunque: l'**immagine** è lo stampo immutabile a layer, il **container** è l'istanza in esecuzione isolata, i **volumi** tengono i dati fuori dal ciclo di vita del container (sotto `/var/lib/docker/volumes/`), la **rete** collega i container tra loro con DNS per nome sulle bridge dedicate. Installazione ufficiale su Ubuntu dal repo Docker (pacchetti `docker-ce`, `docker-ce-cli`, `containerd.io` più i plugin compose e buildx), verifica con `docker run --rm hello-world`. Alternative: [Podman](q/podman-vs-docker-rootless/) per il rootless senza demone.\n\n```bash\n# Avvio container riproducibile con limiti RAM/CPU e utenti non-root\ndocker run -d --name api --restart unless-stopped \\\n  --memory 512m --cpus 1.0 -p 127.0.0.1:8000:8000 ghcr.io/org/api:v1.2.0\n```",
@@ -6245,7 +6250,8 @@
         "ha proxmox",
         "vm che riparte da sola",
         "ha manager",
-        "fencing"
+        "fencing",
+        "ha su proxmox"
       ],
       "answers": [
         "L'**HA** di Proxmox fa ripartire automaticamente le VM di un nodo morto su un altro nodo: il `ha-manager` sorveglia le risorse marcate HA e, quando un nodo sparisce, le riavvia altrove. Attenzione al verbo: **riavvia**, non trasferisce: è un riavvio su un altro host (downtime di secondi/minuti), non magia a caldo.\n\nI prerequisiti che non si possono aggirare:\n\n- **storage condiviso** ([Ceph](q/cos-e-ceph-e-quando-ha-senso/), NFS) o replica [ZFS](q/perche-usare-zfs-su-proxmox/): la VM deve poter leggere i suoi dischi dal nodo di destinazione (con la replica, si riparte dall'ultimo sync)\n- **[quorum](q/cluster-proxmox-e-quorum/)** sano: senza maggioranza, niente decisioni\n- **fencing**: il nodo sospetto viene isolato via watchdog prima di riavviarne le VM altrove: è la protezione dallo split brain, non un fastidio da disabilitare\n\nConsiglio pratico: HA solo per ciò che la merita davvero. Un servizio stateless dietro load balancer è più semplice da rendere resiliente a livello applicativo che a colpi di failover."
@@ -12155,7 +12161,8 @@
         "describe",
         "claude",
         "cursor",
-        "agente ai"
+        "agente ai",
+        "cockpit da terminale"
       ],
       "answers": [
         "[proxxx](https://github.com/fabriziosalmi/proxxx) è un **cockpit da terminale ad alte prestazioni per Proxmox VE e Proxmox Backup Server**, scritto in Rust con architettura async e distribuito come **binario statico singolo senza runtime esterni**. Include oltre 25 tool di sistema auditabili a compile-time.\n\nInstallazione rapida da terminale:\n```bash\n# 1. Installazione automatica con rilevamento architettura (x86_64 / arm64)\ncurl -fsSL https://raw.githubusercontent.com/fabriziosalmi/proxxx/main/install.sh | bash\n\n# 2. Oppure compilazione diretta con Cargo\ncargo install --git https://github.com/fabriziosalmi/proxxx\n\n# 3. Avvio interattivo della TUI\nproxxx --node pve-node-01 --api-token-file ~/.proxmox-token\n```\n\nPermette il monitoraggio real-time di CPU/RAM/IOPS di cluster interi, gestione snapshot ZFS a caldo, migrazione live di VM e controllo storage PBS senza dover aprire l'interfaccia web. Si integra con [pegaprox](q/pegaprox-interfaccia-ottimizzazione-proxmox-italiano/) e [proxmox-autoscale](q/autoscaling-vm-lxc-proxmox/)."
@@ -12478,7 +12485,8 @@
         "404 ripetuti",
         "scanner",
         "fail2ban",
-        "caddy"
+        "caddy",
+        "brute force o scanning"
       ],
       "answers": [
         "[caddy-mib](https://github.com/fabriziosalmi/caddy-mib) (Middleware IP Ban) è il fail2ban nativo di Caddy: traccia gli IP che generano **errori ripetitivi**: 404 a raffica da chi cerca `/wp-admin.php` su un sito che non è WordPress, 500 da chi fuzza; e li banna automaticamente al superamento della soglia.\n\n- soglie e codici di errore **configurabili** (404, 500, quello che vuoi)\n- durata del ban in formato leggibile (`5s`, `10m`, `1h`) con **crescita esponenziale** per i recidivi\n- finestra scorrevole: gli errori si azzerano dopo un periodo di buona condotta\n\nÈ il complemento perfetto di [caddy-waf](https://github.com/fabriziosalmi/caddy-waf): il WAF blocca le richieste malevole, MIB elimina alla radice chi insiste."
@@ -13746,7 +13754,8 @@
         "trufflehog contro segreti in git",
         "bloccare push secret credenziali git",
         "hook pre commit secret scanning",
-        "gitleaks git hook configurazione"
+        "gitleaks git hook configurazione",
+        "hook di pre-commit"
       ],
       "answers": [
         "Evitare che password, chiavi SSH o token API vengano committati nei repository Git è fondamentale. Un hook di pre-commit locale blocca il push prima che i dati lascino la tua macchina.\n\nConfigurazione rapida:\n\n1. **Installazione Gitleaks**:\n   - Linux: `brew install gitleaks` o download binario standalone.\n   - macOS: `brew install gitleaks`\n   - Windows: `winget install Gitleaks.Gitleaks`\n2. **Setup di `.pre-commit-config.yaml` nella root del repository**:\n   ```yaml\n   repos:\n     - repo: https://github.com/gitleaks/gitleaks\n       rev: v8.18.2\n       hooks:\n         - id: gitleaks\n   ```\n3. **Abilitazione automatica**:\n   ```bash\n   pip install pre-commit && pre-commit install\n   ```\n4. **Scansione manuale di tutto lo storico Git**:\n   `gitleaks detect --source . -v`\n\nIn questo modo, nessun commit con credenziali potrà essere registrato accidentalmente."
@@ -16151,7 +16160,8 @@
         "dependency hallucinations",
         "ricerca allucinazioni dipendenze",
         "paper dipendenze inventate",
-        "ricerca sulle dependency"
+        "ricerca sulle dependency",
+        "phantom dependency squatting"
       ],
       "answers": [
         "[**ai-hallucination-research**](https://github.com/fabriziosalmi/ai-hallucination-research) ospita il paper empirico *\"Empirical Analysis of AI-Induced Dependency Hallucinations in Public Version Control Systems\"*: la **quantificazione** di quanto spesso i pacchetti inventati dagli LLM finiscono davvero nei repository pubblici: il fenomeno battezzato **Phantom Dependency Squatting**.\n\nLa catena è quella raccontata nella voce sulle [allucinazioni](q/allucinazioni-llm-dipendenze-inventate/): il modello scrive `import pacchetto-inesistente`, lo sviluppatore committa, un attaccante **registra quel nome** su PyPI o npm e da lì in poi ogni build tira dentro codice suo. La ricerca misura il fenomeno sui version control pubblici invece di limitarsi ad ammonirlo; ed è il fondamento empirico dietro [ai-dependency-guard](q/cos-e-ai-dependency-guard-slopsquatting/) e le difese di [supply chain](q/cos-e-la-supply-chain-security/)."
@@ -17849,7 +17859,8 @@
         "vpn a pagamento",
         "serve una vpn",
         "vpn per navigare",
-        "nordvpn è davvero utile"
+        "nordvpn è davvero utile",
+        "vpn commerciali"
       ],
       "answers": [
         "Molto meno di quanto dica la pubblicità. Una VPN commerciale fa una cosa sola: **sposta la fiducia**: invece del tuo operatore, a vedere il tuo traffico è il fornitore della VPN. Non ti rende anonimo (login, cookie e [fingerprint del browser](q/navigazione-in-incognito-e-privata/) ti identificano comunque), non ferma phishing e malware, e il grosso del web è già cifrato da HTTPS da solo. \"Crittografia militare\" è marketing. Quando serve davvero: aggirare blocchi geografici, reti ostili o censura, nascondere il traffico a un operatore che non vuoi far guardare. Quando no: \"per sicurezza\" generica sul WiFi di casa. Ironia finale: per l'uso più sensato per chi self-hosta; raggiungere i *tuoi* servizi da fuori, non serve un abbonamento: [WireGuard](q/wireguard-e-mesh-vpn/) o [Tailscale](q/cos-e-tailscale-mesh-vpn/) lo fanno gratis, ed è [un'altra cosa rispetto a un proxy](q/differenza-vpn-e-proxy/)."
@@ -19883,7 +19894,8 @@
         "scoped packages",
         "difesa dependency confusion",
         "prevenire attacchi di dependency confusion",
-        "dependency confusion e typosquatting su registry privati"
+        "dependency confusion e typosquatting su registry privati",
+        "prevenire attacchi di dependency confusion e typosquatting"
       ],
       "answers": [
         "Nella **dependency confusion**, un attaccante scopre il nome di un pacchetto interno aziendale (es. `acme-auth-utils`) e pubblica un pacchetto omonimo con versione più alta (`99.0.0`) su PyPI o npm pubblici: se il package manager controlla prima il registry pubblico o fonde i due indici, scarica ed esegue il codice malevolo.\n\nDifese concrete:\n- **npm**: usa sempre **scoped packages** (`@azienda/pacchetto`) mappati esplicitamente al registry privato in `.npmrc`.\n- **Python (`pip`/`uv`)**: evita `--extra-index-url` per pacchetti privati (fonde gli indici!); usa un **registry proxy unico** (Artifactory, Verdaccio, Devpi) con priorità locale oppure pinna gli hash nel lockfile (`uv.lock` / `pip --require-hashes`).\n- **Registra i namespace** anche sui registry pubblici come placeholder vuoti quando possibile.\n\nPer intercettare anche pacchetti inventati dagli LLM (slopsquatting) vedi [ai-dependency-guard](https://github.com/fabriziosalmi/ai-dependency-guard).",
@@ -20060,7 +20072,8 @@
         "configurare commit firmati con chiavi ssh",
         "configurare commit firmati ssh",
         "firmare commit git con chiavi ssh",
-        "gpg format ssh commit"
+        "gpg format ssh commit",
+        "commit firmati"
       ],
       "answers": [
         "Da **Git 2.34+** puoi firmare commit e tag direttamente con la tua **chiave SSH Ed25519** (o chiave hardware FIDO2 `ed25519-sk`), evitando tutta la complessità di gestione, scadenza e subkey di GPG.\n\nConfigurazione in 3 comandi:\n\n```bash\ngit config --global gpg.format ssh\ngit config --global user.signingkey ~/.ssh/id_ed25519.pub\ngit config --global commit.gpgsign true\n```\n\nPoi carica la stessa chiave pubblica su GitHub/GitLab come **Signing Key** (distinta dalla Authentication Key) e, per la verifica in locale con `git log --show-signature`, registra le chiavi fidate in `~/.ssh/allowed_signers` (`git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers`).\n\nGPG resta utile solo se ti serve una Web of Trust pubblica consolidata o integrazione con packaging Debian/RPM legacy.",
@@ -20943,7 +20956,8 @@
         "ebpf troubleshooting",
         "diagnostica latenza linux ebpf",
         "bcc tools linux",
-        "tracciare syscall live"
+        "tracciare syscall live",
+        "bpftrace ebpf"
       ],
       "answers": [
         "Quando `top`, `iostat` e i log applicativi non bastano, **`bpftrace`** e i tool **BCC** (`execsnoop`, `opensnoop`, `biolatency`, `tcplife`) permettono di ispezionare in tempo reale kernel, filesystem, rete e latenze su un server di produzione con overhead minimo e senza riavviare i processi.\n\nEsempi one-liner immediati:\n\n```bash\n# Istogramma latenza delle read() in microsecondi per processo\nsudo bpftrace -e 'tracepoint:syscalls:sys_enter_read { @t[tid] = nsecs; } tracepoint:syscalls:sys_exit_read /@t[tid]/ { @us[comm] = hist((nsecs - @t[tid]) / 1000); delete(@t[tid]); }'\n# Nuovi processi avviati in tempo reale\nsudo execsnoop-bpfcc\n```\n\nSicuro perché il **kernel verifier** blocca cicli infiniti e accessi memoria non validi. Richiede `CAP_BPF`/`root` e kernel Linux recente con BTF abilitato (`/sys/kernel/btf/vmlinux`)."
@@ -21834,7 +21848,8 @@
         "io_uring seccomp sicurezza",
         "asynchronous io linux",
         "submission completion queue io_uring",
-        "io_uring_disabled sysctl"
+        "io_uring_disabled sysctl",
+        "io_uring"
       ],
       "answers": [
         "**`io_uring`** (introdotto da Linux 5.1) è l'interfaccia di I/O asincrono moderna del kernel: usa due ring buffer condivisi in memoria tra userspace e kernel (**Submission Queue** e **Completion Queue**), permettendo di inviare batch di letture/scritture su disco e rete riducendo drasticamente syscall e context switch.\n\nDatabase moderni (PostgreSQL 18+, RocksDB, ScyllaDB), proxy e motori storage su NVMe ottengono guadagni sensibili di IOPS e latenza p99 rispetto a `epoll` + `pread`/`pwrite`.\n\nLato sicurezza, però, `io_uring` ha avuto una superficie di attacco kernel ampia: su host multi-tenant o container non fidati dove non serve, Docker/Kubernetes lo bloccano di default via seccomp e puoi disabilitarlo a livello kernel via sysctl.\n\n```bash\n# 0 = abilitato, 1 = solo root/CAP_SYS_ADMIN, 2 = disabilitato per tutti\nsysctl kernel.io_uring_disabled\nsysctl -w kernel.io_uring_disabled=1\n```\n\nRegola pragmatica: abilitalo su nodi dedicati a database/storage fidati (kernel aggiornati >= 6.6 LTS), tienilo ristretto su sandbox multi-tenant."
@@ -21996,7 +22011,8 @@
         "userns-remap docker",
         "eseguire docker senza root",
         "subuid docker rootless",
-        "sicurezza daemon docker"
+        "sicurezza daemon docker",
+        "docker rootless"
       ],
       "answers": [
         "In Docker classico il daemon `dockerd` gira come `root`: un container breakout o un bind mount imprudente equivale a root sull'host. Esistono due meccanismi per ridurre drasticamente il blast radius:\n\n- **`userns-remap`**: il daemon resta root ma rimappa UID 0 dentro il container su un UID non privilegiato sull'host tramite `/etc/subuid`. Compatibile con quasi tutto, ma richiede attenzione sui permessi dei bind mount.\n- **Docker Rootless**: l'intero daemon `dockerd` gira dentro un user namespace del tuo utente normale (zero privilegi root neanche per il daemon). Limiti noti: porte `< 1024` richiedono `net.ipv4.ip_unprivileged_port_start=80` o un reverse proxy, e la rete usa `slirp4netns`/`pasta` (leggero overhead CPU).\n\n```bash\n# Installazione Docker Rootless su Linux\ndockerd-rootless-setuptool.sh install\nsystemctl --user enable --now docker\n# Consenti bind su porta 80/443 senza root\nsysctl -w net.ipv4.ip_unprivileged_port_start=80\n```\n\nSe vuoi rootless nativo senza daemon centrale, valuta direttamente **Podman + Quadlet**."
@@ -22277,7 +22293,8 @@
         "rinnovo tls kubernetes",
         "cert-manager gateway api",
         "cert-manager dns01 cloudflare",
-        "certificati automatici k8s"
+        "certificati automatici k8s",
+        "tls su kubernetes"
       ],
       "answers": [
         "**`cert-manager`** è lo standard de facto su Kubernetes per emettere e rinnovare automaticamente certificati X.509 (Let's Encrypt, ZeroSSL, CA interna Vault/Step-CA) salvandoli in `Secret` di tipo `kubernetes.io/tls`.\n\nConfiguri un **`ClusterIssuer`** (usa `HTTP-01` per domini pubblici standard, oppure **`DNS-01`** via API Cloudflare/Route53 per certificati wildcard `*.example.com` e servizi interni non esposti) e annoti il tuo `Gateway` o `Ingress`: `cert-manager` rinnova automaticamente 30 giorni prima della scadenza.\n\n```yaml\napiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata: { name: letsencrypt-prod }\nspec:\n  acme:\n    email: ops@example.com\n    server: https://acme-v02.api.letsencrypt.org/directory\n    privateKeySecretRef: { name: letsencrypt-prod-key }\n    solvers:\n      - dns01:\n          cloudflare:\n            apiTokenSecretRef: { name: cf-token, key: token }\n```\n\nPer diagnostica controlla sempre la catena di risorse: `Certificate` -> `CertificateRequest` -> `Order` -> `Challenge`."
@@ -24228,7 +24245,8 @@
         "batteria litio notte",
         "ricarica 20 80 litio",
         "caricare telefono tutta la notte",
-        "degrado batteria litio calore"
+        "degrado batteria litio calore",
+        "in carica tutta la notte"
       ],
       "answers": [
         "I dispositivi moderni (iOS, Android, macOS, Windows) interrompono la carica al 100% grazie al controller BMS integrato, quindi non esiste alcun rischio di \"sovraccarico\". Tuttavia restare per ore al **100% di tensione elevata** (4,2-4,4V) unito al **calore** accelera lentamente l'invecchiamento chimico della cella agli ioni di litio.\n\nTre regole reali basate sull'elettrochimica:\n- **Il nemico numero 1 è il calore** (>35-40 °C durante ricarica rapida o in auto al sole), molto più dei cicli.\n- **Limita la carica all'80%** (Caricamento Ottimizzato / AlDente su Mac) se il dispositivo resta spesso collegato alla corrente.\n- **Evita lo 0% frequente**: scariche profonde stressano gli elettrodi quanto il 100% prolungato."
@@ -24806,7 +24824,8 @@
         "gdpr art 15 17 20",
         "diritto cancellazione gdpr",
         "dsar tempi risposta 30 giorni",
-        "gdpr portabilita dati"
+        "gdpr portabilita dati",
+        "diritti gdpr"
       ],
       "answers": [
         "Ogni azienda che tratta dati personali nell'UE deve avere un processo tecnico pronto per gestire le richieste **DSAR** (*Data Subject Access Request*) degli utenti entro **1 mese** (prorogabile di altri 2 mesi solo per richieste complesse, motivando):\n\n- **Accesso (art. 15)**: consegnare copia dei dati trattati, finalità, destinatari e tempi di conservazione.\n- **Rettifica (art. 16)** e **Portabilità (art. 20)**: export in formato strutturato leggibile da macchina (JSON/CSV).\n- **Cancellazione / Oblio (art. 17)**: cancellare i dati quando non più necessari o revocato il consenso: **ma non è assoluto**: non cancella dati soggetti a obblighi di legge (es. fatture fiscali per 10 anni, audit di sicurezza obbligatori).\n\nLato architettura: separa le tabelle di **fatturazione/legale** dal profilo utente e gestisci i backup immutabili documentando il ciclo di scadenza (e ri-applicazione della cancellazione in caso di restore)."
@@ -26068,7 +26087,8 @@
         "l0-memory knowledge graph",
         "l0-memory ltm_embedding_url",
         "l0-memory staleness_days",
-        "l0-memory sqlite wal"
+        "l0-memory sqlite wal",
+        "ricerca fts5"
       ],
       "answers": [
         "**l0-memory** (`ltm`, singolo binario Go senza CGO) memorizza le memorie in un SQLite locale in modalità **WAL** (`~/.long-term-memory/memories.db`) condivisibile contemporaneamente da più host MCP, CLI ed estensione VS Code. Di default non apre porte di rete né usa embedding: la ricerca è pura **SQLite FTS5** (`unicode61`, ranking BM25, fallback `LIKE` su query malformate) con risposte compatte (`snippet` e `size_bytes`) per non sprecare token.",
@@ -26243,7 +26263,8 @@
         "zion hot-reload arcswap",
         "zion build flavors",
         "zion features fips http3",
-        "migrare nginx a zion"
+        "migrare nginx a zion",
+        "migra zion"
       ],
       "answers": [
         "`zion import nginx <file.conf> -o zion.toml` traduce il subset reverse-proxy di Nginx in un `zion.toml` validato e stampa un report onesto per ogni direttiva (`convert`, `partial`, `auto`, `unsupported`): ciò che non mappa fedelmente viene segnalato, mai tradotto silenziosamente. Un **equivalence harness** (`./tests/equivalence/run.sh`) avvia Nginx reale e Zion reale fianco a fianco e confronta routing e header `Host` richiesta per richiesta.\n\n```bash\nzion import nginx /etc/nginx/sites-enabled/app.conf -o zion.toml\nzion doctor && ZION_CONFIG=zion.toml zion\n```",
@@ -26317,7 +26338,8 @@
         "brutal-coding-tool 20-point matrix vibe check",
         "brutal-coding-tool limiti campionamento",
         "audit repo github ai slop browser",
-        "brutal-coding-tool temperature 0.7"
+        "brutal-coding-tool temperature 0.7",
+        "brutal rep auditor"
       ],
       "answers": [
         "**Brutal Rep Auditor** (`brutal-coding-tool`, React 19 + Vite, MIT) gira interamente nel browser senza backend: incolli l'URL di un repository GitHub pubblico e la tua chiave Google Gemini (**BYO-key**, salvata solo in `localStorage` e mai inclusa nel build), ottenendo un report Markdown/PDF in 3 fasi: **Matrice 20 punti** (5 categorie x 4 metriche), **Vibe Check** e **Fix Plan** prioritizzato.",
@@ -26444,7 +26466,8 @@
         "l0-graph zero dipendenze rust",
         "l0-graph save-baseline diff",
         "l0-graph verdict inconclusive",
-        "l0-graph 7 tool mcp"
+        "l0-graph 7 tool mcp",
+        "l0-graph blast radius"
       ],
       "answers": [
         "**l0-graph** (singolo binario Rust `std`-only da ~640 KB, **zero dipendenze** in `Cargo.toml`, MIT) trasforma un repository (Rust, Python, TS/JS, Go, SQL) in un grafo diretto deterministico di file, funzioni, endpoint HTTP, tabelle SQL (`READS_TABLE`/`WRITES_TABLE`/`FOREIGN_KEY`) e variabili d'ambiente (`USES_ENV`), con cache incrementale FNV-1a esterna al repo (`~/.cache/l0-graph`). Su `certmate` (803 file, 212k righe) impiega **252 ms** a freddo e **124 ms** a caldo (~60 MB RAM).\n\n```bash\nl0-graph check . --strict --quiet\nl0-graph blast table:memories . --depth 4\n```",
@@ -27368,7 +27391,8 @@
         "blocca pickle malevoli",
         "lmget store content-addressed lmget.lock",
         "lmget nicknames apple silicon 30% nvidia 85%",
-        "lmget --to omlx lmstudio ollama hf"
+        "lmget --to omlx lmstudio ollama hf",
+        "verifica lmget"
       ],
       "answers": [
         "**lmget** (`lmget.org`, Go, disponibile via script POSIX/PowerShell, `uv tool install lmget`, Scoop, Docker distroless e GitHub Action con build provenance) scarica modelli aperti da Hugging Face, ModelScope, Ollama registry, OCI (`ghcr.io`, Docker Hub `ai/`) e URL HTTPS con **plan preventivo**, download paralleli resumable (`--conns 8`) e verifica SHA-256 / git blob id. Salva ogni file una volta sola in uno store **content-addressed** (`~/.lmget`) collegandolo via hardlink in `--to hf`, `--to omlx`, `--to lmstudio`, `--to ollama`, `--to jan`, `--to comfyui` o `--to dir:PATH`.\n\n```bash\nlmget info Qwen/Qwen3-0.6B\nlmget Qwen/Qwen3-0.6B && lmget qwen --for 4GB --format mlx\n```",
