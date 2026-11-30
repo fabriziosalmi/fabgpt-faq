@@ -21,6 +21,7 @@ check-fast:
 	python3 snippetcheck.py
 	python3 seocheck.py
 	python3 dedupcheck.py
+	python3 factcheck.py
 
 check: check-fast
 	python3 bench.py

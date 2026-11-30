@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/sicurezza-dei-pesi-e-checkpoint-dei-modelli/index.html | fp:78395fce51c5cee9 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/sicurezza-dei-pesi-e-checkpoint-dei-modelli/index.html | fp:53b6d645f498814a -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Scaricare un modello è <a href="../cos-e-la-supply-chain-security/">eseguire codice di terzi con i tuoi permessi</a>; e per anni il rischio è stato letteralmente questo: il formato <strong>pickle</strong> di PyTorch è codice Python serializzato, e caricarlo può <strong>eseguire comandi arbitrari</strong>. Un checkpoint &quot;innocuo&quot; su un hub pubblico poteva aprire una reverse shell all&#x27;import. I rischi in fila:</p><ul><li><strong>deserializzazione malevola</strong> (pickle): la ragione per cui esiste <strong>safetensors</strong>; un formato che contiene <em>solo</em> dati, nessun codice eseguibile. Preferiscilo sempre; scansiona i pickle (picklescan) quando sei costretto a usarli</li><li><strong>checkpoint manomessi</strong>: pesi alterati con backdoor o comportamenti nascosti; da qui l&#x27;importanza di <strong>hash e firme</strong> verificabili, non del solo &quot;scaricato dal repo giusto&quot;</li><li><strong>librerie non validate</strong>: <code>transformers</code>, <code>tokenizers</code> e affini sono dipendenze come le altre: <a href="../sicurezza-nella-pipeline-cicd/">CVE, versioni pinnate, SBOM</a></li></ul><p>La risposta emergente è l&#x27;<strong>AIBOM</strong> (AI Bill of Materials): l&#x27;inventario firmato di <em>cosa</em> c&#x27;è in un sistema AI: modello, dataset di provenienza, licenze, dipendenze, l&#x27;equivalente dell&#x27;<a href="../cos-e-la-supply-chain-security/">SBOM</a> per l&#x27;era dei modelli, e un tassello di conformità <a href="../cosa-prevede-ai-act/">AI Act</a>. La regola pratica minima: <strong>safetensors</strong>, hash verificati, fonti fidate, e trattare ogni modello scaricato come <a href="../sicurezza-nella-pipeline-cicd/">una dipendenza da governare</a>, non come un file di dati inerte.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/sicurezza-dei-pesi-e-checkpoint-dei-modelli/index.html | fp:78395fce51c5cee9 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/sicurezza-dei-pesi-e-checkpoint-dei-modelli/index.html | fp:53b6d645f498814a | https://chat.fabriziosalmi.com/ -->

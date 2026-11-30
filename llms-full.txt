@@ -2443,26 +2443,20 @@ Il caso d'uso: vedere e governare il traffico che esce dal tuo Mac: incluse le a
 ## Come si monitorano scadenza dominio, SSL, DNS e reputazione IP?
 https://chat.fabriziosalmi.com/q/monitorare-dominio-ssl-reputazione/
 
-domainmate è uno strumento in Python per il monitoraggio continuo e l'alerting sulla scadenza dei domini, certificati SSL/TLS, integrità dei record DNS e stato di sicurezza (DNSSEC, blacklist IP).
+Servono controlli esterni e ripetuti su quattro cose: scadenza della registrazione (RDAP o WHOIS), certificato TLS, record DNS di posta (SPF, DMARC, MX) e presenza nelle blacklist RBL.
 
-Funzionalità principali:
-- WHOIS & Expiry Alerting: interroga i server WHOIS per rilevare scadenze imminenti e avvisare con largo anticipo tramite webhook (Telegram, Discord, Slack, Email).
-- DNS & DNSSEC Verification: verifica che i record A, MX, NS, TXT e le firme DNSSEC non subiscano modifiche inattese (rilevamento DNS hijacking).
-- Controllo Reputazione IP: verifica se l'indirizzo IP associato al dominio è stato inserito in blacklist RBL pubbliche (Spamhaus, Barracuda).
+Nell'ecosistema di Fabrizio Salmi questi controlli stanno oggi in CertMate, che già inventaria i certificati degli stessi nomi: registrazione del dominio, salute DNS, blacklist e header di sicurezza.
 
-Installazione rapida:
+DomainMate, lo strumento Python che li faceva prima, è archiviato e non più mantenuto. Il codice resta leggibile ed eseguibile:
 
 ```bash
-# Clone e installazione
 git clone https://github.com/fabriziosalmi/domainmate.git
 cd domainmate
-pip install -r requirements.txt
-
-# Monitoraggio lista domini
-python domainmate.py --domains domini.txt --notify telegram
+make install
+make run
 ```
 
-Previene disservizi catastrofici dovuti a dimenticanze nel rinnovo dei domini o manomissioni DNS.
+Attenzione a un suo limite noto: il controllo RBL riportava "non in lista" anche quando la query veniva rifiutata. CertMate tratta il rifiuto come esito sconosciuto.
 
 ## Come si bannano gli IP che fanno brute force o scanning su Caddy?
 https://chat.fabriziosalmi.com/q/bannare-ip-brute-force-caddy/
@@ -6298,26 +6292,26 @@ All'aumentare della lunghezza della cronologia di un agente (tool calls, output 
 ## Cos'è aidlp e come funziona il Data Loss Prevention per LLM?
 https://chat.fabriziosalmi.com/q/cos-e-aidlp-data-loss-prevention-llm/
 
-aidlp (AI DLP Proxy) è un proxy HTTP/HTTPS ad alte prestazioni progettato per intercettare il traffico verso endpoint LLM esterni (OpenAI, Anthropic, ecc.) e anonimizzare dati sensibili (PII, chiavi API, token) in tempo reale.
+aidlp (AI DLP Proxy) è un proxy HTTP/HTTPS che rimuove i dati sensibili prima che raggiungano un LLM esterno. Analisi statica (FlashText) e analisi NLP (Presidio e SpaCy) girano in parallelo sul testo originale, poi i risultati vengono fusi e sostituiti con [REDACTED].
 
-Caratteristiche architetturali:
-- Parallel Redaction Engine: esegue contemporaneamente l'analisi statica (tramite algoritmi FlashText ad altissima velocità) e l'analisi NLP avanzata (tramite Microsoft Presidio e SpaCy), unendo gli offset prima dell'applicazione dei mascheramenti per preservare intatto il contesto sintattico per il modello.
-- Asynchronous Worker Queue: delega le inferenze ML a una coda asyncio.Queue con worker persistenti dedicati, azzerando il rischio di OOM e thread thrashing ad alto throughput.
-- Atomic Hot-Reload: sincronizzazione automatica ogni 60 secondi con HashiCorp Vault (o file locali) con rotazione atomica delle chiavi e dei dizionari senza riavvio del processo.
-- Validazione TLS Upstream (v2.0): verifica rigorosa dei certificati TLS dei provider upstream per prevenire attacchi Man-in-the-Middle sui prompt in transito.
+Due scelte da conoscere: è fail closed (se l'analisi fallisce la richiesta viene bloccata con un errore) e verifica i certificati TLS dell'upstream.
 
-Installazione e avvio con Docker:
+Avvio con Docker Compose, pubblicato solo su loopback:
 
 ```bash
-# Avvio del container AI DLP Proxy
-docker run -d --name aidlp \
-  -p 8080:8080 \
-  -e AIDLP_UPSTREAM_URL="https://api.openai.com" \
-  -e AIDLP_VAULT_ENABLED="false" \
-  ghcr.io/fabriziosalmi/aidlp:latest
+git clone https://github.com/fabriziosalmi/aidlp.git
+cd aidlp
+# compila i due segreti richiesti: senza, lo stack si rifiuta di partire
+cp .env.example .env
+docker compose up --build -d
+
+# prova: il client passa dal proxy con il token
+curl -x http://localhost:8080 \
+  --proxy-header "Proxy-Authorization: Bearer $AIDLP_PROXY_AUTH_TOKEN" \
+  http://httpbin.org/ip
 ```
 
-Protegge la riservatezza aziendale garantendo conformità GDPR e AI Act nell'adozione di modelli di intelligenza artificiale. Codice, regole di redazione e configurazione completa: aidlp.
+Dalla versione 3.0.0 il proxy non serve client anonimi: per ascoltare su un'interfaccia raggiungibile dalla rete serve un token. I dettagli della redazione sono in [questa voce](q/aidlp-proxy-dlp-llm-redazione-parallela-fail-closed/).
 
 ## Cos'è ai-dependency-guard e come protegge dallo slopsquatting?
 https://chat.fabriziosalmi.com/q/cos-e-ai-dependency-guard-slopsquatting/
@@ -7599,9 +7593,9 @@ Partire con proxxx richiede minuti, non pomeriggi:
 Documentazione completa, quickstart homelab incluso.
 
 ```bash
-brew install fabriziosalmi/tap/proxxx
+brew install fabriziosalmi/proxxx/proxxx
 proxxx doctor
-proxxx status --all
+proxxx describe
 ```
 
 ## Cosa sono i sistemi operativi immutabili (e perché usarli)?
@@ -8336,26 +8330,23 @@ L'interfaccia risponde di default sulla porta 5000. Richiede Proxmox VE 8.0 o su
 ## Cos'è proxmox-cluster-balancer e come bilancia i nodi di un cluster Proxmox?
 https://chat.fabriziosalmi.com/q/cos-e-proxmox-cluster-balancer-drs/
 
-proxmox-cluster-balancer è uno strumento di bilanciamento automatico del carico (DRS - Dynamic Resource Scheduling) per cluster Proxmox Virtual Environment (PVE).
+proxmox-cluster-balancer è un proof of concept in Python che osserva i nodi di un cluster Proxmox via SSH, calcola quanto sono sbilanciati e suggerisce quali container spostare. È pensato come riferimento da studiare e adattare, non come DRS pronto per la produzione.
 
-Funzionalità e algoritmo:
-- Algoritmo Euristico di Distribuzione: monitora costantemente l'utilizzo di CPU, memoria RAM e I/O disco di ciascun nodo del cluster tramite le API Proxmox VE.
-- Pianificazione delle Migrazioni (Live Migration): calcola lo squilibrio del carico rispetto a una soglia definita e genera un piano di spostamento ottimale delle macchine virtuali (QEMU/KVM) e container LXC senza interrompere i servizi attivi.
-- Modalità Dry-Run e Safe Mode: consente di simulare l'impatto del ribilanciamento prima di applicarlo e di escludere VM critiche o nodi con hardware eterogeneo.
-
-Installazione ed esecuzione:
+Cosa fa:
+- raccoglie carico CPU, memoria, disco e rete di host e container
+- confronta i valori con le soglie di config.yaml
+- assegna un punteggio ai nodi candidati e propone le migrazioni
 
 ```bash
-# Clone del repository e installazione
 git clone https://github.com/fabriziosalmi/proxmox-cluster-balancer.git
 cd proxmox-cluster-balancer
 pip install -r requirements.txt
 
-# Esecuzione in modalità simulazione (dry-run)
-python balancer.py --cluster-conf /etc/pve/corosync.conf --dry-run
+# dopo aver descritto host e soglie in config.yaml (meglio chiavi SSH che password)
+python3 main.py
 ```
 
-Fornisce un'alternativa open source e trasparente ai sistemi di DRS proprietari per massimizzare la resa dei server fisici.
+Per spostare davvero i carichi usa [la migrazione live](q/migrazione-live-tra-nodi/) di Proxmox, e per scalare le risorse dei singoli guest la famiglia [proxmox-autoscale](q/autoscaling-vm-lxc-proxmox/).
 
 ## Un homelab conta sul curriculum? Come raccontarlo
 https://chat.fabriziosalmi.com/q/homelab-sul-curriculum/
@@ -9208,25 +9199,27 @@ Vantaggi: ogni modifica è una pull request, con review, storia e rollback.
 ## Come si migra un sito da Cloudflare a un'infrastruttura self-hosted europea?
 https://chat.fabriziosalmi.com/q/migrare-da-cloudflare-self-hosted-eu/
 
-flareover è un motore deterministico di migrazione che permette di spostare qualsiasi sito web o applicazione da Cloudflare verso un'infrastruttura open source self-hosted europea senza downtime e senza perdere le funzionalità critiche (TLS, WAF, DNS, Cache, Redirects).
+flareover legge la configurazione di una zona Cloudflare e genera quella equivalente per uno stack open source self-hosted in UE (Caddy, PowerDNS, CertMate). La regola è una sola: mai emettere configurazione che cambia il comportamento in silenzio. Ogni elemento riceve un verdetto: AUTO (equivalente provato), ASK (una domanda sì/no a te), MANUAL (segnalato e lasciato a te).
 
-Workflow operativo guidato in 5 fasi da terminale:
+Il percorso ha cinque fasi (assess, prepare, present, execute, guard):
 
 ```bash
-# 1. Clone del tool
-git clone https://github.com/fabriziosalmi/flareover.git && cd flareover
+brew install fabriziosalmi/flareover/flareover
 
-# 2. Fase 1: Valutazione configurazioni Cloudflare esistenti
-./flareover.sh --assess --zone-id "tuo_zone_id" --api-token "tuo_token"
+# 1. Legge la zona con un token in sola lettura e salva uno snapshot JSON
+flareover extract esempio.it
 
-# 3. Fase 2 & 3: Generazione config Nginx/Caddy e regole WAF native
-./flareover.sh --generate-caddy --generate-waf
+# 2. Report di copertura AUTO / ASK / MANUAL
+flareover assess zone.snapshot.json
 
-# 4. Fase 4 & 5: Esecuzione switch DNS e verifica con guardrails
-./flareover.sh --verify
+# 3. Genera gli artefatti per il nuovo edge
+flareover prepare zone.snapshot.json --edge-ip 203.0.113.10 --out ./out
+
+# 4. Confronta l'edge attuale con quello nuovo prima di toccare il DNS
+flareover present --snapshot zone.snapshot.json --after-addr 203.0.113.10:443
 ```
 
-Garantisce piena sovranità digitale, conformità GDPR e abbattimento della dipendenza da CDN proprietarie esterne.
+Il cutover resta un passo esplicito, e lo spostamento finale dei nameserver lo fai tu dal registrar. Approfondimenti: [il contratto AUTO/ASK/MANUAL](q/flareover-migrazione-deterministica-auto-ask-manual/) e [lo stack sovrano EU](q/flareover-stack-sovrano-eu-wireguard-garage/).
 
 ## Come si conservano i log di Cloudflare a norma NIS2 e GDPR?
 https://chat.fabriziosalmi.com/q/conservare-log-cloudflare-nis2-gdpr/
@@ -13510,10 +13503,11 @@ open-bpm (puro Rust, MIT, libreria dipendente solo da rustfft, binario CLI ~2,4 
 ## Come funziona il protocollo DVS open-source MIXI-CUT (3 kHz quadratura, Barker-13, CRC-16/RS) e i suoi 4 decoder?
 https://chat.fabriziosalmi.com/q/mixi-cut-timecode-dvs-3khz-quadratura-decoder/
 
-MIXI-CUT (v0.3, MIT, pip install mixi-cut) è un protocollo DVS open-source per generare, verificare e decodificare file WAV timecode da incidere su vinile (lathe cut, ~8 EUR contro ~35-40 EUR dei vinili proprietari). Usa una portante 3.0 kHz in quadratura stereo (L = sin, R = cos, risoluzione scratch ~0.33 ms), sync Barker-13 (<500 ms), CRC-16 + Reed-Solomon, sottoportante di velocità a 500 Hz, pre-enfasi RIAA opzionale e modalità locked-groove.
+MIXI-CUT (v0.3, MIT) è un protocollo DVS open-source per generare, verificare e decodificare file WAV timecode da incidere su vinile (lathe cut, ~8 EUR contro ~35-40 EUR dei vinili proprietari). Usa una portante 3.0 kHz in quadratura stereo (L = sin, R = cos, risoluzione scratch ~0.33 ms), sync Barker-13 (<500 ms), CRC-16 + Reed-Solomon, sottoportante di velocità a 500 Hz, pre-enfasi RIAA opzionale e modalità locked-groove.
 
 ```bash
-pip install mixi-cut
+git clone https://github.com/fabriziosalmi/mixi-cut.git && cd mixi-cut
+pip install -e ".[all]"
 mixi-cut generate --preset dj-12inch --output side_a.wav
 mixi-cut verify side_a.wav --strict && mixi-cut decode side_a.wav
 ```

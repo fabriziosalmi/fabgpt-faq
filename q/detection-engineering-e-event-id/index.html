@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/detection-engineering-e-event-id/index.html | fp:d385e3f7fce12c48 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/detection-engineering-e-event-id/index.html | fp:33024f6701d7646d -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>La <strong>detection engineering</strong> è la disciplina di scrivere, testare e mantenere le regole che trasformano i <a href="../security-logging-fatto-bene/">log</a> in allarmi utili: il cuore di un <a href="../cos-e-un-soc-security-operations-center/">SOC</a> che funziona. Il formato aperto di riferimento è <strong>Sigma</strong>: regole scritte una volta e traducibili verso qualsiasi <a href="../wazuh-wildbox-o-elk/">SIEM</a>.</p><p>Su Windows, gli eventi ad alta priorità (molti richiedono <strong>Sysmon</strong> o audit avanzato, non attivi di default):</p><ul><li><strong>creazione processi</strong> (4688 / Sysmon 1) con la command line: è qui che si vedono PowerShell offuscato, <code>mshta</code>, i <code>living-off-the-land</code></li><li><strong>login</strong> (4624/4625/4648): pattern di accesso anomali, forza bruta, uso di credenziali esplicite</li><li><strong>nuovi servizi</strong> (7045) e <strong>task pianificati</strong>: vie di persistenza classiche</li><li>creazione di <strong>account</strong> e modifiche a gruppi privilegiati, accesso a LSASS (furto credenziali)</li></ul><p>Le regole d&#x27;oro della disciplina: parti dal <strong>comportamento</strong> non dalla firma (come nel <a href="../cos-e-il-threat-hunting/">threat hunting</a>), <strong>testa</strong> le regole con attacchi simulati (Atomic Red Team) prima di fidarti, e taratura continua contro i falsi positivi; una regola che urla sempre viene ignorata sempre. È esattamente lo spirito del <a href="../come-si-testano-le-applicazioni-llm/">testing deterministico</a>: una detection non provata è una speranza.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/detection-engineering-e-event-id/index.html | fp:d385e3f7fce12c48 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/detection-engineering-e-event-id/index.html | fp:33024f6701d7646d | https://chat.fabriziosalmi.com/ -->

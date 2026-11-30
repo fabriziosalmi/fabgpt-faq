@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/ssh-connection-refused-dopo-riavvio/index.html | fp:96a860b0d66abc63 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/ssh-connection-refused-dopo-riavvio/index.html | fp:d9023b1f1796e8f7 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p><strong>Refused</strong> è un indizio prezioso: la macchina c&#x27;è e risponde, ma su quella porta <strong>non ascolta nessuno</strong> (il contrario di <em>timeout</em>, che di solito è rete o firewall che scarta). Dopo un riavvio i sospetti sono tre: 1) <strong>sshd non è partito</strong>: dalla console (fisica, IPMI o quella del provider) <code>systemctl status sshd</code>: config rotta da un edit recente? <code>sshd -t</code> valida la sintassi e nomina la riga; il servizio era <code>enabled</code>? 2) <strong>ascolta altrove</strong>: <code>ss -tlnp | grep sshd</code>: una <code>Port</code> cambiata in <code>sshd_config</code> (magari <a href="../mettere-in-sicurezza-ssh/">durante l&#x27;hardening</a>) o un <code>ListenAddress</code> su un IP che dopo il riavvio non esiste più; 3) <strong>il firewall è tornato al default</strong>: regole non persistenti sparite o, al contrario, <a href="../firewalld-o-iptables-chi-comanda/">il firewall ripristinato che ora blocca</a>. Se anche la console non ti fa entrare, il riavvio ha rivelato un problema più profondo: <a href="../fstab-sbagliato-emergency-mode/">il boot in emergency mode ha la sua guida</a>. La morale per la prossima volta: mai riavviare <em>dopo</em> aver toccato sshd senza <code>sshd -t</code> prima.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/ssh-connection-refused-dopo-riavvio/index.html | fp:96a860b0d66abc63 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/ssh-connection-refused-dopo-riavvio/index.html | fp:d9023b1f1796e8f7 | https://chat.fabriziosalmi.com/ -->

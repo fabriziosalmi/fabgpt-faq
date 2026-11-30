@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/filesystem-read-only-improvviso/index.html | fp:c2ea918063858d55 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/filesystem-read-only-improvviso/index.html | fp:4c6d25794da60229 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Non è un capriccio: è <strong>una difesa</strong>. Le opzioni di mount di ext4 includono <code>errors=remount-ro</code>: al primo errore di I/O o incoerenza del filesystem, il kernel rimonta in sola lettura per <strong>non peggiorare il danno</strong>. Quindi la domanda vera non è &quot;come torno in scrittura&quot; ma &quot;<strong>cosa si sta rompendo</strong>&quot;: <code>dmesg | grep -iE &#x27;error|ext4|i/o&#x27;</code> racconta la storia (settori illeggibili, controller che resetta, <a href="../monitorare-lo-stato-dei-dischi-smart/">SMART che piange</a>). Se è il disco che muore: <strong>backup subito, finché legge</strong>: è la priorità assoluta, prima di ogni riparazione. Poi la sequenza pulita: riavvia su initramfs/recovery (o live USB), <code>fsck -f</code> sulla partizione <em>smontata</em>, e osserva: un fsck che ripara e non ricapita può essere stato un incidente (blackout); se ricapita, il disco va sostituito, non perdonato. Un <code>mount -o remount,rw /</code> senza fsck è mettere lo scotch sulla spia dell&#x27;olio; <a href="../backup-su-nas-basta-o-serve-il-cloud/">e senza backup testati</a> è roulette.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/filesystem-read-only-improvviso/index.html | fp:c2ea918063858d55 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/filesystem-read-only-improvviso/index.html | fp:4c6d25794da60229 | https://chat.fabriziosalmi.com/ -->

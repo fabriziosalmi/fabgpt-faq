@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-il-ttl-dns/index.html | fp:848a05d0ede0be2f -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-il-ttl-dns/index.html | fp:b0610fae222a659c -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M7 17h10a3 3 0 000-6 5 5 0 00-9.6-1.3A3.5 3.5 0 007 17z'/></svg> <span>Cloudflare</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Il <strong>TTL</strong> (time to live) di un record DNS dice ai resolver per quanti secondi possono tenerlo in cache prima di richiederlo. È il motivo per cui i cambi DNS &quot;si propagano lentamente&quot;: non c&#x27;è nessuna propagazione attiva: c&#x27;è il mondo che aspetta la scadenza delle proprie cache.</p><p>Uso pratico: TTL <strong>alto</strong> (1-24 ore) per record stabili: meno query, più resilienza; TTL <strong>basso</strong> (60-300 s) quando prevedi cambi. La manovra da manuale per una migrazione: <strong>abbassa il TTL almeno un giorno prima</strong> (deve scadere il TTL vecchio!), cambia il record, verifica, poi rialza. Ricorda che alcuni resolver ignorano TTL troppo bassi, e che dietro un proxy come Cloudflare il TTL verso il mondo lo gestisce lui. Per la verifica: <code>dig +trace</code> interroga la catena autoritativa senza cache di mezzo.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cos-e-il-ttl-dns/index.html | fp:848a05d0ede0be2f | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cos-e-il-ttl-dns/index.html | fp:b0610fae222a659c | https://chat.fabriziosalmi.com/ -->

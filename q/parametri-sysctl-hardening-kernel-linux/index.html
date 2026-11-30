@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/parametri-sysctl-hardening-kernel-linux/index.html | fp:c0e3818dc52d734b -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/parametri-sysctl-hardening-kernel-linux/index.html | fp:0c8e024dbd6a23f1 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Il file <code>/etc/sysctl.d/99-security.conf</code> consente di disabilitare interfacce obsolete e rafforzare le difese del kernel Linux contro privilege escalation ed exploit di memoria:</p><ul><li><code>kernel.kptr_restrict = 2</code> e <code>kernel.dmesg_restrict = 1</code>: nascondono i puntatori del kernel e i log dmesg agli utenti non root (ostacolando bypass di KASLR).</li><li><code>kernel.yama.ptrace_scope = 2</code>: impedisce ai processi non root di attaccare altri processi tramite <code>ptrace</code> (blocca injection in memoria).</li><li><code>net.ipv4.conf.all.rp_filter = 1</code>: attiva il Reverse Path Filtering contro lo spoofing di IP sorgente.</li><li><code>net.ipv4.tcp_syncookies = 1</code>: difende il networking da attacchi SYN Flood.</li><li><code>fs.protected_regular = 2</code> e <code>fs.protected_fifos = 2</code>: prevengono attacchi race-condition su file in <code>/tmp</code>.</li></ul><p>Per applicare subito: <code>sysctl --system</code>.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/parametri-sysctl-hardening-kernel-linux/index.html | fp:c0e3818dc52d734b | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/parametri-sysctl-hardening-kernel-linux/index.html | fp:0c8e024dbd6a23f1 | https://chat.fabriziosalmi.com/ -->

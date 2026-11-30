@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/safetensors-vs-pickle-arbitrary-code-execution-rischi/index.html | fp:96d4301de4cfbc44 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/safetensors-vs-pickle-arbitrary-code-execution-rischi/index.html | fp:8e73c02ec24705e7 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Il formato legacy Pickle (<code>.bin</code>, <code>.pt</code> di PyTorch) serializza sia i pesi tensoriali sia lo stato dell&#x27;interprete Python: durante la deserializzazione con <code>torch.load()</code>, il bytecode esegue la funzione <code>__reduce__()</code>, consentendo a un attaccante di iniettare ed eseguire codice arbitrario (RCE) sul sistema host con i privilegi del processo di inferenza.</p><p>Il formato <strong>SafeTensors</strong> (<code>.safetensors</code>), sviluppato da Hugging Face:</p><p>1. <strong>Zero codice eseguibile</strong>: memorizza esclusivamente un header JSON con i metadati dei tensori e i buffer binari raw, senza alcun interprete di codice.<br>2. <strong>Zero-Copy memory mapping</strong>: usa <code>mmap</code> per mappare i pesi direttamente dallo storage alla RAM/VRAM della GPU, abbattendo la latenza di caricamento e prevenendo overflow.<br>3. <strong>Ispezione deterministica</strong>: consente di verificare dimensioni, tipi di dato (<code>float16</code>, <code>bfloat16</code>) e hash SHA-256 dei tensori prima del caricamento in memoria.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/safetensors-vs-pickle-arbitrary-code-execution-rischi/index.html | fp:96d4301de4cfbc44 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/safetensors-vs-pickle-arbitrary-code-execution-rischi/index.html | fp:8e73c02ec24705e7 | https://chat.fabriziosalmi.com/ -->

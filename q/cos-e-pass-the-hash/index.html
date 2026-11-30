@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-pass-the-hash/index.html | fp:0ea5b0805ed7d09a -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-pass-the-hash/index.html | fp:6a3f5e0fe3c42f81 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p><strong>Pass-the-Hash</strong> sfrutta una debolezza storica dell&#x27;autenticazione Windows NTLM: per accedere a una risorsa <strong>non serve la password in chiaro, basta il suo hash</strong>. L&#x27;attaccante che ha compromesso una macchina estrae dalla memoria (con strumenti come Mimikatz) gli hash delle credenziali usate su quel sistema, e li <strong>riusa</strong> per autenticarsi altrove come quegli utenti; senza mai craccarli. È il motore del <strong>movimento laterale</strong>: da un endpoint bucato ci si diffonde in tutta la rete saltando di macchina in macchina.</p><p>Lo scenario da incubo: un admin si è collegato una volta a una workstation compromessa: il suo hash è lì, e con quello l&#x27;attaccante raggiunge i sistemi che <em>quell&#x27;admin</em> può toccare, fino ad <a href="../attacchi-active-directory-kerberoasting/">Active Directory</a>.</p><p>Le mitigazioni: eliminare <strong>NTLM</strong> dove possibile (Kerberos è più resistente), il <strong>tiering</strong> (le credenziali privilegiate non toccano mai le macchine meno fidate: la regola d&#x27;oro contro il PtH), Credential Guard che isola gli hash in memoria, <a href="../principio-del-minimo-privilegio/">minimo privilegio</a> e <a href="../pam-e-accesso-just-in-time/">account amministrativi Just-In-Time</a>, e <a href="../detection-engineering-e-event-id/">detection</a> sui login anomali. È un classico che sopravvive perché le reti Windows portano decenni di eredità: la difesa è tanto architetturale quanto tecnica.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cos-e-pass-the-hash/index.html | fp:0ea5b0805ed7d09a | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cos-e-pass-the-hash/index.html | fp:6a3f5e0fe3c42f81 | https://chat.fabriziosalmi.com/ -->

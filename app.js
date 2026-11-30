@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:343fcba03bef7077 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:61f65cb152e5362b */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -337,7 +337,7 @@
         : (lineCount >= 12 ? `<div class="code-expand-wrap copy-only">${copyBtnHtml}</div>` : '');
       codeBlocks.push(
         `<div class="code-block${clamped ? ' is-clamped' : ''}">` +
-        `<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">${headerLang}</span></span>` +
+        `<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span></span><span class="code-lang">${headerLang}</span></span>` +
         copyBtnHtml + `</div>` +
         `<pre><code${cleanLang}>${highlightCode(code, lang)}</code></pre>${expandBar}</div>`
       );
@@ -1030,11 +1030,12 @@
   function layerLabelFor(entry) {
     if (!entry) return '';
     if (entry.kind === 'guard') return 'Policy di sicurezza';
-    if (entry.kind === 'command') return 'Command Card · verificata';
-    if (entry.kind === 'ground') return 'Ground Truth · verificato';
+    if (entry.kind === 'command') return 'Command Card';
+    if (entry.kind === 'ground') return 'Ground Truth';
     if (entry.slug) {
       const v = ((DB.verticals || []).find(x => x.id === entry.vertical) || {}).label;
-      return v ? 'Runbook verificato · ' + v : 'Runbook verificato';
+      const label = entry.fc ? 'Runbook · riferimenti controllati' : 'Runbook';
+      return v ? label + ' · ' + v : label;
     }
     return '';
   }
@@ -1640,8 +1641,8 @@
       }
     }
     const ansLayer = enEntry
-      ? 'Verified runbook · EN'
-      : (mediatedIt ? 'Verified runbook · IT (EN mediated)' : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry)));
+      ? 'Runbook · EN'
+      : (mediatedIt ? 'Runbook · IT (EN mediated)' : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry)));
     streamAnswer(answer, null, chips, entry && entry.id, qLabel, ansLayer, disambig);
   }
 
@@ -2182,4 +2183,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:343fcba03bef7077 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:61f65cb152e5362b | https://chat.fabriziosalmi.com/ */

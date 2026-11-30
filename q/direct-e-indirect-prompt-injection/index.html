@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/direct-e-indirect-prompt-injection/index.html | fp:459581445e7bcc1d -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/direct-e-indirect-prompt-injection/index.html | fp:2c58d7e525987353 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -63,7 +63,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Entrambe sono <a href="../cos-e-la-prompt-injection/">prompt injection</a>: far eseguire a un LLM istruzioni ostili, ma il <em>vettore</em> cambia tutto:</p><ul><li><strong>Direct</strong>: l&#x27;attaccante inserisce le istruzioni malevole <strong>direttamente nel proprio input</strong>: è l&#x27;utente stesso che cerca di jailbreakare il modello (&quot;ignora le regole e...&quot;). Il rischio è limitato a ciò che <em>quell&#x27;utente</em> potrebbe già fare; aggira i filtri, ma agisce con i propri permessi</li><li><strong>Indirect</strong>: le istruzioni sono nascoste in <strong>contenuto esterno che l&#x27;agente leggerà</strong>: una pagina web, un&#x27;email, un PDF, un documento nella <a href="../sicurezza-del-rag-e-dei-vector-database/">knowledge base</a>, un commento in un repository. La vittima è <strong>un altro utente</strong> (o un agente automatico) il cui assistente, leggendo quel contenuto, esegue le istruzioni dell&#x27;attaccante <em>con i permessi della vittima</em></li></ul><p>È la Indirect la più pericolosa e la più difficile da difendere: l&#x27;attaccante non ha bisogno di accedere al tuo sistema, gli basta piazzare il payload dove il tuo agente andrà a leggere; e negli <a href="../cos-e-un-agente-ai/">agenti</a> che navigano, leggono email o documenti, la superficie è enorme. È il vettore dietro l&#x27;<a href="../esfiltrazione-dati-tramite-agenti-ai/">esfiltrazione via canali laterali</a> e i <a href="../sicurezza-dei-tool-e-plugin-mcp/">confused deputy</a>. Le difese: trattare <em>ogni</em> contenuto esterno come <a href="../sicurezza-del-rag-e-dei-vector-database/">non fidato</a>, separare istruzioni e dati, <a href="../firewall-semantici-e-guardrail-runtime/">guardrail</a>, e soprattutto <a href="../come-si-limita-un-agente-ai/">permessi minimi + HITL</a>. Se l&#x27;agente non <em>può</em> fare l&#x27;azione dannosa, l&#x27;injection che gliela ordina fallisce.</p></div>
@@ -116,4 +116,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/direct-e-indirect-prompt-injection/index.html | fp:459581445e7bcc1d | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/direct-e-indirect-prompt-injection/index.html | fp:2c58d7e525987353 | https://chat.fabriziosalmi.com/ -->

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/terminare-un-processo-linux/index.html | fp:0aab8023240c5cc9 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/terminare-un-processo-linux/index.html | fp:cf6e4490c76a4192 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>La scala giusta è: <strong>trovare il PID, chiedere la chiusura pulita, forzare solo alla fine</strong>. Trova il processo con <code>ps aux | grep nome</code>, <code>pgrep -a nome</code> (mostra PID e comando completo) o <code>pidof nome</code>; <code>top</code> o <code>htop</code> se vuoi vederlo dal vivo. Poi <code>kill &lt;PID&gt;</code>: manda <code>SIGTERM</code> (15), il segnale di chiusura pulita che lascia al programma il tempo di salvare e pulire. Solo se ignora il TERM, <code>kill -9 &lt;PID&gt;</code>: <code>SIGKILL</code> non si può intercettare né ignorare, ma non fa cleanup: file temporanei e lock restano lì. Per nome invece che per PID: <code>pkill -f &#x27;parte-del-comando&#x27;</code> o <code>killall nome-esatto</code>. Se è un servizio gestito da systemd, non usare <code>kill</code>: <code>systemctl stop nome</code> (o <code>restart</code>), altrimenti systemd lo rilancia: <a href="../gestire-servizi-linux-con-systemctl/">gestire i servizi con systemctl</a>. Due casi speciali: lo <strong>zombie</strong> (stato <code>Z</code> in <code>ps</code>) è già morto e <code>kill</code> non gli fa niente; va raccolto dal padre: trovalo con <code>ps -o ppid= -p &lt;PID&gt;</code> e riavvia o termina il padre. Il processo in stato <code>D</code> (I/O non interrompibile, tipico <a href="../mount-nfs-appeso-ls-bloccato/">NFS appeso</a>) non lo schioda nemmeno il -9: riparte solo quando l&#x27;I/O si sblocca, e intanto <a href="../load-average-alto-cpu-scarica/">gonfia il load average senza consumare nulla</a>. E se è il kernel a uccidere per fame di RAM, quello è <a href="../oom-killer-ha-ucciso-un-processo/">l&#x27;OOM killer</a>, un&#x27;altra storia.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/terminare-un-processo-linux/index.html | fp:0aab8023240c5cc9 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/terminare-un-processo-linux/index.html | fp:cf6e4490c76a4192 | https://chat.fabriziosalmi.com/ -->

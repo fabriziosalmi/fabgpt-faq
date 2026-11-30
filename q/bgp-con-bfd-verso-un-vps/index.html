@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/bgp-con-bfd-verso-un-vps/index.html | fp:d49401f3739194b4 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/bgp-con-bfd-verso-un-vps/index.html | fp:67b95b2fbd4028a1 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Uno scenario avanzato di <a href="../self-hosting-pro-e-contro/">self-hosting</a>: usare <strong>BGP</strong> per annunciare i propri servizi da casa attraverso un <strong>VPS</strong> che fa da frontend pubblico: utile per avere IP stabili e failover quando la linea di casa è dietro <a href="../nat-statico-dinamico-e-pat/">CGNAT</a> o cambia IP. Il router locale e il VPS stabiliscono una <strong>sessione BGP</strong> (di solito dentro un <a href="../wireguard-o-openvpn/">tunnel WireGuard</a>) su cui si scambiano le rotte.</p><p>Il problema che <strong>BFD</strong> risolve: BGP di suo rileva la caduta di un peer con timer lenti (decine di secondi); troppo per un failover pulito. <strong>BFD</strong> (Bidirectional Forwarding Detection) è un protocollo leggerissimo che manda pacchetti a intervalli di <strong>millisecondi</strong> e rileva la caduta del collegamento in una frazione di secondo, dicendo a BGP di ritirare le rotte <em>subito</em>. Il failover diventa quasi istantaneo invece che una lunga finestra di disservizio.</p><p>Si implementa con <strong>FRR</strong> (Free Range Routing) o <strong>BIRD</strong> sul router locale e sul VPS: entrambi girano su <a href="../differenza-container-lxc-e-vm/">un LXC</a> o direttamente sul gateway. È territorio da homelab avanzato / piccola infrastruttura, imparentato con come funziona <a href="../bgp-hijacking-e-rpki/">il routing di internet stesso</a>, e un&#x27;alternativa più sofisticata al <a href="../esporre-servizi-senza-aprire-porte/">tunnel semplice verso un VPS</a>: dà routing dinamico e failover veloce, al prezzo di una configurazione che richiede di masticare BGP. Per la maggioranza, <a href="../wireguard-e-mesh-vpn/">una mesh VPN</a> risolve lo stesso bisogno con un decimo della complessità.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/bgp-con-bfd-verso-un-vps/index.html | fp:d49401f3739194b4 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/bgp-con-bfd-verso-un-vps/index.html | fp:67b95b2fbd4028a1 | https://chat.fabriziosalmi.com/ -->

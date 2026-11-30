@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/errore-524-cloudflare-timeout-100-secondi-risoluzione/index.html | fp:63676f5cac138295 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/errore-524-cloudflare-timeout-100-secondi-risoluzione/index.html | fp:089613d3072233fe -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M7 17h10a3 3 0 000-6 5 5 0 00-9.6-1.3A3.5 3.5 0 007 17z'/></svg> <span>Cloudflare</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>L&#x27;errore <strong>524 A Timeout Occurred</strong> indica che la connessione TCP tra Cloudflare e il server di origine e avvenuta con successo, ma il server web non ha inviato una risposta HTTP valida entro 100 secondi. E il classico errore generato da script backend lenti, esportazioni di database pesanti, upload di file di grandi dimensioni o query SQL bloccanti.</p><p>Per risolverlo in modo architetturale:<br>- Sposta i task computazionali lunghi su worker asincroni in background (con code Celery, Redis o cron job) e rispondi subito al client con un identificativo per verificare lo stato<br>- Se il processo deve rimanere sincrono, usa HTTP Server-Sent Events (SSE) o streaming HTTP per inviare frammenti di dati prima dei 100 secondi, mantenendo viva la connessione<br>- Nei piani Cloudflare Enterprise e possibile estendere questo timeout fino a 6000 secondi, ma la soluzione corretta resta il disaccoppiamento asincrono del backend.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/errore-524-cloudflare-timeout-100-secondi-risoluzione/index.html | fp:63676f5cac138295 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/errore-524-cloudflare-timeout-100-secondi-risoluzione/index.html | fp:089613d3072233fe | https://chat.fabriziosalmi.com/ -->

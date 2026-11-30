@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/firewalld-o-iptables-chi-comanda/index.html | fp:73686449f8d10bbf -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/firewalld-o-iptables-chi-comanda/index.html | fp:228b0092b490fff2 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>La gerarchia: oggi il motore vero nel kernel è <strong>nftables</strong>; <code>iptables</code> è quasi sempre un <em>wrapper di compatibilità</em> che scrive regole nftables (<code>iptables -V</code> te lo dice: <code>nf_tables</code>), e <strong>firewalld</strong> è un gestore di livello superiore che parla a nftables per conto suo. Il guaio nasce mescolando: regole scritte a mano con <code>iptables</code> e zone di firewalld <strong>convivono senza vedersi</strong>, e l&#x27;ordine di valutazione produce effetti da poltergeist: la porta &quot;aperta&quot; in firewalld che resta chiusa, o viceversa. La regola d&#x27;oro: <strong>un solo padrone</strong>. Distribuzione RHEL/Rocky/Fedora → usa firewalld e basta (<code>firewall-cmd --list-all</code>); Debian/Ubuntu minimale → nftables nativo (<code>nft list ruleset</code>) o ufw se vuoi la semplicità. Per capire chi sta bloccando ORA: <code>nft list ruleset</code> mostra la verità del kernel, qualunque strumento l&#x27;abbia scritta. E qualunque strada scegli, <a href="../iptables-tagliato-fuori-dal-server/">le modifiche remote si fanno col paracadute</a>.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/firewalld-o-iptables-chi-comanda/index.html | fp:73686449f8d10bbf | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/firewalld-o-iptables-chi-comanda/index.html | fp:228b0092b490fff2 | https://chat.fabriziosalmi.com/ -->

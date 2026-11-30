@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cron-la-sintassi-spiegata/index.html | fp:c6cf338961abfc11 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cron-la-sintassi-spiegata/index.html | fp:88e9ae3b92872bf1 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -63,7 +63,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     <a class="tool-pill-soft" href="../../tools/spiega-cron/"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <span>Incolla la tua espressione nello spiega-cron</span></a>
     <div class="answer" id="page-answer" itemprop="articleBody"><p>I cinque campi di <strong>cron</strong>, da sinistra: <strong>minuto, ora, giorno del mese, mese, giorno della settimana</strong> (0=domenica). Il trucco per leggerli: <code>*</code> = ogni, <code>*/5</code> = ogni 5, <code>1-5</code> = intervallo, <code>1,15</code> = elenco.</p><p>Gli esempi che coprono la vita reale:</p><ul><li><code>0 3 * * *</code>: ogni notte alle 3 (<a href="../backup-automatici-verso-pbs/">i backup</a>, <a href="../io-delay-alto-proxmox/">gli scrub</a>: di notte, appunto)</li><li><code>*/5 * * * *</code>: ogni 5 minuti; <code>0 9 * * 1-5</code>: alle 9 nei giorni feriali</li><li><code>@reboot</code>: all&#x27;avvio; <code>@daily</code>: la scorciatoia leggibile</li></ul><p>Si edita con <code>crontab -e</code> (per utente). Le trappole che fregano tutti: il <strong>PATH è minimo</strong> (usa percorsi assoluti nei comandi), il <code>%</code> va escapato, l&#x27;output non visto sparisce: <strong>redirigi in un log</strong> (<code>&gt;&gt; /var/log/mio.log 2&gt;&amp;1</code>) o scopri i fallimenti <a href="../security-logging-fatto-bene/">mesi dopo</a>; e &quot;giorno del mese&quot; + &quot;giorno della settimana&quot; insieme fanno OR, non AND (sorpresa storica). Per i job che <em>devono</em> girare: systemd timer con <code>Persistent=true</code> recupera le esecuzioni perse a macchina spenta. Cron no.</p></div>
@@ -116,4 +116,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cron-la-sintassi-spiegata/index.html | fp:c6cf338961abfc11 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cron-la-sintassi-spiegata/index.html | fp:88e9ae3b92872bf1 | https://chat.fabriziosalmi.com/ -->

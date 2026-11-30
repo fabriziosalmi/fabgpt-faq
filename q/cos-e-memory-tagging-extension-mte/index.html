@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-memory-tagging-extension-mte/index.html | fp:b8156029f13cdf56 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-memory-tagging-extension-mte/index.html | fp:6eafa456e1b14ca7 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>La stragrande maggioranza delle vulnerabilità gravi (buffer overflow, use-after-free) nasce da <strong>errori di gestione della memoria</strong> in linguaggi come C/C++: codice che legge o scrive dove non dovrebbe. La <strong>Memory Tagging Extension (MTE)</strong> (nei processori ARM moderni) li intercetta <em>in hardware</em>: a ogni blocco di memoria allocato viene assegnato un <strong>tag</strong> (un piccolo numero), e ogni puntatore porta lo stesso tag; se un accesso usa un puntatore il cui tag non corrisponde a quello della memoria (perché è andato fuori dai limiti, o punta a memoria già liberata), l&#x27;hardware <strong>blocca</strong> l&#x27;operazione all&#x27;istante.</p><p>È un cambio di paradigma: invece di <em>sperare</em> che il codice sia corretto o di trovare i bug uno a uno, l&#x27;hardware rende <strong>la classe intera di attacchi</strong> molto più difficile da sfruttare; trasforma una corruzione silenziosa (che l&#x27;attaccante sfrutta) in un crash controllato (che al massimo è un denial of service). GrapheneOS e Android lo sfruttano già; sta arrivando lato server.</p><p>Si inserisce nel filone delle difese <em>strutturali</em> alla memory safety, insieme all&#x27;adozione di <strong>linguaggi memory-safe</strong> (Rust in testa; non a caso <a href="../cos-e-proxxx-cockpit-terminale-proxmox/">proxxx, zion e i tool Rust del portfolio</a> eliminano intere classi di bug per costruzione) e alle protezioni classiche (ASLR, DEP, stack canary). MTE non risolve tutto, ma alza drasticamente il costo dello sfruttamento: la stessa filosofia della <a href="../cos-e-la-defense-in-depth/">defense in depth</a>: rendere l&#x27;attacco caro, non solo raro.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cos-e-memory-tagging-extension-mte/index.html | fp:b8156029f13cdf56 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cos-e-memory-tagging-extension-mte/index.html | fp:6eafa456e1b14ca7 | https://chat.fabriziosalmi.com/ -->

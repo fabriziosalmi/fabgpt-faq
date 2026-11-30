@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:c9295ddd1cde3f7e */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:f39f6b82ac274afb */
 /* FabGPT-FAQ - <fabgpt-assistant> Shadow DOM Web Component SDK (fabgpt-assistant.js).
  * Zero external dependencies, 100% air-gapped, built on FabEngine (engine.js) + FabTools (tools.js).
  * Usage:
@@ -232,7 +232,7 @@
         if (entry) {
           entryId = entry.id;
           if (wantEn && this._enPack && this._enPack[entry.id]) {
-            layer = 'Verified runbook · EN';
+            layer = 'Runbook · EN';
             answer = this._enPack[entry.id].answer;
           } else {
             if (!entry.answers && entry.vertical) {
@@ -241,7 +241,7 @@
                 if (ch && ch[entry.id]) entry.answers = ch[entry.id];
               } catch (_) {}
             }
-            layer = entry.slug ? 'Runbook verificato' : 'FabGPT';
+            layer = entry.slug ? 'Runbook' : 'FabGPT';
             answer = (entry.answers && entry.answers[0]) || entry.question;
           }
           if (entry.slug) this._engine.setCtx(entry);
@@ -271,4 +271,4 @@
   root.FabGPTAssistant = FabGPTAssistant;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:c9295ddd1cde3f7e | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:f39f6b82ac274afb | https://chat.fabriziosalmi.com/ */

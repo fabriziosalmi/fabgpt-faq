@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/github-actions-security-hardening/index.html | fp:0e29f17bc0287cb0 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/github-actions-security-hardening/index.html | fp:9dccc270707339aa -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>GitHub Actions è spesso l&#x27;anello più esposto della supply chain CI/CD. Hardening essenziale su ogni workflow:</p><ul><li><strong>Pinning delle action per commit SHA completo</strong> (mai <code>@v4</code> o <code>@main</code>, che sono tag mutabili): <code>uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd</code>.</li><li><strong>Permessi minimi sul <code>GITHUB_TOKEN</code></strong>: imposta <code>permissions: contents: read</code> a livello workflow e concedi <code>write</code> solo al singolo job che lo richiede.</li><li><strong>Evita <code>pull_request_target</code> con checkout del codice della PR</strong>: è il vettore classico di <em>pwn request</em> che espone i secrets ai fork esterni.</li><li><strong>Niente interpolazione diretta</strong> di <code>${{ github.event.issue.title }}</code> o <code>head_ref</code> dentro <code>run:</code> (usa variabili d&#x27;ambiente <code>env:</code> per evitare shell injection).</li><li>Preferisci <strong>OIDC</strong> per autenticarti su AWS/GCP/Azure invece di salvare chiavi statiche nei secrets.</li></ul></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/github-actions-security-hardening/index.html | fp:0e29f17bc0287cb0 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/github-actions-security-hardening/index.html | fp:9dccc270707339aa | https://chat.fabriziosalmi.com/ -->

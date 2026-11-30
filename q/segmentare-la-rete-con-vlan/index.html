@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/segmentare-la-rete-con-vlan/index.html | fp:fa34fc96c60fddfd -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/segmentare-la-rete-con-vlan/index.html | fp:57f77eae6c42d347 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>In una rete piatta, la lampadina IoT compromessa parla direttamente col NAS dei backup. Le <strong>VLAN</strong> spezzano questa promiscuità: reti logiche separate sullo stesso hardware, con un firewall che decide chi può parlare con chi.</p><p>Uno schema domestico/lab sensato: VLAN per i dispositivi fidati, una per l&#x27;<strong>IoT</strong> (che di default non raggiunge nulla, se non internet dove serve), una per gli <strong>ospiti</strong>, una per il <strong>management</strong> (Proxmox, switch, IPMI; raggiungibile solo da postazioni precise) e una per i <strong>server</strong>. Regola di default-deny tra le VLAN, aperture puntuali e loggate.</p><p>Servono switch e access point VLAN-aware (802.1Q) e un router/firewall che faccia da arbitro: OPNsense/pfSense o un Mikrotik. È <a href="../cos-e-la-defense-in-depth/">defense in depth</a> applicata alla LAN: il breach resta confinato nel suo recinto. Nell&#x27;<a href="../cos-e-proxmox-ve/">homelab con Proxmox</a>, le VLAN si portano fin dentro i bridge delle VM.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/segmentare-la-rete-con-vlan/index.html | fp:fa34fc96c60fddfd | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/segmentare-la-rete-con-vlan/index.html | fp:57f77eae6c42d347 | https://chat.fabriziosalmi.com/ -->

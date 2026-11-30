@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/nextcloud-ottimizzazione-redis-caching-postgresql/index.html | fp:617613372d5eb8fc -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/nextcloud-ottimizzazione-redis-caching-postgresql/index.html | fp:7dc66257a4b99795 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='5' width='16' height='4' rx='1'/><rect x='4' y='11' width='16' height='4' rx='1'/><path d='M8 7h.01M8 13h.01'/></svg> <span>Proxmox e self-hosting</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Un&#x27;installazione predefinita di Nextcloud su database SQLite o MySQL con cron web tende a degradare rapidamente con l&#x27;aumento dei file. Per ottenere prestazioni da cloud enterprise su hardware proprio:</p><p>1. <strong>Database PostgreSQL</strong>: garantisce concorrenza superiore su lock e indici rispetto a SQLite. Configura <code>shared_buffers</code> al 25% della RAM e abilita <code>pg_stat_statements</code>.<br>2. <strong>In-Memory Caching con Redis</strong>: riduce le query al disco e gestisce il locking atomico dei file:<br>   <code>&#x27;memcache.local&#x27; =&gt; &#x27;\OC\Memcache\APCu&#x27;,</code><br>   <code>&#x27;memcache.distributed&#x27; =&gt; &#x27;\OC\Memcache\Redis&#x27;,</code><br>   <code>&#x27;memcache.locking&#x27; =&gt; &#x27;\OC\Memcache\Redis&#x27;,</code><br>3. <strong>Background Jobs con Systemd/Cron</strong>: abbandona la modalità AJAX e imposta l&#x27;esecuzione periodica di <code>cron.php</code> ogni 5 minuti tramite cron di sistema (<code>crontab -u www-data</code>).<br>4. <strong>PHP-FPM Tuning</strong>: incrementa <code>pm.max_children</code> e <code>opcache.memory_consumption</code> (almeno 256MB) per azzerare i tempi di rendering delle pagine.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/nextcloud-ottimizzazione-redis-caching-postgresql/index.html | fp:617613372d5eb8fc | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/nextcloud-ottimizzazione-redis-caching-postgresql/index.html | fp:7dc66257a4b99795 | https://chat.fabriziosalmi.com/ -->

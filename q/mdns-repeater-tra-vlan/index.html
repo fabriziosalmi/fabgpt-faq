@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/mdns-repeater-tra-vlan/index.html | fp:0e3138d7ac02ffeb -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/mdns-repeater-tra-vlan/index.html | fp:e4f2a7824c38be86 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Il problema classico di chi <a href="../segmentare-la-rete-con-vlan/">segmenta la rete in VLAN</a>: protocolli di discovery come <strong>mDNS</strong> (Bonjour/Avahi: dietro Chromecast, AirPlay, stampanti, HomeKit) usano il <strong>multicast</strong>, che per progettazione <strong>non attraversa</strong> i confini tra VLAN. Risultato: metti la TV o la stampante in una VLAN separata (giusto, per sicurezza) e il telefono nella VLAN principale non le &quot;vede&quot; più.</p><p>La soluzione è un <strong>mDNS repeater/reflector</strong>: un servizio (nei firewall come OPNsense/pfSense, o Avahi con <code>reflector=yes</code>) che <strong>ripete selettivamente</strong> gli annunci mDNS tra le VLAN che decidi tu: il telefono nella rete fidata scopre la Chromecast nella VLAN IoT, ma le due VLAN restano per il resto isolate.</p><p>La cautela di sicurezza, importante: il reflector è un <strong>buco controllato</strong> nella segmentazione: va limitato alle VLAN e ai servizi che <em>devono</em> comunicare, non aperto a tutto (altrimenti vanifichi la segmentazione stessa). Il pattern sano: IoT/media in VLAN isolata <strong>senza uscita internet</strong> (contro i device che <a href="../cos-e-una-botnet/">chiamano casa</a>), reflector mDNS <em>solo</em> verso la VLAN dei dispositivi fidati, e le regole firewall che permettono <em>solo</em> le porte del servizio (il casting) e non l&#x27;intero traffico. È il compromesso quotidiano tra la comodità della smart home e l&#x27;isolamento che la rende sicura.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/mdns-repeater-tra-vlan/index.html | fp:0e3138d7ac02ffeb | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/mdns-repeater-tra-vlan/index.html | fp:e4f2a7824c38be86 | https://chat.fabriziosalmi.com/ -->

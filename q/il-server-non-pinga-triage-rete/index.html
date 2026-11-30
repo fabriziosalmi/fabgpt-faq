@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/il-server-non-pinga-triage-rete/index.html | fp:1ae5f69ad7b36380 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/il-server-non-pinga-triage-rete/index.html | fp:67c7de119cbddbb7 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Dal basso verso l&#x27;alto, un livello alla volta: 1) <strong>link fisico</strong>: <code>ip link</code>: l&#x27;interfaccia è <code>UP</code> e con <code>LOWER_UP</code>? Un cavo o una porta dello switch morti si smascherano qui; 2) <strong>indirizzo</strong>: <code>ip addr</code>: ha l&#x27;IP che ti aspetti? 3) <strong>rotta</strong>: <code>ip route get &lt;destinazione&gt;</code> dice da che interfaccia e gateway passerebbe: <code>no route to host</code> verso la stessa subnet spesso è una <strong>netmask sbagliata</strong> o una voce ARP che non si popola (<code>ip neigh</code>); 4) <strong>il gateway pinga?</strong> Se sì ma la destinazione no, il problema è oltre (e un packet loss alto verso il gateway urla cablaggio, duplex o switch saturo; <code>mtr</code> lo mostra meglio di dieci ping); 5) <strong>firewall</strong>: ping bloccato non significa host morto: prova la porta vera con <code>nc -zv</code>. E ricorda il triage bidirezionale: <a href="../dns-non-risolve-triage/">magari è il DNS, non la rete</a>: pinga l&#x27;IP nudo per separare i due mondi.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/il-server-non-pinga-triage-rete/index.html | fp:1ae5f69ad7b36380 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/il-server-non-pinga-triage-rete/index.html | fp:67c7de119cbddbb7 | https://chat.fabriziosalmi.com/ -->

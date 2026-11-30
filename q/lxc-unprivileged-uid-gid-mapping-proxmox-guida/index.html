@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/lxc-unprivileged-uid-gid-mapping-proxmox-guida/index.html | fp:d08a0a189d07fe31 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/lxc-unprivileged-uid-gid-mapping-proxmox-guida/index.html | fp:bb841fad33829c8c -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='5' width='16' height='4' rx='1'/><rect x='4' y='11' width='16' height='4' rx='1'/><path d='M8 7h.01M8 13h.01'/></svg> <span>Proxmox e self-hosting</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>I container LXC <em>unprivileged</em> isolano la sicurezza mappando l&#x27;utente root (UID 0) del container su un utente privo di privilegi sull&#x27;host (in genere UID 100000). Questo meccanismo impedisce l&#x27;accesso in scrittura a cartelle locali condivise o dischi ZFS montati come bind mount.</p><p>Per consentire al container di accedere a file di proprieta di un utente host (ad esempio UID 1000):<br>1. Aggiungi il range nei file <code>/etc/subuid</code> e <code>/etc/subgid</code> dell&#x27;host:<br><code>root:1000:1</code><br>2. Modifica la configurazione del container <code>/etc/pve/lxc/&lt;ID&gt;.conf</code> definendo le regole <code>lxc.idmap</code>:<br><code>lxc.idmap = u 0 100000 1000</code><br><code>lxc.idmap = u 1000 1000 1</code><br><code>lxc.idmap = u 1001 101001 64535</code><br>Ripeti la stessa terna per i gruppi (<code>g</code>). In questo modo l&#x27;utente 1000 del container coincide esattamente con l&#x27;utente 1000 dell&#x27;host senza compromettere l&#x27;isolamento del sistema.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/lxc-unprivileged-uid-gid-mapping-proxmox-guida/index.html | fp:d08a0a189d07fe31 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/lxc-unprivileged-uid-gid-mapping-proxmox-guida/index.html | fp:bb841fad33829c8c | https://chat.fabriziosalmi.com/ -->

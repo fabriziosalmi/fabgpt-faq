@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-il-prompt-caching/index.html | fp:38fa4bd4990c2bd1 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-il-prompt-caching/index.html | fp:efacfc1e63e42d36 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Il <strong>prompt caching</strong> sfrutta un fatto banale: le tue richieste all&#x27;API iniziano quasi sempre con lo stesso blocco: <a href="../cos-e-un-system-prompt/">system prompt</a>, istruzioni, documenti, definizioni dei tool, e cambia solo la coda. I provider possono conservare la <a href="../cos-e-la-kv-cache/">KV cache</a> di quel <strong>prefisso</strong> e riusarla: niente ricalcolo, latenza più bassa e sconti sostanziosi sui token in cache (tipicamente 50-90% a seconda del provider).</p><p>Per beneficiarne serve disciplina di struttura: il <strong>contenuto stabile va all&#x27;inizio</strong>, identico al byte, e le parti variabili in fondo; un timestamp o un ID di sessione piazzato in cima al prompt invalida tutto a ogni chiamata. Le cache hanno un tempo di vita (minuti), quindi il beneficio è massimo su conversazioni e agenti che martellano lo stesso contesto.</p><p>È il complemento dell&#x27;altra igiene: <a href="../token-e-context-window/">meno contesto</a> da cachare in primis. Le due cose insieme cambiano la bolletta.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cos-e-il-prompt-caching/index.html | fp:38fa4bd4990c2bd1 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cos-e-il-prompt-caching/index.html | fp:efacfc1e63e42d36 | https://chat.fabriziosalmi.com/ -->

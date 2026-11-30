@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/come-funzionano-le-chiavi-ssh/index.html | fp:4ceb54e56940feab -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/come-funzionano-le-chiavi-ssh/index.html | fp:1de0eb031ab3627f -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -63,7 +63,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Una coppia di <strong>chiavi SSH</strong> è crittografia asimmetrica: la <strong>pubblica</strong> va sul server (in <code>~/.ssh/authorized_keys</code>), la <strong>privata</strong> resta sul tuo computer e non viaggia mai. Al login il server lancia una sfida che solo chi possiede la privata sa firmare: niente password da indovinare o intercettare.</p><p>Il setup in tre comandi: <code>ssh-keygen -t ed25519</code> (l&#x27;algoritmo giusto oggi), <code>ssh-copy-id utente@server</code>, poi <code>ssh utente@server</code>. Metti una <strong>passphrase</strong> sulla chiave e lascia che <code>ssh-agent</code> la ricordi per la sessione.</p><p>Dettagli che fregano: la privata vuole <a href="../permessi-linux-chmod-chown-umask/">permessi</a> <code>600</code> (SSH la rifiuta altrimenti) e una chiave <em>per dispositivo</em> è meglio di una chiave ovunque. Il passo finale è <a href="../mettere-in-sicurezza-ssh/">disattivare del tutto il login con password</a>.</p></div>
@@ -116,4 +116,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/come-funzionano-le-chiavi-ssh/index.html | fp:4ceb54e56940feab | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/come-funzionano-le-chiavi-ssh/index.html | fp:1de0eb031ab3627f | https://chat.fabriziosalmi.com/ -->

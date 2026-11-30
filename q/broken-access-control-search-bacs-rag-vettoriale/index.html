@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/broken-access-control-search-bacs-rag-vettoriale/index.html | fp:4c84b416b782823f -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/broken-access-control-search-bacs-rag-vettoriale/index.html | fp:68d148f368ce0b77 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>La vulnerabilità <strong>BACS</strong> (Broken Access Control at Search) si verifica quando un&#x27;architettura RAG indicizza documenti aziendali (contratti, buste paga, cartelle cliniche) all&#x27;interno di un unico Vector Database piatto, ignorando le Access Control List (ACL) originarie del document management system.</p><p>Durante la fase di retrieval, se l&#x27;utente pone una domanda come <em>&#x27;Quali sono i bonus del management?&#x27;</em>, il motore vettoriale estrae i chunk più pertinenti semanticamente e li inietta nel prompt dell&#x27;LLM, che risponde divulgando informazioni riservate a utenti non autorizzati.</p><p><strong>Contromisure architetturali</strong>:<br>- <strong>Pre-Filtering con ACL Metadata</strong>: associa a ogni chunk vettoriale gli ID dei gruppi autorizzati e impone filtri deterministici nella query di similarity (<code>filter: { role: { $in: user_roles } }</code>).<br>- <strong>Post-Retrieval Authorization</strong>: verifica le autorizzazioni di lettura contro l&#x27;Identity Provider prima di passare i chunk al context window.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/broken-access-control-search-bacs-rag-vettoriale/index.html | fp:4c84b416b782823f | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/broken-access-control-search-bacs-rag-vettoriale/index.html | fp:68d148f368ce0b77 | https://chat.fabriziosalmi.com/ -->

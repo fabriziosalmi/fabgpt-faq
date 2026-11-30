@@ -729,9 +729,9 @@ try {
     }
     const body = Array.from(document.querySelectorAll('.msg-bot .content')).pop()?.textContent || '';
     const layer = Array.from(document.querySelectorAll('.msg-bot .layer-pill')).pop()?.textContent || '';
-    return { hasEnBody: /Layer 7/i.test(body), hasEnBadge: /Verified runbook.*EN/i.test(layer) };
+    return { hasEnBody: /Layer 7/i.test(body), hasEnBadge: /Runbook.*EN/i.test(layer) };
   })()`);
-  check(rEnChat.hasEnBody && rEnChat.hasEnBadge, 'EN-3 Chat: "what is a waf?" serves English answer with Verified runbook · EN badge', JSON.stringify(rEnChat));
+  check(rEnChat.hasEnBody && rEnChat.hasEnBadge, 'EN-3 Chat: "what is a waf?" serves English answer with Runbook · EN badge', JSON.stringify(rEnChat));
 
   // Interactive regression test 30: Wave 4 /tools/audit-bash/ + /en/tools/verifica-caa-mta-sts/
   await go('/tools/audit-bash/', 'paper', 1280);

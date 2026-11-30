@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-ndr-network-detection-response/index.html | fp:6b9efa69a156b6b3 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-ndr-network-detection-response/index.html | fp:f4eafe0622487672 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>L&#x27;<strong>NDR</strong> (Network Detection and Response) cerca le minacce nel <strong>traffico di rete</strong>: complementare all&#x27;<a href="../differenza-edr-xdr-antivirus/">EDR</a>, che guarda gli endpoint: alcune cose si vedono solo sul filo (un dispositivo IoT senza agent, il <a href="../cos-e-pass-the-hash/">movimento laterale</a>, il beaconing verso un <a href="../cos-e-una-botnet/">C2</a>).</p><p>La sfida moderna è che <strong>quasi tutto il traffico è cifrato</strong>; non puoi leggerne il contenuto. L&#x27;NDR aggira il problema con l&#x27;analisi <em>senza decifrare</em>:</p><ul><li><strong>fingerprinting TLS</strong> (JA3/JA4): il modo in cui un client negozia il TLS è una firma: molti malware hanno handshake riconoscibili anche dentro HTTPS</li><li><strong>analisi comportamentale e dei metadati</strong>: volumi, tempistiche, destinazioni, pattern di <strong>beaconing</strong> (le connessioni regolari a intervalli fissi che tradiscono un C2), dimensioni dei flussi che suggeriscono esfiltrazione</li><li><strong>rilevamento di anomalie</strong> rispetto al normale della rete</li></ul><p>Gli strumenti open source: <strong>Zeek</strong> (l&#x27;analizzatore di rete per eccellenza), <strong>Suricata</strong> (<a href="../cosa-sono-ids-e-ips/">anche IDS/IPS</a>), e i dati che confluiscono nel <a href="../differenza-siem-soar-xdr/">SIEM</a> per la correlazione con endpoint e identità. È il pezzo che risponde alla domanda &quot;cosa sta <em>uscendo</em> dalla mia rete che non dovrebbe?&quot;; parente del <a href="../secure-web-gateway-self-hosted/">controllo dell&#x27;egress</a>, ma in chiave di rilevamento invece che di blocco.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cos-e-ndr-network-detection-response/index.html | fp:6b9efa69a156b6b3 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cos-e-ndr-network-detection-response/index.html | fp:f4eafe0622487672 | https://chat.fabriziosalmi.com/ -->

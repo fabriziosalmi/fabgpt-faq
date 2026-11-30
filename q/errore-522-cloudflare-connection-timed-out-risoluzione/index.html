@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/errore-522-cloudflare-connection-timed-out-risoluzione/index.html | fp:a139cfbd988f2548 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/errore-522-cloudflare-connection-timed-out-risoluzione/index.html | fp:c178f4f74dea3d4c -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M7 17h10a3 3 0 000-6 5 5 0 00-9.6-1.3A3.5 3.5 0 007 17z'/></svg> <span>Cloudflare</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>L&#x27;errore <strong>522 Connection Timed Out</strong> si verifica quando Cloudflare non riesce a completare l&#x27;handshake TCP con il server di origine entro il limite prestabilito (circa 15 secondi). A differenza del 521 in cui la connessione viene rifiutata subito, nel 522 i pacchetti TCP SYN inviati da Cloudflare cadono nel vuoto senza ricevere risposta TCP SYN-ACK.</p><p>Le cause frequenti sono:<br>- Routing di rete errato o congestione tra l&#x27;edge e il datacenter dell&#x27;origine<br>- Rate limiting a livello di kernel o regole di firewalling (come fail2ban o moduli Anti-DDoS del provider) che silenziosamente scartano i pacchetti provenienti dagli IP di Cloudflare<br>- Indirizzo IP di origine errato nei record DNS del pannello Cloudflare.</p><p>Controlla che i pacchetti SYN arrivino all&#x27;host analizzando il traffico con <code>tcpdump -ni any &#x27;tcp[tcpflags] &amp; tcp-syn != 0 and port 443&#x27;</code>.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/errore-522-cloudflare-connection-timed-out-risoluzione/index.html | fp:a139cfbd988f2548 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/errore-522-cloudflare-connection-timed-out-risoluzione/index.html | fp:c178f4f74dea3d4c | https://chat.fabriziosalmi.com/ -->

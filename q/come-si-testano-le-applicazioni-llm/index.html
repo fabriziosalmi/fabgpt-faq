@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/come-si-testano-le-applicazioni-llm/index.html | fp:407ef20bbbb7877b -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/come-si-testano-le-applicazioni-llm/index.html | fp:af5af445e91c4c26 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Il problema: l&#x27;output non è deterministico, il <code>assertEqual</code> classico non basta. La cassetta degli attrezzi:</p><ul><li><strong>separa il testabile</strong>: parsing, retrieval, tool, validazioni sono codice normale; test normali. Il modello va isolato dietro un&#x27;interfaccia, così i test d&#x27;integrazione girano anche con un <strong>mock</strong></li><li><strong>golden test sul non deterministico</strong>: il <a href="../come-valutare-le-risposte-di-un-llm/">golden set</a> gira in CI: metriche esatte dove l&#x27;output è strutturato, LLM-as-a-judge con rubrica dove è prosa, soglie che fanno fallire la build (&quot;correttezza &lt; 90% = rosso&quot;)</li><li><strong>test di regressione sui prompt</strong>: ogni modifica al prompt passa dal golden set <em>prima</em> del merge; i prompt sono codice, <a href="../come-scrivere-un-buon-prompt/">si trattano da codice</a></li><li><strong>test avversariali</strong>: input malformati, <a href="../cos-e-la-prompt-injection/">tentativi di injection</a>, casi limite; è il red teaming dei poveri, e trova sempre qualcosa</li></ul><p>Filosofia collaudata qui: <a href="../cos-e-fabgpt-come-funziona/">questo stesso sito</a> ha una batteria draconiana che blocca ogni modifica se una risposta canonica smette di matchare. Il principio è identico, deterministico o no.</p></div>
@@ -113,4 +113,4 @@
 <script src="../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/come-si-testano-le-applicazioni-llm/index.html | fp:407ef20bbbb7877b | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/come-si-testano-le-applicazioni-llm/index.html | fp:af5af445e91c4c26 | https://chat.fabriziosalmi.com/ -->

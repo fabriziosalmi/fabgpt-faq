@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/q/dns-not-resolving-triage-linux/index.html | fp:56f16f9cebaea4e4 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/q/dns-not-resolving-triage-linux/index.html | fp:cfb9bc29b681a149 -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
@@ -89,14 +89,14 @@
   <article>
     <div class="meta-line">
       <span class="meta-dot"></span>
-      <span>Verified runbook · EN</span>
+      <span>Runbook · EN</span>
       <span>·</span>
       <span>Strumenti e app</span>
       <span>·</span>
       <a href="../../../q/dns-non-risolve-triage/">Leggi in Italiano</a>
     </div>
     <h1 id="page-question">curl fails to resolve DNS while IP ping works: Linux DNS triage</h1>
-    <div class="answer" id="page-answer"><p>When <code>ping 1.1.1.1</code> succeeds but <code>curl https://example.com</code> fails with <code>Could not resolve host</code>, networking is up and <strong>DNS resolution is broken</strong>.</p><p><strong>Fast triage sequence:</strong></p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">BASH</span></span><button type="button" class="copy-code-btn" data-tip="Copy code to clipboard" aria-label="Copy code to clipboard"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-bash has-lines"><span class="cl">resolvectl status</span>
+    <div class="answer" id="page-answer"><p>When <code>ping 1.1.1.1</code> succeeds but <code>curl https://example.com</code> fails with <code>Could not resolve host</code>, networking is up and <strong>DNS resolution is broken</strong>.</p><p><strong>Fast triage sequence:</strong></p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span></span><span class="code-lang">BASH</span></span><button type="button" class="copy-code-btn" data-tip="Copy code to clipboard" aria-label="Copy code to clipboard"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-bash has-lines"><span class="cl">resolvectl status</span>
 <span class="cl">cat /etc/resolv.conf</span>
 <span class="cl"><span class="hl-kw">dig</span> @1.1.1.1 example.com +short</span></code></pre></div><ul><li>If <code>dig @1.1.1.1</code> works, the issue is your local stub resolver (<code>systemd-resolved</code>) or DHCP/NetworkManager overwriting <code>/etc/resolv.conf</code>.</li><li>Check <code>ls -la /etc/resolv.conf</code> (symlink vs static file) and configure DNS in Netplan / NetworkManager / <code>resolved.conf</code> rather than editing <code>/etc/resolv.conf</code> directly.</li></ul></div>
     <div class="qa-actions" style="margin-top:20px">
@@ -120,4 +120,4 @@
 <script src="../../../palette.js?v=8fe03708" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/q/dns-not-resolving-triage-linux/index.html | fp:56f16f9cebaea4e4 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/q/dns-not-resolving-triage-linux/index.html | fp:cfb9bc29b681a149 | https://chat.fabriziosalmi.com/ -->
