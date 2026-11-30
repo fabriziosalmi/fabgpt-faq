@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/linux-performance-storage/index.html | fp:cf9c1f5ac08cca40 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/linux-performance-storage/index.html | fp:675f9d1b5a8b5650 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
 <link rel="stylesheet" href="../../style.css?v=e94d6006">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come controllo le statistiche e l'efficienza della cache ZFS ARC?", "acceptedAnswer": {"@type": "Answer", "text": "arc_summary\nMostra dimensione della cache ARC in RAM, hit rate percentuale per metadata e data, e dimensione del target."}}, {"@type": "Question", "name": "Come leggo la salute e l'usura di un disco NVMe con nvme-cli?", "acceptedAnswer": {"@type": "Answer", "text": "nvme smart-log /dev/nvme0\nRiporta temperatura attuale, percentuale di usura (percentage used), blocchi riallocati e cicli di alimentazione."}}, {"@type": "Question", "name": "Come misuro la latenza e l'utilizzo dei dischi con iostat?", "acceptedAnswer": {"@type": "Answer", "text": "iostat -xz 1 5\nCampiona ogni secondo escludendo dischi inattivi (-z); metriche chiave: %util (saturazione) e r_await / w_await (latenza ms)."}}, {"@type": "Question", "name": "Come verifico l'algoritmo di congestione TCP attivo nel kernel?", "acceptedAnswer": {"@type": "Answer", "text": "sysctl net.ipv4.tcp_congestion_control\nVerifica se l'host sta usando BBR (Google Bottleneck Bandwidth and RTT) o il tradizionale Cubic."}}, {"@type": "Question", "name": "Come leggo la saturazione reale di CPU, RAM e I/O con Linux PSI (`/proc/pressure`)?", "acceptedAnswer": {"@type": "Answer", "text": "head /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io\nsome indica almeno un task in attesa, full indica stallo totale del sistema (valori avg10/avg60/avg300 in %)."}}, {"@type": "Question", "name": "Come interrogo direttamente un file Parquet locale o remoto via CLI con DuckDB?", "acceptedAnswer": {"@type": "Answer", "text": "duckdb -c \"SELECT COUNT(*), MIN(ts), MAX(ts) FROM 'events.parquet';\"\nLegge solo i metadati/colonne richiesti senza importare il file; supporta anche wildcard 'data/.parquet' e URL s3://."}}, {"@type": "Question", "name": "Come controllo salute, latenza di commit/apply degli OSD e stato PG su Ceph?", "acceptedAnswer": {"@type": "Answer", "text": "ceph -s && ceph osd perf\ncommit_latency_ms e apply_latency_ms oltre 10-20ms indicano SSD senza PLP o rete Ceph satura."}}, {"@type": "Question", "name": "Come monto una share NFSv4 con connessioni TCP multiple (`nconnect`) per massimizzare il throughput?", "acceptedAnswer": {"@type": "Answer", "text": "sudo mount -t nfs4 -o rw,hard,noatime,nconnect=4 10.10.20.5:/export/data /mnt/nfs\nnconnect=4 apre 4 connessioni TCP parallele verso il NAS; usa sempre hard per evitare corruzioni silenziose su timeout."}}, {"@type": "Question", "name": "Impostare TCP Keepalive Linux rapido (60s) contro connessioni half-open", "acceptedAnswer": {"@type": "Answer", "text": "sudo sysctl -w net.ipv4.tcp_keepalive_time=60 net.ipv4.tcp_keepalive_intvl=10 net.ipv4.tcp_keepalive_probes=6\nRiduce il rilevamento di peer morti o NAT drop da 2 ore (default Linux) a circa 2 minuti."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Comandi", "item": "https://chat.fabriziosalmi.com/comandi/"}, {"@type": "ListItem", "position": 3, "name": "Linux e Storage: tuning, NVMe e prestazioni", "item": "https://chat.fabriziosalmi.com/comandi/linux-performance-storage/"}]}]</script>
@@ -67,7 +67,7 @@
 <header class="topbar topbar-unified">
   <div class="brand-wrap">
     <a class="brand" href="../../">
-      <span class="brand-dot">F</span>
+      <span class="brand-dot"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span class="brand-name">FabGPT</span>
     </a>
     <details class="brand-switch">
@@ -181,4 +181,4 @@ document.addEventListener('click', function (e) {
 <script src="../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:comandi/linux-performance-storage/index.html | fp:cf9c1f5ac08cca40 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:comandi/linux-performance-storage/index.html | fp:675f9d1b5a8b5650 | https://chat.fabriziosalmi.com/ -->

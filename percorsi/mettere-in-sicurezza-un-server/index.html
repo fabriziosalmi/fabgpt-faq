@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:percorsi/mettere-in-sicurezza-un-server/index.html | fp:9d1452a2e6ff5c21 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:percorsi/mettere-in-sicurezza-un-server/index.html | fp:a46f2edefdaf5ea6 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
 <link rel="stylesheet" href="../../style.css?v=e94d6006">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Percorsi", "item": "https://chat.fabriziosalmi.com/percorsi/"}, {"@type": "ListItem", "position": 3, "name": "Mettere in sicurezza un server esposto", "item": "https://chat.fabriziosalmi.com/percorsi/mettere-in-sicurezza-un-server/"}]}, {"@context": "https://schema.org", "@type": "ItemList", "name": "Mettere in sicurezza un server esposto", "description": "Dodici tappe in ordine di impatto: dall'hardening iniziale alla checklist mensile che mantiene tutto vero.", "itemListOrder": "https://schema.org/ItemListOrderAscending", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Come si fa l'hardening di un server Linux appena installato?", "url": "https://chat.fabriziosalmi.com/q/hardening-server-linux/"}, {"@type": "ListItem", "position": 2, "name": "Come si mette in sicurezza SSH su un server esposto?", "url": "https://chat.fabriziosalmi.com/q/mettere-in-sicurezza-ssh/"}, {"@type": "ListItem", "position": 3, "name": "Come funzionano le chiavi SSH (e perché abbandonare le password)?", "url": "https://chat.fabriziosalmi.com/q/come-funzionano-le-chiavi-ssh/"}, {"@type": "ListItem", "position": 4, "name": "Come si imposta il firewall dell'host (tramite ufw o regole native nftables) secondo il principio di default deny su tutto il traffico?", "url": "https://chat.fabriziosalmi.com/q/configurare-firewall-host-default-deny-nftables-ufw/"}, {"@type": "ListItem", "position": 5, "name": "Fail2ban: cos'è e quali alternative esistono?", "url": "https://chat.fabriziosalmi.com/q/fail2ban-e-alternative/"}, {"@type": "ListItem", "position": 6, "name": "Come funziona Let's Encrypt e il protocollo ACME?", "url": "https://chat.fabriziosalmi.com/q/come-funziona-lets-encrypt-acme/"}, {"@type": "ListItem", "position": 7, "name": "Quali security header HTTP servono davvero?", "url": "https://chat.fabriziosalmi.com/q/quali-security-header-servono/"}, {"@type": "ListItem", "position": 8, "name": "Cos'è un WAF (Web Application Firewall) e a cosa serve?", "url": "https://chat.fabriziosalmi.com/q/cos-e-un-waf-web-application-firewall/"}, {"@type": "ListItem", "position": 9, "name": "Come si fa security logging fatto bene?", "url": "https://chat.fabriziosalmi.com/q/security-logging-fatto-bene/"}, {"@type": "ListItem", "position": 10, "name": "Come si fa un backup con la regola 3-2-1?", "url": "https://chat.fabriziosalmi.com/q/backup-3-2-1/"}, {"@type": "ListItem", "position": 11, "name": "Come si scrive un piano di disaster recovery minimo?", "url": "https://chat.fabriziosalmi.com/q/piano-di-disaster-recovery-minimo/"}, {"@type": "ListItem", "position": 12, "name": "Quale checklist di sicurezza periodica tiene in salute un server?", "url": "https://chat.fabriziosalmi.com/q/checklist-sicurezza-periodica-server/"}]}]</script>
@@ -67,7 +67,7 @@
 <header class="topbar topbar-unified">
   <div class="brand-wrap">
     <a class="brand" href="../../">
-      <span class="brand-dot">F</span>
+      <span class="brand-dot"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span class="brand-name">FabGPT</span>
     </a>
     <details class="brand-switch">
@@ -145,4 +145,4 @@
 <script src="../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:percorsi/mettere-in-sicurezza-un-server/index.html | fp:9d1452a2e6ff5c21 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:percorsi/mettere-in-sicurezza-un-server/index.html | fp:a46f2edefdaf5ea6 | https://chat.fabriziosalmi.com/ -->
