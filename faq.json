@@ -11771,7 +11771,8 @@
         "come-aggiungere-un-waf-a-caddy",
         "bloccare-bad-bot-nginx-apache-traefik-haproxy",
         "cos-e-wildbox-siem-soar-open-source",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "certmate-deploy-hooks-rinnovo-certificati"
       ]
     },
     {
@@ -11794,7 +11795,9 @@
         "caddy-feeds-blacklist-aggiornate",
         "cos-e-certmate-gestione-certificati-tls",
         "bloccare-bad-bot-nginx-apache-traefik-haproxy",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "caddy-waf-trusted-proxies-ip-reale-cloudflare",
+        "caddy-waf-errore-not-an-ordered-http-handler"
       ]
     },
     {
@@ -11851,7 +11854,8 @@
         "bloccare-bad-bot-nginx-apache-traefik-haproxy",
         "cos-e-zion-reverse-proxy-rust",
         "come-aggiungere-un-waf-a-caddy",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "wildbox-troubleshooting-avvio-compose-secrets"
       ]
     },
     {
@@ -27710,6 +27714,83 @@
         "github-social-preview-generator-offline-oklch-gspg",
         "txt2vst-16-archetipi-occam-guardrails-juce",
         "web-kick-madkick-170-bpm-webgl2-vj"
+      ]
+    },
+    {
+      "id": "repo-caddy-waf-trusted-proxies-real-ip",
+      "slug": "caddy-waf-trusted-proxies-ip-reale-cloudflare",
+      "question": "Come configurare trusted_proxies in caddy-waf per l'IP reale dietro Cloudflare?",
+      "vertical": "security",
+      "keywords": [
+        "trusted proxies caddy waf ip reale",
+        "caddy waf trusted proxies",
+        "client ip header cf connecting ip caddy waf",
+        "trusted proxies client ip reale dietro reverse proxy"
+      ],
+      "answers": [
+        "Per impostazione predefinita in `caddy-waf` la direttiva `trusted_proxies` e vuota: il WAF ignora `X-Forwarded-For` e `CF-Connecting-IP` (per impedire spoofing da client diretti) e vede l'IP del proxy o CDN.\n\n**1. Configura `trusted_proxies` e `client_ip_header`**\n```caddyfile\nwaf {\n    trusted_proxies <CDN_OR_PROXY_CIDRS>\n    client_ip_header CF-Connecting-IP\n}\n```\nIn alternativa, se usi le opzioni globali `trusted_proxies` di Caddy, imposta `client_ip_source caddy` dentro il blocco `waf`.\n\n**2. Cosa cambia nei controlli**\n- **Rate limit, GeoIP, ASN e regole `REMOTE_IP`**: usano l'IP client risolto.\n- **IP blacklist**: controlla sia il peer diretto sia ogni hop di `X-Forwarded-For`.\n- **IP whitelist**: controlla sempre e solo il peer TCP diretto, mai gli header."
+      ],
+      "suggest": [
+        "come-aggiungere-un-waf-a-caddy",
+        "caddy-waf-installazione-xcaddy-o-docker",
+        "cos-e-cloudflare-tunnel"
+      ]
+    },
+    {
+      "id": "repo-caddy-waf-order-waf-first-route",
+      "slug": "caddy-waf-errore-not-an-ordered-http-handler",
+      "question": "Perche caddy-waf da errore directive waf is not an ordered HTTP handler nel Caddyfile?",
+      "vertical": "security",
+      "keywords": [
+        "directive waf is not an ordered http handler",
+        "errore directive waf caddyfile",
+        "order waf first caddyfile",
+        "caddy waf route reverse proxy"
+      ],
+      "answers": [
+        "`waf` e una direttiva custom di `caddy-waf` e non fa parte dell'ordine standard degli HTTP handler di Caddy.\n\n**Soluzione 1 (consigliata per Caddyfile grandi): opzione globale `order waf first`**\n```caddyfile\n{\n    order waf first\n}\n\nexample.com {\n    waf {\n        rule_file rules.json\n        anomaly_threshold 20\n    }\n    reverse_proxy localhost:8080\n}\n```\n\n**Soluzione 2: blocco `route` esplicito**\nInserisci `waf` e `reverse_proxy` nello stesso blocco `route { ... }` per mantenere l'ordine letterale prima del backend.\n\n**Nota sicurezza:** usa sempre `caddy-waf >= v0.3.9` (le versioni precedenti avevano difetti sul percorso IP blacklist, tracciati in `GHSA-w6gv-76q4-prqg`)."
+      ],
+      "suggest": [
+        "caddy-waf-trusted-proxies-ip-reale-cloudflare",
+        "come-aggiungere-un-waf-a-caddy"
+      ]
+    },
+    {
+      "id": "repo-wildbox-troubleshooting-compose-secrets",
+      "slug": "wildbox-troubleshooting-avvio-compose-secrets",
+      "question": "Perche Wildbox da errore API key contains weak pattern o rifiuta override in prod?",
+      "vertical": "security",
+      "keywords": [
+        "wildbox api key contains weak pattern",
+        "wildbox troubleshooting compose secrets",
+        "wildbox make start wait health",
+        "rifiuta override in prod wildbox"
+      ],
+      "answers": [
+        "I tre blocchi piu frequenti all'avvio di **Wildbox** dipendono da `.env`, versione di Docker Compose o healthcheck:\n\n**1. Variabili mancanti o `API_KEY` debole (`is required` / `weak pattern`)**\nNon scrivere i segreti a mano (alcuni servizi rifiutano chiavi con pattern deboli come `abc` o `123`). Genera e valida il `.env`:\n```bash\nmake generate-secrets\nmake validate-secrets\n```\n\n**2. `make start-prod` rifiuta `docker-compose.prod.yml`**\nL'overlay di produzione usa il tag YAML `!override`, che richiede **Docker Compose >= 2.24.4** (`docker compose version`).\n\n**3. Servizi non ancora pronti dopo `make start`**\n`make start` attende solo 15s fissi. Per aspettare gli healthcheck reali e verificarli tutti:\n```bash\ndocker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait\nmake health\n```"
+      ],
+      "suggest": [
+        "wildbox-deploy-docker-backup-restore",
+        "cos-e-wildbox-siem-soar-open-source"
+      ]
+    },
+    {
+      "id": "repo-certmate-deploy-hooks",
+      "slug": "certmate-deploy-hooks-rinnovo-certificati",
+      "question": "Come configurare i CertMate deploy hooks dopo emissione, rinnovo o revoca?",
+      "vertical": "security",
+      "keywords": [
+        "certmate deploy hooks",
+        "deploy hooks dopo emissione",
+        "certmate global hooks post rinnovo",
+        "certmate on events created renewed revoked"
+      ],
+      "answers": [
+        "I **deploy hooks** di CertMate eseguono un comando shell (`sh -c`, max 1024 caratteri, timeout default 30s) subito dopo `created`, `renewed` o `revoked`.\n\n**Regole operative principali:**\n- `global_hooks` in `deploy_hooks`: scattano per tutti i domini.\n- `on_events`: salvando da UI imposta di default `[\"created\", \"renewed\"]`. L'evento `revoked` va abilitato esplicitamente e scatta solo per i certificati client (`POST /api/client-certs/<id>/revoke`), impostando `CERTMATE_DOMAIN`.\n- `window`: opzionale per limitare l'esecuzione automatica a una finestra di manutenzione.\n- **Test manuale:** puoi testare qualsiasi hook via `POST /api/deploy/test/<id>` anche se `enabled: false`."
+      ],
+      "suggest": [
+        "certmate-avvio-rapido-docker",
+        "cos-e-certmate-gestione-certificati-tls"
       ]
     }
   ],

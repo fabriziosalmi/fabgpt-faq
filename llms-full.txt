@@ -4849,6 +4849,88 @@ https://chat.fabriziosalmi.com/q/awesome-compliance-as-code-catalogo-oscal-sbom-
 
 Awesome Compliance-as-Code (awesome-compliance-as-code) è un catalogo curato di specifiche open-source, motori di policy e verificatori automatizzabili con una regola secca di inclusione: se un requisito non è validabile via CLI, interrogabile via API o applicabile in CI/CD, non entra nella lista.
 
+## Come configurare trusted_proxies in caddy-waf per l'IP reale dietro Cloudflare?
+https://chat.fabriziosalmi.com/q/caddy-waf-trusted-proxies-ip-reale-cloudflare/
+
+Per impostazione predefinita in caddy-waf la direttiva trusted_proxies e vuota: il WAF ignora X-Forwarded-For e CF-Connecting-IP (per impedire spoofing da client diretti) e vede l'IP del proxy o CDN.
+
+1. Configura trusted_proxies e client_ip_header
+
+```caddyfile
+waf {
+    trusted_proxies <CDN_OR_PROXY_CIDRS>
+    client_ip_header CF-Connecting-IP
+}
+```
+
+In alternativa, se usi le opzioni globali trusted_proxies di Caddy, imposta client_ip_source caddy dentro il blocco waf.
+
+2. Cosa cambia nei controlli
+- Rate limit, GeoIP, ASN e regole REMOTE_IP: usano l'IP client risolto.
+- IP blacklist: controlla sia il peer diretto sia ogni hop di X-Forwarded-For.
+- IP whitelist: controlla sempre e solo il peer TCP diretto, mai gli header.
+
+## Perche caddy-waf da errore directive waf is not an ordered HTTP handler nel Caddyfile?
+https://chat.fabriziosalmi.com/q/caddy-waf-errore-not-an-ordered-http-handler/
+
+waf e una direttiva custom di caddy-waf e non fa parte dell'ordine standard degli HTTP handler di Caddy.
+
+Soluzione 1 (consigliata per Caddyfile grandi): opzione globale order waf first
+
+```caddyfile
+{
+    order waf first
+}
+
+example.com {
+    waf {
+        rule_file rules.json
+        anomaly_threshold 20
+    }
+    reverse_proxy localhost:8080
+}
+```
+
+Soluzione 2: blocco route esplicito
+Inserisci waf e reverse_proxy nello stesso blocco route { ... } per mantenere l'ordine letterale prima del backend.
+
+Nota sicurezza: usa sempre caddy-waf >= v0.3.9 (le versioni precedenti avevano difetti sul percorso IP blacklist, tracciati in GHSA-w6gv-76q4-prqg).
+
+## Perche Wildbox da errore API key contains weak pattern o rifiuta override in prod?
+https://chat.fabriziosalmi.com/q/wildbox-troubleshooting-avvio-compose-secrets/
+
+I tre blocchi piu frequenti all'avvio di Wildbox dipendono da .env, versione di Docker Compose o healthcheck:
+
+1. Variabili mancanti o API_KEY debole (is required / weak pattern)
+Non scrivere i segreti a mano (alcuni servizi rifiutano chiavi con pattern deboli come abc o 123). Genera e valida il .env:
+
+```bash
+make generate-secrets
+make validate-secrets
+```
+
+2. make start-prod rifiuta docker-compose.prod.yml
+L'overlay di produzione usa il tag YAML !override, che richiede Docker Compose >= 2.24.4 (docker compose version).
+
+3. Servizi non ancora pronti dopo make start
+make start attende solo 15s fissi. Per aspettare gli healthcheck reali e verificarli tutti:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
+make health
+```
+
+## Come configurare i CertMate deploy hooks dopo emissione, rinnovo o revoca?
+https://chat.fabriziosalmi.com/q/certmate-deploy-hooks-rinnovo-certificati/
+
+I deploy hooks di CertMate eseguono un comando shell (sh -c, max 1024 caratteri, timeout default 30s) subito dopo created, renewed o revoked.
+
+Regole operative principali:
+- global_hooks in deploy_hooks: scattano per tutti i domini.
+- on_events: salvando da UI imposta di default ["created", "renewed"]. L'evento revoked va abilitato esplicitamente e scatta solo per i certificati client (POST /api/client-certs/<id>/revoke), impostando CERTMATE_DOMAIN.
+- window: opzionale per limitare l'esecuzione automatica a una finestra di manutenzione.
+- Test manuale: puoi testare qualsiasi hook via POST /api/deploy/test/<id> anche se enabled: false.
+
 # AI e LLM
 
 ## Cos'è la prompt injection e come ci si difende?

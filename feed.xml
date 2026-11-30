@@ -8,6 +8,30 @@
   <language>it-IT</language>
   <lastBuildDate>Sat, 28 Nov 2026 12:00:00 +0000</lastBuildDate>
   <item>
+    <title>Come configurare i CertMate deploy hooks dopo emissione, rinnovo o revoca?</title>
+    <link>https://chat.fabriziosalmi.com/q/certmate-deploy-hooks-rinnovo-certificati/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-deploy-hooks-rinnovo-certificati/</guid>
+    <description>I deploy hooks di CertMate eseguono un comando shell (sh -c, max 1024 caratteri, timeout default 30s) subito dopo created, renewed o revoked. Regole operative principali: global_hooks in deploy_hooks: scattano per tutti i domini. on_events: salvando da UI imposta di default [&quot;created&quot;, &quot;renewed&quot;]. L&#x27;evento revoked va a</description>
+  </item>
+  <item>
+    <title>Perche Wildbox da errore API key contains weak pattern o rifiuta override in prod?</title>
+    <link>https://chat.fabriziosalmi.com/q/wildbox-troubleshooting-avvio-compose-secrets/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/wildbox-troubleshooting-avvio-compose-secrets/</guid>
+    <description>I tre blocchi piu frequenti all&#x27;avvio di Wildbox dipendono da .env, versione di Docker Compose o healthcheck: 1. Variabili mancanti o API_KEY debole (is required / weak pattern) Non scrivere i segreti a mano (alcuni servizi rifiutano chiavi con pattern deboli come abc o 123). Genera e valida il .env: make generate-secr</description>
+  </item>
+  <item>
+    <title>Perche caddy-waf da errore directive waf is not an ordered HTTP handler nel Caddyfile?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-waf-errore-not-an-ordered-http-handler/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-errore-not-an-ordered-http-handler/</guid>
+    <description>waf e una direttiva custom di caddy-waf e non fa parte dell&#x27;ordine standard degli HTTP handler di Caddy. Soluzione 1 (consigliata per Caddyfile grandi): opzione globale order waf first { order waf first } example.com { waf { rule_file rules.json anomaly_threshold 20 } reverse_proxy localhost:8080 } Soluzione 2: blocco </description>
+  </item>
+  <item>
+    <title>Come configurare trusted_proxies in caddy-waf per l&#x27;IP reale dietro Cloudflare?</title>
+    <link>https://chat.fabriziosalmi.com/q/caddy-waf-trusted-proxies-ip-reale-cloudflare/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-waf-trusted-proxies-ip-reale-cloudflare/</guid>
+    <description>Per impostazione predefinita in caddy-waf la direttiva trusted_proxies e vuota: il WAF ignora X-Forwarded-For e CF-Connecting-IP (per impedire spoofing da client diretti) e vede l&#x27;IP del proxy o CDN. 1. Configura trusted_proxies e client_ip_header waf { trusted_proxies &lt;CDN_OR_PROXY_CIDRS&gt; client_ip_header CF-Connectin</description>
+  </item>
+  <item>
     <title>Come funziona la groovebox VST3/AU OldSchoolBox (8 voci procedurali JUCE 7, emulazione 303, AUTO Mode e uscita MIDI)?</title>
     <link>https://chat.fabriziosalmi.com/q/oldschoolbox-groovebox-vst3-au-8-voci-auto-mode/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/oldschoolbox-groovebox-vst3-au-8-voci-auto-mode/</guid>
@@ -222,30 +246,6 @@
     <link>https://chat.fabriziosalmi.com/q/security-audit-cli-macchina-stati-hard-gate-mcp/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/security-audit-cli-macchina-stati-hard-gate-mcp/</guid>
     <description>security-audit-cli (sec-audit) è un singolo binario Go 1.24+ (solo standard library, zero dipendenze esterne) che trasforma un audit di sicurezza eseguito da agenti AI in una macchina a stati a 6 fasi con hard gate su disco: gli agenti propongono, il binario decide. Ogni citazione file:line viene aperta con os.OpenRoot</description>
-  </item>
-  <item>
-    <title>Come funziona scanprivacy per audit passivi GDPR, ePrivacy e AI Act con evidence digest, SARIF e cosign?</title>
-    <link>https://chat.fabriziosalmi.com/q/scanprivacy-audit-gdpr-eprivacy-sarif-attestation/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/scanprivacy-audit-gdpr-eprivacy-sarif-attestation/</guid>
-    <description>scanprivacy è un motore deterministico (CLI e HTTP API su scanprivacy serve) per osservazione passiva di conformità GDPR, ePrivacy e AI Act: dato un URL, visita il sito come primo visitatore tramite Chromium (scanprivacy install-browser obbligatorio dopo l&#x27;installazione), confronta ciò che la privacy policy dichiara co</description>
-  </item>
-  <item>
-    <title>Come funziona proxmox-lxc-autoscale-ml con IsolationForest, tre servizi systemd e pct set senza riavvio?</title>
-    <link>https://chat.fabriziosalmi.com/q/proxmox-lxc-autoscale-ml-isolationforest-pct-systemd/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-lxc-autoscale-ml-isolationforest-pct-systemd/</guid>
-    <description>proxmox-lxc-autoscale-ml scala CPU e RAM dei container LXC su Proxmox VE 8 (Debian 12, Python 3.11-3.13) tramite pct set senza riavviare i container, usando tre servizi systemd disaccoppiati che condividono solo /var/log/lxc_metrics.json: lxc_monitor.service raccoglie le metriche via pct exec (mantenendo gli ultimi 100</description>
-  </item>
-  <item>
-    <title>Come funziona pdf-ocr con Flask, Poppler, Tesseract e quali limiti di sicurezza ha in Docker?</title>
-    <link>https://chat.fabriziosalmi.com/q/pdf-ocr-flask-tesseract-poppler-docker-hardening/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/pdf-ocr-flask-tesseract-poppler-docker-hardening/</guid>
-    <description>pdf-ocr è una web app Flask single-module (app.py, porta 8011, Python 3.11+) che converte PDF scansionati in DOCX, TXT, Markdown o HTML seguendo la pipeline PDF -&gt; Poppler (PNG) -&gt; motore OCR -&gt; testo. Supporta Tesseract di default e opzionalmente EasyOCR, PyOCR e PaddleOCR 2.x (pinnato sotto 3.0 per compatibilità API)</description>
-  </item>
-  <item>
-    <title>Come genera e distribuisce regole WAF nginx-waf-ai con Isolation Forest, Random Forest e SSH rollback?</title>
-    <link>https://chat.fabriziosalmi.com/q/nginx-waf-ai-isolation-forest-regole-ssh/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/nginx-waf-ai-isolation-forest-regole-ssh/</guid>
-    <description>nginx-waf-ai è una pipeline Python 3.10+ (FastAPI + Redis + scikit-learn) che raccoglie richieste HTTP dai nodi nginx (src/traffic_collector.py), rileva minacce combinando Isolation Forest (anomalie non supervisionate) e Random Forest (classificazione di SQLi, XSS e brute force in src/ml_engine.py), genera regole nginx</description>
   </item>
 </channel>
 </rss>
