@@ -1125,6 +1125,50 @@ try {
     'Phase 4 Concept->Config bridge: "Cos\'è un WAF?" -> "come lo configuro?" bridges to config without fallback',
     JSON.stringify(rCfgBridge));
 
+  await go('/', 'obsidian', 1280);
+  await ev(`(() => {
+    const form = document.getElementById('composer-form');
+    const inp = form.querySelector('textarea');
+    inp.value = 'how to check if my password was leaked?';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(600);
+  const rEnMed = await ev(`(() => {
+    const bots = [...document.querySelectorAll('.msg-bot .body')];
+    const last = bots[bots.length - 1]?.innerText || '';
+    const enTools = [...document.querySelectorAll('.entity-lenses a.lens-pill')].map(a => a.getAttribute('href') || '');
+    return {
+      hasNote: /English note:/i.test(last),
+      enToolLinks: enTools.filter(h => h.startsWith('en/tools/')).length,
+    };
+  })()`);
+  check(rEnMed.hasNote && rEnMed.enToolLinks >= 1,
+    'Phase 5 EN mediation & EN lenses: EN query on IT-only entry shows English note + en/tools/ pills',
+    JSON.stringify(rEnMed));
+
+  await ev(`(() => {
+    const form = document.getElementById('composer-form');
+    const inp = form.querySelector('textarea');
+    inp.value = 'what is a waf?';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(500);
+  await ev(`(() => {
+    const form = document.getElementById('composer-form');
+    const inp = form.querySelector('textarea');
+    inp.value = 'commands';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(400);
+  const rEnAct = await ev(`(() => {
+    const bots = [...document.querySelectorAll('.msg-bot .body')];
+    const last = bots[bots.length - 1]?.innerText || '';
+    return { notFallback: !/Nessuna voce verificata|No verified match/i.test(last), len: last.length };
+  })()`);
+  check(rEnAct.notFallback && rEnAct.len > 30,
+    'Phase 5 EN dialogue acts: "what is a waf?" -> "commands" resolves context act without fallback',
+    JSON.stringify(rEnAct));
+
   ws.close();
 } finally {
   chrome.kill();
