@@ -1073,6 +1073,58 @@ try {
   check(rDeep.notStuck && rDeep.len > 40,
     'Phase 3 approfondisci ac==1: advances to connected graph node instead of st-approfondisci', JSON.stringify(rDeep));
 
+  await ev(`(() => {
+    const form = document.getElementById('composer-form');
+    const inp = form.querySelector('textarea');
+    inp.value = 'porta 443';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(300);
+  await ev(`(() => {
+    const form = document.getElementById('composer-form');
+    const inp = form.querySelector('textarea');
+    inp.value = 'e la 80?';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(300);
+  const rFpCarry = await ev(`(() => {
+    const bots = [...document.querySelectorAll('.msg-bot .body')];
+    const last = bots[bots.length - 1]?.innerText || '';
+    const wmChips = [...document.querySelectorAll('#wm-bar .wm-chip')].map(c => c.textContent);
+    document.querySelector('#wm-bar .wm-x')?.click();
+    const afterClear = document.querySelectorAll('#wm-bar .wm-chip').length;
+    return { hasHttp80: /80\\b.*HTTP/i.test(last), wmCount: wmChips.length, cleared: afterClear < wmChips.length, last: last.slice(0, 100) };
+  })()`);
+  check(rFpCarry.hasHttp80 && rFpCarry.wmCount >= 1 && rFpCarry.cleared,
+    'Phase 4 fp/* carry-over & Working Memory: "porta 443" -> "e la 80?" resolves HTTP 80 + removable #wm-bar chips',
+    JSON.stringify(rFpCarry));
+
+  await ev(`(() => {
+    const form = document.getElementById('composer-form');
+    const inp = form.querySelector('textarea');
+    inp.value = 'Cos\\x27è un WAF?';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(500);
+  await ev(`(() => {
+    const form = document.getElementById('composer-form');
+    const inp = form.querySelector('textarea');
+    inp.value = 'come lo configuro?';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(500);
+  const rCfgBridge = await ev(`(() => {
+    const bots = [...document.querySelectorAll('.msg-bot .body')];
+    const last = bots[bots.length - 1]?.innerText || '';
+    return {
+      notFallback: !/Nessuna voce verificata/i.test(last),
+      hasConfigContent: /(caddy|waf|regole|config|rate)/i.test(last),
+    };
+  })()`);
+  check(rCfgBridge.notFallback && rCfgBridge.hasConfigContent,
+    'Phase 4 Concept->Config bridge: "Cos\'è un WAF?" -> "come lo configuro?" bridges to config without fallback',
+    JSON.stringify(rCfgBridge));
+
   ws.close();
 } finally {
   chrome.kill();

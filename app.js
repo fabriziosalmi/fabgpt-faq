@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:cface32e073b6a0a */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:feac470be61acf45 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -910,18 +910,119 @@
   };
 
   let injAttempts = 0;
+  let lastFpKind = null;
+  let lastFpVal = null;
+  const workingMem = { stack: null, fpKind: null, fpVal: null };
+  const STACK_LIST = [
+    ['Proxmox', /\b(proxmox|pve|lxc|pbs)\b/i],
+    ['Docker', /\b(docker|compose|container)\b/i],
+    ['Caddy', /\b(caddy|caddyfile)\b/i],
+    ['Cloudflare', /\b(cloudflare|tunnel|522)\b/i],
+    ['Nginx', /\bnginx\b/i],
+    ['ZFS', /\b(zfs|openzfs|raidz)\b/i],
+    ['Kubernetes', /\b(kubernetes|k8s|kubectl)\b/i],
+    ['Tailscale', /\btailscale\b/i],
+    ['WireGuard', /\bwireguard\b/i],
+    ['PostgreSQL', /\b(postgres|postgresql)\b/i],
+    ['SSH', /\b(ssh|sshd|openssh)\b/i],
+    ['WAF', /\bwaf\b/i],
+  ];
+
+  function renderWorkingMem() {
+    if (!formEl || !formEl.parentNode) return;
+    let bar = document.getElementById('wm-bar');
+    const items = [];
+    if (workingMem.stack) items.push({ key: 'stack', label: 'Stack: ' + workingMem.stack });
+    if (workingMem.fpKind && workingMem.fpVal) {
+      items.push({ key: 'fp', label: workingMem.fpKind.toUpperCase() + ': ' + workingMem.fpVal });
+    }
+    if (!items.length) {
+      if (bar) { bar.innerHTML = ''; bar.hidden = true; }
+      return;
+    }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'wm-bar';
+      bar.className = 'wm-bar';
+      bar.setAttribute('aria-label', 'Memoria di sessione');
+      formEl.parentNode.insertBefore(bar, formEl);
+    }
+    bar.hidden = false;
+    bar.innerHTML = '<span class="wm-lbl">Contesto:</span>';
+    for (const it of items) {
+      const chip = document.createElement('span');
+      chip.className = 'wm-chip';
+      chip.textContent = it.label;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wm-x';
+      btn.setAttribute('aria-label', 'Rimuovi ' + it.label);
+      btn.textContent = '×';
+      btn.addEventListener('click', () => {
+        if (it.key === 'stack') workingMem.stack = null;
+        if (it.key === 'fp') {
+          workingMem.fpKind = null;
+          workingMem.fpVal = null;
+          lastFpKind = null;
+          lastFpVal = null;
+        }
+        renderWorkingMem();
+      });
+      chip.appendChild(btn);
+      bar.appendChild(chip);
+    }
+  }
+
+  function updateWorkingMemFromEntry(entry) {
+    if (!entry || (!entry.slug && entry.kind !== 'command')) return;
+    const hay = (entry.id || '') + ' ' + (entry.question || '');
+    for (const [name, rx] of STACK_LIST) {
+      if (rx.test(hay)) {
+        workingMem.stack = name;
+        renderWorkingMem();
+        return;
+      }
+    }
+  }
 
   function tryFastPath(text) {
     if (typeof FabTools === 'undefined') return null;
     const uiLang = document.documentElement.dataset.lang || document.documentElement.lang || 'it';
-    const hit = FabTools.detect(text, {
+    const opts = {
       ports: PORTS,
       injAttempts: injAttempts,
       lang: uiLang === 'en' ? 'en' : undefined,
       subnetSuggest: TOOL_SUGGEST.subnet, cronSuggest: TOOL_SUGGEST.cron,
       chmodSuggest: TOOL_SUGGEST.chmod, jwtSuggest: TOOL_SUGGEST.jwt,
       epochSuggest: TOOL_SUGGEST.epoch, datetimeSuggest: TOOL_SUGGEST.datetime,
-    });
+    };
+    let hit = FabTools.detect(text, opts);
+    if (!hit && lastFpKind) {
+      const clean = text.trim();
+      let synth = null;
+      if (lastFpKind === 'port') {
+        const m = clean.match(/^(?:e\s+(?:la|il|porta|su)?\s*)?(\d{1,5})\s*\??$/i);
+        if (m && +m[1] >= 1 && +m[1] <= 65535) synth = 'porta ' + m[1];
+      } else if (lastFpKind === 'chmod') {
+        const m = clean.match(/^(?:e\s+(?:il|con)?\s*)?([0-7]{3,4})\s*\??$/i);
+        if (m) synth = 'chmod ' + m[1];
+      } else if (lastFpKind === 'http') {
+        const m = clean.match(/^(?:e\s+(?:il|errore|codice)?\s*)?([1-5]\d{2})\s*\??$/i);
+        if (m) synth = 'http ' + m[1];
+      } else if (lastFpKind === 'subnet' && lastFpVal) {
+        const m = clean.match(/^(?:e\s+(?:in|con|su)?\s*)?(\/\d{1,2})\s*\??$/i);
+        const ip = lastFpVal.match(/\d{1,3}(?:\.\d{1,3}){3}/);
+        if (m && ip) synth = ip[0] + m[1];
+      }
+      if (synth) hit = FabTools.detect(synth, opts);
+    }
+    if (hit) {
+      lastFpKind = hit.kind;
+      lastFpVal = text.trim().slice(0, 32);
+      workingMem.fpKind = hit.kind;
+      workingMem.fpVal = (hit.label || lastFpVal).replace(/^[^:]+:\s*/, '').slice(0, 28);
+      renderWorkingMem();
+    }
     return hit || null;
   }
 
@@ -1408,6 +1509,32 @@
         return;
       }
     }
+    // Concept -> Configuration bridge (Phase 4): "come lo configuro?" on active thread
+    if (ctxEntry && /^(?:e\s+)?come\s+(?:lo|la|li|le|si)\s+(?:configur[oi]|impost[oi]|attiv[oi]|install[oi]|us[oi]|avvi[oi])\b|^esempio\s+di\s+configurazione|^come\s+configurarl[oa]/i.test(text.trim())) {
+      const gCmd = DB && DB.graph && DB.graph[ctxEntry.id] && DB.graph[ctxEntry.id].cmd && DB.graph[ctxEntry.id].cmd[0];
+      const relCard = (gCmd && COMMANDS.find(c => c.id === gCmd.id))
+        || (ctxEntry.slug && COMMANDS.find(c => (c.related || []).includes(ctxEntry.slug)));
+      if (relCard) {
+        const ce = cardEntry(relCard);
+        setCtx(ce);
+        updateWorkingMemFromEntry(ce);
+        crumbForEntry(ce);
+        streamAnswer(pickAnswer(ce), null, ce.suggest, null, ce.question, layerLabelFor(ce));
+        return;
+      }
+      const cfgSuggest = (ctxEntry.suggest || [])
+        .map(s => bySlug[s])
+        .find(e => e && /(config|install|guida|caddyfile|setup|waf|hardening)/i.test(e.slug));
+      if (cfgSuggest) {
+        await Promise.all([ensureAnswers(cfgSuggest), ensureVisuals()]);
+        askedSlugs.add(cfgSuggest.slug);
+        setCtx(cfgSuggest);
+        updateWorkingMemFromEntry(cfgSuggest);
+        crumbForEntry(cfgSuggest);
+        streamAnswer(pickAnswer(cfgSuggest), null, cfgSuggest.suggest, cfgSuggest.id, cfgSuggest.question, layerLabelFor(cfgSuggest));
+        return;
+      }
+    }
     await ensureGround();
     let entry = match(text);
     // "approfondisci" on an active thread: serve the next answer variant of
@@ -1444,6 +1571,7 @@
     if (entry && (entry.slug || entry.kind === 'command' || entry.kind === 'ground')) {
       if (entry.slug) askedSlugs.add(entry.slug);
       setCtx(entry);                                // cards and ground carry context too
+      updateWorkingMemFromEntry(entry);
     }
     if (enEntry) updateCrumb('entry', enEntry.question, 'en/q/' + enEntry.slug + '/');
     else crumbForEntry(entry);
@@ -2029,4 +2157,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:cface32e073b6a0a | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:feac470be61acf45 | https://chat.fabriziosalmi.com/ */
