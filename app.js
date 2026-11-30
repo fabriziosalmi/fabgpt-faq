@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:86fb58c0b8631441 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:cface32e073b6a0a */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -222,7 +222,27 @@
       }
     } else if (act === 'perche') {
       const n = ctx.answers.length;
-      if (n < 2) return null;
+      if (n < 2) {
+        const nxtSlug = (ctx.suggest || []).find(s => bySlug[s] && !askedSlugs.has(s));
+        if (nxtSlug) {
+          const nxt = bySlug[nxtSlug];
+          await Promise.all([ensureAnswers(nxt), ensureVisuals()]);
+          if (!(nxt.id in answerCursor)) answerCursor[nxt.id] = 0;
+          servedCount[nxt.id] = (servedCount[nxt.id] || 0) + 1;
+          lastEntryId = nxt.id;
+          askedSlugs.add(nxt.slug);
+          setCtx(nxt);
+          return { entry: nxt, answer: fill(T.dopo, { prev: q }) + nxt.answers[0], suggest: nxt.suggest };
+        }
+        const relCmd = slug ? COMMANDS.find(c => (c.related || []).includes(slug)) : null;
+        if (relCmd) {
+          const ce = cardEntry(relCmd);
+          lastEntryId = ce.id;
+          setCtx(ce);
+          return { entry: ce, answer: fill(T.esempioCard, { q }) + ce.answers[0], suggest: ce.suggest };
+        }
+        return null;
+      }
       idx = (idx + 1) % n;
       answerCursor[ctx.id] = idx;
       ans = T.perche + ctx.answers[idx];
@@ -689,6 +709,60 @@
     }
     // Instant <1ms deterministic render (zero fake word-by-word streaming)
     target.innerHTML = renderMd(text);
+    const gNode = diagramId && DB && DB.graph && DB.graph[diagramId];
+    if (gNode && (gNode.tool || gNode.cmd || gNode.diag || gNode.repo)) {
+      const lenses = document.createElement('div');
+      lenses.className = 'entity-lenses';
+      const meta = (DB && DB.graph_meta) || {};
+      const isEn = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en';
+      const tPrefix = isEn ? 'en/tools/' : 'tools/';
+      const pills = [];
+      for (const ts of (gNode.tool || []).slice(0, 2)) {
+        const lbl = (meta.tools && meta.tools[ts]) || ts;
+        const a = document.createElement('a');
+        a.className = 'lens-pill lens-tool';
+        a.href = tPrefix + ts + '/';
+        a.textContent = 'Tool: ' + lbl + ' ↗';
+        pills.push(a);
+      }
+      if (gNode.cmd && gNode.cmd.length) {
+        const c0 = gNode.cmd[0];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lens-pill lens-cmd';
+        b.textContent = 'Comando: ' + formatChipLabel(c0.q);
+        b.addEventListener('click', () => ask('comando ' + c0.q));
+        pills.push(b);
+      }
+      if (gNode.diag) {
+        const dlbl = (meta.diag && meta.diag[gNode.diag]) || 'Diagnostica guidata';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lens-pill lens-diag';
+        b.textContent = dlbl + ' →';
+        b.addEventListener('click', () => ask('diagnostica guidata'));
+        pills.push(b);
+      }
+      if (gNode.repo && DB && DB.entries) {
+        const re = DB.entries.find(x => x.id === gNode.repo);
+        if (re) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'lens-pill lens-repo';
+          b.textContent = 'Repo OSS: ' + gNode.repo;
+          b.addEventListener('click', () => ask(re.question));
+          pills.push(b);
+        }
+      }
+      if (pills.length) {
+        const k = document.createElement('span');
+        k.className = 'lens-kicker';
+        k.textContent = isEn ? 'Operational lenses' : 'Lenti operative';
+        lenses.appendChild(k);
+        for (const p of pills.slice(0, 4)) lenses.appendChild(p);
+        contentEl.appendChild(lenses);
+      }
+    }
     window.dispatchEvent(new CustomEvent('fabgpt:turn', {
       detail: { vertical: document.documentElement.dataset.vert || 'default', layer: layerLabel || '' }
     }));
@@ -1955,4 +2029,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:86fb58c0b8631441 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:cface32e073b6a0a | https://chat.fabriziosalmi.com/ */

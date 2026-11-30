@@ -134,6 +134,28 @@ def main() -> int:
     print(f"{'PASS' if not kw_bad else 'FAIL'}  DUP7 keyword hygiene: {len(kw_bad)} bloated keywords")
     ok &= not kw_bad
 
+    # 7. Unified Entity Graph integrity (Phase 3)
+    idx = json.loads((ROOT / "faq-index.json").read_text(encoding="utf-8"))
+    graph = idx.get("graph", {})
+    cmd_ids = {c["id"] for c in cmd["cards"]}
+    faq_ids = {e["id"] for e in faq["entries"]}
+    g_bad = []
+    if len(graph) < 400:
+        g_bad.append(f"entity graph too sparse: {len(graph)} nodes (< 400)")
+    for nid, node in graph.items():
+        for ts in node.get("tool", []):
+            if not (ROOT / "tools" / ts / "index.html").exists():
+                g_bad.append(f"{nid}: missing tool page tools/{ts}/index.html")
+        for cobj in node.get("cmd", []):
+            if cobj.get("id") not in cmd_ids:
+                g_bad.append(f"{nid}: missing command {cobj.get('id')}")
+        if node.get("repo") and node["repo"] not in faq_ids:
+            g_bad.append(f"{nid}: missing repo entry {node['repo']}")
+    for r in g_bad[:10]:
+        print(f"  DUP8 graph: {r}")
+    print(f"{'PASS' if not g_bad else 'FAIL'}  DUP8 entity graph: {len(graph)} nodes, {len(g_bad)} broken edges")
+    ok &= not g_bad
+
     print("DEDUPCHECK:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 

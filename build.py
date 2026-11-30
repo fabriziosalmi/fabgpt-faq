@@ -3869,6 +3869,74 @@ def build() -> None:
     grd_raw = json.loads(grd_path.read_text(encoding="utf-8")) if grd_path.exists() else []
     grd_entries = grd_raw.get("entries", []) if isinstance(grd_raw, dict) else grd_raw
     sem_data = build_static_embeddings(entries, cmds_cards, grd_entries)
+
+    # --- Unified Entity Graph (Phase 3): FAQ/ground <-> commands, tools, diagnostics, OSS repos ---
+    TOOL_RULES = [
+        ("verifica-csp", "Verifica CSP", ("csp", "content security policy", "strict-dynamic", "nonce")),
+        ("verifica-spf-dmarc", "Verifica SPF & DMARC", ("spf", "dmarc", "dkim", "email-routing", "email-spoofing", "deliverability")),
+        ("verifica-caa-mta-sts", "Verifica CAA & MTA-STS", ("caa", "mta-sts", "tls-rpt", "dane")),
+        ("acme-dns-01", "ACME DNS-01", ("acme", "dns-01", "certbot", "wildcard")),
+        ("calcolatore-rinnovo-47-giorni", "Rinnovo 47 giorni", ("47 giorni", "47-day", "ari", "sc-081")),
+        ("decoder-certificato-pem", "Decoder PEM/X.509", ("pem", "x509", "certificato", "tls", "ssl", "chain", "san")),
+        ("decodifica-jwt", "Decoder JWT", ("jwt", "json web token", "jwk", "alg none")),
+        ("tester-regex", "Tester Regex", ("regex", "espressioni regolari", "redos")),
+        ("spiega-cron", "Spiega Cron", ("cron", "crontab", "systemd timer")),
+        ("calcolatore-subnet", "Calcolatore Subnet", ("subnet", "cidr", "netmask", "vlan", "ip")),
+        ("calcolatore-ipv6", "Normalizzatore IPv6", ("ipv6", "rfc 5952", "ula", "slaac")),
+        ("calcolatore-chmod", "Calcolatore chmod", ("chmod", "permessi", "umask", "setuid", "acl")),
+        ("calcolatore-zfs", "Calcolatore ZFS", ("zfs", "openzfs", "raidz", "ashift", "arc")),
+        ("calcolatore-vram-llm", "Calcolatore VRAM LLM", ("vram", "quantizzazione", "gguf", "mlx", "kv cache", "llm")),
+        ("linter-docker-compose", "Linter Compose", ("docker compose", "docker-compose", "compose.yaml")),
+        ("verifica-systemd", "Verifica systemd", ("systemd", "unit file", "journalctl", "daemon")),
+        ("audit-bash", "Audit Bash", ("bash", "shellcheck", "pipe to sh", "scripting")),
+        ("prompt-injection-guard", "Prompt Injection Guard", ("prompt injection", "jailbreak", "llm security", "aidlp")),
+        ("verifica-eol-lts", "Verifica EOL/LTS", ("eol", "lts", "debian", "ubuntu", "alpine")),
+        ("verifica-header-http", "Verifica Header HTTP", ("hsts", "x-frame-options", "header http", "sicurezza http")),
+        ("codici-stato-http", "Codici HTTP", ("502", "522", "429", "504", "stato http")),
+        ("validatore-hostname-san", "Validatore SAN", ("hostname", "rfc 6125", "subject alternative name")),
+        ("validatore-json", "Validatore JSON", ("json", "yaml", "schema")),
+        ("dns-lookup", "DNS Lookup", ("dns", "mx", "txt", "nslookup", "dig", "propagazione")),
+        ("password-compromessa", "Check Password", ("password", "hibp", "credential stuffing", "passkey")),
+        ("timestamp-unix", "Timestamp Unix", ("epoch", "unix timestamp", "iso 8601", "ntp")),
+        ("calcolatore-trasferimento", "Calcolatore Banda", ("banda", "throughput", "trasferimento", "latency")),
+    ]
+    DIAG_RULES = [
+        ("tls", "Diagnostica TLS & Certificati", ("tls", "ssl", "certificat", "acme", "https", "pem", "mtls")),
+        ("dns", "Diagnostica DNS & Email", ("dns", "spf", "dkim", "dmarc", "mx", "propagazione", "unbound")),
+        ("cf", "Diagnostica Cloudflare Edge", ("cloudflare", "522", "521", "waf", "tunnel", "cdn", "origin")),
+        ("docker", "Diagnostica Docker & Linux", ("docker", "container", "systemd", "cgroup", "oom", "linux", "firewall")),
+        ("proxmox", "Diagnostica Proxmox & Storage", ("proxmox", "pve", "lxc", "zfs", "pbs", "ceph", "ha-proxmox")),
+    ]
+    OSS_REPOS = ("certmate", "caddy-waf", "proxxx", "wildbox", "slopless", "l0-memory", "aidlp", "flareover", "zion", "rainlogs", "agssh", "patterns", "blacklists")
+    cmd_by_slug = {}
+    for c in cmds_cards:
+        for rel in (c.get("related") or []):
+            cmd_by_slug.setdefault(rel, []).append({"id": c["id"], "q": c["q"]})
+    entry_ids = {e["id"] for e in entries}
+    entity_graph = {}
+    for e in entries + grd_entries:
+        eid = e["id"]
+        slug = e.get("slug", "")
+        hay = (eid + " " + slug + " " + e.get("question", "") + " " + " ".join(e.get("keywords", []))).lower()
+        node = {}
+        if slug and slug in cmd_by_slug:
+            node["cmd"] = cmd_by_slug[slug][:2]
+        t_hits = [tslug for tslug, _, kws in TOOL_RULES if any(k in hay for k in kws)]
+        if t_hits:
+            node["tool"] = t_hits[:2]
+        d_hits = [dkey for dkey, _, kws in DIAG_RULES if any(k in hay for k in kws)]
+        if d_hits:
+            node["diag"] = d_hits[0]
+        r_hits = [r for r in OSS_REPOS if r != eid and r in entry_ids and (r in hay or r in (e.get("suggest") or []))]
+        if r_hits:
+            node["repo"] = r_hits[0]
+        if node:
+            entity_graph[eid] = node
+    graph_meta = {
+        "tools": {tslug: tlbl for tslug, tlbl, _ in TOOL_RULES},
+        "diag": {dkey: dlbl for dkey, dlbl, _ in DIAG_RULES},
+    }
+
     faq_index = {
         "provenance": {
             "author": "Fabrizio Salmi",
@@ -3878,6 +3946,8 @@ def build() -> None:
         "config": db.get("config", {}),
         "lexicon": lex_data,
         "sem": sem_data,
+        "graph": entity_graph,
+        "graph_meta": graph_meta,
         "fallbacks": db.get("fallbacks", []),
         "smalltalk": db.get("smalltalk", []),
         "entries": index_entries,
