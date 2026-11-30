@@ -103,6 +103,7 @@ NEGATIVES = [
     "migliori ristoranti vicino al porto",
     "regole del gioco degli scacchi arrocco",
     "orari dei treni milano firenze",
+    "il server del ristorante ha rovesciato il vino",
 ]
 
 

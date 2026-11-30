@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:d67fab619d6c1ae0 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:80d92852b8421aa8 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -116,6 +116,13 @@
     return a.slice(i) === b.slice(i + 1);
   }
 
+  // A token the corpus already uses in its questions is a word, not a typo of a
+  // different word (server is not semver). Inflections that only change the last
+  // letter (nodo/nodi, rete/reti) still match. Mirrored in qa.py (_is_other_word).
+  function isOtherWord(t, w) {
+    return !!IDF_MAP && IDF_MAP.has(t) && t.slice(0, -1) !== w.slice(0, -1);
+  }
+
   // Best fuzzy match of one keyword word against the input tokens.
   function wordBest(w, inputTokens) {
     let best = 0;
@@ -128,7 +135,7 @@
       }
       // short-word typos that bigram similarity misses (toen -> token);
       // first char must match: bash!=hash are different words, not typos
-      if (best < 0.8 && t.length >= 4 && w.length >= 4 && Math.abs(t.length - w.length) <= 1 && t[0] === w[0] && damerau1(t, w)) {
+      if (best < 0.8 && t.length >= 4 && w.length >= 4 && Math.abs(t.length - w.length) <= 1 && t[0] === w[0] && !isOtherWord(t, w) && damerau1(t, w)) {
         best = 0.8;
       }
     }
@@ -571,4 +578,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:d67fab619d6c1ae0 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:80d92852b8421aa8 | https://chat.fabriziosalmi.com/ */

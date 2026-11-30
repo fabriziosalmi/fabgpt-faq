@@ -5,6 +5,7 @@ SVGs use CSS variables from style.css so they inherit light/dark automatically
 in both the chat and the static pages. Flow connectors carry class `dg-flow`,
 animated only under prefers-reduced-motion: no-preference (rules live in style.css).
 """
+from pathlib import Path
 import json
 
 FONT = "font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif'"
@@ -312,16 +313,6 @@ D["creare-mcp-server"] = svg(640, 200,
     arrow(495, 100, 533, 100, flow=True) +
     cap(320, 180, "standard aperto per esporre tool e risorse locali a modelli linguistici con sicurezza"))
 
-D["nanocode"] = svg(640, 200,
-    box(15, 74, 115, 52, "Sviluppatore\n(Terminale)") +
-    box(175, 60, 145, 80, "Nanocode CLI\nMicro Agent Rust/Go", accent=True) +
-    box(365, 60, 125, 80, "L0 Compressor\nContext Pruning") +
-    box(530, 74, 95, 52, "LLM Locale\n(Ollama/Local)") +
-    arrow(130, 100, 173, 100, flow=True) +
-    arrow(320, 100, 363, 100, flow=True) +
-    arrow(490, 100, 528, 100, flow=True) +
-    cap(320, 180, "coding assistant minimale per shell Unix: zero bloat, zero telemetria e token compressi"))
-
 # 14. Proxmox Cockpit & Autoscaling (Clean non-overlapping layout!)
 D["proxxx"] = svg(640, 200,
     box(15, 74, 110, 52, "Terminale\nAdmin SSH") +
@@ -348,14 +339,14 @@ D["proxmox-autoscale"] = svg(640, 200,
     cap(320, 180, "ridimensionamento dinamico CPU/RAM su Proxmox VE per azzerare crash OOM"))
 
 D["pegaprox"] = svg(640, 200,
-    box(15, 68, 115, 56, "Admin / Utente\nLingua IT") +
-    box(175, 54, 165, 84, "Pegaprox\nInterfaccia & Traduzione IT", accent=True) +
-    box(380, 54, 130, 84, "Template LXC\ne Script Tweak") +
-    box(545, 68, 80, 56, "Proxmox VE\nOttimizzato") +
+    box(15, 68, 115, 56, "Admin\n(Browser)") +
+    box(175, 54, 165, 84, "PegaProx\nDashboard web", accent=True) +
+    box(400, 30, 200, 46, "Cluster Proxmox VE") +
+    box(400, 112, 200, 46, "Cluster XCP-ng") +
     arrow(130, 96, 173, 96, flow=True) +
-    arrow(340, 96, 378, 96, flow=True) +
-    arrow(510, 96, 543, 96, flow=True) +
-    cap(320, 180, "localizzazione e workflow semplificato per Proxmox curato da Fabrizio Salmi"))
+    arrow(340, 80, 398, 53, flow=True) +
+    arrow(340, 112, 398, 135, flow=True) +
+    cap(320, 188, "una sola interfaccia web per gestire più cluster"))
 
 # 15. Storage, Audio & Data encoding
 D["b2v"] = svg(640, 200,
@@ -470,6 +461,6 @@ D["incident-response"] = timeline(
      ("Comunica", "fuori banda")],
     "le prime ore decidono se e un incidente gestito o un disastro operativo")
 
-json.dump(D, open("/Users/fab/Documents/git/fabgpt-faq/diagrams.json", "w"),
+json.dump(D, open(Path(__file__).parent / "diagrams.json", "w", encoding="utf-8"),
           ensure_ascii=False, indent=1)
 print(f"diagrams.json: {len(D)} diagrams generated.")
