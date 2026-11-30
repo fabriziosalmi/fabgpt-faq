@@ -89,10 +89,8 @@ jobs:
         run: python3 bench.py
 
   ui-audit:
-    # Real headless Chrome CDP audit (uicheck.mjs). Non-blocking during the
-    # stabilization week: remove continue-on-error once it has stayed green.
+    # Real headless Chrome CDP audit (uicheck.mjs), blocking on PRs and main.
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 10
     steps:
       - name: Checkout
