@@ -1181,6 +1181,27 @@ try {
     'Brand-home reset: clears chat and #wm-bar without ReferenceError',
     JSON.stringify(rReset));
 
+  const askUI = async (q) => {
+    await ev(`(() => {
+      const form = document.getElementById('composer-form');
+      const inp = form.querySelector('textarea');
+      inp.value = ${JSON.stringify(q)};
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    })()`);
+    await sleep(1500);
+    return ev(`(() => {
+      const rows = [...document.querySelectorAll('.msg-bot')];
+      const last = rows[rows.length - 1];
+      return { text: last ? last.innerText : '' };
+    })()`);
+  };
+  const rUnsure = await askUI('permesso di soggiorno rinnovo');
+  check(/Non ho una risposta sicura|don't have an answer I can stand behind/i.test(rUnsure.text) && /CertMate/i.test(rUnsure.text),
+    'Abstention: a lone-keyword hit proposes candidates instead of answering', JSON.stringify(rUnsure).slice(0, 300));
+  const rSure = await askUI('cos è zion');
+  check(!/Non ho una risposta sicura|can stand behind/i.test(rSure.text) && /reverse proxy/i.test(rSure.text),
+    'Abstention: a question the entry accounts for is still answered', JSON.stringify(rSure).slice(0, 300));
+
   ws.close();
 } finally {
   chrome.kill();

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:f39f6b82ac274afb */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:cf05df3f9bf2e5f9 */
 /* FabGPT-FAQ - <fabgpt-assistant> Shadow DOM Web Component SDK (fabgpt-assistant.js).
  * Zero external dependencies, 100% air-gapped, built on FabEngine (engine.js) + FabTools (tools.js).
  * Usage:
@@ -229,6 +229,15 @@
 
       if (!answer && this._engine && this._db) {
         var entry = this._engine.match(q);
+        if (entry && !this._engine.isConfident(entry, q)) {
+          var cands = (entry.slug || entry.kind === 'command') ? this._engine.candidates(entry, q, 3) : [];
+          if (cands.length) {
+            layer = wantEn ? 'Not sure' : 'Non sicuro';
+            answer = (wantEn ? 'No answer I can stand behind. Closest entries:\n\n' : 'Non ho una risposta sicura. Le voci più vicine:\n\n') +
+              cands.map(c => '- [' + c.question + '](q/' + c.slug + '/)').join('\n');
+          }
+          entry = null;
+        }
         if (entry) {
           entryId = entry.id;
           if (wantEn && this._enPack && this._enPack[entry.id]) {
@@ -271,4 +280,4 @@
   root.FabGPTAssistant = FabGPTAssistant;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:f39f6b82ac274afb | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:cf05df3f9bf2e5f9 | https://chat.fabriziosalmi.com/ */

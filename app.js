@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:61f65cb152e5362b */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:5f107dde031608c6 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1564,6 +1564,21 @@
       streamAnswer(entry.answers[idx], null, entry.suggest, entry.id, entry.question, layerLabelFor(entry));
       return;
     }
+    // Nothing vouches for this match: propose, do not answer. Small talk and
+    // encyclopedic answers have no page to propose, so they become a fallback.
+    if (entry && !engine.isConfident(entry, text)) {
+      const cands = (entry.slug || entry.kind === 'command') ? engine.candidates(entry, text, 3) : [];
+      if (cands.length) {
+        const en = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
+        const items = cands.map(c => '- [' + c.question + '](q/' + c.slug + '/)').join('\n');
+        streamAnswer((en
+          ? "I don't have an answer I can stand behind for this question. Closest entries:\n\n"
+          : 'Non ho una risposta sicura per questa domanda. Le voci più vicine:\n\n') + items,
+          null, cands.map(c => c.slug), null, text, en ? 'Not sure · no answer served' : 'Non sicuro · nessuna risposta servita');
+        return;
+      }
+      entry = null;
+    }
     const reqLang = (typeof FabTools !== 'undefined' && FabTools.detectLang) ? FabTools.detectLang(text) : 'it';
     const uiLang = document.documentElement.dataset.lang || document.documentElement.lang || 'it';
     const wantEn = uiLang === 'en' || reqLang === 'en';
@@ -2183,4 +2198,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:61f65cb152e5362b | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:5f107dde031608c6 | https://chat.fabriziosalmi.com/ */
