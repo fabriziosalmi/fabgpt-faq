@@ -274,7 +274,7 @@
 
     // 5. Single quiet pulse on resolved turn
     if (activePulse) {
-      const p = (now - activePulse.t) / activePulse.dur;
+      const p = Math.max(0, (now - activePulse.t) / activePulse.dur);
       if (p >= 1) {
         activePulse = null;
       } else {
@@ -283,12 +283,14 @@
         if (fade > 0) {
           const ease = 1 - Math.pow(1 - p, 3);
           const r = 6 + ease * 42;
-          const a = (1 - p) * (dark ? 0.20 : 0.16) * fade;
-          ctx.strokeStyle = rgba(activePulse.rgb, a);
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(activePulse.x, activePulse.y, r, 0, Math.PI * 2);
-          ctx.stroke();
+          if (r > 0) {
+            const a = (1 - p) * (dark ? 0.20 : 0.16) * fade;
+            ctx.strokeStyle = rgba(activePulse.rgb, a);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(activePulse.x, activePulse.y, r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
         }
       }
     }
