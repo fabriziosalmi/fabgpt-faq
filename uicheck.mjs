@@ -65,7 +65,11 @@ const { srv, base } = await startServer();
 const profile = mkdtempSync(join(tmpdir(), 'fabgpt-ui-'));
 const chrome = spawn(CHROME, [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-  '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank',
+  '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars',
+  // Headless Linux runners expose no pointing device, so (pointer: fine) is false there and
+  // desktop-only features (ambient.js) never mount. Pin a mouse-like pointer on every OS.
+  '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2',
+  'about:blank',
 ], { stdio: 'ignore' });
 
 async function getPort() {
