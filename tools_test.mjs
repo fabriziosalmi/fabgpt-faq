@@ -582,5 +582,21 @@ ok(vramQ3 && vramQ3.bpw < 4.0, 'vram: q3_k_s uses ~3.4 bpw, not 4.8');
 const vram70 = T.calcLlmVram('llama 70b q4_k_m 128k');
 ok(vram70 && vram70.kvGb < 65, 'vram: 70B 128K GQA KV cache is not linearly inflated >100GB');
 
+/* 15. Deterministic Install Recipe Resolver (#125) */
+const instMysql = T.detect('come si installa mysql?');
+ok(instMysql && instMysql.kind === 'install_recipe' && /mariadb-server/.test(instMysql.answer), 'install: come si installa mysql');
+const instPg = T.detect('installa pg');
+ok(instPg && instPg.kind === 'install_recipe' && /postgresql/.test(instPg.answer), 'install: alias pg -> PostgreSQL');
+const instK3s = T.detect('how to install k3s');
+ok(instK3s && instK3s.kind === 'install_recipe' && /get\.k3s\.io/.test(instK3s.answer) && /^Install:/.test(instK3s.label), 'install: EN how to install k3s');
+const instCertmate = T.detect('come si installa certmate');
+ok(instCertmate && instCertmate.kind === 'install_recipe' && /fabriziosalmi\/certmate\/certmate-cli/.test(instCertmate.answer), 'install: certmate brew tap');
+const instProxxx = T.detect('installa proxxx');
+ok(instProxxx && instProxxx.kind === 'install_recipe' && /fabriziosalmi\/proxxx\/proxxx/.test(instProxxx.answer), 'install: proxxx brew tap');
+const instNmap = T.detect('come installare nmap');
+ok(instNmap && instNmap.kind === 'install_recipe' && /apt install -y nmap/.test(instNmap.answer), 'install: nmap');
+ok(T.detect('come si installa qualcosa_inesistente_xyz') === null, 'install: unknown target returns null');
+ok(T.resolveInstall('installa ffmpeg')?.name === 'FFmpeg', 'install: resolveInstall ffmpeg');
+
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);
