@@ -1039,6 +1039,40 @@ try {
   check(rEnToolB.shareText === 'Share link' && rEnToolB.copyText === 'Copy result',
     'Phase B EN parity: Share link & Copy result labels on /en/tools/', JSON.stringify(rEnToolB));
 
+  await go('/', 'obsidian', 1280);
+  await ev(`(() => {
+    const form = document.getElementById('composer-form');
+    const inp = form.querySelector('textarea');
+    inp.value = 'certificato tls scaduto';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(500);
+  const rLens = await ev(`(() => {
+    const lenses = document.querySelectorAll('.entity-lenses .lens-pill');
+    const hrefs = [...lenses].map(el => el.getAttribute('href') || el.textContent.trim());
+    return { count: lenses.length, hrefs };
+  })()`);
+  check(rLens.count >= 1 && rLens.hrefs.some(h => h.includes('tools/')),
+    'Phase 3 Entity Lenses: renders operational tool/diag/cmd pills below answer', JSON.stringify(rLens));
+
+  await ev(`(() => {
+    const form = document.getElementById('composer-form');
+    const inp = form.querySelector('textarea');
+    inp.value = 'approfondisci';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(500);
+  const rDeep = await ev(`(() => {
+    const bots = [...document.querySelectorAll('.msg-bot .body')];
+    const last = bots[bots.length - 1]?.innerText || '';
+    return {
+      notStuck: !/ho bisogno del tema/i.test(last),
+      len: last.length,
+    };
+  })()`);
+  check(rDeep.notStuck && rDeep.len > 40,
+    'Phase 3 approfondisci ac==1: advances to connected graph node instead of st-approfondisci', JSON.stringify(rDeep));
+
   ws.close();
 } finally {
   chrome.kill();
