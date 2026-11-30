@@ -60,6 +60,8 @@
       if (secs >= 31536000) {
         score += 25;
         okList.push('`Strict-Transport-Security`: presente (`max-age=' + secs + '`' + (/includesubdomains/i.test(hsts) ? ', includeSubDomains' : '') + ')');
+      } else if (secs === 0) {
+        warnList.push('`Strict-Transport-Security` ha `max-age=0`: **disabilita** HSTS (RFC 6797 §6.1.1)! Imposta `max-age=31536000`.');
       } else {
         score += 12;
         warnList.push('`Strict-Transport-Security` ha `max-age=' + secs + '` (< 31536000 / 1 anno).');
@@ -72,14 +74,21 @@
     // 2. CSP (25 pts)
     var csp = h['content-security-policy'] || '';
     if (csp) {
-      var hasUnsafeInline = /'unsafe-inline'/i.test(csp);
+      var hasNonceOrDyn = /'strict-dynamic'|'nonce-|'sha(?:256|384|512)-/i.test(csp);
+      var hasUnsafeInline = /'unsafe-inline'/i.test(csp) && !hasNonceOrDyn;
       var hasUnsafeEval = /'unsafe-eval'/i.test(csp);
-      if (!hasUnsafeInline && !hasUnsafeEval) {
+      var hasWildcard = /(?:^|\s|;)\*(?:\s|;|$)/.test(csp);
+      if (!hasUnsafeInline && !hasUnsafeEval && !hasWildcard) {
         score += 25;
-        okList.push('`Content-Security-Policy`: presente e senza `unsafe-inline` / `unsafe-eval`');
+        okList.push('`Content-Security-Policy`: presente e senza `unsafe-inline`, `unsafe-eval` o wildcard `*`');
       } else {
-        score += 12;
-        warnList.push('`Content-Security-Policy` indebolita da ' + [hasUnsafeInline ? '`unsafe-inline`' : '', hasUnsafeEval ? '`unsafe-eval`' : ''].filter(Boolean).join(' e ') + '.');
+        if (!hasWildcard) score += 12;
+        var cspIssues = [
+          hasWildcard ? 'wildcard `*`' : '',
+          hasUnsafeInline ? '`unsafe-inline`' : '',
+          hasUnsafeEval ? '`unsafe-eval`' : ''
+        ].filter(Boolean);
+        warnList.push('`Content-Security-Policy` indebolita da ' + cspIssues.join(' e ') + '.');
       }
     } else {
       warnList.push('Manca `Content-Security-Policy` (CSP): nessuna difesa browser-side contro XSS.');
@@ -218,13 +227,15 @@
       faultTol = parityDisks;
     }
     var usableTb = isTb ? (usableDisks * sizeVal) : (usableDisks * sizeVal / 1000);
-    var usableTib = usableTb * 1e12 / Math.pow(1024, 4);
+    var usableTibRaw = usableTb * 1e12 / Math.pow(1024, 4);
+    var slopTib = Math.min(usableTibRaw / 32, 0.125); // OpenZFS spa_slop_shift=5 (1/32, capped at 128 GiB)
+    var usableTib = Math.max(0, usableTibRaw - slopTib);
     var safe80Tib = usableTib * 0.80;
     var effPct = Math.round((usableDisks / count) * 100);
 
     var md = '**ZFS ' + lay.toUpperCase() + ' (' + count + 'x ' + sizeVal + ' ' + unit.toUpperCase() + ')**: calcolo deterministico:\n\n';
     md += '- **Capacita raw**: ' + fmtDec(rawTb) + ' TB (' + count + ' dischi)\n';
-    md += '- **Spazio usabile (netto parita)**: **' + fmtDec(usableTb) + ' TB** (**' + fmtDec(usableTib) + ' TiB**, efficienza ' + effPct + '%)\n';
+    md += '- **Spazio usabile (netto parita + slop OpenZFS 1/32 cap 128 GiB)**: **' + fmtDec(usableTb) + ' TB** (**' + fmtDec(usableTib) + ' TiB**, efficienza ' + effPct + '%)\n';
     md += '- **Soglia operativa 80% (regola ZFS CoW)**: **' + fmtDec(safe80Tib) + ' TiB** (oltre l\'80% calano IOPS e cresce la frammentazione)\n';
     md += '- **Tolleranza guasti**: fino a **' + faultTol + '** ' + (faultTol === 1 ? 'disco' : 'dischi') + (faultTol === 0 ? ' (ATTENZIONE: nessuna ridondanza!)' : ' simultanei') + '\n';
     md += '- **Creazione consigliata**: `ashift=12` (settori 4K), `compression=lz4`, `atime=off`\n\n';
@@ -243,15 +254,15 @@
     var isNas = /^(nas|truenas)$/i.test(role || '');
     var maxGb = isNas
       ? Math.max(2, Math.floor(ramGb * 0.50))
-      : (ramGb <= 16 ? Math.max(2, Math.floor(ramGb * 0.25)) : Math.min(Math.floor(ramGb * 0.35), Math.floor(ramGb - 8)));
+      : Math.max(2, Math.min(16, Math.round(ramGb * 0.10 * 10) / 10)); // Proxmox VE 8.1+ default: 10% RAM capped at 16 GiB
     var minGb = Math.max(1, Math.min(4, Math.floor(maxGb / 2)));
-    var minBytes = minGb * 1073741824;
-    var maxBytes = maxGb * 1073741824;
-    var profile = isNas ? 'NAS / Storage dedicato (50% RAM)' : 'Hypervisor / Proxmox VE (lascia headroom a VM/LXC)';
+    var minBytes = Math.round(minGb * 1073741824);
+    var maxBytes = Math.round(maxGb * 1073741824);
+    var profile = isNas ? 'NAS / Storage dedicato (50% RAM)' : 'Hypervisor / Proxmox VE 8.1+ (10% RAM, cap 16 GiB)';
 
     var md = '**ZFS ARC Tuning su ' + ramGb + ' GB RAM** (' + profile + '):\n\n';
-    md += '- **zfs_arc_min**: **' + minGb + ' GB** (`' + minBytes + '` byte)\n';
-    md += '- **zfs_arc_max**: **' + maxGb + ' GB** (`' + maxBytes + '` byte)\n\n';
+    md += '- **zfs_arc_min**: **' + minGb + ' GiB** (`' + minBytes + '` byte)\n';
+    md += '- **zfs_arc_max**: **' + maxGb + ' GiB** (`' + maxBytes + '` byte)\n\n';
     md += 'Copia in `/etc/modprobe.d/zfs.conf` e poi esegui `update-initramfs -u`:\n\n';
     md += '```ini\noptions zfs zfs_arc_min=' + minBytes + '\noptions zfs zfs_arc_max=' + maxBytes + '\n```';
     return {
@@ -308,7 +319,7 @@
     mode: 'airgap',
     priority: 69,
     detect: function (t) {
-      var m = t.match(/\b(\d+(?:[.,]\d+)?)\s*(mb|gb|tb|mib|gib|tib)\s*(?:@|su|over|at)\s*(\d+(?:[.,]\d+)?)\s*(kbps|mbps|gbps)\b/i);
+      var m = t.match(/\b(\d+(?:[.,]\d+)?)\s*(mb|gb|tb|mib|gib|tib)\s*(?:@|su|over|at|a)\s*(\d+(?:[.,]\d+)?)\s*(kbps|mbps|gbps)\b/i);
       if (!m) return null;
       var sz = parseFloat(m[1].replace(',', '.'));
       var szUnit = m[2].toLowerCase();
@@ -337,11 +348,18 @@
 
   /* ---------- 4. Docker Compose Quick-Linter (paste YAML) ---------- */
 
+  function stripYamlComments(txt) {
+    return String(txt).split(/\r?\n/).map(function (ln) {
+      return ln.replace(/(^|\s)#.*$/, '');
+    }).join('\n');
+  }
+
   function lintDockerCompose(raw) {
-    var lines = String(raw).split(/\r?\n/);
+    var clean = stripYamlComments(raw);
+    var lines = clean.split(/\r?\n/);
     if (lines.length < 3) return null;
-    if (!/^\s*services\s*:/m.test(raw)) return null;
-    if (!/^\s*(?:image|build)\s*:/m.test(raw)) return null;
+    if (!/^\s*services\s*:/m.test(clean)) return null;
+    if (!/^\s*(?:image|build)\s*:/m.test(clean)) return null;
 
     var crit = [];
     var warn = [];
@@ -349,7 +367,7 @@
     var score = 100;
 
     // 1. privileged: true
-    if (/^\s*privileged\s*:\s*true\b/im.test(raw)) {
+    if (/^\s*privileged\s*:\s*true\b/im.test(clean)) {
       score -= 30;
       crit.push('`privileged: true` rilevato: equivale a root pieno sull\'host. Sostituisci con `cap_drop: [ALL]` + sole capability necessarie.');
     } else {
@@ -357,24 +375,25 @@
     }
 
     // 2. docker.sock mounted
-    if (/\/var\/run\/docker\.sock/i.test(raw)) {
+    if (/\/var\/run\/docker\.sock/i.test(clean)) {
       score -= 25;
       crit.push('Mount di `/var/run/docker.sock` rilevato: accesso root-equivalent al daemon Docker. Usa un socket proxy read-only (es. tecnativa/docker-socket-proxy).');
     }
 
     // 3. network_mode: host
-    if (/^\s*network_mode\s*:\s*["']?host["']?\b/im.test(raw)) {
+    if (/^\s*network_mode\s*:\s*["']?host["']?\b/im.test(clean)) {
       score -= 15;
       warn.push('`network_mode: host` disattiva l\'isolamento di rete del container (espone tutte le porte in ascolto sull\'host).');
     }
 
-    // 4. :latest tag or unpinned image
+    // 4. :latest tag or unpinned image (handle registry port like localhost:5000/myapp)
     var latestImgs = [];
     for (var i = 0; i < lines.length; i++) {
       var im = lines[i].match(/^\s*image\s*:\s*["']?([^\s"'#]+)["']?/i);
       if (!im) continue;
       var ref = im[1];
-      if (/:latest$/i.test(ref) || (ref.indexOf(':') === -1 && ref.indexOf('@sha256:') === -1)) {
+      var lastPart = ref.split('/').pop();
+      if (/:latest$/i.test(ref) || (lastPart.indexOf(':') === -1 && ref.indexOf('@sha256:') === -1)) {
         latestImgs.push(ref);
       }
     }
@@ -385,33 +404,47 @@
       okList.push('Immagini con tag/digest esplicito');
     }
 
-    // 5. Wildcard ports 0.0.0.0: or bare "8080:80" without 127.0.0.1 bind
+    // 5. Wildcard ports (short "8080:80" or long syntax published: 8080 without host_ip: 127.0.0.1)
     var openPorts = [];
     var inPorts = false;
+    var longItem = null;
     for (var j = 0; j < lines.length; j++) {
       var ln = lines[j];
-      if (/^\s*ports\s*:/i.test(ln)) { inPorts = true; continue; }
-      if (inPorts && /^\s*[a-zA-Z0-9_-]+\s*:/.test(ln) && !/^\s*-/.test(ln)) { inPorts = false; }
+      if (/^\s*ports\s*:/i.test(ln)) { inPorts = true; longItem = null; continue; }
+      if (inPorts && /^\s*[a-zA-Z0-9_-]+\s*:/.test(ln) && !/^\s*-/.test(ln) && !/^\s+(?:target|published|protocol|mode|host_ip)\s*:/i.test(ln)) {
+        if (longItem && longItem.pub && !longItem.local) openPorts.push(longItem.pub);
+        longItem = null;
+        inPorts = false;
+      }
       if (inPorts) {
         var pm = ln.match(/^\s*-\s*["']?(?:0\.0\.0\.0:)?(\d{1,5}:\d{1,5}(?:\/(?:tcp|udp))?)["']?/i);
         if (pm && !/127\.0\.0\.1/.test(ln)) openPorts.push(pm[1]);
+        var pubM = ln.match(/^\s*(?:-\s*)?published\s*:\s*["']?(\d{1,5})["']?/i);
+        if (pubM) {
+          if (longItem && longItem.pub && !longItem.local) openPorts.push(longItem.pub);
+          longItem = { pub: pubM[1], local: false };
+        } else if (longItem && /^\s*(?:-\s*)?host_ip\s*:\s*["']?127\.0\.0\.1["']?/i.test(ln)) {
+          longItem.local = true;
+        }
       }
     }
+    if (longItem && longItem.pub && !longItem.local) openPorts.push(longItem.pub);
     if (openPorts.length) {
       score -= 10;
       warn.push('Porte esposte su tutte le interfacce (`0.0.0.0`): ' + openPorts.slice(0, 4).map(function (p) { return '`' + p + '`'; }).join(', ') + '. Dietro reverse proxy lega a `127.0.0.1:' + openPorts[0] + '`.');
     }
 
     // 6. Restart policy
-    if (!/^\s*restart\s*:/im.test(raw)) {
+    if (!/^\s*restart\s*:/im.test(clean)) {
       score -= 5;
       warn.push('Manca `restart: unless-stopped` (o `on-failure`): il servizio non riparte dopo un reboot o crash.');
     } else {
       okList.push('Policy `restart:` definita');
     }
 
-    // 7. Memory limits
-    if (!/^\s*(?:mem_limit|memory)\s*:/im.test(raw)) {
+    // 7. Memory limits (mem_limit or deploy.resources.limits.memory, NOT reservations.memory)
+    var hasMemLimit = /^\s*mem_limit\s*:/im.test(clean) || /limits\s*:\s*(?:\r?\n\s+[^\n]*)*?\r?\n\s+memory\s*:/im.test(clean);
+    if (!hasMemLimit) {
       score -= 10;
       warn.push('Nessun limite memoria (`mem_limit` o `deploy.resources.limits.memory`): un leak puo mandare in OOM l\'intero host.');
     } else {
@@ -419,8 +452,8 @@
     }
 
     // 8. Hardening: read_only / no-new-privileges
-    var hasRo = /^\s*read_only\s*:\s*true\b/im.test(raw);
-    var hasNnp = /no-new-privileges\s*:\s*true/i.test(raw);
+    var hasRo = /^\s*read_only\s*:\s*true\b/im.test(clean);
+    var hasNnp = /no-new-privileges\s*:\s*true/i.test(clean);
     if (!hasRo && !hasNnp) {
       score -= 5;
       warn.push('Hardening opzionale assente: valuta `read_only: true` e `security_opt: [no-new-privileges:true]`.');
@@ -471,38 +504,41 @@
     var okList = [];
     var fixes = [];
 
+    var hasDynUser = /^\s*DynamicUser\s*=\s*(?:yes|true|1)\b/im.test(raw);
     var userM = raw.match(/^\s*User\s*=\s*(\S+)/im);
-    if (!userM || /^root$/i.test(userM[1])) {
+    if (hasDynUser) {
+      okList.push('Utente dinamico effimero (`DynamicUser=yes`)');
+    } else if (!userM || /^(?:root|0)$/i.test(userM[1])) {
       score -= 25;
-      crit.push('Servizio eseguito come `root` (' + (userM ? '`User=root`' : 'manca `User=`') + '). Crea un utente di sistema dedicato o usa `DynamicUser=yes`.');
+      crit.push('Servizio eseguito come `root` (' + (userM ? '`User=' + userM[1] + '`' : 'manca `User=`') + '). Crea un utente di sistema dedicato o usa `DynamicUser=yes`.');
       fixes.push('DynamicUser=yes');
     } else {
       okList.push('Utente non-root (`User=' + userM[1] + '`)');
     }
 
-    if (!/^\s*NoNewPrivileges\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
+    if (!hasDynUser && !/^\s*NoNewPrivileges\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
       score -= 15;
       warn.push('Manca `NoNewPrivileges=yes`: un processo compromesso puo ottenere privilegi via setuid/file capabilities.');
       fixes.push('NoNewPrivileges=yes');
     } else {
-      okList.push('`NoNewPrivileges=yes`');
+      okList.push(hasDynUser ? '`NoNewPrivileges=yes` (implicito con `DynamicUser=yes`)' : '`NoNewPrivileges=yes`');
     }
 
     var psM = raw.match(/^\s*ProtectSystem\s*=\s*(\S+)/im);
-    if (!psM || !/^(?:strict|full)$/i.test(psM[1])) {
+    if (!hasDynUser && (!psM || !/^(?:strict|full)$/i.test(psM[1]))) {
       score -= 15;
       warn.push('Manca `ProtectSystem=strict` (filesystem di sistema montato in sola lettura; aggiungi `ReadWritePaths=` solo dove serve).');
       fixes.push('ProtectSystem=strict');
     } else {
-      okList.push('`ProtectSystem=' + psM[1] + '`');
+      okList.push(psM ? '`ProtectSystem=' + psM[1] + '`' : '`ProtectSystem=strict` (implicito con `DynamicUser=yes`)');
     }
 
-    if (!/^\s*PrivateTmp\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
+    if (!hasDynUser && !/^\s*PrivateTmp\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
       score -= 10;
       warn.push('Manca `PrivateTmp=yes`: il servizio condivide `/tmp` con il resto dell\'host.');
       fixes.push('PrivateTmp=yes');
     } else {
-      okList.push('`PrivateTmp=yes`');
+      okList.push(hasDynUser ? '`PrivateTmp=yes` (implicito con `DynamicUser=yes`)' : '`PrivateTmp=yes`');
     }
 
     if (!/^\s*ProtectHome\s*=\s*(?:yes|true|read-only|tmpfs)\b/im.test(raw)) {
@@ -513,12 +549,13 @@
       okList.push('`ProtectHome` attivo');
     }
 
-    if (!/^\s*Restart\s*=\s*\S+/im.test(raw)) {
+    var rstM = raw.match(/^\s*Restart\s*=\s*(\S+)/im);
+    if (!rstM || /^no$/i.test(rstM[1])) {
       score -= 10;
-      warn.push('Manca `Restart=on-failure`: in caso di crash il daemon resta fermo.');
+      warn.push((rstM ? '`Restart=no` disattiva il riavvio automatico' : 'Manca `Restart=on-failure`') + ': in caso di crash il daemon resta fermo.');
       fixes.push('Restart=on-failure\nRestartSec=5');
     } else {
-      okList.push('Policy `Restart=` definita');
+      okList.push('Policy `Restart=' + rstM[1] + '` definita');
     }
 
     if (!/^\s*Memory(?:Max|High)\s*=\s*\S+/im.test(raw)) {

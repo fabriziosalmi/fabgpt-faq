@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/calcolatore-zfs/index.html | fp:e191f65e0a503ae2 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/calcolatore-zfs/index.html | fp:51e9870b228d4cc2 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-GVYr2MZ8dbTL2MryZoDpi4W0vTPjC8aRPk/Db3v/jiQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-+qTUK/w4YGaslG2J0du51cdYCYHAzVB7yNKTajltLf0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -153,17 +153,19 @@
       dataDisks = Math.max(0, n - 3); tol = '3 dischi guasti simultanei';
     }
     if (err) { out.innerHTML = '<p class="dns-diff">' + err + '</p>'; return; }
-    var usableTiB = dataDisks * tb * 0.90949 * 0.968;
+    var rawTiB = dataDisks * tb * 1e12 / Math.pow(1024, 4);
+    var slopTiB = Math.min(rawTiB / 32, 0.125);
+    var usableTiB = Math.max(0, rawTiB - slopTiB);
     var safe80 = usableTiB * 0.80;
-    var arcGb = Math.max(2, Math.min(Math.floor(ram * 0.25), ram - 6));
-    var arcBytes = arcGb * 1024 * 1024 * 1024;
+    var arcGb = Math.max(2, Math.min(16, Math.round(ram * 0.10 * 10) / 10));
+    var arcBytes = Math.round(arcGb * 1024 * 1024 * 1024);
     out.innerHTML =
       '<table>' +
       '<tr><th>Capacita grezza (raw)</th><td><b>' + rawTb.toFixed(2) + ' TB</b></td></tr>' +
-      '<tr><th>Capacita usabile stimata (TiB, dopo slop 3.2%)</th><td><b>' + usableTiB.toFixed(2) + ' TiB</b></td></tr>' +
+      '<tr><th>Capacita usabile stimata (TiB, dopo slop OpenZFS 1/32 cap 128 GiB)</th><td><b>' + usableTiB.toFixed(2) + ' TiB</b></td></tr>' +
       '<tr><th>Soglia consigliata 80% (performance ZFS)</th><td><b>' + safe80.toFixed(2) + ' TiB</b></td></tr>' +
       '<tr><th>Tolleranza ai guasti</th><td>' + tol + '</td></tr>' +
-      '<tr><th>ARC max suggerito su Proxmox (' + ram + ' GB RAM)</th><td><b>' + arcGb + ' GiB</b></td></tr>' +
+      '<tr><th>ARC max suggerito su Proxmox 8.1+ (' + ram + ' GB RAM, 10% cap 16 GiB)</th><td><b>' + arcGb + ' GiB</b></td></tr>' +
       '</table>' +
       '<p style="margin:12px 0 6px;font-size:13px;color:var(--text-dim)">Snippet pronto per <code>/etc/modprobe.d/zfs.conf</code>:</p>' +
       '<pre><code>options zfs zfs_arc_max=' + arcBytes + '</code></pre>';
@@ -178,4 +180,4 @@
 <script src="../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:tools/calcolatore-zfs/index.html | fp:e191f65e0a503ae2 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:tools/calcolatore-zfs/index.html | fp:51e9870b228d4cc2 | https://chat.fabriziosalmi.com/ -->
