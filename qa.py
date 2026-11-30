@@ -10,11 +10,13 @@ validated without a browser:
 Keep tests.json growing: at least one query per entry.
 """
 import json
+import math
 import sys
 import unicodedata
 import re
 from collections import defaultdict
 from functools import lru_cache
+from pathlib import Path
 
 ROOT = __file__.rsplit("/", 1)[0]
 
@@ -73,12 +75,29 @@ EN_TO_IT = {
 }
 
 
+def _load_lexicon():
+    p = Path(__file__).parent / "lexicon.json"
+    if p.exists():
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            return data.get("en_to_it", EN_TO_IT), data.get("synonyms", {})
+        except Exception:
+            pass
+    return EN_TO_IT, {}
+
+
+_LEX_EN_TO_IT, _LEX_SYNONYMS = _load_lexicon()
+
+
 def expand_en_tokens(toks):
     out = list(toks)
     for t in toks:
-        it = EN_TO_IT.get(t)
+        it = _LEX_EN_TO_IT.get(t)
         if it and it not in out:
             out.append(it)
+        for syn in _LEX_SYNONYMS.get(t, ()):
+            if syn not in out:
+                out.append(syn)
     return out
 
 
@@ -172,6 +191,64 @@ def _prep_kw(raw):
     return (kw, False, ())
 
 
+@lru_cache(maxsize=4)
+def _corpus_idf(root_str):
+    """Build-parity IDF table over question/q tokens across faq, commands, and ground."""
+    root = Path(root_str)
+    df = defaultdict(int)
+    docs, total_len = 0, 0
+    for fn, key, qk in (("faq.json", "entries", "question"), ("commands.json", "cards", "q"), ("ground.json", None, "question")):
+        p = root / fn
+        if not p.exists():
+            continue
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        items = raw[key] if key else (raw["entries"] if isinstance(raw, dict) else raw)
+        for it in items:
+            qtoks = set(tokens(it.get(qk, "")))
+            if not qtoks:
+                continue
+            docs += 1
+            total_len += len(qtoks)
+            for w in qtoks:
+                df[w] += 1
+    avgdl = (total_len / docs) if docs else 6.0
+    idf = {w: math.log(1.0 + (docs - c + 0.5) / (c + 0.5)) for w, c in df.items()}
+    return idf, avgdl
+
+
+@lru_cache(maxsize=16384)
+def _title_tokens(q):
+    return tuple(dict.fromkeys(tokens(q)))
+
+
+def _title_bm25(entry, it, explain=None):
+    eid = entry.get("id", "")
+    if eid.startswith("st-"):
+        return 0.0
+    q = entry.get("question") or entry.get("q") or ""
+    if not q or not it:
+        return 0.0
+    qtoks = _title_tokens(q)
+    if not qtoks:
+        return 0.0
+    idf, avgdl = _corpus_idf(str(Path(__file__).parent))
+    dl = len(qtoks)
+    norm_len = 1.0 - 0.5 + 0.5 * (dl / avgdl)
+    it_set = set(it)
+    matched = [w for w in qtoks if w in it_set]
+    # Require >= 2 title token hits so a single shared word never hijacks fallback or 1-word queries
+    if len(matched) < 2:
+        return 0.0
+    bonus = 0.0
+    for w in matched:
+        w_idf = idf.get(w, 3.0)
+        g = 0.24 * min(1.3, w_idf / 5.0) / norm_len
+        bonus += g
+        if explain is not None:
+            explain.append(f"  +{g:.2f} title-bm25 '{w}'")
+    return bonus
+
+
 def score_entry(entry, input_norm, input_tokens, explain=None, allow_spaceless=False):
     it = input_tokens if type(input_tokens) is tuple else tuple(input_tokens)
     input_nosp = input_norm.replace(" ", "") if (allow_spaceless and input_norm) else ""
@@ -217,6 +294,8 @@ def score_entry(entry, input_norm, input_tokens, explain=None, allow_spaceless=F
             score += best
             if explain is not None:
                 explain.append(f"  +{best:.2f} '{kw}'")
+    if input_norm and score < 1.5:
+        score += _title_bm25(entry, it, explain=explain)
     return score
 
 

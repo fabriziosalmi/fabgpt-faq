@@ -3860,6 +3860,8 @@ def build() -> None:
             if extra_kw:
                 slim["keywords"] = list(slim.get("keywords", [])) + extra_kw
         index_entries.append(slim)
+    lex_path = ROOT / "lexicon.json"
+    lex_data = json.loads(lex_path.read_text(encoding="utf-8")) if lex_path.exists() else {}
     faq_index = {
         "provenance": {
             "author": "Fabrizio Salmi",
@@ -3867,6 +3869,7 @@ def build() -> None:
             "repo": "https://github.com/fabriziosalmi/fabgpt-faq",
         },
         "config": db.get("config", {}),
+        "lexicon": lex_data,
         "fallbacks": db.get("fallbacks", []),
         "smalltalk": db.get("smalltalk", []),
         "entries": index_entries,

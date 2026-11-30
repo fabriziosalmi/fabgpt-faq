@@ -267,6 +267,38 @@ def main():
         print(f"  G5: {q!r} wrongly hit KB entry {got} ({score:.2f})")
     all_ok &= gate("G5 negatives", len(NEGATIVES) - len(n_fails), len(NEGATIVES), 100)
 
+    # ---- G6: paraphrase recall (lexicon + BM25F title fallback) --------
+    cmds = json.load(open(f"{ROOT}/commands.json"))["cards"]
+    paraphrases = [
+        ("come configuro il firewall ufw su ubuntu", "firewall-vs-waf"),
+        ("certificato x509 scaduto come lo rinnovo", "certificato-scaduto"),
+        ("rinnovare certificato letsencrypt con certbot", "certmate"),
+        ("container k8s terminato con oomkilled", "kubernetes"),
+        ("come proteggere la pipeline cicd", "ci-cd"),
+        ("come funziona il proxy inverso caddy", "cos-e-un-reverse-proxy"),
+        ("cos e un record dns spf dmarc", "record-dns"),
+        ("perche usare wireguard invece di openvpn", "wireguard-vs-openvpn"),
+        ("come fare hardening di un server linux", "hardening-linux"),
+        ("cos e il rate limiting su un waf", "limits"),
+        ("a cosa serve il protocollo mtls", "mtls"),
+        ("cosa significa 502 bad gateway", "errore-502"),
+        ("come funziona tailscale mesh vpn", "tailscale"),
+        ("perche si usa prometheus con grafana", "monitoring-stack"),
+        ("cos e il teorema cap nei database", "teorema-cap-pacelc"),
+        ("che comando mostra lo spazio disco occupato", "cmd/disk_du"),
+        ("come vedo le porte in ascolto su linux", "cmd/net_listening"),
+    ]
+    p_fails = []
+    for q, want in paraphrases:
+        got, _ = match(db, q, commands=cmds, ground=GROUND)
+        gid = got["id"] if got else None
+        if gid != want:
+            p_fails.append((q, want, gid))
+    if VERBOSE:
+        for q, want, got in p_fails:
+            print(f"  G6: {q!r}: want {want}, got {got}")
+    all_ok &= gate("G6 paraphrase", len(paraphrases) - len(p_fails), len(paraphrases), 90)
+
     # ---- fragility report (non-blocking) -------------------------------
     if fragile:
         fragile.sort()

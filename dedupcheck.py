@@ -122,6 +122,18 @@ def main() -> int:
     print(f"{'PASS' if not sug_bad else 'FAIL'}  DUP6 suggest coherence: {len(sug_bad)} issues")
     ok &= not sug_bad
 
+    # 6. Keyword hygiene (Task 1.2: no bloated phrase-keywords)
+    kw_bad = []
+    for src_name, items, limit in (("faq", faq["entries"], 17), ("commands", cmd["cards"], 10), ("ground", g_list, 10)):
+        for it in items:
+            for k in it.get("keywords", []):
+                if len(k.split()) >= limit:
+                    kw_bad.append(f"{src_name}/{it['id']}: {len(k.split())} words ({k[:48]}...)")
+    for r in kw_bad[:10]:
+        print(f"  DUP7 keywords: {r}")
+    print(f"{'PASS' if not kw_bad else 'FAIL'}  DUP7 keyword hygiene: {len(kw_bad)} bloated keywords")
+    ok &= not kw_bad
+
     print("DEDUPCHECK:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
