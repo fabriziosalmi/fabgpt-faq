@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/permission-denied-anche-con-777/index.html | fp:cc6cffa6c48fe976 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/permission-denied-anche-con-777/index.html | fp:0e2a86e51766b93a -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Se i <a href="../permessi-linux-chmod-chown-umask/">permessi classici</a> dicono sì ma il sistema dice no, c&#x27;è <strong>un altro strato</strong> che comanda. I sospetti, in ordine: 1) <strong>attributo immutabile</strong>: <code>lsattr file</code>: una <code>i</code> significa che nemmeno root scrive finché qualcuno non fa <code>chattr -i</code> (e qualcuno l&#x27;aveva messa per un motivo: scoprilo); 2) <strong>SELinux/AppArmor</strong>: su RHEL e derivate <code>ls -Z</code> mostra il contesto, e un file spostato (non copiato) in una cartella servita da un demone ha il contesto sbagliato: <code>restorecon -v file</code> lo ripara; il verdetto sta in <code>/var/log/audit/audit.log</code>; 3) <strong>ACL</strong>: quel <code>+</code> in fondo a <code>ls -l</code> (<code>-rwxrwxrwx+</code>) dice che le vere regole le leggi con <code>getfacl</code>; 4) la <strong>catena delle directory</strong>: per aprire un file serve la <code>x</code> su <em>ogni</em> cartella del percorso; il 777 sul file non salva se <code>/opt/app</code> è 700 di un altro; 5) il filesystem stesso: montato <code>ro</code> <a href="../filesystem-read-only-improvviso/">(magari da solo, per protezione)</a> o <code>noexec</code>. Il 777, intanto, resta una pessima risposta anche quando funziona.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/permission-denied-anche-con-777/index.html | fp:cc6cffa6c48fe976 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/permission-denied-anche-con-777/index.html | fp:0e2a86e51766b93a | https://chat.fabriziosalmi.com/ -->

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-la-ssrf-server-side-request-forgery/index.html | fp:932cdbfe0a4222bf -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-la-ssrf-server-side-request-forgery/index.html | fp:e412e8586d3b8134 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Nella <strong>SSRF</strong> l&#x27;attaccante convince il <em>server</em> a fare una richiesta HTTP per suo conto verso una destinazione a sua scelta: tipicamente <strong>interna e altrimenti irraggiungibile</strong>. Il classico: una funzione &quot;importa immagine da URL&quot; a cui passi non un&#x27;immagine ma <code>http://169.254.169.254/...</code>, l&#x27;endpoint dei <strong>metadati cloud</strong>, da cui si estraggono le credenziali IAM dell&#x27;istanza. È il vettore del breach Capital One (2019).</p><p>Perché è insidiosa: il server è &quot;dentro&quot;, oltre il <a href="../differenza-firewall-e-waf/">firewall</a>, e parla con servizi che si fidano della rete interna: database, API amministrative, l&#x27;endpoint metadati. La SSRF trasforma una feature innocua in un grimaldello verso il cuore dell&#x27;infrastruttura.</p><p>Le difese, a livello di codice e di rete:</p><ul><li><strong>allowlist</strong> delle destinazioni permesse (non blocklist; gli attaccanti aggirano le blocklist con redirect, IP in decimale, DNS rebinding)</li><li><strong>blocca gli indirizzi interni</strong>: 169.254.169.254, IP privati (RFC 1918), localhost; e rifai la validazione <em>dopo</em> aver risolto il DNS</li><li><strong>IMDSv2</strong> sui cloud (l&#x27;endpoint metadati che richiede un token, non più raggiungibile con una GET cieca)</li><li>egress ristretto dal server, e un <a href="../cos-e-un-waf-web-application-firewall/">WAF</a> come rete di sicurezza per i pattern noti</li></ul><p>È salita nella <a href="../cos-e-la-owasp-top-10/">OWASP Top 10</a> proprio per l&#x27;era cloud: dove tutto è un&#x27;API interna, far fare al server la richiesta sbagliata vale oro.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cos-e-la-ssrf-server-side-request-forgery/index.html | fp:932cdbfe0a4222bf | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cos-e-la-ssrf-server-side-request-forgery/index.html | fp:e412e8586d3b8134 | https://chat.fabriziosalmi.com/ -->

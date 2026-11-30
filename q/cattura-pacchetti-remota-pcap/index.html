@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cattura-pacchetti-remota-pcap/index.html | fp:34b6e92f0e3b0857 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cattura-pacchetti-remota-pcap/index.html | fp:a844999045062fdc -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Quando devi capire cosa succede <em>davvero</em> sulla rete: un servizio che non risponde, un dispositivo che parla con chi non dovrebbe, un problema di connessione oscuro: la verità è nei <strong>pacchetti</strong>. Ma spesso il punto giusto per catturarli è un <strong>gateway/router headless</strong> senza interfaccia grafica.</p><p>La tecnica elegante è il <strong>PCAP over SSH</strong>: fai girare <code>tcpdump</code> sul dispositivo remoto e <strong>fai scorrere l&#x27;output direttamente in Wireshark</strong> sul tuo computer, in tempo reale:</p><p><code>ssh gateway &quot;tcpdump -i eth0 -U -w - &#x27;not port 22&#x27;&quot; | wireshark -k -i -</code></p><p>Catturi sul gateway, analizzi con la GUI comoda in locale, senza salvare file intermedi. Il filtro <code>not port 22</code> esclude il traffico SSH della cattura stessa (o si crea un loop di rumore).</p><p>Gli usi diagnostici: vedere se un pacchetto <em>arriva</em> davvero (problema di rete o di applicazione?), scoprire <a href="../cos-e-una-botnet/">verso quali domini un dispositivo IoT chiama</a> (spesso rivelatore), debuggare TLS handshake falliti, misurare <a href="../mtu-e-mss-nelle-vpn/">problemi di MTU</a>. Le cautele: la cattura di rete vede <strong>dati potenzialmente sensibili</strong> (trattala come tale, <a href="../gdpr-cosa-serve-a-un-sito-web/">privacy</a> inclusa), e su reti <a href="../switch-managed-l2-vs-l3/">switchate</a> vedi solo il traffico che passa da quel punto (per vedere tutto serve una porta mirror/SPAN). È lo strumento che trasforma &quot;non funziona e non so perché&quot; in &quot;ecco esattamente cosa succede&quot;.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cattura-pacchetti-remota-pcap/index.html | fp:34b6e92f0e3b0857 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cattura-pacchetti-remota-pcap/index.html | fp:a844999045062fdc | https://chat.fabriziosalmi.com/ -->

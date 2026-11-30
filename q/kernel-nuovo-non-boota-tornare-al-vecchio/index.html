@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/kernel-nuovo-non-boota-tornare-al-vecchio/index.html | fp:3c6a50f5dbe12d67 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/kernel-nuovo-non-boota-tornare-al-vecchio/index.html | fp:610e689714b505e2 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Il vecchio kernel <strong>è ancora lì</strong>: al boot, nel menu GRUB, entra in <strong>Advanced options</strong> e scegli la versione precedente: se il menu non appare, tieni premuto <code>Shift</code> (BIOS) o batti <code>Esc</code> (UEFI) durante l&#x27;avvio. Sistema su e funzionante: ora rendilo stabile. Su Debian/Ubuntu il default di GRUB si blocca sul kernel buono impostando <code>GRUB_DEFAULT</code> (o con <code>grub-set-default</code>) e poi <code>update-grub</code>; su RHEL/Rocky <code>grubby --set-default</code> fa lo stesso. Poi indaga il perché con calma: quasi sempre è un <strong>modulo fuori sincrono</strong>: il driver proprietario (NVIDIA, ZFS) che DKMS non ha ricompilato per il kernel nuovo: <code>dkms status</code> lo confessa, e la cura è reinstallare gli header e rilanciare la build. Regola igienica: <strong>non rimuovere mai l&#x27;ultimo kernel funzionante</strong> (i pacchetti <code>linux-image</code> vecchi si tengono finché il nuovo non ha dimostrato di reggere un boot): è il <a href="../apt-bloccato-e-aggiornamenti-automatici/">piano di rollback</a> che non costa nulla.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/kernel-nuovo-non-boota-tornare-al-vecchio/index.html | fp:3c6a50f5dbe12d67 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/kernel-nuovo-non-boota-tornare-al-vecchio/index.html | fp:610e689714b505e2 | https://chat.fabriziosalmi.com/ -->

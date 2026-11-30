@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:80d92852b8421aa8 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:ff13a84401cf5b73 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -12,6 +12,8 @@
   const CMD_MIN = 2.0;          // a card must reach this AND strictly beat the KB
   const GROUND_MIN = 2.0;       // same contract for the ground-truth layer
   const CTX_CONFIDENT = 2;      // pass-1 score at/above which context is never consulted
+  const SURE_SCORE = 1.1;       // a lone single-keyword hit scores 1.0: not enough by itself
+  const SURE_COVERAGE = 0.5;    // ...unless the entry explains at least this share of the question
   const CTX_MIN = 2;            // a contextual candidate must reach this combined score
   const CTX_CAP = 24;           // max context tokens carried from the previous entry
   const CTX_MAX_TOKENS = 4;     // context applies to follow-up inputs (<= this many content words)
@@ -240,6 +242,7 @@
     let PORTS = (initial && initial.ports) || {};
     const VOCAB = new Set();
     let ctxEntry = null;
+    let viaCtx = false;   // the last match() was decided by the conversation, not by the text alone
     const threadStack = [];
 
     function buildVocab() {
@@ -418,6 +421,7 @@
     }
 
     function match(text) {
+      viaCtx = false;
       if (!DB) return null;
       const inputNorm = norm(text);
       const inputTokens = expandEnTokens(tokens(text));
@@ -461,7 +465,7 @@
             if (comb <= s2 || comb < CTX_MIN) continue;
             if (comb > scoreEntry(card, '', extra)) { b2 = cardEntry(card); s2 = comb; }
           }
-          if (b2 && s2 > bestScore) return b2;
+          if (b2 && s2 > bestScore) { viaCtx = true; return b2; }
         }
       }
 
@@ -527,6 +531,45 @@
       return scored.slice(0, cap).map(x => x.entry);
     }
 
+    // Share of the question (idf-weighted, so "funziona" weighs little and an
+    // unknown word weighs most) that the entry's keywords and title account for.
+    function coverage(entry, text) {
+      const toks = tokens(text);
+      if (!toks.length) return 1;
+      const vocab = new Set(norm(entry.question || entry.q || '').split(' '));
+      for (const kw of (entry.keywords || [])) for (const w of norm(kw).split(' ')) vocab.add(w);
+      const list = [...vocab];
+      let max = 0;
+      if (IDF_MAP) for (const v of IDF_MAP.values()) if (v > max) max = v;
+      let hit = 0, all = 0;
+      for (const t of toks) {
+        const w = IDF_MAP && IDF_MAP.has(t) ? IDF_MAP.get(t) : (max || 1);
+        all += w;
+        if (expandEnTokens([t]).some(x => vocab.has(x) || list.some(y => wordBest(y, [x]) >= 0.8))) hit += w;
+      }
+      return hit / all;
+    }
+
+    // Whether an answer should be served, or only proposed. A refusal, the help
+    // entry and a match decided by the conversation are always served.
+    function isConfident(entry, text) {
+      if (!entry || entry.kind === 'guard' || entry.id === 'st-emotivo' || viaCtx) return true;
+      if (scoreEntry(entry, norm(text), expandEnTokens(tokens(text))) >= SURE_SCORE) return true;
+      return coverage(entry, text) >= SURE_COVERAGE;
+    }
+
+    // Entries to propose instead of an answer nobody can vouch for.
+    function candidates(entry, text, limit) {
+      const out = [];
+      const add = e => { if (e && e.slug && !out.includes(e)) out.push(e); };
+      add(entry);
+      for (const s of (entry && entry.kind === 'command' && entry.suggest) || []) {
+        add((DB.entries || []).find(e => e.slug === s));
+      }
+      for (const h of rankRRF(text, 6)) add(h.entry);
+      return out.slice(0, limit || 3);
+    }
+
     function query(text, opts) {
       if (TOOLS && typeof TOOLS.detect === 'function') {
         const fp = TOOLS.detect(text, Object.assign({ ports: PORTS }, opts || {}));
@@ -535,6 +578,7 @@
       const entry = match(text);
       if (!entry) return { layer: 'none', fastPath: null, entry: null };
       const layer = entry.kind || (entry.slug ? 'kb' : 'smalltalk');
+      if (!isConfident(entry, text)) return { layer: 'unsure', fastPath: null, entry: null, candidates: candidates(entry, text) };
       if (entry.slug || entry.kind === 'command' || entry.kind === 'ground') setCtx(entry);
       return { layer: layer, fastPath: null, entry: entry };
     }
@@ -553,6 +597,8 @@
       resetCtx: resetCtx,
       suggest: suggest,
       rankRRF: rankRRF,
+      isConfident: isConfident,
+      candidates: candidates,
       query: query,
       threadStack: threadStack,
     };
@@ -578,4 +624,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:80d92852b8421aa8 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:ff13a84401cf5b73 | https://chat.fabriziosalmi.com/ */

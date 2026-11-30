@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/oom-killer-ha-ucciso-un-processo/index.html | fp:b9827329f29c966a -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/oom-killer-ha-ucciso-un-processo/index.html | fp:d2ec5e6ad99dbaab -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Quando la memoria finisce davvero, il kernel deve scegliere chi sacrificare, e sceglie con un punteggio (<code>oom_score</code>) che premia... i processi più grossi: <strong>il database è la vittima designata</strong> per definizione. La conferma: <code>dmesg -T | grep -i oom</code> o <code>journalctl -k</code> raccontano chi è morto e quanto consumava. Le difese, in ordine: 1) <strong>capisci chi mangia</strong>: spesso non è il DB ma un vicino (backup, applicazione che perde memoria) che spinge tutti nel burrone; 2) <strong>proteggi le vittime pregiate</strong>: <code>OOMScoreAdjust=-800</code> nella unit systemd del DB dice al kernel &quot;lui no&quot;; 3) <strong>limita i sospetti</strong>: <code>MemoryMax=</code> nelle unit (o i limiti <a href="../cos-e-docker-compose/">dei container</a>) fa morire il colpevole invece dell&#x27;innocente; 4) una <strong>swap piccola</strong> come ammortizzatore <a href="../load-average-alto-cpu-scarica/">(swap usata non è un male)</a> e <code>earlyoom</code> per uccidere <em>prima</em> che il sistema si pianti. E se l&#x27;OOM arriva a orari regolari, <a href="../perche-il-server-si-e-riavviato-da-solo/">il riavvio misterioso di stanotte</a> ha appena trovato il suo movente.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/oom-killer-ha-ucciso-un-processo/index.html | fp:b9827329f29c966a | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/oom-killer-ha-ucciso-un-processo/index.html | fp:d2ec5e6ad99dbaab | https://chat.fabriziosalmi.com/ -->

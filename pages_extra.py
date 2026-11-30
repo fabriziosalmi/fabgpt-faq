@@ -169,7 +169,7 @@ def build_widget_builder(site: str, path_head, close_page) -> list:
     out_dir.mkdir(exist_ok=True)
     title = "Embed Widget Builder (Shadow DOM)"
     desc = (
-        "Integra una FAQ deterministica a zero allucinazioni in qualsiasi sito o SaaS "
+        "Integra una FAQ deterministica senza testo generato in qualsiasi sito o SaaS "
         "con un singolo tag script isolato in Shadow DOM. Zero dipendenze, open source."
     )
     jsonld = [
@@ -286,7 +286,7 @@ def build_feed(site: str, entries: list, md_to_plain) -> None:
         "  <title>FabGPT-FAQ (chat.fabriziosalmi.com)</title>\n"
         f"  <link>{site}/</link>\n"
         f"  <atom:link href=\"{site}/feed.xml\" rel=\"self\" type=\"application/rss+xml\"/>\n"
-        "  <description>Risposte tecniche verificate su Cybersecurity, AI, Proxmox, Cloudflare, PostgreSQL, Kubernetes e Observability. Zero allucinazioni.</description>\n"
+        "  <description>Risposte tecniche curate su Cybersecurity, AI, Proxmox, Cloudflare, PostgreSQL, Kubernetes e Observability. Nessun testo generato.</description>\n"
         "  <language>it-IT</language>\n"
         f"  <lastBuildDate>{pub}</lastBuildDate>\n"
         + "\n".join(items)

@@ -15,6 +15,7 @@ from urllib.parse import quote
 from scene_svg import render_scene_svg
 from pages_extra import build_diagnostics, build_widget_builder, build_feed
 from qa import build_static_embeddings
+from factcheck import entry_status
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "q"
@@ -25,6 +26,17 @@ RETIRED_Q = {
     "nanocode-coding-assistant-minimale-terminale": "cos-e-il-vibe-coding",
     "sigstore-cosign-firmare-verificare-immagini-container": "sigstore-cosign-firma-container",
 }
+
+
+FACTS = json.loads((ROOT / "facts.json").read_text(encoding="utf-8"))
+FACT_OK = entry_status(FACTS)
+
+
+def fact_badge(entry_id: str) -> str:
+    """The badge is earned: shown only when every checkable claim of the entry was looked up and holds."""
+    if entry_id not in FACT_OK:
+        return ""
+    return f'<span class="page-meta-badge" title="Link, pacchetti e comandi dei progetti citati">{icon("check")} Riferimenti controllati il {FACTS["checked"]}</span>'
 
 
 def write_redirect(dest_dir: Path, rel_target: str, canonical: str, title: str) -> None:
@@ -130,7 +142,7 @@ def render_md(text: str) -> str:
         )
         block_html = (
             f'<div class="code-block{" is-clamped" if clamped else ""}">'
-            f'<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">{header_lang}</span></span>'
+            f'<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span></span><span class="code-lang">{header_lang}</span></span>'
             f'{copy_btn}</div>'
             f'<pre><code{clang}>{hl}</code></pre>{expand_bar}'
             f'</div>'
@@ -351,7 +363,7 @@ def footer(base: str) -> str:
     return (
         '<footer class="sitefoot"><div class="sitefoot-in">'
         '<span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ '
-        '<span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span>'
+        '<span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span>'
         f'<nav class="sitefoot-nav" aria-label="Mappa del sito">{links}'
         '<a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav>'
         "</div></footer>"
@@ -438,7 +450,7 @@ PAGE = """<!DOCTYPE html>
     <div class="page-meta">
       <span class="page-meta-badge vert">{glyph_svg} <span>{vertical}</span></span>
       <span class="page-meta-badge">{ic_clock} {reading_time} min lettura</span>
-      <span class="page-meta-badge">{ic_check} Runbook verificato</span>
+      {fact_badge}
     </div>
     {toolbanner}
     <div class="answer" id="page-answer" itemprop="articleBody">{answer}</div>
@@ -875,7 +887,7 @@ def build_paths(db, entries, site) -> list:
     page += (
         '<nav class="crumbs" aria-label="Percorso"><a href="../">FabGPT-FAQ</a> › <span>Percorsi</span></nav>\n'
         "<h1>Percorsi guidati</h1>\n"
-        '<p class="intro">Le stesse risposte verificate della knowledge base, messe in fila nell\'ordine giusto: ogni percorso è una strada completa, tappa per tappa. Il progresso resta salvato nel tuo browser.</p>\n'
+        '<p class="intro">Le stesse risposte curate della knowledge base, messe in fila nell\'ordine giusto: ogni percorso è una strada completa, tappa per tappa. Il progresso resta salvato nel tuo browser.</p>\n'
         + cards
     )
     page += """<script>
@@ -2934,7 +2946,7 @@ def build_transparency(site) -> list:
     on an always-linked page: what it is, what data moves, what never does.
     """
     title = "Trasparenza: FabGPT-FAQ non è un'AI (e i tuoi dati non ci interessano)"
-    desc = ("Come funziona davvero FabGPT-FAQ: risposte pre-scritte e verificate da una persona, "
+    desc = ("Come funziona davvero FabGPT-FAQ: risposte pre-scritte, "
             "nessun modello, nessun cookie, nessun tracciamento. Cosa succede ai tuoi dati, per esteso.")
     jsonld = [
         {"@context": "https://schema.org", "@type": "WebPage", "name": title,
@@ -2957,8 +2969,8 @@ def build_transparency(site) -> list:
 <div class="answer">
 <h2>Un'AI che non c'è</h2>
 <p><b>FabGPT-FAQ non è un'intelligenza artificiale.</b> L'interfaccia imita un chatbot, input libero,
-risposta che scorre, ma dietro non c'è nessun modello: ogni risposta è <b>pre-scritta e verificata
-da una persona</b> (<a href="../q/chi-e-fabrizio-salmi/">Fabrizio Salmi</a>) e viene scelta da un
+risposta che scorre, ma dietro non c'è nessun modello: ogni risposta è <b>pre-scritta</b>
+(progetto di <a href="../q/chi-e-fabrizio-salmi/">Fabrizio Salmi</a>) e viene scelta da un
 motore deterministico a parole chiave, <a href="https://github.com/fabriziosalmi/fabgpt-faq"
 target="_blank" rel="noopener">open source</a> e ispezionabile riga per riga.</p>
 <p>In termini di legge: il Regolamento europeo sull'IA (Reg. UE 2024/1689) definisce «sistema di IA»
@@ -2966,17 +2978,21 @@ un sistema che <i>inferisce</i> come generare i propri output; i sistemi basati 
 unicamente da persone ne sono esclusi (considerando 12). Questo sito appartiene alla seconda
 categoria, quindi gli obblighi di trasparenza per i sistemi di IA non gli si applicano; ma lo
 scriviamo comunque, qui e sotto la casella di input, perché la parodia funziona solo se è dichiarata.
-Il vantaggio collaterale è concreto: niente modello, <b>niente allucinazioni</b>.</p>
+Il vantaggio collaterale è concreto: <b>nessun testo viene generato mentre leggi</b>. Gli errori
+possibili sono quelli già scritti nelle risposte, e si correggono una volta per tutti.</p>
 <h2>Dati e privacy</h2>
 <ul>
 <li><b>Nessun cookie, nessun tracker, nessuna analytics.</b> Il sito è HTML, CSS e JavaScript statici:
 non esiste un backend che possa registrare qualcosa.</li>
 <li><b>Le conversazioni non lasciano il browser.</b> Quello che scrivi in chat viene confrontato con la
-knowledge base in locale, sul tuo dispositivo, e dimenticato alla chiusura della pagina.</li>
-<li><b>localStorage, solo per i percorsi.</b> Se spunti le tappe di un <a href="../percorsi/">percorso
+knowledge base in locale, sul tuo dispositivo; la sessione resta nel sessionStorage della scheda e
+sparisce quando la chiudi.</li>
+<li><b>localStorage, solo preferenze e progressi.</b> Tema (<code>fab-skin</code>,
+<code>color-scheme</code>), lingua (<code>fab-lang</code>) e lo snapshot EOL/LTS che scegli di caricare in Airlock
+(<code>fabgpt_airlock_v1</code>) restano nel tuo browser. Se spunti le tappe di un <a href="../percorsi/">percorso
 guidato</a>, il progresso resta nel localStorage del tuo browser (chiavi
 <code>fabgpt-percorso-*</code>): non viene inviato a nessuno e puoi cancellarlo quando vuoi dalle
-impostazioni del browser. È l'unico uso.</li>
+impostazioni del browser.</li>
 <li><b>Hosting su GitHub Pages.</b> Come ogni sito servito da GitHub, le richieste passano dai suoi
 server, che possono registrare gli indirizzi IP nei log tecnici: vale la
 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
@@ -2992,7 +3008,7 @@ segui un link verso un sito esterno (o usi i due tool qui sotto), il tuo browser
 quale pagina arrivi.</li>
 </ul>
 <h2>I due tool che parlano con l'esterno</h2>
-<p>Otto <a href="../tools/">tools</a> su dieci calcolano tutto in locale. Due interrogano servizi
+<p>""" + str(len(TOOLS) - 2) + """ <a href="../tools/">tools</a> su """ + str(len(TOOLS)) + """ calcolano tutto in locale. Due interrogano servizi
 esterni, <b>solo quando premi il bottone</b> e mai in automatico:</p>
 <ul>
 <li>il <a href="../tools/dns-lookup/">lookup DNS</a> invia il dominio che digiti ai resolver pubblici
@@ -3002,20 +3018,31 @@ k-anonymity: il browser calcola l'hash SHA-1 in locale e trasmette solo i primi 
 la password non lascia mai il tuo computer.</li>
 </ul>
 <p>I dettagli, con i limiti del caso, sono spiegati sulla pagina di ciascun tool.</p>
-<h2>Proof of Quality: i 13 Quality Gate in CI</h2>
-<p>Ogni modifica su <code>main</code> passa automaticamente attraverso <b>13 quality gate deterministici</b> su GitHub Actions (zero merge con gate rossi):</p>
+<h2>Cosa vuol dire "riferimenti controllati"</h2>
+<p>Le affermazioni che una macchina può controllare (link, pacchetti, immagini container, flag e
+comandi dei progetti citati) vengono cercate alla fonte e registrate in
+<code>facts.json</code> con la data e il commit letto. Al """ + FACTS["checked"] + """:
+<b>""" + str(sum(v == "ok" for v in FACTS["claims"].values())) + """ affermazioni su """ + str(len(FACTS["claims"])) + """ confermate</b>, in
+""" + str(len(FACT_OK)) + """ voci che portano il badge. Il controllo prova che le cose citate esistono, <b>non</b> che la
+spiegazione attorno sia giusta. Le voci senza badge non contengono nulla di verificabile in automatico.</p>
+<h2>Proof of Quality: i Quality Gate in CI</h2>
+<p>Ogni modifica su <code>main</code> passa automaticamente attraverso quality gate deterministici su GitHub Actions:</p>
 <ul>
 <li><b>Battery + G1..G5 (<code>qa.py</code>, <code>bench.py</code>):</b> integrita link/keyword, 100% domande canoniche, tolleranza refusi &ge;90%, batteria 100%, negativi 100%.</li>
 <li><b>T1..T5 (<code>traj.py</code>):</b> grafo suggerimenti senza orfani ne vicoli ciechi, sessioni multi-turn e contesto ellittico.</li>
 <li><b>T6 (<code>tools_test.mjs</code>):</b> test deterministici su CIDR, cron, chmod, JWT, epoch e porte.</li>
 <li><b>T7..T11 (<code>cmdcheck</code>, <code>convcheck</code>, <code>groundcheck</code>, <code>dialogcheck</code>, <code>guardcheck</code>):</b> no-steal tra layer, maratone fino a 23 turni senza ripetizioni, parita 100% JS/Python, policy di rifiuto.</li>
+<li><b>T15 (<code>factcheck.py</code>):</b> ogni affermazione controllabile è registrata ed esiste alla fonte.</li>
 <li><b>T12..T13 (<code>dashcheck.py</code>, <code>scenecheck.py</code>):</b> igiene tipografica (zero long dash) e schema delle scene SVG animate + build freshness check.</li>
 </ul>
 <h2>Errori e segnalazioni</h2>
-<p>Ogni risposta è verificata a mano e coperta da una batteria di test, ma l'autore resta umano
-(l'unico punto del sito in cui questo è un difetto). Se trovi un errore, segnalalo su
+<p>Le risposte sono coperte da una batteria di test, ma un test non capisce se una spiegazione è
+sbagliata. Il 30 novembre 2026 il controllo dei riferimenti ha trovato 13 voci che descrivevano
+installer, opzioni o progetti inesistenti: sono state riscritte dalle fonti o ritirate. Se trovi un errore, segnalalo su
 <a href="https://github.com/fabriziosalmi/fabgpt-faq/issues" target="_blank"
-rel="noopener">GitHub</a>: le correzioni arrivano con il commit successivo.</p>
+rel="noopener">GitHub</a>: le correzioni arrivano con il commit successivo. Quando la chat non ha una
+risposta, propone un link che apre una issue pubblica: parte solo se lo premi, e riporta la domanda
+solo se è una riga breve in cui il controllo dei segreti non trova nulla.</p>
 </div>
 <style>
   .answer { line-height: 1.65; }
@@ -3276,7 +3303,7 @@ def stamp_assets(site: str) -> str:
         # Stamp live entry count into #hero-count at build time for 0ms zero-CLS first paint
         n_entries = len(json.loads((ROOT / "faq.json").read_text(encoding="utf-8"))["entries"])
         n_fmt = f"{n_entries:,}".replace(",", ".")
-        txt = re.sub(r'(<span id="hero-count">)[^<]*(</span>)', rf'\g<1>{n_fmt} risposte verificate\g<2>', txt)
+        txt = re.sub(r'(<span id="hero-count">)[^<]*(</span>)', rf'\g<1>{n_fmt} risposte curate\g<2>', txt)
         if dvers:
             meta_tag = f'<meta name="fab-data-v" content="{"&".join(dvers)}">'
             txt = re.sub(r'\n?\s*<meta name="fab-data-v"[^>]*>', "", txt)
@@ -3469,7 +3496,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
   <article>
     <div class="meta-line">
       <span class="meta-dot"></span>
-      <span>Verified runbook · EN</span>
+      <span>Runbook · EN</span>
       <span>·</span>
       <span>{html.escape(vlabel)}</span>
       <span>·</span>
@@ -3535,7 +3562,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
     )
     hub += f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="../../?lang=en">FabGPT</a> / <span>Questions (EN)</span></nav>
   <h1>Core Technical Questions (EN)</h1>
-  <p class="lead">{len(en_map)} verified English runbooks on cybersecurity, AI &amp; LLM defense, Proxmox VE, Cloudflare, and deterministic infrastructure. <a href="../../q/">Browse all {len(entries)} Italian entries →</a></p>
+  <p class="lead">{len(en_map)} curated English runbooks on cybersecurity, AI &amp; LLM defense, Proxmox VE, Cloudflare, and deterministic infrastructure. <a href="../../q/">Browse all {len(entries)} Italian entries →</a></p>
   {"".join(hub_sections)}
 """
     hub += close_page("../../")
@@ -3553,11 +3580,11 @@ def build_en_q(entries, en_map, site, verticals) -> list:
         "name": "FabGPT-FAQ (English)",
         "url": f"{site}/en/",
         "inLanguage": "en",
-        "description": "Deterministic technical assistant by Fabrizio Salmi: verified English runbooks, offline diagnostic tools, and zero hallucinations.",
+        "description": "Deterministic technical assistant by Fabrizio Salmi: curated English runbooks, offline diagnostic tools, and no generated text.",
     }]
     en_home = path_head(
         title="FabGPT-FAQ (English)",
-        description="Deterministic technical assistant by Fabrizio Salmi: verified English runbooks, offline diagnostic tools, and zero hallucinations.",
+        description="Deterministic technical assistant by Fabrizio Salmi: curated English runbooks, offline diagnostic tools, and no generated text.",
         canonical=f"{site}/en/",
         base="../",
         site=site,
@@ -3568,7 +3595,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
     )
     en_home += f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="../?lang=en">FabGPT</a> / <span>English</span></nav>
   <h1>FabGPT-FAQ (English)</h1>
-  <p class="lead">Deterministic technical assistant by Fabrizio Salmi: zero-hallucination runbooks, offline browser tools, and verified infrastructure references. <a href="../">Italian edition →</a></p>
+  <p class="lead">Deterministic technical assistant by Fabrizio Salmi: curated runbooks, offline browser tools, and no generated text. <a href="../">Italian edition →</a></p>
   <section class="idx-sec">
     <h2>Entry Points</h2>
     <ul>
@@ -3773,6 +3800,7 @@ def build() -> None:
             sbar=section_bar("../../", "q/"),
             foot=footer("../../"),
             ic_clock=icon("clock"),
+            fact_badge=fact_badge(e["id"]),
             ic_check=icon("check"),
             ic_chat=icon("chat"),
             toolbanner=(
@@ -3910,6 +3938,8 @@ def build() -> None:
         by_vert_chunks.setdefault(v, {})[e["id"]] = e.get("answers", [])
         slim = {k: val for k, val in e.items() if k != "answers"}
         slim["ac"] = len(e.get("answers", []))
+        if e["id"] in FACT_OK:
+            slim["fc"] = 1
         if e["id"] in en_map:
             en_e = en_map[e["id"]]
             slim["en"] = {"slug": en_e["slug"], "q": en_e["question"]}
@@ -4101,8 +4131,8 @@ def build() -> None:
     lt = [
         "# FabGPT-FAQ (chat.fabriziosalmi.com)\n",
         "> **chat.fabriziosalmi.com** è la sede canonica di **FabGPT-FAQ**: motore tecnico deterministico "
-        "di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura. Risposte verificate, "
-        "zero allucinazioni. Ecosistema FabGPT insieme a **FabGPT-coder** (code.fabriziosalmi.com).\n",
+        "di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura. Risposte curate, "
+        "nessun testo generato. Ecosistema FabGPT insieme a **FabGPT-coder** (code.fabriziosalmi.com).\n",
         f"- Chat interattiva: {site}/",
         f"- Indice completo ({len(entries)} voci): {site}/q/",
         f"- Tool deterministici offline ({len(TOOLS)} tool): {site}/tools/",
@@ -4164,7 +4194,7 @@ def build() -> None:
     # --- llms-full.txt: every Q&A as plain text (full corpus for citation) ---
     lf = [
         "# FabGPT-FAQ: knowledge base completa\n",
-        "Domande e risposte verificate. Fonte: https://github.com/fabriziosalmi\n",
+        "Domande e risposte curate. Fonte: https://github.com/fabriziosalmi\n",
         f"Hub principali: {site}/q/ · {site}/tools/ · {site}/comandi/ · {site}/percorsi/ · {site}/diagnostica/ · {site}/en/q/\n",
     ]
     for vid, label in verticals.items():

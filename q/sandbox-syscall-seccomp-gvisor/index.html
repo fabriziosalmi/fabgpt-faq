@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/sandbox-syscall-seccomp-gvisor/index.html | fp:8b6fce637b186733 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/sandbox-syscall-seccomp-gvisor/index.html | fp:28098f01b7bd2867 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Quando esegui codice non fidato: <a href="../cos-e-il-sandboxing-per-agenti/">un agente AI che lancia comandi</a>, un <a href="../sicurezza-delle-immagini-container/">container</a>, codice generato, il rischio finale è che una <strong>syscall</strong> (la richiesta di un programma al kernel) faccia qualcosa di pericoloso o buchi l&#x27;isolamento (<strong>container escape</strong>). Gli strumenti che lo impediscono:</p><ul><li><strong>seccomp</strong> (secure computing mode): filtra <em>quali syscall</em> un processo può fare: si definisce una allowlist (il container ha bisogno solo di queste 50 syscall, non di tutte le 300+), e ogni chiamata fuori lista viene bloccata. Riduce drasticamente la superficie del kernel esposta</li><li><strong>gVisor</strong>: un approccio più radicale: un <strong>kernel applicativo in user-space</strong> che intercetta le syscall del carico e le gestisce lui, senza passarle direttamente al kernel reale. Isolamento molto più forte di un container normale, con un po&#x27; di overhead</li><li><strong>Kata Containers</strong>: container che girano dentro <strong>micro-VM</strong> leggere: l&#x27;isolamento di una <a href="../differenza-container-lxc-e-vm/">VM</a> con l&#x27;ergonomia di un container</li></ul><p>La scala di isolamento, dal più leggero al più forte: seccomp+namespace (container normale) → gVisor → micro-VM (Kata) → <a href="../differenza-container-lxc-e-vm/">VM piena</a>. Più forte l&#x27;isolamento, più overhead: si sceglie in base a <em>quanto</em> è non fidato ciò che esegui. Per un <a href="../cos-e-il-sandboxing-per-agenti/">agente che esegue codice arbitrario</a>, gVisor o micro-VM usa-e-getta sono la scelta prudente; più <a href="../secure-web-gateway-self-hosted/">egress chiuso</a> e <a href="../come-si-limita-un-agente-ai/">permessi minimi</a>. È <a href="../cos-e-la-defense-in-depth/">defense in depth</a> al confine tra software e kernel.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/sandbox-syscall-seccomp-gvisor/index.html | fp:8b6fce637b186733 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/sandbox-syscall-seccomp-gvisor/index.html | fp:28098f01b7bd2867 | https://chat.fabriziosalmi.com/ -->

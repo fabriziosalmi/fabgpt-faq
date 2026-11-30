@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/tracciamento-distribuito-agenti-ai-opentelemetry-trace-id/index.html | fp:feb850050740e9dd -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/tracciamento-distribuito-agenti-ai-opentelemetry-trace-id/index.html | fp:8e6af606949ec502 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Gli agenti interattivi interagiscono con database, API REST e code di messaggi. Senza correlazione di contesto, il debug di un fallimento richiede ore di analisi incrociata tra log eterogenei.</p><p>Per unificare l&#x27;osservabilità:</p><p>1. <strong>W3C TraceContext &amp; OpenInference</strong>: propaga gli header standard (<code>traceparent</code>, <code>tracestate</code>) attraverso tutte le chiamate HTTP e RPC effettuate dall&#x27;agente verso i tool.<br>2. <strong>Gerarchia di Span</strong>: crea uno Span principale per il task utente, con sub-span dedicati per ogni invocazione LLM (memorizzando token in/out, latenza TTFT e modello) e per ogni esecuzione di tool o query database.<br>3. <strong>Context Injection</strong>: inietta il <code>Trace-ID</code> corrente nel system prompt e nei metadati dei payload JSON, garantendo che ogni log generato da tool esterni sia indicizzato e interrogabile su <a href="../conservare-log-cloudflare-nis2-gdpr/">Rainlogs</a> o Grafana Tempo.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/tracciamento-distribuito-agenti-ai-opentelemetry-trace-id/index.html | fp:feb850050740e9dd | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/tracciamento-distribuito-agenti-ai-opentelemetry-trace-id/index.html | fp:8e6af606949ec502 | https://chat.fabriziosalmi.com/ -->

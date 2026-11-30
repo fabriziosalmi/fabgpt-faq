@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-mass-assignment/index.html | fp:07a544a36d23cc53 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-mass-assignment/index.html | fp:fc3815f3bbbe3d30 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>La <strong>Mass Assignment</strong> (o over-posting, auto-binding) nasce da una comodità dei framework: molti mappano automaticamente i campi JSON della richiesta sugli attributi dell&#x27;oggetto (<code>utente.nome = body.nome</code>, e così via, <em>per tutti</em> i campi). Comodo... e pericoloso, se non filtri: l&#x27;attaccante aggiunge alla richiesta un campo che <strong>non doveva poter impostare</strong>.</p><p>L&#x27;esempio classico: la registrazione accetta <code>{&quot;email&quot;: &quot;...&quot;, &quot;password&quot;: &quot;...&quot;}</code>; e l&#x27;attaccante manda <code>{&quot;email&quot;: &quot;...&quot;, &quot;password&quot;: &quot;...&quot;, &quot;ruolo&quot;: &quot;admin&quot;}</code> o <code>{&quot;is_admin&quot;: true}</code>. Se il codice fa il binding automatico di <em>tutti</em> i campi ricevuti sull&#x27;oggetto utente, si è appena auto-promosso amministratore. La stessa idea vale per impostare l&#x27;ID di un altro utente, cambiare un saldo, saltare validazioni.</p><p>Le difese:</p><ul><li><strong>allowlist esplicita</strong> dei campi accettabili per ogni operazione (&quot;da questa richiesta accetto <em>solo</em> nome ed email&quot;); mai il binding cieco di tutto ciò che arriva</li><li><strong>DTO/schema separati</strong> per input e per modello di dati: l&#x27;input dell&#x27;utente non tocca direttamente l&#x27;entità del database</li><li><strong>validazione dei payload</strong> rigorosa: è parente dei <a href="../idor-e-broken-object-level-authorization/">controlli di sanificazione sull&#x27;input</a></li></ul><p>È nella OWASP API Security Top 10 insieme a <a href="../idor-e-broken-object-level-authorization/">BOLA</a>, e la radice è la stessa: <strong>fidarsi dell&#x27;input del client</strong>. La regola d&#x27;oro dell&#x27;appsec; <em>ogni input è ostile finché non dimostrato innocuo</em>, qui significa: decidi <em>tu</em> quali campi accettare, non lasciarlo decidere a chi manda la richiesta.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cos-e-mass-assignment/index.html | fp:07a544a36d23cc53 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cos-e-mass-assignment/index.html | fp:fc3815f3bbbe3d30 | https://chat.fabriziosalmi.com/ -->

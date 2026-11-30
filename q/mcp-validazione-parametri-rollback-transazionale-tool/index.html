@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/mcp-validazione-parametri-rollback-transazionale-tool/index.html | fp:f316c52a5a569d09 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/mcp-validazione-parametri-rollback-transazionale-tool/index.html | fp:8d4d25b5d59b984d -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 1 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Nel <a href="../come-si-costruisce-un-server-mcp/">Model Context Protocol (MCP)</a>, gli agenti orchestrano chiamate sequenziali a tool esterni (creazione record DB, addebito carta, invio email). Se il terzo step fallisce, i dati rimangono in uno stato inconsistente se non si gestisce la transazionalità.</p><p><strong>Pattern di resilienza e sicurezza</strong>:</p><p>1. <strong>Validazione Rigida dello Schema</strong>: valida i parametri generati dall&#x27;LLM a runtime con schemi JSON rigidi (Zod/Pydantic) prima di invocare i tool, rifiutando tipi non conformi o valori fuori range.<br>2. <strong>Saga Pattern &amp; Compensating Transactions</strong>: per ogni azione eseguita con effetti collaterali (es. <em>&#x27;crea server&#x27;</em>), registra nel context dell&#x27;agente l&#x27;azione di compensazione corrispondente (<em>&#x27;elimina server&#x27;</em>).<br>3. <strong>Dry-Run &amp; Two-Phase Commit</strong>: richiedi una fase di validazione/anteprima prima della finalizzazione effettiva per operazioni distruttive o finanziarie.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/mcp-validazione-parametri-rollback-transazionale-tool/index.html | fp:f316c52a5a569d09 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/mcp-validazione-parametri-rollback-transazionale-tool/index.html | fp:8d4d25b5d59b984d | https://chat.fabriziosalmi.com/ -->

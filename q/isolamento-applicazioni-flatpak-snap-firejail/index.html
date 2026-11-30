@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/isolamento-applicazioni-flatpak-snap-firejail/index.html | fp:0ac697ba11eda7fa -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/isolamento-applicazioni-flatpak-snap-firejail/index.html | fp:854f790134dfdf5d -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Sul desktop Linux, un&#x27;applicazione gira storicamente con <strong>tutti i permessi dell&#x27;utente</strong>: può leggere i tuoi documenti, le chiavi SSH, tutto. Il <strong>sandboxing applicativo</strong> confina ogni app in un recinto di permessi minimi. Le tecnologie, con filosofie diverse:</p><ul><li><strong>Flatpak</strong>: il più adottato per il desktop: le app girano isolate, con accesso a file e risorse mediato dai <strong>portali</strong> (l&#x27;app chiede &quot;posso aprire un file?&quot; e il sistema mostra il selettore; l&#x27;app vede <em>solo</em> ciò che scegli). I permessi sono ispezionabili e restringibili (Flatseal)</li><li><strong>Snap</strong>: simile, con confinamento AppArmor; ecosistema Canonical</li><li><strong>Firejail / bubblewrap</strong>: sandbox leggere che confinano <em>qualsiasi</em> eseguibile (anche app di sistema) con namespace e seccomp; più manuali, molto flessibili. bubblewrap è il motore sotto Flatpak</li></ul><p>La distinzione con i <a href="../sicurezza-delle-immagini-container/">container</a>: questi isolano <em>applicazioni desktop</em> per l&#x27;utente, i container isolano <em>servizi</em>. Entrambi condividono il kernel (a differenza delle <a href="../differenza-container-lxc-e-vm/">VM</a>), quindi l&#x27;isolamento non è perfetto; ma alza molto il costo di un&#x27;app compromessa o troppo curiosa. La pratica sana: preferire Flatpak per il software di terze parti, controllarne e restringerne i permessi (perché quel lettore PDF vuole l&#x27;accesso alla rete?), e <a href="../cos-e-memory-tagging-extension-mte/">MTE</a>/hardening del sistema sotto. È <a href="../principio-del-minimo-privilegio/">minimo privilegio</a> applicato alle app che lanci ogni giorno.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/isolamento-applicazioni-flatpak-snap-firejail/index.html | fp:0ac697ba11eda7fa | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/isolamento-applicazioni-flatpak-snap-firejail/index.html | fp:854f790134dfdf5d | https://chat.fabriziosalmi.com/ -->

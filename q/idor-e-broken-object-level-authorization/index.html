@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/idor-e-broken-object-level-authorization/index.html | fp:3cc7d3607720d564 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/idor-e-broken-object-level-authorization/index.html | fp:de186b0f38934031 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>L&#x27;<strong>IDOR</strong> (Insecure Direct Object Reference) e la sua versione API-centrica <strong>BOLA</strong> (Broken Object Level Authorization) sono tra le vulnerabilità più comuni <em>e</em> più banali: l&#x27;applicazione espone un riferimento a un oggetto (un ID nell&#x27;URL o nel corpo della richiesta) e <strong>non verifica che l&#x27;utente sia autorizzato ad accedere a quello specifico oggetto</strong>.</p><p>L&#x27;esempio da manuale: <code>GET /api/fatture/1042</code> ti mostra la tua fattura. Cambi in <code>/api/fatture/1043</code> e... vedi quella di qualcun altro, perché il server controlla che tu sia <em>autenticato</em> ma non che quella fattura sia <em>tua</em>. Moltiplicato per milioni di record, è una fuga di dati di massa; ed è la causa di una lunga serie di breach reali, perché è facile da sfruttare (basta cambiare un numero) e facile da introdurre (il controllo manca in un endpoint su dieci).</p><p><strong>BOLA è la vulnerabilità n°1 della OWASP API Security Top 10</strong> proprio per questo. Le difese, a livello di codice:</p><ul><li><strong>verificare l&#x27;autorizzazione sull&#x27;oggetto specifico a ogni richiesta</strong>: non &quot;l&#x27;utente è loggato?&quot; ma &quot;l&#x27;utente può accedere a <em>questo</em> oggetto?&quot;: il controllo va nel codice di ogni endpoint, sistematicamente</li><li><strong>ID non indovinabili</strong> (UUID invece di interi sequenziali); aiuta ma <strong>non è la difesa</strong> (è security-by-obscurity: rende più difficile l&#x27;enumerazione, non sostituisce il controllo)</li><li><strong>test automatici</strong> di autorizzazione (l&#x27;utente A prova ad accedere agli oggetti di B; deve fallire), parte del <a href="../sicurezza-nella-pipeline-cicd/">DAST in pipeline</a></li></ul><p>È il promemoria che l&#x27;<strong>autenticazione non è autorizzazione</strong>: sapere <em>chi sei</em> è diverso da decidere <em>cosa puoi toccare</em>; e il secondo controllo è quello che tutti dimenticano. Modelli come <a href="../rbac-abac-e-pbac-modelli-di-accesso/">ABAC/PBAC</a> centralizzano proprio questa logica per non affidarla al singolo endpoint distratto.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/idor-e-broken-object-level-authorization/index.html | fp:3cc7d3607720d564 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/idor-e-broken-object-level-authorization/index.html | fp:de186b0f38934031 | https://chat.fabriziosalmi.com/ -->

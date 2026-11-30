@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/failover-e-bilanciamento-multi-wan/index.html | fp:7795c1bd09ed34dc -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/failover-e-bilanciamento-multi-wan/index.html | fp:671d2e8d8d82875d -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p><strong>Multi-WAN</strong> significa collegare il gateway a <strong>più connessioni internet</strong> (fibra + 4G/5G, due provider diversi) per continuità e/o banda aggregata. È la resilienza di rete per chi non può permettersi di stare offline. Due modalità:</p><ul><li><strong>failover</strong>: una linea primaria, una di riserva: se la primaria cade, il traffico passa in automatico sulla secondaria (e torna quando si riprende). La più comune per l&#x27;alta affidabilità</li><li><strong>load balancing</strong>: il traffico si distribuisce sulle linee attive, aggregando banda (con i limiti: una singola connessione TCP non si &quot;spalma&quot; su due WAN; si bilanciano <em>sessioni</em> diverse)</li></ul><p>Il dettaglio che fa funzionare il failover davvero: il <strong>monitoraggio della salute</strong> della linea: non basta &quot;il cavo è collegato&quot;, serve verificare che internet risponda <em>davvero</em> (ping a target esterni), o il failover non scatta quando il provider ha un guasto a monte. Le connessioni con <strong>stato</strong> (VPN, SSH, videochiamate) si interrompono al passaggio, salvo accorgimenti.</p><p>Si implementa su firewall/gateway open source (<strong>OPNsense/pfSense</strong>, VyOS) su hardware modesto o <a href="../cos-e-proxmox-ve/">una VM Proxmox</a>. È parente della <a href="../cos-e-un-load-balancer/">ridondanza a livello applicativo</a> (là bilanci server, qui linee) e un pezzo della <a href="../piano-di-disaster-recovery-minimo/">continuità operativa</a>: per un&#x27;azienda, la seconda linea di un provider diverso è spesso l&#x27;investimento di resilienza col miglior rapporto costo/beneficio.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/failover-e-bilanciamento-multi-wan/index.html | fp:7795c1bd09ed34dc | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/failover-e-bilanciamento-multi-wan/index.html | fp:671d2e8d8d82875d | https://chat.fabriziosalmi.com/ -->

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/backup-cifrati-restic-borg/index.html | fp:71662dc27409610d -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/backup-cifrati-restic-borg/index.html | fp:66b681f663e443a9 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Per i file (non le <a href="../cos-e-proxmox-backup-server/">VM, che vogliono PBS</a>), lo standard moderno del backup self-hosted è <strong>Restic</strong> o <strong>BorgBackup</strong>: entrambi fanno backup <strong>cifrati lato client, deduplicati e incrementali</strong>: dopo il primo, ogni backup trasferisce solo i blocchi nuovi, e la cifratura avviene <em>prima</em> di partire, così la destinazione (anche cloud) vede solo dati illeggibili.</p><ul><li><strong>Restic</strong>: ama i backend remoti: S3, <a href="../trasferimento-dati-extra-ue-schrems/">storage europeo</a> (Hetzner, Scaleway), B2, SFTP: ottimo per la copia <strong>offsite</strong> della <a href="../backup-3-2-1/">regola 3-2-1</a></li><li><strong>BorgBackup</strong>: deduplicazione eccellente, storico solido; <strong>Borgmatic</strong> ne è il wrapper che rende dichiarativi job, retention e verifiche</li><li><strong>Kopia</strong>: il più giovane, con interfaccia grafica</li></ul><p>Le tre cose che rendono un backup <em>reale</em> invece che teorico: la <strong>passphrase custodita altrove</strong> (persa la chiave, persi i dati; è cifratura vera, nessun recupero), la <strong>retention</strong> con pruning automatico, e soprattutto il <strong>test di restore periodico</strong>: possibilmente automatizzato (<a href="../cron-la-sintassi-spiegata/">cron</a> che ripristina un campione e verifica). Il complemento anti-<a href="../cos-e-un-ransomware/">ransomware</a>: una destinazione <strong>immutabile/append-only</strong> (Backblaze B2 con object lock, rclone verso storage WORM), così nemmeno un attaccante con le tue chiavi può cancellare la storia.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/backup-cifrati-restic-borg/index.html | fp:71662dc27409610d | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/backup-cifrati-restic-borg/index.html | fp:66b681f663e443a9 | https://chat.fabriziosalmi.com/ -->

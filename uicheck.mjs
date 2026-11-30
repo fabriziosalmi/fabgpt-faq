@@ -70,15 +70,25 @@ const chrome = spawn(CHROME, [
   // desktop-only features (ambient.js) never mount. Pin a mouse-like pointer on every OS.
   '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2',
   'about:blank',
-], { stdio: 'ignore' });
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+// A browser that does not come up must say why: the tail of its stderr goes in the error.
+let chromeErr = '';
+chrome.stderr.on('data', (d) => { chromeErr = (chromeErr + d).slice(-4000); });
+const chromeStart = Date.now();
+const CHROME_START_MS = 45000;
 
 async function getPort() {
   const f = join(profile, 'DevToolsActivePort');
-  for (let i = 0; i < 100; i++) {
-    if (existsSync(f)) return readFileSync(f, 'utf8').split('\n')[0].trim();
+  while (Date.now() - chromeStart < CHROME_START_MS) {
+    const port = existsSync(f) ? readFileSync(f, 'utf8').split('\n')[0].trim() : '';
+    if (port) {
+      console.log(`Chrome ready in ${Date.now() - chromeStart} ms`);
+      return port;
+    }
+    if (chrome.exitCode !== null) break;
     await sleep(100);
   }
-  throw new Error('Chrome CDP port did not appear');
+  throw new Error(`Chrome CDP port did not appear after ${Date.now() - chromeStart} ms (exit code ${chrome.exitCode}). Chrome stderr:\n${chromeErr || '(empty)'}`);
 }
 
 let pass = 0, fail = 0;
@@ -729,9 +739,9 @@ try {
     }
     const body = Array.from(document.querySelectorAll('.msg-bot .content')).pop()?.textContent || '';
     const layer = Array.from(document.querySelectorAll('.msg-bot .layer-pill')).pop()?.textContent || '';
-    return { hasEnBody: /Layer 7/i.test(body), hasEnBadge: /Verified runbook.*EN/i.test(layer) };
+    return { hasEnBody: /Layer 7/i.test(body), hasEnBadge: /Runbook.*EN/i.test(layer) };
   })()`);
-  check(rEnChat.hasEnBody && rEnChat.hasEnBadge, 'EN-3 Chat: "what is a waf?" serves English answer with Verified runbook · EN badge', JSON.stringify(rEnChat));
+  check(rEnChat.hasEnBody && rEnChat.hasEnBadge, 'EN-3 Chat: "what is a waf?" serves English answer with Runbook · EN badge', JSON.stringify(rEnChat));
 
   // Interactive regression test 30: Wave 4 /tools/audit-bash/ + /en/tools/verifica-caa-mta-sts/
   await go('/tools/audit-bash/', 'paper', 1280);
@@ -1180,6 +1190,30 @@ try {
   check(rReset.isEmpty && rReset.wmChips === 0,
     'Brand-home reset: clears chat and #wm-bar without ReferenceError',
     JSON.stringify(rReset));
+
+  const askUI = async (q) => {
+    await ev(`(() => {
+      const form = document.getElementById('composer-form');
+      const inp = form.querySelector('textarea');
+      inp.value = ${JSON.stringify(q)};
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    })()`);
+    await sleep(1500);
+    return ev(`(() => {
+      const rows = [...document.querySelectorAll('.msg-bot')];
+      const last = rows[rows.length - 1];
+      return { text: last ? last.innerText : '' };
+    })()`);
+  };
+  const rUnsure = await askUI('permesso di soggiorno rinnovo');
+  check(/Non ho una risposta sicura|don't have an answer I can stand behind/i.test(rUnsure.text) && /CertMate/i.test(rUnsure.text),
+    'Abstention: a lone-keyword hit proposes candidates instead of answering', JSON.stringify(rUnsure).slice(0, 300));
+  const rLink = await ev(`(() => [...document.querySelectorAll('.msg-bot a[href*="issues/new"]')].map(a => a.href).pop() || '')()`);
+  check(/body=permesso%20di%20soggiorno%20rinnovo/.test(rLink),
+    'Report link: opt-in link to a GitHub issue carries the short question', rLink);
+  const rSure = await askUI('cos è zion');
+  check(!/Non ho una risposta sicura|can stand behind/i.test(rSure.text) && /reverse proxy/i.test(rSure.text),
+    'Abstention: a question the entry accounts for is still answered', JSON.stringify(rSure).slice(0, 300));
 
   ws.close();
 } finally {

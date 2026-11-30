@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/gzip-brotli-o-zstd/index.html | fp:e8fa6a4352060ed0 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/gzip-brotli-o-zstd/index.html | fp:ccd2b8ed5a9dd7ee -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Tutto ciò che è testo (HTML, CSS, JS, JSON, SVG) va servito compresso: è il 60-80% di peso in meno, gratis. La gerarchia:</p><ul><li><strong>gzip</strong>: l&#x27;esperanto: ovunque, sempre supportato, il fallback che non manca mai</li><li><strong>brotli</strong>: lo standard moderno: <strong>15-20% meglio di gzip</strong> sul testo, supportato da ogni browser; ai livelli alti (9-11) comprime lento, per questo la mossa furba sui <a href="../cos-e-un-generatore-di-siti-statici/">siti statici</a> è la <strong>precompressione</strong> in fase di build (file <code>.br</code> accanto agli originali, serviti direttamente, Caddy e Nginx lo fanno)</li><li><strong>zstd</strong>: il nuovo arrivato: rapporti simili a brotli ma compressione <em>molto</em> più veloce, ideale per il dinamico; supporto browser ormai diffuso e <a href="../cache-hit-miss-bypass-cdn/">CDN</a> che lo parlano</li></ul><p>Le regole di contorno: <strong>mai comprimere le immagini</strong> già compresse (<a href="../webp-o-avif-formati-immagine/">WebP/AVIF</a> ci pensano da sole; ricomprimerle spreca CPU per nulla); verifica con <code>curl -sI -H &#x27;Accept-Encoding: br&#x27; https://tuodominio.it | grep -i content-encoding</code>; e ricorda che la compressione riduce i byte, non <a href="../cosa-sono-i-core-web-vitals/">le richieste</a>. L&#x27;una non assolve le altre.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/gzip-brotli-o-zstd/index.html | fp:e8fa6a4352060ed0 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/gzip-brotli-o-zstd/index.html | fp:ccd2b8ed5a9dd7ee | https://chat.fabriziosalmi.com/ -->

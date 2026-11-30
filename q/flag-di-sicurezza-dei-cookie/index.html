@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/flag-di-sicurezza-dei-cookie/index.html | fp:2010c9d8e60ec6e0 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/flag-di-sicurezza-dei-cookie/index.html | fp:fc5b604327988c4e -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Un <strong>cookie di sessione</strong> è la chiave della tua sessione autenticata; e proteggerlo con i flag giusti è appsec di base che tanti sbagliano ancora. I tre che contano:</p><ul><li><strong>HttpOnly</strong>: il cookie <strong>non è accessibile da JavaScript</strong>: neutralizza il furto del cookie via <a href="../cos-e-il-cross-site-scripting-xss/">XSS</a> (uno script iniettato non può leggerlo per esfiltrarlo). Fondamentale per i cookie di sessione</li><li><strong>Secure</strong>: il cookie viene inviato <strong>solo su HTTPS</strong>: impedisce che viaggi in chiaro e venga intercettato (<a href="../cos-e-un-attacco-man-in-the-middle/">su una rete ostile</a>)</li><li><strong>SameSite</strong>: controlla se il cookie viene inviato nelle richieste <strong>cross-site</strong>: <code>Strict</code> o <code>Lax</code> (il default moderno) proteggono dal <a href="../cos-e-la-owasp-top-10/">CSRF</a> (un altro sito non può far partire richieste autenticate a tuo nome). <code>None</code> (che richiede <code>Secure</code>) solo quando il cross-site serve davvero</li></ul><p>Gli attributi complementari: un <strong>nome</strong> senza informazioni, uno <strong>scope</strong> stretto (<code>Path</code>, <code>Domain</code> minimi), una <strong>scadenza</strong> ragionevole (i <a href="../continuous-access-evaluation-cae/">cookie di sessione lunghi sono comodi e rischiosi</a>), e la <strong>rotazione</strong> del token di sessione al login (contro il session fixation).</p><p>Sono poche righe di configurazione con un impatto enorme; e la loro assenza è un classico rilievo dei <a href="../vulnerability-assessment-vs-penetration-test/">security assessment</a>. Insieme a <a href="../quali-security-header-servono/">security header</a>, <a href="../cos-e-il-cross-site-scripting-xss/">CSP</a> e HTTPS, sono l&#x27;igiene di base di qualsiasi applicazione web che gestisca sessioni; i framework moderni li impostano bene di default, ma <em>verificarlo</em> (con gli strumenti dev del browser) è due minuti ben spesi.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/flag-di-sicurezza-dei-cookie/index.html | fp:2010c9d8e60ec6e0 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/flag-di-sicurezza-dei-cookie/index.html | fp:fc5b604327988c4e | https://chat.fabriziosalmi.com/ -->

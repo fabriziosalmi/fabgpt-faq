@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/attacchi-adversary-in-the-middle-aitm/index.html | fp:1f951e4c12743a40 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/attacchi-adversary-in-the-middle-aitm/index.html | fp:21a8f85b5f1a6c94 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>L&#x27;<strong>AiTM</strong> (Adversary-in-the-Middle) è l&#x27;evoluzione del <a href="../cos-e-il-phishing/">phishing</a> che <strong>aggira l&#x27;MFA</strong> debole: ed è il motivo per cui non ogni <a href="../cos-e-autenticazione-due-fattori-mfa/">secondo fattore</a> è uguale. Il meccanismo: l&#x27;attaccante non ti manda a una pagina di login <em>finta</em>, ma a un <strong>reverse proxy</strong> (Evilginx e simili) che sta <em>in mezzo</em> tra te e il sito vero. Tu inserisci username, password <em>e il codice MFA</em>; il proxy li inoltra al sito reale in tempo reale, il login riesce, e l&#x27;attaccante <strong>cattura il cookie di sessione</strong> già autenticato. Da quel momento entra come te, MFA superata, perché la sessione <em>è</em> valida.</p><p>È il motivo per cui i codici <strong>TOTP e gli SMS non bastano più</strong>: un proxy che sta in mezzo se li fa consegnare. Le difese che <em>reggono</em>:</p><ul><li><strong><a href="../chiavi-di-sicurezza-hardware-yubikey/">passkey/FIDO2/chiavi hardware</a></strong>: la firma è legata crittograficamente al <strong>dominio vero</strong>: su un proxy-esca con un dominio diverso, la firma semplicemente <strong>non parte</strong>. È phishing-resistant per costruzione, e la cura definitiva contro l&#x27;AiTM</li><li><strong><a href="../continuous-access-evaluation-cae/">Continuous Access Evaluation</a></strong> e binding del token al dispositivo, per invalidare le sessioni rubate</li><li><a href="../conditional-access-policy-basate-sul-rischio/">conditional access</a> che nota il login da un contesto anomalo</li></ul><p>È la ragione tecnica per cui &quot;abbiamo l&#x27;MFA&quot; non è più una risposta sufficiente: conta <em>quale</em> MFA. Le passkey spostano la difesa da &quot;non farti ingannare&quot; (che fallisce) a &quot;l&#x27;inganno non funziona&quot; (che regge).</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/attacchi-adversary-in-the-middle-aitm/index.html | fp:1f951e4c12743a40 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/attacchi-adversary-in-the-middle-aitm/index.html | fp:21a8f85b5f1a6c94 | https://chat.fabriziosalmi.com/ -->

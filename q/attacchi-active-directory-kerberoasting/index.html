@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/attacchi-active-directory-kerberoasting/index.html | fp:d4329b8438d90cc0 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/attacchi-active-directory-kerberoasting/index.html | fp:fb5abc777b8325ba -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p><strong>Active Directory</strong> è il cuore identitario di quasi ogni rete aziendale Windows, e proprio per questo il bersaglio finale: chi controlla AD controlla tutto. Gli attacchi sfruttano il protocollo <strong>Kerberos</strong>:</p><ul><li><strong>Kerberoasting</strong>: qualsiasi utente autenticato può richiedere i ticket di servizio (<strong>SPN</strong>) e portarseli via per craccarli <strong>offline</strong>: se un account di servizio ha una password debole, si ricava in chiaro. Devastante perché non serve essere admin per iniziare</li><li><strong>AS-REP Roasting</strong>: colpisce gli account con la pre-autenticazione Kerberos disabilitata: si ottiene materiale craccabile offline senza nemmeno le credenziali</li><li><strong>Golden/Silver Ticket</strong>: con il compromesso dell&#x27;account <code>krbtgt</code>, si forgiano ticket arbitrari: accesso persistente e quasi indelebile</li></ul><p>Lo strumento che ha reso tutto questo sistematico è <strong>BloodHound</strong>: mappa i <em>percorsi</em> di attacco in AD (&quot;da questo utente qualunque, in quattro passi, arrivo a Domain Admin&quot;); e chi difende dovrebbe usarlo per primo. Le difese: password forti e lunghe sugli account di servizio (o gMSA gestiti), <a href="../pam-e-accesso-just-in-time/">tiering degli accessi</a> (gli admin non accedono mai alle workstation, dove le loro credenziali verrebbero rubate), <a href="../detection-engineering-e-event-id/">monitoraggio</a> delle richieste di ticket anomale, e l&#x27;igiene di eliminare i <a href="../cos-e-pass-the-hash/">protocolli legacy</a>.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/attacchi-active-directory-kerberoasting/index.html | fp:d4329b8438d90cc0 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/attacchi-active-directory-kerberoasting/index.html | fp:fb5abc777b8325ba | https://chat.fabriziosalmi.com/ -->

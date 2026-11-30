@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:343fcba03bef7077 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:dba368eb638129b7 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -337,7 +337,7 @@
         : (lineCount >= 12 ? `<div class="code-expand-wrap copy-only">${copyBtnHtml}</div>` : '');
       codeBlocks.push(
         `<div class="code-block${clamped ? ' is-clamped' : ''}">` +
-        `<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span>verified</span><span class="code-sep" aria-hidden="true">·</span><span class="code-lang">${headerLang}</span></span>` +
+        `<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span></span><span class="code-lang">${headerLang}</span></span>` +
         copyBtnHtml + `</div>` +
         `<pre><code${cleanLang}>${highlightCode(code, lang)}</code></pre>${expandBar}</div>`
       );
@@ -885,6 +885,19 @@
     "I don't have a verified entry for that exact query yet (and I never hallucinate answers). Try rephrasing with technical keywords, run `/tools` for 27 offline deterministic tool pages, or pick a topic below.",
     "No verified match found for this phrasing. You can paste a CIDR, cron, PEM certificate, `curl -sI` headers, `docker-compose.yml`, JSON, or type `/tools` to see all offline tools."
   ];
+  // Opt-in signal: a link to a public GitHub issue, opened only if the visitor
+  // clicks. The question is prefilled only when it is one short line in which
+  // the secret scanner finds nothing; otherwise the form opens empty.
+  function reportLink(text, en) {
+    const q = String(text || '').trim();
+    const scan = (typeof FabTools !== 'undefined' && FabTools.scanSecrets) ? FabTools.scanSecrets(q) : null;
+    const safe = q.length <= 120 && !/\n/.test(q) && typeof FabTools !== 'undefined' && !scan;
+    const enc = s => encodeURIComponent(s).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16));
+    const url = 'https://github.com/fabriziosalmi/fabgpt-faq/issues/new?title=' +
+      enc(en ? 'Unanswered question' : 'Domanda senza risposta') + (safe ? '&body=' + enc(q) : '');
+    return '\n\n[' + (en ? 'Report this question on GitHub (public)' : 'Segnala questa domanda su GitHub (pubblico)') + '](' + url + ')';
+  }
+
   function pickFallback(lang) {
     lastEntryId = null;
     if (lang === 'en') {
@@ -1030,11 +1043,12 @@
   function layerLabelFor(entry) {
     if (!entry) return '';
     if (entry.kind === 'guard') return 'Policy di sicurezza';
-    if (entry.kind === 'command') return 'Command Card · verificata';
-    if (entry.kind === 'ground') return 'Ground Truth · verificato';
+    if (entry.kind === 'command') return 'Command Card';
+    if (entry.kind === 'ground') return 'Ground Truth';
     if (entry.slug) {
       const v = ((DB.verticals || []).find(x => x.id === entry.vertical) || {}).label;
-      return v ? 'Runbook verificato · ' + v : 'Runbook verificato';
+      const label = entry.fc ? 'Runbook · riferimenti controllati' : 'Runbook';
+      return v ? label + ' · ' + v : label;
     }
     return '';
   }
@@ -1325,7 +1339,7 @@
       activeRunbook = null;
       const plugs = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins().length : 0;
       streamAnswer(
-        'Hi! I am **FabGPT-FAQ**, a deterministic, zero-hallucination technical engine (**{n} verified runbooks** + **' + plugs + ' air-gapped plugins**, 100% local in your browser).\n\n' +
+        'Hi! I am **FabGPT-FAQ**, a deterministic technical engine with no generated text (**{n} curated runbooks** + **' + plugs + ' air-gapped plugins**, 100% local in your browser).\n\n' +
         'Ask a technical question (Proxmox, ZFS, Cloudflare, TLS/PKI, Docker, Linux, Security) or paste a CIDR, cron, PEM cert, `curl -sI` headers, `docker-compose.yml`, systemd `.service`, or JSON directly here:',
         null,
         [
@@ -1563,6 +1577,21 @@
       streamAnswer(entry.answers[idx], null, entry.suggest, entry.id, entry.question, layerLabelFor(entry));
       return;
     }
+    // Nothing vouches for this match: propose, do not answer. Small talk and
+    // encyclopedic answers have no page to propose, so they become a fallback.
+    if (entry && !engine.isConfident(entry, text)) {
+      const cands = (entry.slug || entry.kind === 'command') ? engine.candidates(entry, text, 3) : [];
+      if (cands.length) {
+        const en = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
+        const items = cands.map(c => '- [' + c.question + '](q/' + c.slug + '/)').join('\n');
+        streamAnswer((en
+          ? "I don't have an answer I can stand behind for this question. Closest entries:\n\n"
+          : 'Non ho una risposta sicura per questa domanda. Le voci più vicine:\n\n') + items + reportLink(text, en),
+          null, cands.map(c => c.slug), null, text, en ? 'Not sure · no answer served' : 'Non sicuro · nessuna risposta servita');
+        return;
+      }
+      entry = null;
+    }
     const reqLang = (typeof FabTools !== 'undefined' && FabTools.detectLang) ? FabTools.detectLang(text) : 'it';
     const uiLang = document.documentElement.dataset.lang || document.documentElement.lang || 'it';
     const wantEn = uiLang === 'en' || reqLang === 'en';
@@ -1580,7 +1609,7 @@
       : '';
     const answer = enEntry
       ? enEntry.answer
-      : (entry ? medPrefix + pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(wantEn ? 'en' : reqLang)));
+      : (entry ? medPrefix + pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(wantEn ? 'en' : reqLang) + reportLink(text, wantEn)));
     // a fallback must never be a dead end: offer the starter hubs to restart
     const fallbackChips = entry ? null : (codingBridge ? ['bash-scripting-le-basi-che-servono', 'docker-compose', 'cos-e-mcp'] : (DB.config.suggest || []));
     const qLabel = enEntry ? enEntry.question : (entry ? (entry.question || text) : text);
@@ -1640,8 +1669,8 @@
       }
     }
     const ansLayer = enEntry
-      ? 'Verified runbook · EN'
-      : (mediatedIt ? 'Verified runbook · IT (EN mediated)' : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry)));
+      ? 'Runbook · EN'
+      : (mediatedIt ? 'Runbook · IT (EN mediated)' : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry)));
     streamAnswer(answer, null, chips, entry && entry.id, qLabel, ansLayer, disambig);
   }
 
@@ -2029,7 +2058,7 @@
 
     const heroCard = document.getElementById('hero-card');
     const heroCount = document.getElementById('hero-count');
-    if (heroCount) heroCount.textContent = new Intl.NumberFormat('it-IT').format(DB.entries.length) + ' risposte verificate';
+    if (heroCount) heroCount.textContent = new Intl.NumberFormat('it-IT').format(DB.entries.length) + ' risposte curate';
     const brandHome = document.getElementById('brand-home');
     if (brandHome) {
       brandHome.addEventListener('click', (e) => {
@@ -2182,4 +2211,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:343fcba03bef7077 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:dba368eb638129b7 | https://chat.fabriziosalmi.com/ */

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/filtraggio-geoip-e-liste-di-reputazione/index.html | fp:d69958cd47eef233 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/filtraggio-geoip-e-liste-di-reputazione/index.html | fp:6dfa09aca46548cc -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      <span class="page-meta-badge" title="Link, pacchetti e comandi dei progetti citati"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Riferimenti controllati il 2026-11-30</span>
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Due filtri <strong>a monte</strong> che riducono il rumore e la superficie d&#x27;attacco prima ancora che il <a href="../cos-e-un-waf-web-application-firewall/">WAF</a> o l&#x27;applicazione entrino in gioco:</p><ul><li><strong>GeoIP</strong>: bloccare (o permettere) il traffico per <strong>paese di origine</strong>. Se il tuo servizio serve solo l&#x27;Italia, chiudere agli altri continenti elimina in un colpo la maggioranza degli scanner e dei brute force. Semplice ed efficace, con l&#x27;onesto limite che si aggira con VPN/proxy e va usato con giudizio (non tagliar fuori utenti legittimi o CDN)</li><li><strong>liste di reputazione</strong>: blocklist di IP noti come malevoli, aggiornate da feed di <a href="../cos-e-la-threat-intelligence/">threat intelligence</a>: scanner di massa (GreyNoise cataloga chi &quot;rumoreggia&quot; su internet), nodi Tor, IP compromessi, botnet. FireHOL aggrega decine di feed; nel portfolio, <a href="https://github.com/fabriziosalmi/blacklists" target="_blank" rel="noopener">blacklists</a> fa lo stesso per i domini</li></ul><p>Si applicano a livello di firewall (OPNsense/pfSense con alias GeoIP e feed automatici, nftables con ipset) o di <a href="../cos-e-un-reverse-proxy/">reverse proxy</a>. Sono <strong>filtri probabilistici</strong>, non muri: fanno parte della <a href="../cos-e-la-defense-in-depth/">difesa in profondità</a>: riducono drasticamente il volume di attacchi e log-noise (aiutando anche contro l&#x27;<a href="../alert-fatigue-nel-soc/">alert fatigue</a>), ma dietro devono restare <a href="../cos-e-un-waf-web-application-firewall/">WAF</a>, <a href="../configurare-rate-limiting-web-server/">rate limiting</a> e patch. La regola: bloccare per reputazione e geografia è togliere il grosso del rumore <em>prima</em> delle difese costose. Meno lavoro per tutto ciò che sta a valle.</p></div>
@@ -107,10 +107,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/filtraggio-geoip-e-liste-di-reputazione/index.html | fp:d69958cd47eef233 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/filtraggio-geoip-e-liste-di-reputazione/index.html | fp:6dfa09aca46548cc | https://chat.fabriziosalmi.com/ -->

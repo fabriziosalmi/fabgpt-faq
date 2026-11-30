@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/oauth2-proxy-autenticazione-davanti-ai-servizi/index.html | fp:f4ebe503bc78064c -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/oauth2-proxy-autenticazione-davanti-ai-servizi/index.html | fp:dd3eba3c5d9b8267 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -63,7 +63,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Runbook verificato</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Molti servizi self-hosted hanno autenticazione debole o assente (un pannello admin senza <a href="../cos-e-autenticazione-due-fattori-mfa/">MFA</a>, un&#x27;app interna &quot;tanto è dietro il firewall&quot;). Invece di fidarti della loro sicurezza, gli <strong>anteponi uno strato di autenticazione forte</strong> al <a href="../cos-e-un-reverse-proxy/">reverse proxy</a>; il pattern <strong>forward auth</strong>: il proxy, prima di far passare <em>qualsiasi</em> richiesta al servizio, la manda a un autenticatore che verifica identità, <a href="../cos-e-autenticazione-due-fattori-mfa/">MFA</a> e <a href="../conditional-access-policy-basate-sul-rischio/">policy</a>; solo se passa, la richiesta raggiunge il servizio.</p><p>Gli strumenti:</p><ul><li><strong>OAuth2-Proxy</strong>: antepone l&#x27;autenticazione via un provider OAuth/OIDC (Google, GitHub, il tuo <a href="../saml-oauth-e-oidc/">Keycloak</a>): il servizio dietro diventa accessibile solo dopo il login su un&#x27;identità fidata</li><li><strong>Authelia / Authentik</strong>: più completi: <strong>SSO</strong> self-hosted con MFA, <a href="../conditional-access-policy-basate-sul-rischio/">conditional access</a> (regole per utente/gruppo/rete), un login unico per <em>tutti</em> i tuoi servizi. Authentik è anche un vero identity provider (OIDC/SAML)</li></ul><p>È il modo pratico di avvicinarsi a <a href="../cos-e-ztna-zero-trust-network-access/">ZTNA</a> nel self-hosting: <strong>nessun servizio esposto senza un gate di autenticazione forte davanti</strong>, un&#x27;identità sola, MFA ovunque; anche per le app che non saprebbero farla. Il pattern completo: <a href="../wireguard-e-mesh-vpn/">mesh VPN</a> per la raggiungibilità, forward auth (Authelia) per l&#x27;identità, <a href="../cos-e-un-reverse-proxy/">reverse proxy con TLS</a> per il trasporto. Trasforma una collezione di servizi con sicurezze disomogenee in un sistema con <strong>un</strong> punto di controllo dell&#x27;accesso, forte e coerente: <a href="../principio-del-minimo-privilegio/">minimo privilegio</a> e verifica dell&#x27;identità applicati a tutto ciò che ospiti.</p></div>
@@ -110,10 +110,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
-<script src="../../palette.js?v=8fe03708" defer></script>
+<script src="../../palette.js?v=c5c34abe" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/oauth2-proxy-autenticazione-davanti-ai-servizi/index.html | fp:f4ebe503bc78064c | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/oauth2-proxy-autenticazione-davanti-ai-servizi/index.html | fp:dd3eba3c5d9b8267 | https://chat.fabriziosalmi.com/ -->

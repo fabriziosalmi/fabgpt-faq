@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:8d5f72dfa9170e91 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:d9971adff3a782ee */
 /* FabGPT-FAQ: Lazy-loaded client-side Typst WASM PDF and .typ exporter (Enterprise v2).
  * Zero bytes of WASM or fonts are fetched on page load; assets load strictly on first PDF click.
  */
@@ -9,7 +9,7 @@
     name: 'FabGPT',
     domain: 'chat.fabriziosalmi.com',
     engineVersion: 'v1.9.0',
-    classification: 'AIR-GAPPED · VERIFIED',
+    classification: 'AIR-GAPPED',
     paper: 'a4',
     accents: {
       security: '#b91c1c',
@@ -426,7 +426,7 @@
       accent,
       docTitle: title,
       docId: `${BRAND.name} Runbook · ${slug.slice(0, 28)}`,
-      docLabel: `VERIFIED RUNBOOK · ${vertical.toUpperCase()}`,
+      docLabel: `RUNBOOK · ${vertical.toUpperCase()}`,
       lang,
       marginX: '20mm',
       bodySize: '9.2pt',
@@ -439,7 +439,7 @@
     columns: (1fr, auto),
     align: horizon,
     [
-      #icon_pill(rgb("#ccfbf1"), rgb("#115e59"), "/icon-book.svg", "VERIFIED RUNBOOK")
+      #icon_pill(rgb("#ccfbf1"), rgb("#115e59"), "/icon-book.svg", "RUNBOOK")
       #h(4pt)
       #pill(rgb("#e2e8f0"), rgb("#334155"), "${esc(vertical.toUpperCase())}")
       #h(4pt)
@@ -659,7 +659,7 @@ ${ansTyp}
       accent: '#1d4ed8',
       docTitle: title,
       docId: `${BRAND.name} Session · ${turns.length} ${lang === 'en' ? 'turns' : 'turni'}`,
-      docLabel: 'SESSION DOSSIER · VERIFIED',
+      docLabel: 'SESSION DOSSIER',
       lang,
       marginX: '18mm',
       bodySize: '9.1pt',
@@ -681,7 +681,7 @@ ${ansTyp}
   #v(5pt)
   #text(size: 13.8pt, weight: "bold", fill: ink_strong)[${title}]
   #v(2pt)
-  #text(size: 7.8pt, fill: ink_muted)[${BRAND.domain} · ${lang === 'en' ? 'Deterministic verified runbooks and offline tools' : 'Runbook verificati e strumenti deterministici offline'}]
+  #text(size: 7.8pt, fill: ink_muted)[${BRAND.domain} · ${lang === 'en' ? 'Deterministic runbooks and offline tools' : 'Runbook e strumenti deterministici offline'}]
 ]
 
 #v(6pt)
@@ -1258,4 +1258,4 @@ ${stepBlocks}
   };
 })();
 
-/* @fabgpt-provenance-end | file:pdf-export.js | fp:8d5f72dfa9170e91 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:pdf-export.js | fp:d9971adff3a782ee | https://chat.fabriziosalmi.com/ */
