@@ -964,13 +964,59 @@ try {
   // Interactive regression test 36: Phase B unified tool structure (.tool-verdict + .tool-kv + #q= hash restore + PEM sample + EN parity)
   await go('/tools/calcolatore-subnet/#q=10.0.0.0%2F22', 'obsidian', 1280);
   const rSubHash = await ev(`(() => ({
-    val: document.getElementById('tool-in')?.value,
+    val: document.getElementById('sub-cidr')?.value,
     verdict: !!document.querySelector('#tool-out .tool-verdict'),
     kv: document.querySelectorAll('#tool-out .tool-kv tr').length >= 3,
     share: !!document.querySelector('#tool-out .tool-share-btn'),
   }))()`);
   check(rSubHash.val === '10.0.0.0/22' && rSubHash.verdict && rSubHash.kv && rSubHash.share,
-    'Phase B Subnet: hash #q= restore + verdict banner + kv table + share button', JSON.stringify(rSubHash));
+    'Phase B/C Subnet: hash #q= restore + verdict banner + kv table + share button', JSON.stringify(rSubHash));
+
+  await go('/tools/tester-regex/', 'obsidian', 1280);
+  const rRxC = await ev(`(() => {
+    const out = document.getElementById('tool-out')?.innerText || '';
+    const hits = document.querySelectorAll('#tool-out .rx-hit').length;
+    document.getElementById('rx-rep').value = '[IP]';
+    document.getElementById('rx-rep').dispatchEvent(new Event('input'));
+    const repTxt = document.getElementById('tool-out')?.innerText || '';
+    return { hits, hasRep: repTxt.includes('host [IP]'), hasTable: document.querySelectorAll('#tool-out .tool-kv tr').length >= 2 };
+  })()`);
+  check(rRxC.hits === 2 && rRxC.hasRep && rRxC.hasTable,
+    'Phase C Regex: separate inputs + match highlight + capture table + replace preview', JSON.stringify(rRxC));
+
+  await go('/tools/spiega-cron/', 'paper', 1280);
+  const rCronC = await ev(`(() => {
+    const cal = document.querySelectorAll('#tool-out .cron-cal span.hit').length > 0;
+    const tz = document.getElementById('cr-tz');
+    tz.value = 'utc';
+    tz.dispatchEvent(new Event('change'));
+    const utcTxt = document.getElementById('tool-out')?.innerText || '';
+    return { cal, hasUtc: /\(UTC\)/.test(utcTxt) };
+  })()`);
+  check(rCronC.cal && rCronC.hasUtc,
+    'Phase C Cron: visual month calendar + UTC timezone switch', JSON.stringify(rCronC));
+
+  await go('/tools/verifica-csp/', 'paper', 1280);
+  const rCspC = await ev(`(() => {
+    const rows = document.querySelectorAll('#tool-out .tool-kv tr').length;
+    document.querySelectorAll('.tool-ex .ex')[1]?.click();
+    const weakTxt = document.getElementById('tool-out')?.innerText || '';
+    return { rows: rows >= 7, hasSuggested: /Policy Strict CSP suggerita/i.test(weakTxt) };
+  })()`);
+  check(rCspC.rows && rCspC.hasSuggested,
+    'Phase C CSP: per-directive table + suggested Strict CSP policy', JSON.stringify(rCspC));
+
+  await go('/tools/decodifica-jwt/', 'obsidian', 1280);
+  const rJwtC = await ev(`(() => {
+    document.querySelectorAll('.tool-ex .ex')[1]?.click();
+    const noneTxt = document.getElementById('tool-out')?.innerText || '';
+    const isCrit = !!document.querySelector('#tool-out .tool-verdict.v-crit');
+    document.querySelectorAll('.tool-ex .ex')[2]?.click();
+    const tlRows = document.querySelectorAll('#tool-out .tool-kv tr').length;
+    return { isCrit, hasAlgNone: /alg:\\s*none/i.test(noneTxt), tlRows: tlRows >= 3 };
+  })()`);
+  check(rJwtC.isCrit && rJwtC.hasAlgNone && rJwtC.tlRows,
+    'Phase C JWT: alg: none critical warning + iat/nbf/exp timeline table', JSON.stringify(rJwtC));
 
   await go('/tools/decoder-certificato-pem/', 'obsidian', 1280);
   const rPem = await ev(`(async () => {

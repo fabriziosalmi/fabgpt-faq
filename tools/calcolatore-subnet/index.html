@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/calcolatore-subnet/index.html | fp:fc27ca77aced76e5 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/calcolatore-subnet/index.html | fp:a6b24de6d25d74d6 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-pZF5L1bMOFZUoc0tIezbjKIzC1nHKU1lzFLgXKenbJE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-tMj2WUQQYyf1qEpYf9w0a+/uWPUE0iYPU/fuLllA9kA='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -11,7 +11,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="d1173802">
 <title>Calcolatore subnet / CIDR | FabGPT-FAQ</title>
-<meta name="description" content="Rete, broadcast, maschera e host usabili da una notazione CIDR. Calcolo esatto nel browser, niente server.">
+<meta name="description" content="Rete, broadcast, maschera in binario, divisione in sottoreti e verifica appartenenza IP. Tutto nel browser.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/tools/calcolatore-subnet/">
 <link rel="alternate" hreflang="it" href="https://chat.fabriziosalmi.com/tools/calcolatore-subnet/">
@@ -19,7 +19,7 @@
 <link rel="alternate" hreflang="x-default" href="https://chat.fabriziosalmi.com/tools/calcolatore-subnet/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Calcolatore subnet / CIDR">
-<meta property="og:description" content="Rete, broadcast, maschera e host usabili da una notazione CIDR. Calcolo esatto nel browser, niente server.">
+<meta property="og:description" content="Rete, broadcast, maschera in binario, divisione in sottoreti e verifica appartenenza IP. Tutto nel browser.">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/tools/calcolatore-subnet/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/default.png">
 <meta property="og:image:width" content="1200">
@@ -29,11 +29,11 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../style.css?v=8ba5495d">
+<link rel="stylesheet" href="../../style.css?v=90e31b49">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Calcolatore subnet / CIDR", "url": "https://chat.fabriziosalmi.com/tools/calcolatore-subnet/", "inLanguage": "it", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (browser)", "description": "Rete, broadcast, maschera e host usabili da una notazione CIDR. Calcolo esatto nel browser, niente server.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://chat.fabriziosalmi.com/tools/"}, {"@type": "ListItem", "position": 3, "name": "Calcolatore subnet / CIDR", "item": "https://chat.fabriziosalmi.com/tools/calcolatore-subnet/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Calcolatore subnet / CIDR", "url": "https://chat.fabriziosalmi.com/tools/calcolatore-subnet/", "inLanguage": "it", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (browser)", "description": "Rete, broadcast, maschera in binario, divisione in sottoreti e verifica appartenenza IP. Tutto nel browser.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://chat.fabriziosalmi.com/tools/"}, {"@type": "ListItem", "position": 3, "name": "Calcolatore subnet / CIDR", "item": "https://chat.fabriziosalmi.com/tools/calcolatore-subnet/"}]}]</script>
 <style>
   .page { max-width: 768px; margin: 0 auto; padding: 24px 16px 48px; }
   .page h1 { font-size: clamp(22px, 4.5vw, 27px); line-height: 1.25; letter-spacing: -0.01em; margin: 6px 0 10px; }
@@ -87,11 +87,15 @@
 <main class="page">
 <nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Tools</a> › <span>Calcolatore subnet / CIDR</span></nav>
 <h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="8" y1="18" x2="8" y2="18"/><line x1="12" y1="18" x2="12" y2="18"/></svg> Calcolatore subnet / CIDR</h1>
-<p class="intro">Rete, broadcast, maschera e host usabili da una notazione CIDR. Calcolo esatto nel browser, niente server. Tutto gira in locale: <b>nessun dato lascia il browser</b>.</p>
+<p class="intro">Rete, broadcast, maschera in binario, divisione in sottoreti e verifica appartenenza IP. Tutto nel browser.</p>
 <div class="tool-box">
-  <input id="tool-in" type="text" placeholder="192.168.1.0/26" autocomplete="off" spellcheck="false" aria-label="Input dello strumento">
-  <div class="tool-ex"><button type="button" class="ex" data-v="192.168.1.0/24" title="192.168.1.0/24">192.168.1.0/24</button><button type="button" class="ex" data-v="10.0.0.130/26" title="10.0.0.130/26">10.0.0.130/26</button><button type="button" class="ex" data-v="172.16.0.0/12" title="172.16.0.0/12">172.16.0.0/12</button><button type="button" class="ex" data-v="10.0.0.0/31" title="10.0.0.0/31">10.0.0.0/31</button></div>
-  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Il risultato appare qui, calcolato in locale: digita o tocca un esempio.</p></div>
+  <div style="display:grid;grid-template-columns:2fr 1fr 1.4fr;gap:8px;margin-bottom:8px">
+    <label style="font-size:12.5px;color:var(--text-dim)">Rete / CIDR<input id="sub-cidr" type="text" value="192.168.1.0/24" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Dividi in sottoreti<select id="sub-split" style="margin-top:4px;width:100%"><option value="">Nessuna divisione</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Verifica appartenenza IP<input id="sub-check" type="text" placeholder="es. 192.168.1.42" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+  </div>
+  <div class="tool-ex"><button type="button" class="ex" data-c="192.168.1.0/24" data-k="192.168.1.42">192.168.1.0/24</button><button type="button" class="ex" data-c="10.0.0.130/26" data-k="10.0.0.195">10.0.0.130/26</button><button type="button" class="ex" data-c="172.16.0.0/12" data-k="">172.16.0.0/12</button><button type="button" class="ex" data-c="10.0.0.0/31" data-k="">10.0.0.0/31</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
 </div>
 <div class="related"><h2>Guide correlate</h2><ul><li><a href="../../q/cos-e-il-subnetting-e-il-cidr/">Cos&#x27;è il subnetting (e come si legge un /24)?</a></li><li><a href="../../q/segmentare-la-rete-con-vlan/">Come si segmenta una rete con le VLAN?</a></li><li><a href="../../q/nat-statico-dinamico-e-pat/">NAT statico, dinamico e PAT: che differenze (e implicazioni di sicurezza)?</a></li><li><a href="../../q/differenza-ipv4-e-ipv6/">IPv4 e IPv6: che differenza c&#x27;è (e perché IPv6 stenta)?</a></li></ul></div>
 <a class="ask" href="../../"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Chiedi in chat</a>
@@ -123,126 +127,89 @@
 </style>
 <script src="../../tools.js?v=cc76bf63"></script>
 <script>
-
-function miniMd(md) {
-  var esc = md.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  var blocks = esc.split(/```(\w*)\n([\s\S]*?)```/g);
-  var out = '';
-  for (var i = 0; i < blocks.length; i += 3) {
-    var t = blocks[i]
-      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/^- (.*)$/gm, '<li>$1</li>')
-      .replace(/(<li>[\s\S]*<\/li>)/, '<ul>$1</ul>')
-      .replace(/\n\n/g, '<br><br>');
-    out += t;
-    if (i + 2 < blocks.length) out += '<pre><code>' + blocks[i + 2] + '</code></pre>';
+(function () {
+  var cEl = document.getElementById('sub-cidr');
+  var sEl = document.getElementById('sub-split');
+  var kEl = document.getElementById('sub-check');
+  var out = document.getElementById('tool-out');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function toBin(ipStr) {
+    return ipStr.split('.').map(function (o) { return ('00000000' + (+o).toString(2)).slice(-8); }).join('.');
   }
-  return out;
-}
-function verdictTone(md) {
-  if (/CRITIC|DANGEROUS|non valid[ao]|EOL|Voto:\s*\*\*[DF]|Grade:\s*\*\*[DF]|SCADUT|EXPIRED|bloccata per sicurezza|ReDoS/i.test(md)) return 'v-crit';
-  if (/ATTENZIONE|WARN|RISKY|BUONO|Voto:\s*\*\*[BC]|Grade:\s*\*\*[BC]|Stretto|Tight|parziale/i.test(md)) return 'v-warn';
-  if (/\bSAFE\b|\bFORTE\b|\bSTRONG\b|\bVALID\b|ENFORCE OK|Voto:\s*\*\*A\+?|Grade:\s*\*\*A\+?|Esito:\s*\*\*OK|Result:\s*\*\*OK|valido|Valid/i.test(md)) return 'v-ok';
-  return 'v-info';
-}
-function inlineFmt(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
-}
-function renderToolCard(md) {
-  var blocks = String(md).split(/```(?:\w*)\n([\s\S]*?)```/g);
-  var lines = blocks[0].split(/\r?\n/);
-  var first = '';
-  var startIdx = 0;
-  for (var i = 0; i < lines.length; i++) {
-    if (lines[i].trim()) { first = lines[i].trim(); startIdx = i + 1; break; }
+  function updateSplitOpts(pfx) {
+    var cur = sEl.value;
+    var opts = '<option value="">Nessuna divisione</option>';
+    for (var p = pfx + 1; p <= Math.min(32, pfx + 6); p++) {
+      var cnt = Math.pow(2, p - pfx);
+      opts += '<option value="' + p + '">/' + p + ' (' + cnt + ' sottoreti)</option>';
+    }
+    sEl.innerHTML = opts;
+    if (cur && +cur > pfx && +cur <= Math.min(32, pfx + 6)) sEl.value = cur;
   }
-  var tone = verdictTone(md);
-  var html = first ? '<div class="tool-verdict ' + tone + '"><span>' + inlineFmt(first) + '</span></div>' : '';
-  var kvRows = [], listItems = [], prose = [];
-  function flushKv() {
-    if (!kvRows.length) return;
-    html += '<table class="tool-kv"><tbody>' + kvRows.join('') + '</tbody></table>';
-    kvRows = [];
-  }
-  function flushList() {
-    if (!listItems.length) return;
-    html += '<ul>' + listItems.join('') + '</ul>';
-    listItems = [];
-  }
-  function flushProse() {
-    if (!prose.length) return;
-    html += '<p>' + prose.join('<br>') + '</p>';
-    prose = [];
-  }
-  function parseTextChunk(txt) {
-    var ls = txt.split(/\r?\n/);
-    for (var j = 0; j < ls.length; j++) {
-      var ln = ls[j].trim();
-      if (!ln) { flushKv(); flushList(); flushProse(); continue; }
-      var kv = ln.match(/^-\s+\*\*([^*]+)\*\*:\s*(.+)$/) || ln.match(/^-\s+([^:]{2,42}):\s+(.+)$/);
-      if (kv) {
-        flushList(); flushProse();
-        kvRows.push('<tr><th>' + inlineFmt(kv[1].replace(/:$/, '')) + '</th><td>' + inlineFmt(kv[2]) + '</td></tr>');
-        continue;
-      }
-      if (ln.indexOf('- ') === 0) {
-        flushKv(); flushProse();
-        listItems.push('<li>' + inlineFmt(ln.slice(2)) + '</li>');
-        continue;
-      }
-      flushKv(); flushList();
-      if (/^\*\*[^*]+:\*\*$/.test(ln)) {
-        flushProse();
-        html += '<div class="tool-sec-title">' + inlineFmt(ln.slice(2, -2).replace(/:$/, '')) + '</div>';
+  function run() {
+    var v = cEl.value.trim();
+    var m = v.match(/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/);
+    if (!m) { out.innerHTML = '<div class="tool-verdict v-crit"><span>Formato atteso: <code>IPv4/prefisso</code> (es. <code>192.168.1.0/24</code>).</span></div>'; return; }
+    var info = FabTools.subnetInfo(m[1], +m[2]);
+    if (!info) { out.innerHTML = '<div class="tool-verdict v-crit"><span>Indirizzo IPv4 o prefisso /0../32 non valido.</span></div>'; return; }
+    updateSplitOpts(info.prefix);
+    var hostTxt = info.usableHosts.toLocaleString('it-IT');
+    if (info.prefix < 31) hostTxt += ' (da <code>' + info.firstHost + '</code> a <code>' + info.lastHost + '</code>)';
+    else if (info.prefix === 31) hostTxt += ' (punto-punto RFC 3021)';
+    else hostTxt += ' (host route)';
+    var html = '<div class="tool-verdict v-info"><span><b>' + esc(info.network) + '/' + info.prefix + '</b> · ' + info.usableHosts.toLocaleString('it-IT') + ' host usabili · ' + esc(info.space || (info.isPrivate ? 'privato (RFC 1918)' : 'pubblico')) + '</span></div>';
+    var chk = kEl.value.trim();
+    if (chk) {
+      var ipN = FabTools.parseIp(chk), netN = FabTools.parseIp(info.network), bcN = FabTools.parseIp(info.broadcast);
+      if (ipN === null) {
+        html += '<div class="tool-verdict v-warn"><span>IP da verificare non valido: <code>' + esc(chk) + '</code></span></div>';
       } else {
-        prose.push(inlineFmt(ln));
+        var inside = ipN >= netN && ipN <= bcN;
+        html += '<div class="tool-verdict ' + (inside ? 'v-ok' : 'v-crit') + '"><span><code>' + esc(chk) + '</code> ' + (inside ? 'appartiene' : 'NON appartiene') + ' a <code>' + esc(info.network) + '/' + info.prefix + '</code></span></div>';
       }
     }
-    flushKv(); flushList(); flushProse();
+    html += '<table class="tool-kv">'
+      + '<tr><th>Rete / Broadcast</th><td><code>' + info.network + '</code> · <code>' + info.broadcast + '</code></td></tr>'
+      + '<tr><th>Maschera / Wildcard</th><td><code>' + info.mask + '</code> · <code>' + info.wildcard + '</code></td></tr>'
+      + '<tr><th>Host usabili</th><td><b>' + hostTxt + '</b></td></tr>'
+      + '<tr><th>Rete (binario)</th><td><code>' + toBin(info.network) + '</code></td></tr>'
+      + '<tr><th>Maschera (binario)</th><td><code>' + toBin(info.mask) + '</code></td></tr>'
+      + '</table>';
+    var sp = parseInt(sEl.value, 10);
+    if (sp > info.prefix) {
+      var cnt = Math.pow(2, sp - info.prefix);
+      var show = Math.min(cnt, 16);
+      var baseN = FabTools.parseIp(info.network);
+      var step = Math.pow(2, 32 - sp);
+      var srows = '';
+      for (var i = 0; i < show; i++) {
+        var sub = FabTools.subnetInfo(FabTools.fmtIp((baseN + i * step) >>> 0), sp);
+        srows += '<tr><td>#' + (i + 1) + '</td><td><code>' + sub.network + '/' + sp + '</code></td><td><code>' + sub.firstHost + '</code> .. <code>' + sub.lastHost + '</code></td><td><code>' + sub.broadcast + '</code></td></tr>';
+      }
+      html += '<div class="tool-sec-title">Divisione in /' + sp + ' (' + show + ' di ' + cnt + ' sottoreti)</div>'
+        + '<table class="tool-kv"><tr><th>#</th><th>Sottorete</th><th>Range host</th><th>Broadcast</th></tr>' + srows + '</table>';
+    }
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ c: v, s: sEl.value, k: chk }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = html + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
   }
-  parseTextChunk(lines.slice(startIdx).join('\n'));
-  for (var b = 1; b < blocks.length; b += 2) {
-    var codeEsc = blocks[b].replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    html += '<pre><code>' + codeEsc + '</code></pre>';
-    if (b + 1 < blocks.length && blocks[b + 1].trim()) parseTextChunk(blocks[b + 1]);
-  }
-  return html;
-}
-
-(function () {
-  var input = document.getElementById('tool-in');
-  var out = document.getElementById('tool-out');
-  var FN = 'subnet';
-  function run() {
-    var v = input.value.trim();
-    if (!v) { out.innerHTML = '<p class="tool-empty">Il risultato appare qui, calcolato in locale: digita o tocca un esempio.</p>'; return; }
-    var md = null;
-    try {
-      if (FN === 'subnet') {
-        var m = v.match(/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/);
-        if (m) { var i = FabTools.subnetInfo(m[1], +m[2]); md = i && FabTools.subnetMd(i); }
-      } else if (FN === 'cron') md = FabTools.explainCron(v);
-      else if (FN === 'chmod') md = FabTools.explainChmod(v);
-      else if (FN === 'jwt') md = FabTools.decodeJwt(v);
-      else if (FN === 'epoch') md = FabTools.explainEpoch(v);
-      else if (FN === 'spf_dmarc' || FN === 'csp' || FN === 'detect') { var hit = FabTools.detect(v); md = hit && hit.answer; }
-      else if (FN === 'bash_safety') { var q = /^(?:bash\s+(?:check|audit|scan)|(?:check|audit)\s+bash)\s+/i.test(v) ? v : ('bash check ' + v); var hb = FabTools.detect(q); md = hb && hb.answer; }
-    } catch (e) { md = null; }
-    out.innerHTML = md
-      ? renderToolCard(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn">Condividi link</button></div>'
-      : '<p style="color:var(--text-dim)">Input non riconosciuto: prova uno degli esempi qui sopra.</p>';
-    if (md) { try { history.replaceState(null, '', '#q=' + encodeURIComponent(v)); } catch (_) {} }
-  }
-  input.addEventListener('input', run);
+  [cEl, sEl, kEl].forEach(function (el) { el.addEventListener('input', run); el.addEventListener('change', run); });
   document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
-    b.addEventListener('click', function () { input.value = b.getAttribute('data-v'); run(); input.focus(); });
+    b.addEventListener('click', function () { cEl.value = b.getAttribute('data-c'); kEl.value = b.getAttribute('data-k') || ''; sEl.value = ''; run(); });
   });
-  if (location.hash.indexOf('#q=') === 0) {
-    try { input.value = decodeURIComponent(location.hash.slice(3)); run(); } catch (_) {}
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.c) cEl.value = st.c;
+      if (st.k !== undefined) kEl.value = st.k;
+      run();
+      if (st.s) { sEl.value = st.s; run(); }
+      return;
+    } catch (_) {}
+  } else if (location.hash.indexOf('#q=') === 0) {
+    try { cEl.value = decodeURIComponent(location.hash.slice(3)); } catch (_) {}
   }
+  run();
 })();
 </script>
 <script src="../../pdf-export.js" defer></script>
@@ -251,4 +218,4 @@ function renderToolCard(md) {
 <script src="../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:tools/calcolatore-subnet/index.html | fp:fc27ca77aced76e5 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:tools/calcolatore-subnet/index.html | fp:a6b24de6d25d74d6 | https://chat.fabriziosalmi.com/ -->

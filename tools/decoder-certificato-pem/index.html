@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/decoder-certificato-pem/index.html | fp:27521a79373d4cb3 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/decoder-certificato-pem/index.html | fp:b387318a915647ad -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-MzYKR2bhHxNEFnJn5TgAruos/N6dWAahWrw933zjbFI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-qUXScpbUJ7mgI71xijlpGa+Ynr6AH8faUhIZ200V+Kk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../style.css?v=8ba5495d">
+<link rel="stylesheet" href="../../style.css?v=90e31b49">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -254,6 +254,7 @@
     var res = validatePem(inp.value);
     if (!res) { out.innerHTML = '<p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p>'; return; }
     if (!res.ok) { out.innerHTML = '<div class="tool-verdict v-crit"><span><b>Errore PEM:</b> ' + esc(res.error) + '</span></div>'; return; }
+    var certs = [];
     var htmlOut = '<div class="tool-verdict v-ok"><span><b>Busta PEM valida:</b> ' + res.blocks.length + ' blocco/i rilevati.</span></div>';
     for (var i = 0; i < res.blocks.length; i++) {
       var b = res.blocks[i];
@@ -262,6 +263,7 @@
       if (b.label === 'CERTIFICATE') {
         try {
           var c = parseCert(b.der);
+          certs.push(c);
           var days = c.notAfter ? Math.ceil((c.notAfter.getTime() - Date.now()) / 86400000) : null;
           var st = days === null ? 'n/d' : (days <= 0 ? 'SCADUTO (' + days + 'g)' : days <= 15 ? 'URGENTE (' + days + 'g)' : 'Valido (' + days + ' giorni)');
           htmlOut += '<table class="tool-kv">'
@@ -277,6 +279,15 @@
       } else {
         htmlOut += '<p>SHA-256 DER: <code style="word-break:break-all">' + esc(fp) + '</code></p>';
       }
+    }
+    if (certs.length >= 2) {
+      var chainOk = true, links = [];
+      for (var ci = 0; ci < certs.length - 1; ci++) {
+        var linked = certs[ci].issuer === certs[ci + 1].subject;
+        if (!linked) chainOk = false;
+        links.push('#' + (ci + 1) + ' -> #' + (ci + 2) + ': ' + (linked ? 'OK (Issuer combacia con Subject)' : 'ROTTO (Issuer != Subject)'));
+      }
+      htmlOut = '<div class="tool-verdict ' + (chainOk ? 'v-ok' : 'v-warn') + '"><span>Ordine chain (' + certs.length + ' certificati): <b>' + (chainOk ? 'CORRETTO (Leaf -> Intermediate)' : 'NON ORDINATA / INCOMPLETA') + '</b> · ' + esc(links.join(' · ')) + '</span></div>' + htmlOut;
     }
     var shareH = 'q=' + encodeURIComponent(inp.value.trim());
     try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
@@ -295,4 +306,4 @@
 <script src="../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:tools/decoder-certificato-pem/index.html | fp:27521a79373d4cb3 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:tools/decoder-certificato-pem/index.html | fp:b387318a915647ad | https://chat.fabriziosalmi.com/ -->
