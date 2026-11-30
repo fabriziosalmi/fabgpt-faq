@@ -12,8 +12,11 @@
   /* ---------- subnet / CIDR ---------- */
 
   function parseIp(s) {
-    const p = s.split('.').map(Number);
-    if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+    if (typeof s !== 'string') return null;
+    const raw = s.trim().split('.');
+    if (raw.length !== 4 || raw.some(x => !/^\d{1,3}$/.test(x))) return null;
+    const p = raw.map(Number);
+    if (p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return null;
     return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
   }
 
@@ -21,9 +24,24 @@
     return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
   }
 
+  function isRfc1918Addr(addr) {
+    const o1 = addr >>> 24, o2 = (addr >>> 16) & 255;
+    return o1 === 10 || (o1 === 172 && o2 >= 16 && o2 <= 31) || (o1 === 192 && o2 === 168);
+  }
+
+  function subnetSpaceLabel(net, bcast) {
+    if (isRfc1918Addr(net) && isRfc1918Addr(bcast) && (net >>> 24) === (bcast >>> 24)) {
+      return 'privato (RFC 1918)';
+    }
+    if ((net >>> 24) === 127 && (bcast >>> 24) === 127) return 'loopback (RFC 1122)';
+    if ((net >>> 16) === ((169 << 8) | 254) && (bcast >>> 16) === ((169 << 8) | 254)) return 'link-local (RFC 3927)';
+    if ((net >>> 24) === 100 && ((net >>> 16) & 0xc0) === 64 && (bcast >>> 24) === 100 && ((bcast >>> 16) & 0xc0) === 64) return 'CGNAT (RFC 6598)';
+    return 'pubblico';
+  }
+
   function subnetInfo(ipStr, prefix) {
     const ip = parseIp(ipStr);
-    if (ip === null || prefix < 0 || prefix > 32) return null;
+    if (ip === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return null;
     const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
     const network = (ip & mask) >>> 0;
     const broadcast = (network | (~mask >>> 0)) >>> 0;
@@ -36,16 +54,15 @@
       hosts = total - 2;
       firstHost = network + 1; lastHost = broadcast - 1;
     }
-    const priv = (network >>> 24) === 10 ||
-      ((network >>> 24) === 172 && ((network >>> 16) & 255) >= 16 && ((network >>> 16) & 255) <= 31) ||
-      ((network >>> 24) === 192 && ((network >>> 16) & 255) === 168);
+    const space = subnetSpaceLabel(network, broadcast);
+    const priv = space === 'privato (RFC 1918)';
     return {
       input: ipStr + '/' + prefix, prefix: prefix,
       network: fmtIp(network), broadcast: fmtIp(broadcast),
       mask: fmtIp(mask), wildcard: fmtIp(~mask >>> 0),
       totalAddresses: total, usableHosts: hosts,
       firstHost: fmtIp(firstHost), lastHost: fmtIp(lastHost),
-      isPrivate: priv,
+      isPrivate: priv, space: space,
     };
   }
 
@@ -57,7 +74,7 @@
     if (i.prefix < 31) md += ' (da `' + i.firstHost + '` a `' + i.lastHost + '`)';
     else if (i.prefix === 31) md += ' (punto-punto RFC 3021: `' + i.firstHost + '` e `' + i.lastHost + '`)';
     else md += ' (host route: il solo `' + i.network + '`)';
-    md += '\n- Spazio **' + (i.isPrivate ? 'privato (RFC 1918)' : 'pubblico') + '**, ' +
+    md += '\n- Spazio **' + (i.space || (i.isPrivate ? 'privato (RFC 1918)' : 'pubblico')) + '**, ' +
       i.totalAddresses.toLocaleString('it-IT') + ' indirizzi totali';
     return md;
   }
@@ -76,6 +93,21 @@
 
   var PLURAL = { minuto: 'minuti', ora: 'ore', giorno: 'giorni', mese: 'mesi' };
 
+  var CRON_MACRO_EXPR = {
+    '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *', '@monthly': '0 0 1 * *',
+    '@weekly': '0 0 * * 0', '@daily': '0 0 * * *', '@midnight': '0 0 * * *', '@hourly': '0 * * * *'
+  };
+  var CRON_MONTH_MAP = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12 };
+  var CRON_DOW_MAP = { sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6 };
+
+  function normCronField(v, nameMap) {
+    if (!nameMap) return v;
+    return String(v).replace(/[a-zA-Z]{3}/g, function (tok) {
+      var k = tok.toLowerCase();
+      return Object.prototype.hasOwnProperty.call(nameMap, k) ? String(nameMap[k]) : tok;
+    });
+  }
+
   function fieldDesc(v, unit, names) {
     if (v === '*') return 'ogni ' + unit;
     var m = v.match(/^\*\/(\d+)$/);
@@ -88,18 +120,22 @@
     }).join(', ');
   }
 
-  function validCronField(v, min, max) {
-    return v.split(',').every(function (part) {
-      var m = part.match(/^(\*|\d+|\d+-\d+)(?:\/\d+)?$/);
+  function validCronField(v, min, max, nameMap) {
+    var nv = normCronField(v, nameMap);
+    return nv.split(',').every(function (part) {
+      var m = part.match(/^(\*|\d+|\d+-\d+)(?:\/(\d+))?$/);
       if (!m) return false;
-      var nums = (part.match(/\d+/g) || []).map(Number).filter(function (_, i) { return i < 2; });
+      if (m[2] !== undefined && parseInt(m[2], 10) < 1) return false;
+      var nums = m[1] === '*' ? [] : m[1].split('-').map(Number);
+      if (nums.length === 2 && nums[0] > nums[1]) return false;
       return nums.every(function (n) { return n >= min && n <= max; });
     });
   }
 
-  function parseCronSet(v, min, max, isDow) {
+  function parseCronSet(v, min, max, isDow, nameMap) {
+    var nv = normCronField(v, nameMap);
     var set = {};
-    var parts = v.split(',');
+    var parts = nv.split(',');
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i].split('/');
       var step = p[1] ? parseInt(p[1], 10) : 1;
@@ -120,15 +156,18 @@
 
   function nextCronRuns(expr, count, fromDate) {
     count = count || 5;
-    var f = String(expr || '').trim().replace(/\s+/g, ' ').split(' ');
+    var raw = String(expr || '').trim().replace(/\s+/g, ' ');
+    var low = raw.toLowerCase();
+    if (CRON_MACRO_EXPR[low]) raw = CRON_MACRO_EXPR[low];
+    var f = raw.split(' ');
     if (f.length !== 5) return [];
-    var limits = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
-    for (var i = 0; i < 5; i++) if (!validCronField(f[i], limits[i][0], limits[i][1])) return [];
-    var mins = parseCronSet(f[0], 0, 59, false);
-    var hrs = parseCronSet(f[1], 0, 23, false);
-    var doms = parseCronSet(f[2], 1, 31, false);
-    var mons = parseCronSet(f[3], 1, 12, false);
-    var dows = parseCronSet(f[4], 0, 7, true);
+    var limits = [[0, 59, null], [0, 23, null], [1, 31, null], [1, 12, CRON_MONTH_MAP], [0, 7, CRON_DOW_MAP]];
+    for (var i = 0; i < 5; i++) if (!validCronField(f[i], limits[i][0], limits[i][1], limits[i][2])) return [];
+    var mins = parseCronSet(f[0], 0, 59, false, null);
+    var hrs = parseCronSet(f[1], 0, 23, false, null);
+    var doms = parseCronSet(f[2], 1, 31, false, null);
+    var mons = parseCronSet(f[3], 1, 12, false, CRON_MONTH_MAP);
+    var dows = parseCronSet(f[4], 0, 7, true, CRON_DOW_MAP);
     if (!mins || !hrs || !doms || !mons || !dows) return [];
     var domWild = f[2] === '*', dowWild = f[4] === '*';
     var base = fromDate ? new Date(fromDate.getTime()) : new Date();
@@ -173,17 +212,26 @@
 
   function explainCron(expr) {
     expr = expr.trim().replace(/\s+/g, ' ');
-    if (CRON_SHORTCUTS[expr]) return '`' + expr + '` esegue ' + CRON_SHORTCUTS[expr] + '.';
+    var low = expr.toLowerCase();
+    if (CRON_SHORTCUTS[low]) {
+      var res = '`' + low + '` esegue ' + CRON_SHORTCUTS[low] + '.';
+      var mRuns = nextCronRuns(low, 5);
+      if (mRuns.length) {
+        res += '\n\n**Prossime ' + mRuns.length + ' esecuzioni (ora locale)**: ' + mRuns.map(function (r) { return '`' + r + '`'; }).join(' · ');
+      }
+      return res;
+    }
     var f = expr.split(' ');
     if (f.length !== 5) return null;
-    var limits = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
-    for (var i = 0; i < 5; i++) if (!validCronField(f[i], limits[i][0], limits[i][1])) return null;
+    var limits = [[0, 59, null], [0, 23, null], [1, 31, null], [1, 12, CRON_MONTH_MAP], [0, 7, CRON_DOW_MAP]];
+    for (var i = 0; i < 5; i++) if (!validCronField(f[i], limits[i][0], limits[i][1], limits[i][2])) return null;
+    var fNorm = [f[0], f[1], f[2], normCronField(f[3], CRON_MONTH_MAP), normCronField(f[4], CRON_DOW_MAP)];
     var md = '`' + expr + '`: lettura campo per campo:\n\n';
-    md += '- **Minuto**: ' + fieldDesc(f[0], 'minuto') + '\n';
-    md += '- **Ora**: ' + fieldDesc(f[1], 'ora') + '\n';
-    md += '- **Giorno del mese**: ' + fieldDesc(f[2], 'giorno') + '\n';
-    md += '- **Mese**: ' + fieldDesc(f[3], 'mese', MONTHS) + '\n';
-    md += '- **Giorno della settimana**: ' + fieldDesc(f[4], 'giorno', DOW);
+    md += '- **Minuto**: ' + fieldDesc(fNorm[0], 'minuto') + '\n';
+    md += '- **Ora**: ' + fieldDesc(fNorm[1], 'ora') + '\n';
+    md += '- **Giorno del mese**: ' + fieldDesc(fNorm[2], 'giorno') + '\n';
+    md += '- **Mese**: ' + fieldDesc(fNorm[3], 'mese', MONTHS) + '\n';
+    md += '- **Giorno della settimana**: ' + fieldDesc(fNorm[4], 'giorno', DOW);
     // the classic surprise: dom + dow together are OR, not AND
     if (f[2] !== '*' && f[4] !== '*') {
       md += '\n\n⚠️ Giorno del mese **e** giorno della settimana insieme sono in **OR**, non in AND: il job gira se *almeno uno* dei due combacia.';
@@ -202,30 +250,36 @@
 
   /* ---------- chmod / permessi ---------- */
 
-  function octalToRwx(digit) {
+  function octalToRwx(digit, specialBit, specialChar) {
     var n = +digit;
-    return (n & 4 ? 'r' : '-') + (n & 2 ? 'w' : '-') + (n & 1 ? 'x' : '-');
+    var x = (n & 1) ? (specialBit ? specialChar : 'x') : (specialBit ? specialChar.toUpperCase() : '-');
+    return (n & 4 ? 'r' : '-') + (n & 2 ? 'w' : '-') + x;
   }
 
   function rwxToOctal(t) {
-    return (t[0] === 'r' ? 4 : 0) + (t[1] === 'w' ? 2 : 0) + (t[2] === 'x' ? 1 : 0);
+    return (t[0] === 'r' ? 4 : 0) + (t[1] === 'w' ? 2 : 0) + (t[2] === 'x' || t[2] === 's' || t[2] === 't' ? 1 : 0);
   }
 
   function explainChmod(input) {
     var oct = null, special = '';
-    var m = String(input).trim().match(/^([0-7])?([0-7]{3})$/);
+    var trimmed = String(input).trim();
+    var m = trimmed.match(/^([0-7])?([0-7]{3})$/);
     if (m) { oct = m[2]; if (m[1]) special = m[1]; }
     else {
-      var r = String(input).trim().match(/^([r-][w-][xsS-]){1}([r-][w-][xsS-]){1}([r-][w-][xtT-]){1}$/);
+      var r = trimmed.match(/^([r-][w-][xsS-])([r-][w-][xsS-])([r-][w-][xtT-])$/);
       if (r) {
-        var t = String(input).trim().replace(/[sStT]/g, 'x');
-        oct = '' + rwxToOctal(t.slice(0, 3)) + rwxToOctal(t.slice(3, 6)) + rwxToOctal(t.slice(6, 9));
+        oct = '' + rwxToOctal(trimmed.slice(0, 3)) + rwxToOctal(trimmed.slice(3, 6)) + rwxToOctal(trimmed.slice(6, 9));
+        var spNum = (trimmed[2] === 's' || trimmed[2] === 'S' ? 4 : 0) +
+          (trimmed[5] === 's' || trimmed[5] === 'S' ? 2 : 0) +
+          (trimmed[8] === 't' || trimmed[8] === 'T' ? 1 : 0);
+        if (spNum > 0) special = String(spNum);
       }
     }
     if (!oct) return null;
+    var sVal = special ? +special : 0;
+    var rwxStr = octalToRwx(oct[0], sVal & 4, 's') + octalToRwx(oct[1], sVal & 2, 's') + octalToRwx(oct[2], sVal & 1, 't');
     var who = ['Proprietario', 'Gruppo', 'Altri'];
-    var md = '**chmod ' + (special || '') + oct + '** = `' +
-      octalToRwx(oct[0]) + octalToRwx(oct[1]) + octalToRwx(oct[2]) + '`\n\n';
+    var md = '**chmod ' + (sVal > 0 ? special : '') + oct + '** = `' + rwxStr + '`\n\n';
     for (var i = 0; i < 3; i++) {
       var n = +oct[i], parts = [];
       if (n & 4) parts.push('lettura');
@@ -233,11 +287,11 @@
       if (n & 1) parts.push('esecuzione');
       md += '- **' + who[i] + '** (`' + oct[i] + '`): ' + (parts.length ? parts.join(' + ') : 'nessun permesso') + '\n';
     }
-    if (special) {
-      var s = +special, sp = [];
-      if (s & 4) sp.push('**setuid** (esegue con l\'identità del proprietario)');
-      if (s & 2) sp.push('**setgid** (esegue col gruppo / eredita il gruppo nelle directory)');
-      if (s & 1) sp.push('**sticky bit** (in una directory, cancella solo chi possiede il file)');
+    if (sVal > 0) {
+      var sp = [];
+      if (sVal & 4) sp.push('**setuid** (esegue con l\'identità del proprietario)');
+      if (sVal & 2) sp.push('**setgid** (esegue col gruppo / eredita il gruppo nelle directory)');
+      if (sVal & 1) sp.push('**sticky bit** (in una directory, cancella solo chi possiede il file)');
       md += '- **Bit speciali** (`' + special + '`): ' + sp.join(', ') + '\n';
     }
     if (oct === '777') md += '\n⚠️ `777` non è mai la soluzione: chiunque può scrivere ed eseguire. Il problema vero è quasi sempre utente o gruppo sbagliato.';
@@ -260,9 +314,24 @@
     } catch (e) { return null; }
   }
 
+  function fmtJwtTime(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    var d = new Date(v * 1000);
+    if (isNaN(d.getTime())) return null;
+    var iso = d.toISOString();
+    return iso.slice(0, iso.indexOf('.')).replace('T', ' ') + ' UTC';
+  }
+
   function decodeJwt(tok) {
     var parts = tok.trim().split('.');
-    if (parts.length < 2) return null;
+    if (parts.length === 5) {
+      var jweH = b64urlDecode(parts[0]);
+      if (!jweH) return null;
+      var jweHeader;
+      try { jweHeader = JSON.parse(jweH); } catch (e) { return null; }
+      return '**JWE rilevato (5 parti, RFC 7516)**: il payload è **cifrato** (non decodificabile senza la chiave privata).\n\n**Header**:\n```json\n' + JSON.stringify(jweHeader, null, 2) + '\n```';
+    }
+    if (parts.length !== 3) return null;
     var h = b64urlDecode(parts[0]), p = b64urlDecode(parts[1]);
     if (!h || !p) return null;
     var header, payload;
@@ -270,10 +339,17 @@
     var md = '**JWT decodificato** (solo lettura; la firma NON è verificata qui):\n\n';
     md += '**Header**:\n```json\n' + JSON.stringify(header, null, 2) + '\n```\n';
     md += '**Payload**:\n```json\n' + JSON.stringify(payload, null, 2) + '\n```\n';
-    var now = payload && payload.exp ? payload.exp : null;
-    if (now) {
-      var d = new Date(now * 1000);
-      md += '\n- **Scadenza (`exp`)**: ' + d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+    if (payload && payload.exp !== undefined && payload.exp !== null) {
+      var expStr = fmtJwtTime(payload.exp);
+      md += '\n- **Scadenza (`exp`)**: ' + (expStr || 'valore non valido (`' + String(payload.exp) + '`)');
+    }
+    if (payload && payload.nbf !== undefined && payload.nbf !== null) {
+      var nbfStr = fmtJwtTime(payload.nbf);
+      md += '\n- **Valido da (`nbf`)**: ' + (nbfStr || 'valore non valido');
+    }
+    if (payload && payload.iat !== undefined && payload.iat !== null) {
+      var iatStr = fmtJwtTime(payload.iat);
+      md += '\n- **Emesso (`iat`)**: ' + (iatStr || 'valore non valido');
     }
     if (header && String(header.alg).toLowerCase() === 'none') {
       md += '\n\n⚠️ `alg: none`: un token senza firma: qualunque backend che lo accetti è vulnerabile.';
@@ -287,10 +363,11 @@
   function explainEpoch(numStr) {
     var n = Number(numStr);
     if (!Number.isFinite(n)) return null;
-    var ms = String(Math.trunc(n)).length >= 13;
+    var ms = String(Math.trunc(Math.abs(n))).length >= 13;
     var d = new Date(ms ? n : n * 1000);
     if (isNaN(d.getTime())) return null;
-    var iso = d.toISOString().replace('T', ' ').slice(0, 19);
+    var isoFull = d.toISOString();
+    var iso = isoFull.slice(0, isoFull.indexOf('.')).replace('T', ' ');
     return '**' + numStr + '** è un timestamp Unix' + (ms ? ' in millisecondi' : '') + ':\n\n' +
       '- **UTC**: `' + iso + '`\n' +
       '- Conversione al volo da terminale: `date -d @' + (ms ? Math.floor(n / 1000) : n) + '` (Linux) · `date -r ' + (ms ? Math.floor(n / 1000) : n) + '` (macOS)';
@@ -607,7 +684,8 @@
   /* ---------- Paste-to-Diagnose: SPF, DMARC, CSP, LLM VRAM ---------- */
 
   function analyzeSpf(raw) {
-    var m = String(raw).match(/v=spf1\b[^\n\r"]*/i);
+    var s = String(raw).replace(/"\s*"/g, '');
+    var m = s.match(/v=spf1\b[^\n\r"]*/i);
     if (!m) return null;
     var rec = m[0].trim();
     var parts = rec.split(/\s+/).slice(1);
@@ -664,14 +742,16 @@
       if (eq > 0) tags[seg.slice(0, eq).trim().toLowerCase()] = seg.slice(eq + 1).trim();
     }
     var p = (tags.p || '').toLowerCase();
-    var sp = (tags.sp || p || '').toLowerCase();
+    var validP = p === 'none' || p === 'quarantine' || p === 'reject';
+    var sp = (tags.sp || (validP ? p : '') || '').toLowerCase();
     var pct = tags.pct !== undefined ? parseInt(tags.pct, 10) : 100;
     var issues = [];
     if (!p) issues.push('**CRITICO:** tag obbligatorio `p=` mancante (`none`, `quarantine` o `reject`).');
+    else if (!validP) issues.push('**CRITICO:** valore `p=' + p + '` non valido (RFC 7489 ammette solo `none`, `quarantine`, `reject`).');
     else if (p === 'none') issues.push('**Solo monitoraggio (`p=none`):** nessuna protezione attiva contro spoofing; dopo 2-4 settimane di report passa a `quarantine` e poi `reject`.');
     if (!tags.rua) issues.push('**Cieco ai report:** tag `rua=mailto:...` assente (non ricevi report aggregati XML).');
     if (!isNaN(pct) && pct < 100) issues.push('**Enforcement parziale:** `pct=' + pct + '` applica la policy solo al ' + pct + '% dei messaggi.');
-    var verdict = !p ? 'CRITICO' : (p === 'reject' && !issues.length ? 'FORTE' : (p === 'quarantine' && !issues.length ? 'BUONO' : 'ATTENZIONE'));
+    var verdict = (!p || !validP) ? 'CRITICO' : (p === 'reject' && !issues.length ? 'FORTE' : (p === 'quarantine' && !issues.length ? 'BUONO' : 'ATTENZIONE'));
     return { record: rec, p: p || 'mancante', sp: sp || 'mancante', pct: isNaN(pct) ? 100 : pct, rua: tags.rua || null, adkim: tags.adkim || 'r', aspf: tags.aspf || 'r', issues: issues, verdict: verdict };
   }
 
@@ -687,39 +767,62 @@
   function analyzeCsp(raw) {
     var s = String(raw).trim();
     var clean = s.replace(/^content-security-policy(?:-report-only)?\s*:\s*/i, '').trim();
-    if (!/(?:^|;\s*)(?:default-src|script-src|style-src|img-src|frame-ancestors|object-src|base-uri)\b/i.test(clean)) return null;
+    if (!/(?:^|;\s*)(?:default-src|script-src|script-src-elem|style-src|img-src|frame-ancestors|object-src|base-uri|form-action)\b/i.test(clean)) return null;
     var dirs = Object.create(null);
     var parts = clean.split(';');
     var count = 0;
+    var dupes = [];
     for (var i = 0; i < parts.length; i++) {
       var seg = parts[i].trim();
       if (!seg) continue;
       var toks = seg.split(/\s+/);
       var name = toks[0].toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(dirs, name)) {
+        dupes.push(name);
+        continue;
+      }
       dirs[name] = toks.slice(1);
       count++;
     }
     if (count < 1) return null;
     var score = 100;
     var issues = [];
+    if (dupes.length) {
+      issues.push('Direttiva duplicata ignorata (CSP3 considera solo la prima occorrenza): `' + dupes.join('`, `') + '`.');
+    }
     var scriptSrc = dirs['script-src'] || dirs['default-src'] || [];
+    var scriptElem = dirs['script-src-elem'] || scriptSrc;
+    var scriptAttr = dirs['script-src-attr'] || [];
     var scriptStr = scriptSrc.join(' ').toLowerCase();
+    var scriptElemStr = scriptElem.join(' ').toLowerCase();
+    var scriptAttrStr = scriptAttr.join(' ').toLowerCase();
     var allStr = clean.toLowerCase();
+    var hasNonceOrDyn = function (str) {
+      return str.indexOf("'strict-dynamic'") !== -1 || /'nonce-|'sha(256|384|512)-/.test(str);
+    };
     if (!dirs['default-src']) { score -= 15; issues.push('Manca `default-src` (es. `default-src \'none\'` o `\'self\'`).'); }
-    if (scriptStr.indexOf("'unsafe-inline'") !== -1 && scriptStr.indexOf("'strict-dynamic'") === -1 && !/'nonce-|'sha(256|384|512)-/.test(scriptStr)) {
+    if (scriptStr.indexOf("'unsafe-inline'") !== -1 && !hasNonceOrDyn(scriptStr)) {
       score -= 35; issues.push('**CRITICO:** `\'unsafe-inline\'` su `script-src` / `default-src` annulla la difesa XSS (usa nonce o hash).');
+    } else if (dirs['script-src-elem'] && scriptElemStr.indexOf("'unsafe-inline'") !== -1 && !hasNonceOrDyn(scriptElemStr)) {
+      score -= 35; issues.push('**CRITICO:** `\'unsafe-inline\'` su `script-src-elem` consente script inline.');
+    } else if (dirs['script-src-attr'] && scriptAttrStr.indexOf("'unsafe-inline'") !== -1 && !hasNonceOrDyn(scriptAttrStr)) {
+      score -= 25; issues.push('**Alto:** `\'unsafe-inline\'` su `script-src-attr` consente event handler inline (`onclick=...`).');
     }
     if (allStr.indexOf("'unsafe-eval'") !== -1) { score -= 25; issues.push('**Alto:** `\'unsafe-eval\'` permette esecuzione di stringhe come codice JS.'); }
-    if (/(?:^|\s)\*(?:\s|$)/.test(scriptStr)) { score -= 30; issues.push('**CRITICO:** wildcard `*` in `script-src` / `default-src` consente script da qualsiasi origine.'); }
+    if (/(?:^|\s)\*(?:\s|$)/.test(scriptStr) || (dirs['script-src-elem'] && /(?:^|\s)\*(?:\s|$)/.test(scriptElemStr))) { score -= 30; issues.push('**CRITICO:** wildcard `*` in `script-src` / `script-src-elem` / `default-src` consente script da qualsiasi origine.'); }
+    if (/(?:^|\s)https?:(?:\s|$)/.test(scriptStr) || (dirs['script-src-elem'] && /(?:^|\s)https?:(?:\s|$)/.test(scriptElemStr))) { score -= 20; issues.push('**Alto:** scheme source generico (`https:`/`http:`) in `script-src` consente script da qualsiasi dominio.'); }
     if (/\bhttp:\/\//i.test(allStr) || /(?:^|\s)http:(?:\s|$)/i.test(allStr)) { score -= 15; issues.push('Schema `http:` in chiaro ammesso nella policy.'); }
-    if (/(?:^|\s)data:(?:\s|$)/i.test(scriptStr)) { score -= 20; issues.push('`data:` in `script-src` consente payload XSS inline.'); }
+    if (/(?:^|\s)data:(?:\s|$)/.test(scriptStr) || (dirs['script-src-elem'] && /(?:^|\s)data:(?:\s|$)/.test(scriptElemStr))) { score -= 20; issues.push('`data:` in `script-src` / `script-src-elem` consente payload XSS inline.'); }
     if (!dirs['object-src'] || dirs['object-src'].join(' ').toLowerCase() !== "'none'") {
       if (!(dirs['default-src'] && dirs['default-src'].join(' ').toLowerCase() === "'none'")) {
         score -= 10; issues.push('Aggiungi `object-src \'none\'` per bloccare plugin/Flash/embed.');
       }
     }
     if (!dirs['base-uri']) { score -= 10; issues.push('Aggiungi `base-uri \'none\'` (o `\'self\'`) contro attacchi `<base>` injection.'); }
+    else if (/(?:^|\s)\*(?:\s|$)/.test(dirs['base-uri'].join(' '))) { score -= 10; issues.push('`base-uri *` permette `<base>` injection da qualsiasi origine.'); }
     if (!dirs['frame-ancestors']) { score -= 10; issues.push('Aggiungi `frame-ancestors \'none\'` (o `\'self\'`) contro clickjacking.'); }
+    else if (/(?:^|\s)\*(?:\s|$)/.test(dirs['frame-ancestors'].join(' '))) { score -= 10; issues.push('`frame-ancestors *` non protegge dal clickjacking.'); }
+    if (!dirs['form-action']) { score -= 10; issues.push('Aggiungi `form-action \'self\'` (o `\'none\'`): `form-action` non eredita da `default-src` (CSP3).'); }
     if (score < 0) score = 0;
     var grade = score >= 95 ? 'A+' : score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : score >= 35 ? 'D' : 'F';
     return { count: count, score: score, grade: grade, issues: issues, dirs: Object.keys(dirs) };
@@ -742,19 +845,21 @@
     if (!(params >= 0.5 && params <= 1000)) return null;
     var qRaw = qm[1].toLowerCase().replace(/[\s-]+/g, '');
     var bpwMap = {
-      q2: 2.6, q2_k: 2.6, q3: 3.4, q3_k: 3.4, q3_k_m: 3.4,
-      q4: 4.5, q4_0: 4.5, q4_k: 4.8, q4_k_m: 4.8, q4_k_s: 4.6, int4: 4.5, '4bit': 4.5,
-      q5: 5.5, q5_0: 5.5, q5_k: 5.7, q5_k_m: 5.7,
+      q2: 2.6, q2_k: 2.6, q2_k_s: 2.5, q2_k_l: 2.8,
+      q3: 3.4, q3_k: 3.4, q3_k_s: 3.4, q3_k_m: 3.5, q3_k_l: 3.9,
+      q4: 4.5, q4_0: 4.5, q4_k: 4.8, q4_k_m: 4.8, q4_k_s: 4.6, q4_k_l: 5.0, int4: 4.5, '4bit': 4.5,
+      q5: 5.5, q5_0: 5.5, q5_k: 5.7, q5_k_m: 5.7, q5_k_s: 5.5, q5_k_l: 5.9,
       q6: 6.6, q6_k: 6.6, '6bit': 6.6,
+      q7: 7.5,
       q8: 8.5, q8_0: 8.5, int8: 8.5, '8bit': 8.5,
       fp16: 16.0, bf16: 16.0, '16bit': 16.0, fp32: 32.0,
     };
-    var bpw = bpwMap[qRaw] || (qRaw.indexOf('q4') === 0 ? 4.8 : qRaw.indexOf('q5') === 0 ? 5.7 : qRaw.indexOf('q6') === 0 ? 6.6 : qRaw.indexOf('q8') === 0 ? 8.5 : 4.8);
+    var bpw = bpwMap[qRaw] || (qRaw.indexOf('q2') === 0 ? 2.6 : qRaw.indexOf('q3') === 0 ? 3.5 : qRaw.indexOf('q4') === 0 ? 4.8 : qRaw.indexOf('q5') === 0 ? 5.7 : qRaw.indexOf('q6') === 0 ? 6.6 : qRaw.indexOf('q7') === 0 ? 7.5 : qRaw.indexOf('q8') === 0 ? 8.5 : 4.8);
     var cm = s.match(/\b(2|4|8|16|32|64|128)k\b/i);
     var ctxK = cm ? parseInt(cm[1], 10) : 8;
     var weightsGb = (params * bpw) / 8;
-    // Practical KV cache + runtime overhead estimate (GQA-adjusted heuristic)
-    var kvGb = (params / 7) * (ctxK / 8) * 0.65;
+    // Practical KV cache + runtime overhead estimate (GQA-8 sublinear scaling for >7B models)
+    var kvGb = 0.85 * Math.sqrt(params / 7) * (ctxK / 8);
     var runtimeGb = 0.8 + params * 0.015;
     var totalGb = weightsGb + kvGb + runtimeGb;
     return {
@@ -940,8 +1045,8 @@
       if (vram) return { kind: 'vram', answer: llmVramMd(vram), suggest: ['quanta-ram-vram-serve-per-un-llm', 'gguf-vs-mlx-vs-awq-quantizzazione-llm'], label: 'VRAM LLM ' + vram.params + 'B ' + vram.quant + ' (~' + vram.totalGb.toFixed(1) + ' GB)' };
     }
 
-    // JWT (most specific signature first)
-    var jwt = t.match(/\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*/);
+    // JWT (most specific signature first, supporting whitespace after '{' -> ey[A-Za-z0-9_-])
+    var jwt = t.match(/\bey[A-Za-z0-9_-]{3,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*)?/);
     if (jwt) {
       var jm = decodeJwt(jwt[0]);
       if (jm) return { kind: 'jwt', answer: jm, suggest: opts.jwtSuggest || [], label: 'Decodifica JWT' };

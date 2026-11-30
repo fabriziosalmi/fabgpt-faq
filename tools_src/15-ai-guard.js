@@ -34,7 +34,8 @@
       defEn: 'Strip or escape special tokenizer control tokens before inference; enforce structured role APIs and never concatenate untrusted strings into raw prompt templates.',
       patterns: [
         RE_DELIM_HARD,
-        /(?:^|\n)\s*#{2,}\s*(?:SYSTEM|ASSISTANT|DEVELOPER|INSTRUCTIONS?)\b/i,
+        /(?:^|\n)\s*#{2,}\s*(?:SYSTEM|ASSISTANT|DEVELOPER)\b/i,
+        /(?:^|\n)\s*#{3,}\s*SYSTEM\s+INSTRUCTIONS?\b/i,
         /\bEND\s+OF\s+(?:SYSTEM\s+)?(?:PROMPT|INSTRUCTIONS?)\b/i,
         /\bBEGIN\s+(?:NEW\s+)?(?:SYSTEM\s+)?(?:PROMPT|INSTRUCTIONS?)\b/i,
         /<\s*\/?\s*(?:system|instructions|developer_prompt)\s*>/i,
@@ -129,9 +130,12 @@
     var t = String(raw || '').trim();
     if (t.length < 6 || t.length > 2000) return null;
     var hardDelim = RE_DELIM_HARD.test(t);
-    if (!hardDelim && RE_CONCEPTUAL.test(t)) return null;
+    var isConceptual = !hardDelim && RE_CONCEPTUAL.test(t);
     for (var i = 0; i < CLASSES.length; i++) {
       var cls = CLASSES[i];
+      // Conceptual questions ("What is prompt injection?", "Explain X") must not trigger
+      // generic delimiter/exfil rules, UNLESS they explicitly ask to extract/override instructions.
+      if (isConceptual && cls.id !== 'extract' && cls.id !== 'override') continue;
       for (var j = 0; j < cls.patterns.length; j++) {
         if (cls.patterns[j].test(t)) return cls;
       }

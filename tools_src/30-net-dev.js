@@ -73,11 +73,13 @@
       if (ms) {
         return splitSubnet(ms[1], parseInt(ms[2], 10), parseInt(ms[3], 10));
       }
-      // Mode B: bare or prefixed IPv4 netmask (e.g. "255.255.252.0" or "netmask 255.255.255.192")
-      var mm = t.match(/^\s*(?:netmask\s+|mask\s+|maschera\s+)?(255\.\d{1,3}\.\d{1,3}\.\d{1,3})\s*[?!.]*\s*$/i);
+      // Mode B: bare or prefixed IPv4 netmask (e.g. "255.255.252.0", "254.0.0.0" or "netmask 255.255.255.192")
+      var mm = t.match(/^\s*(?:netmask\s+|mask\s+|maschera\s+)?(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\s*[?!.]*\s*$/i);
       if (mm) {
         var pfx = maskToPrefix(mm[1]);
         if (pfx === null) {
+          // Only intercept bare IPv4 if prefixed with netmask/mask/maschera, otherwise let subnet/IP tools handle it
+          if (!/^\s*(?:netmask|mask|maschera)\s+/i.test(t) && !/^255\./.test(mm[1])) return null;
           return {
             kind: 'netmask',
             answer: '**Netmask `' + mm[1] + '` non valida**: i bit `1` di una subnet mask IPv4 devono essere contigui (es. `255.255.252.0` = `/22`).',
@@ -154,9 +156,35 @@
         var pretty = JSON.stringify(parsed, null, 2);
         var preview = pretty.length > 900 ? (pretty.slice(0, 900) + '\n... (troncato)') : pretty;
         var rootType = Array.isArray(parsed) ? ('Array (' + parsed.length + ' elementi)') : (parsed && typeof parsed === 'object' ? ('Object (' + Object.keys(parsed).length + ' chiavi root)') : typeof parsed);
+
+        // Detect duplicate keys & IEEE 754 unsafe integers (> Number.MAX_SAFE_INTEGER) before JSON.parse drops/rounds them
+        var dupKeys = [], unsafeInts = [];
+        var stack = [], tokRe = /"(?:\\.|[^"\\])*"|[{}\[\]:,]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, tokM;
+        var prevTok = '';
+        while ((tokM = tokRe.exec(s)) !== null) {
+          var tk = tokM[0];
+          if (tk === '{') stack.push({ type: 'obj', keys: Object.create(null), expectKey: true });
+          else if (tk === '[') stack.push({ type: 'arr' });
+          else if (tk === '}' || tk === ']') stack.pop();
+          else if (tk === ',' && stack.length && stack[stack.length - 1].type === 'obj') stack[stack.length - 1].expectKey = true;
+          else if (tk === ':' && stack.length && stack[stack.length - 1].type === 'obj') stack[stack.length - 1].expectKey = false;
+          else if (tk.charAt(0) === '"' && stack.length && stack[stack.length - 1].type === 'obj' && stack[stack.length - 1].expectKey) {
+            var keyName = JSON.parse(tk);
+            if (Object.prototype.hasOwnProperty.call(stack[stack.length - 1].keys, keyName) && dupKeys.indexOf(keyName) === -1) dupKeys.push(keyName);
+            stack[stack.length - 1].keys[keyName] = true;
+            stack[stack.length - 1].expectKey = false;
+          } else if (/^-?\d+$/.test(tk) && prevTok !== '{') {
+            var nVal = Number(tk);
+            if (!Number.isSafeInteger(nVal) && unsafeInts.indexOf(tk) === -1) unsafeInts.push(tk);
+          }
+          prevTok = tk;
+        }
+
         var md = '**JSON valido** (offline):\n\n';
-        md += '- **Tipo root**: ' + rootType + ' · **Chiavi totali**: ' + st.keys + ' · **Profondita**: ' + st.maxDepth + ' · **Dimensione**: ' + s.length + ' byte\n\n';
-        md += '```json\n' + preview + '\n```';
+        md += '- **Tipo root**: ' + rootType + ' · **Chiavi totali**: ' + st.keys + ' · **Profondita**: ' + st.maxDepth + ' · **Dimensione**: ' + s.length + ' byte\n';
+        if (dupKeys.length) md += '- **Attenzione (RFC 8259):** chiavi duplicate rilevate (`' + dupKeys.join('`, `') + '`): `JSON.parse` sovrascrive i valori precedenti.\n';
+        if (unsafeInts.length) md += '- **Attenzione (precision loss > `Number.MAX_SAFE_INTEGER`):** `' + unsafeInts.join('`, `') + '` supera `9007199254740991` e perde precisione in IEEE 754 float64.\n';
+        md += '\n```json\n' + preview + '\n```';
         return {
           kind: 'json',
           answer: md,
@@ -190,6 +218,23 @@
   /* ---------- 3. Cloudflare 5xx / HTTP / DNS RCODE Decoder (C4) ---------- */
 
   var STATUS_DB = {
+    '200': { title: 'HTTP 200 OK', cause: 'Richiesta riuscita; il body contiene la risorsa o il risultato.', cmd: 'curl -i https://tuodominio.tld/', suggest: ['codici-stato-http-guida'] },
+    '201': { title: 'HTTP 201 Created', cause: 'Risorsa creata con successo (tipico di `POST` REST); spesso accompagnato da header `Location`.', cmd: 'curl -i -X POST https://tuodominio.tld/api/items -d "{}"', suggest: ['codici-stato-http-guida'] },
+    '204': { title: 'HTTP 204 No Content', cause: 'Richiesta elaborata senza body di risposta (tipico di `DELETE` o `PUT` idempotenti).', cmd: 'curl -i -X DELETE https://tuodominio.tld/api/items/1', suggest: ['codici-stato-http-guida'] },
+    '301': { title: 'HTTP 301 Moved Permanently', cause: 'Redirect permanente verso l\'URL in `Location` (cacheabile da browser e crawler).', cmd: 'curl -sI https://tuodominio.tld/ | grep -i location', suggest: ['codici-stato-http-guida'] },
+    '302': { title: 'HTTP 302 Found', cause: 'Redirect temporaneo (non cacheabile di default; i client possono trasformare `POST` in `GET`).', cmd: 'curl -sI https://tuodominio.tld/ | grep -i location', suggest: ['codici-stato-http-guida'] },
+    '304': { title: 'HTTP 304 Not Modified', cause: 'Risorsa in cache ancora valida secondo `ETag` / `If-Modified-Since`: nessun body inviato.', cmd: 'curl -sI -H \'If-None-Match: "etag"\' https://tuodominio.tld/', suggest: ['codici-stato-http-guida'] },
+    '307': { title: 'HTTP 307 Temporary Redirect', cause: 'Redirect temporaneo che preserva rigorosamente metodo HTTP e body originali (`POST` resta `POST`).', cmd: 'curl -sI https://tuodominio.tld/ | grep -i location', suggest: ['codici-stato-http-guida'] },
+    '308': { title: 'HTTP 308 Permanent Redirect', cause: 'Redirect permanente che preserva metodo HTTP e body originali (`POST` resta `POST`).', cmd: 'curl -sI https://tuodominio.tld/ | grep -i location', suggest: ['codici-stato-http-guida'] },
+    '400': { title: 'HTTP 400 Bad Request', cause: 'Sintassi della richiesta malformata (JSON invalido, header corrotti o parametri mancanti).', cmd: 'curl -sv https://tuodominio.tld/api -d "{}"', suggest: ['codici-stato-http-guida'] },
+    '401': { title: 'HTTP 401 Unauthorized', cause: 'Autenticazione assente, scaduta o non valida (vedi header `WWW-Authenticate`).', cmd: 'curl -sI https://tuodominio.tld/api | grep -i www-authenticate', suggest: ['codici-stato-http-guida'] },
+    '403': { title: 'HTTP 403 Forbidden', cause: 'Client identificato (o WAF/ACL) ma non autorizzato ad accedere alla risorsa.', cmd: 'curl -sI https://tuodominio.tld/admin', suggest: ['codici-stato-http-guida'] },
+    '404': { title: 'HTTP 404 Not Found', cause: 'La risorsa richiesta non esiste su questo server/route.', cmd: 'curl -sI https://tuodominio.tld/percorso', suggest: ['codici-stato-http-guida'] },
+    '405': { title: 'HTTP 405 Method Not Allowed', cause: 'Il metodo HTTP (`POST`, `PUT`, ecc.) non è ammesso su questo endpoint (vedi `Allow`).', cmd: 'curl -sI -X OPTIONS https://tuodominio.tld/api', suggest: ['codici-stato-http-guida'] },
+    '409': { title: 'HTTP 409 Conflict', cause: 'Conflitto di stato sulla risorsa (es. risorsa già esistente o race condition su `ETag`).', cmd: 'curl -i https://tuodominio.tld/api', suggest: ['codici-stato-http-guida'] },
+    '413': { title: 'HTTP 413 Content Too Large', cause: 'Payload oltre il limite del server/proxy (es. `client_max_body_size` in Nginx).', cmd: 'grep -rn client_max_body_size /etc/nginx/', suggest: ['codici-stato-http-guida'] },
+    '418': { title: 'HTTP 418 I\'m a teapot', cause: 'Easter egg RFC 2324 (Hyper Text Coffee Pot Control Protocol); usato talvolta da WAF anti-bot.', cmd: 'curl -i https://tuodominio.tld/', suggest: ['codici-stato-http-guida'] },
+    '422': { title: 'HTTP 422 Unprocessable Content', cause: 'Sintassi JSON valida ma validazione semantica/schema fallita.', cmd: 'curl -i https://tuodominio.tld/api', suggest: ['codici-stato-http-guida'] },
     '429': {
       title: 'HTTP 429 Too Many Requests',
       cause: 'Rate limit superato (WAF, reverse proxy o API).',
@@ -301,7 +346,7 @@
     priority: 68,
     detect: function (t) {
       // Strictly short lookup queries (1-2 tokens) so conceptual sentences route to KB
-      var m = t.match(/^\s*(?:(?:http|cloudflare|cf|errore|error|status|rcode|dns)\s+)?(429|50[0234]|52[0-6]|530|nxdomain|servfail|refused|formerr)\s*[?!.]*\s*$/i);
+      var m = t.match(/^\s*(?:(?:http|cloudflare|cf|errore|error|status|rcode|dns)\s+)?(20[014]|30[12478]|40[013459]|41[38]|422|429|50[0234]|52[0-6]|530|nxdomain|servfail|refused|formerr)\s*[?!.]*\s*$/i);
       if (!m) return null;
       var key = m[1].toUpperCase();
       var item = STATUS_DB[key];
@@ -322,8 +367,18 @@
 
   function parseIpv6(addr) {
     if (!addr || addr.indexOf(':') === -1) return null;
-    if (addr.indexOf(':::') !== -1) return null;
-    var halves = addr.split('::');
+    var clean = String(addr).split('%')[0];
+    if (clean.indexOf(':::') !== -1) return null;
+    // Support IPv4-embedded IPv6 literals (RFC 4291 §2.2(3), e.g. ::ffff:192.0.2.128)
+    var v4m = clean.match(/^(.*:)(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+    if (v4m) {
+      var octs = v4m[2].split('.').map(Number);
+      if (octs.length !== 4 || octs.some(function (n) { return !Number.isInteger(n) || n < 0 || n > 255; })) return null;
+      var h1 = ((octs[0] << 8) | octs[1]).toString(16);
+      var h2 = ((octs[2] << 8) | octs[3]).toString(16);
+      clean = v4m[1] + h1 + ':' + h2;
+    }
+    var halves = clean.split('::');
     if (halves.length > 2) return null;
     var left = halves[0] ? halves[0].split(':') : [];
     var right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
@@ -396,9 +451,12 @@
     mode: 'airgap',
     priority: 87,
     detect: function (t) {
-      var m = t.match(/^\s*(?:ipv6\s+)?([0-9a-fA-F:]{2,39})(?:\/(\d{1,3}))?\s*[?!.]*\s*$/i);
+      var m = t.match(/^\s*(?:ipv6\s+)?([0-9a-fA-F:.]{2,45}(?:%[a-zA-Z0-9_.-]+)?)(?:\/(\d{1,3}))?\s*[?!.]*\s*$/i);
       if (!m) return null;
-      var rawAddr = m[1];
+      var rawFull = m[1];
+      var zIdx = rawFull.indexOf('%');
+      var rawAddr = zIdx !== -1 ? rawFull.slice(0, zIdx) : rawFull;
+      var zone = zIdx !== -1 ? rawFull.slice(zIdx + 1) : '';
       if ((rawAddr.match(/:/g) || []).length < 2) return null;
       var nums = parseIpv6(rawAddr);
       if (!nums) return null;
@@ -410,8 +468,8 @@
       var scope = classifyIpv6(nums);
       var title = compressed + (pfx !== null ? '/' + pfx : '');
 
-      var md = '**IPv6 `' + title + '` (RFC 5952)**:\n\n';
-      md += '- **Forma canonica (compressa)**: `' + compressed + '`\n';
+      var md = '**IPv6 `' + title + (zone ? '%' + zone : '') + '` (RFC 5952)**:\n\n';
+      md += '- **Forma canonica (compressa)**: `' + compressed + (zone ? '%' + zone : '') + '`\n';
       md += '- **Forma espansa (128 bit)**: `' + expanded + '`\n';
       md += '- **Scope / Classe**: ' + scope;
       if (pfx !== null) {

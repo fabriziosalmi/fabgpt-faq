@@ -985,8 +985,12 @@ TOOLS = [
       return '<tr><td>' + esc(a.name) + '</td><td>' + esc(a.TTL) + 's</td><td><code>' + esc(a.data) + '</code></td></tr>';
     }).join('') + '</table>';
   }
-  function values(data) {
-    return (data.Answer || []).map(function (a) { return a.data; }).sort().join('|');
+  function normData(d, type) {
+    var s = String(d || '').trim();
+    return type === 'TXT' ? s.replace(/^"|"$/g, '').replace(/"\\s+"/g, '') : s;
+  }
+  function values(data, type) {
+    return (data.Status || 0) + ':' + (data.Answer || []).map(function (a) { return normData(a.data, type); }).sort().join('|');
   }
   async function run() {
     var name = nameEl.value.trim().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '');
@@ -995,7 +999,7 @@ TOOLS = [
     out.innerHTML = '<p class="tool-wait">Interrogo Cloudflare e Google in parallelo…</p>';
     try {
       var res = await Promise.all([ask('Cloudflare', name, type), ask('Google', name, type)]);
-      var same = values(res[0]) === values(res[1]);
+      var same = values(res[0], type) === values(res[1], type);
       var badge = same
         ? '<p class="dns-ok">I due resolver rispondono allo stesso modo.</p>'
         : '<p class="dns-diff">Risposte diverse: propagazione in corso, oppure split DNS / geo-DNS.</p>';
@@ -1102,17 +1106,19 @@ TOOLS = [
       dataDisks = Math.max(0, n - 3); tol = '3 dischi guasti simultanei';
     }
     if (err) { out.innerHTML = '<p class="dns-diff">' + err + '</p>'; return; }
-    var usableTiB = dataDisks * tb * 0.90949 * 0.968;
+    var rawTiB = dataDisks * tb * 1e12 / Math.pow(1024, 4);
+    var slopTiB = Math.min(rawTiB / 32, 0.125);
+    var usableTiB = Math.max(0, rawTiB - slopTiB);
     var safe80 = usableTiB * 0.80;
-    var arcGb = Math.max(2, Math.min(Math.floor(ram * 0.25), ram - 6));
-    var arcBytes = arcGb * 1024 * 1024 * 1024;
+    var arcGb = Math.max(2, Math.min(16, Math.round(ram * 0.10 * 10) / 10));
+    var arcBytes = Math.round(arcGb * 1024 * 1024 * 1024);
     out.innerHTML =
       '<table>' +
       '<tr><th>Capacita grezza (raw)</th><td><b>' + rawTb.toFixed(2) + ' TB</b></td></tr>' +
-      '<tr><th>Capacita usabile stimata (TiB, dopo slop 3.2%)</th><td><b>' + usableTiB.toFixed(2) + ' TiB</b></td></tr>' +
+      '<tr><th>Capacita usabile stimata (TiB, dopo slop OpenZFS 1/32 cap 128 GiB)</th><td><b>' + usableTiB.toFixed(2) + ' TiB</b></td></tr>' +
       '<tr><th>Soglia consigliata 80% (performance ZFS)</th><td><b>' + safe80.toFixed(2) + ' TiB</b></td></tr>' +
       '<tr><th>Tolleranza ai guasti</th><td>' + tol + '</td></tr>' +
-      '<tr><th>ARC max suggerito su Proxmox (' + ram + ' GB RAM)</th><td><b>' + arcGb + ' GiB</b></td></tr>' +
+      '<tr><th>ARC max suggerito su Proxmox 8.1+ (' + ram + ' GB RAM, 10% cap 16 GiB)</th><td><b>' + arcGb + ' GiB</b></td></tr>' +
       '</table>' +
       '<p style="margin:12px 0 6px;font-size:13px;color:var(--text-dim)">Snippet pronto per <code>/etc/modprobe.d/zfs.conf</code>:</p>' +
       '<pre><code>options zfs zfs_arc_max=' + arcBytes + '</code></pre>';
@@ -1189,20 +1195,29 @@ TOOLS = [
   var SAMPLE = "services:\\n  app:\\n    image: nginx:latest\\n    privileged: true\\n    ports:\\n      - \\"8080:80\\"\\n    volumes:\\n      - /var/run/docker.sock:/var/run/docker.sock\\n";
   function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function audit() {
-    var txt = inp.value;
-    if (!txt.trim()) { out.innerHTML = '<p class="tool-empty">Incolla un file Compose o carica l\\'esempio per avviare l\\'audit locale.</p>'; return; }
+    var rawTxt = inp.value;
+    if (!rawTxt.trim()) { out.innerHTML = '<p class="tool-empty">Incolla un file Compose o carica l\\'esempio per avviare l\\'audit locale.</p>'; return; }
+    var txt = rawTxt.split(/\\r?\\n/).map(function (ln) { return ln.replace(/(^|\\s)#.*$/, ''); }).join('\\n');
     var findings = [];
     var score = 100;
     function add(sev, pts, title, fix) { score = Math.max(0, score - pts); findings.push({ sev: sev, title: title, fix: fix }); }
     if (/privileged\\s*:\\s*true/i.test(txt)) add('CRITICO', 25, 'Container privilegiato (privileged: true)', 'Rimuovi privileged: true e concedi solo le singole Linux capabilities necessarie con cap_add.');
     if (/docker\\.sock/i.test(txt)) add('CRITICO', 25, 'Docker socket montato nel container', 'Dare accesso a /var/run/docker.sock equivale a root sull\\'host: usa un socket-proxy read-only se indispensabile.');
     if (/network_mode\\s*:\\s*['"]?host/i.test(txt)) add('ALTO', 15, 'network_mode: host attivo', 'Usa una bridge network dedicata per isolare i servizi e non esporre porte interne.');
-    if (/image\\s*:\\s*[^\\s#]+:latest\\b/i.test(txt)) add('MEDIO', 10, 'Tag mutabile :latest rilevato', 'Pinna una versione esplicita o il digest @sha256:... per deploy riproducibili.');
-    if (/^\\s*-\\s*['"]?\\d+:\\d+/m.test(txt)) add('MEDIO', 10, 'Porta pubblicata su 0.0.0.0 (tutte le interfacce)', 'Vincola a localhost ("127.0.0.1:8080:80") se il servizio sta dietro reverse proxy.');
-    if (!/no-new-privileges/i.test(txt)) add('BASSO', 5, 'Manca security_opt: no-new-privileges:true', 'Aggiungi security_opt: [no-new-privileges:true] per impedire privilege escalation via setuid.');
+    var imgLines = txt.match(/^\\s*image\\s*:\\s*['"]?([^\\s'"#]+)['"]?/gim) || [];
+    var badImg = imgLines.some(function (l) {
+      var ref = l.replace(/^\\s*image\\s*:\\s*['"]?/i, '').replace(/['"]?$/, '');
+      var last = ref.split('/').pop();
+      return /:latest$/i.test(ref) || (last.indexOf(':') === -1 && ref.indexOf('@sha256:') === -1);
+    });
+    if (badImg) add('MEDIO', 10, 'Immagine non pinnata (:latest o senza tag)', 'Pinna una versione esplicita o il digest @sha256:... per deploy riproducibili.');
+    if (/^\\s*-\\s*['"]?(?:0\\.0\\.0\\.0:)?\\d+:\\d+/m.test(txt) || /published\\s*:\\s*['"]?\\d+/i.test(txt)) {
+      if (!/127\\.0\\.0\\.1/.test(txt)) add('MEDIO', 10, 'Porta pubblicata su 0.0.0.0 (tutte le interfacce)', 'Vincola a localhost ("127.0.0.1:8080:80") se il servizio sta dietro reverse proxy.');
+    }
+    if (!/no-new-privileges\\s*:\\s*true/i.test(txt)) add('BASSO', 5, 'Manca security_opt: no-new-privileges:true', 'Aggiungi security_opt: [no-new-privileges:true] per impedire privilege escalation via setuid.');
     if (!/cap_drop/i.test(txt)) add('BASSO', 5, 'Manca cap_drop: [ALL]', 'Rimuovi tutte le capabilities di default con cap_drop: [ALL] e aggiungi solo quelle strettamente necessarie.');
     if (!/read_only\\s*:\\s*true/i.test(txt)) add('INFO', 3, 'Filesystem root scrivibile', 'Valuta read_only: true con tmpfs su /tmp per bloccare modifiche runtime.');
-    if (!/(mem_limit|limits:\\s*\\n\\s*memory)/i.test(txt)) add('INFO', 2, 'Nessun limite di memoria dichiarato', 'Imposta mem_limit o deploy.resources.limits.memory per evitare OOM sull\\'host.');
+    if (!/(^\\s*mem_limit\\s*:|limits\\s*:\\s*(?:\\n\\s+[^\\n]*)*?\\n\\s+memory\\s*:)/im.test(txt)) add('INFO', 2, 'Nessun limite di memoria dichiarato', 'Imposta mem_limit o deploy.resources.limits.memory per evitare OOM sull\\'host.');
     var cls = score >= 80 ? 'dns-ok' : 'dns-diff';
     var rows = findings.length
       ? '<table><tr><th>Livello</th><th>Controllo</th><th>Fix consigliato</th></tr>' + findings.map(function (f) {
@@ -1524,7 +1539,7 @@ TOOLS = [
       var thumb = b64u(await sha256(canonJwk(jwk)));
       var keyAuth = tok + '.' + thumb;
       var txtVal = b64u(await sha256(keyAuth));
-      var dom = dEl.value.trim().toLowerCase().replace(/\\.$/, '') || 'esempio.it';
+      var dom = dEl.value.trim().toLowerCase().replace(/^\\*\\./, '').replace(/\\.$/, '') || 'esempio.it';
       var recName = '_acme-challenge.' + dom;
       out.innerHTML = '<p class="dns-ok">Record DNS-01 pronto (RFC 8555):</p>'
         + '<table>'

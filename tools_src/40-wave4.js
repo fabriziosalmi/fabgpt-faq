@@ -22,21 +22,21 @@
     {
       id: 'rm-root',
       sev: 'DANGEROUS',
-      re: /\brm\s+(?:-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r|-rf|-fr)\b[^;\n]*(?:\s+\/(?:\s|$|\*)|no-preserve-root)/i,
+      re: /\brm\s+(?:-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r|-r\s+-f|-f\s+-r)\b[^;&|\n]*(?:\s+\/(?:\s|$|\*|;|&&|\|\|)|no-preserve-root)/i,
       it: 'Cancellazione ricorsiva distruttiva su root `/` o con bypass di protezione.',
       en: 'Destructive recursive deletion targeting root `/` or bypassing root protection.'
     },
     {
       id: 'pipe-to-shell',
       sev: 'DANGEROUS',
-      re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da|k)?sh\b/i,
+      re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:\/(?:usr\/)?bin\/)?(?:ba|z|da|k)?sh\b|\b(?:ba|z|da|k)?sh\s+<\(\s*(?:curl|wget)\b/i,
       it: 'Esecuzione remota non verificata (`curl/wget | sh`): scarica prima lo script, verifica checksum/contenuto ed esegui dopo.',
       en: 'Unverified remote code execution (`curl/wget | sh`): download first, inspect and verify checksum before executing.'
     },
     {
       id: 'b64-to-shell',
       sev: 'DANGEROUS',
-      re: /\bbase64\s+(?:-d|-D)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b/i,
+      re: /\bbase64\s+(?:-d|-D|--decode)\b[^\n|]*\|\s*(?:sudo\s+)?(?:\/(?:usr\/)?bin\/)?(?:ba|z|da)?sh\b/i,
       it: 'Payload offuscato in Base64 passato direttamente alla shell.',
       en: 'Base64-obfuscated payload piped directly into a shell.'
     },
@@ -57,7 +57,7 @@
     {
       id: 'chmod-777-root',
       sev: 'DANGEROUS',
-      re: /\bchmod\s+(?:-R\s+)?0?777\s+\/(?:\s|$|etc|usr|var|bin|lib)/i,
+      re: /\bchmod\s+(?:-[a-zA-Z]*R[a-zA-Z]*\s+|-R\s+-[a-zA-Z]+\s+)?0?777\s+\/(?:\s|$|etc|usr|var|bin|lib)/i,
       it: '`chmod 777` su directory di sistema: rompe permessi SUID/SSH e apre scrittura a tutti gli utenti.',
       en: '`chmod 777` on system directories: breaks SSH/SUID security and makes system files world-writable.'
     },
@@ -71,7 +71,7 @@
     {
       id: 'curl-insecure',
       sev: 'RISKY',
-      re: /\bcurl\b[^\n]*(?:\s-k\b|insecure)|\bwget\b[^\n]*no-check-certificate/i,
+      re: /\bcurl\b[^|;&\n]*(?:\s-k\b|\s--insecure\b)|\bwget\b[^|;&\n]*--no-check-certificate\b/i,
       it: 'Verifica TLS disabilitata (`curl -k` / `no-check-certificate`): espone a MITM.',
       en: 'TLS certificate verification disabled (`curl -k` / `no-check-certificate`): vulnerable to MITM.'
     },
@@ -85,14 +85,15 @@
     {
       id: 'docker-sock',
       sev: 'RISKY',
-      re: /\/var\/run\/docker\.sock|privileged/,
+      re: /\/var\/run\/docker\.sock|--privileged\b|\bprivileged\s*:\s*true/i,
       it: 'Mount di `docker.sock` o container privilegiato: equivale a root sull\'host.',
       en: 'Mounting `docker.sock` or running privileged containers: equivalent to host root.'
     }
   ];
 
   function auditBash(raw) {
-    var lines = String(raw || '').split(/\r?\n/);
+    var joined = String(raw || '').replace(/\\\r?\n/g, ' ');
+    var lines = joined.split(/\r?\n/);
     var findings = [];
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
@@ -254,6 +255,7 @@
       var ageVal = ageM ? parseInt(ageM[1], 10) : 0;
       if (!modeVal || ['enforce', 'testing', 'none'].indexOf(modeVal) === -1) errs.push('`mode` mancante o non valido (usa `enforce`, `testing` o `none`).');
       if (!ageM || ageVal < 86400) errs.push('`max_age` mancante o troppo basso (consigliato `>= 604800`, 7 giorni).');
+      else if (ageVal > 31557600) errs.push('`max_age` supera il massimo RFC 8461 (`31557600` secondi, 1 anno).');
       if (!mxs.length && modeVal !== 'none') errs.push('Almeno una riga `mx:` richiesta quando `mode` non e `none`.');
       var st = errs.length ? 'WARN' : (modeVal === 'enforce' ? 'ENFORCE OK' : 'VALID (' + modeVal + ')');
       var mdSts = '**MTA-STS Policy Validator (RFC 8461 · offline):** `' + st + '`\n\n' +
@@ -287,13 +289,16 @@
   /* === 3. Offline Regex Tester + ReDoS Guard === */
 
   function hasRedosRisk(pattern) {
-    // Heuristic check for classic catastrophic backtracking (nested quantifiers like (.+)+, (a+)*, (\w+){2,})
-    return /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)\s*(?:[+*]|\{\d+,)/.test(pattern);
+    // Strip escaped characters and [...] character classes so literal [+]/[*] are never flagged
+    var stripped = String(pattern || '').replace(/\\.|\[(?:\\.|[^\]\\])*\]/g, 'x');
+    return /\((?:[^()]|\([^()]*\))*(?:[+*]|\{\d+,)(?:[^()]|\([^()]*\))*\)\s*(?:[+*]|\{\d+,)/.test(stripped) ||
+      /\(\s*\([^()]*[+*][^()]*\)\s*\)\s*(?:[+*]|\{\d+,)/.test(stripped) ||
+      /\((?:[^()|]+)\|[^()]+\)\s*(?:[+*]|\{\d+,)/.test(stripped);
   }
 
   function testRegex(pattern, flags, text) {
     if (!pattern) return { ok: false, error: 'Pattern vuoto.' };
-    var cleanFlags = String(flags || '').replace(/[^gimsuyd]/g, '');
+    var cleanFlags = String(flags || '').replace(/[^gimsuyvd]/g, '');
     var redos = hasRedosRisk(pattern);
     if (redos && String(text || '').length > 120) {
       return {
@@ -310,10 +315,14 @@
     }
     var matches = [];
     var s = String(text || '');
+    var useUnicode = cleanFlags.indexOf('u') !== -1 || cleanFlags.indexOf('v') !== -1;
     var m, guard = 0;
     while ((m = re.exec(s)) !== null && guard++ < 50) {
       matches.push({ value: m[0], index: m.index, groups: m.slice(1) });
-      if (m[0] === '') re.lastIndex++;
+      if (m[0] === '') {
+        var step = (useUnicode && re.lastIndex < s.length && s.codePointAt(re.lastIndex) > 0xFFFF) ? 2 : 1;
+        re.lastIndex += step;
+      }
       if (cleanFlags.indexOf('g') === -1) break;
     }
     return { ok: true, redos: redos, pattern: pattern, flags: cleanFlags, matches: matches };

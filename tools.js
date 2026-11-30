@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:9439f3fe6e51dde9 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:9bedcceedcc879da */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -13,8 +13,11 @@
   /* ---------- subnet / CIDR ---------- */
 
   function parseIp(s) {
-    const p = s.split('.').map(Number);
-    if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+    if (typeof s !== 'string') return null;
+    const raw = s.trim().split('.');
+    if (raw.length !== 4 || raw.some(x => !/^\d{1,3}$/.test(x))) return null;
+    const p = raw.map(Number);
+    if (p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return null;
     return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
   }
 
@@ -22,9 +25,24 @@
     return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
   }
 
+  function isRfc1918Addr(addr) {
+    const o1 = addr >>> 24, o2 = (addr >>> 16) & 255;
+    return o1 === 10 || (o1 === 172 && o2 >= 16 && o2 <= 31) || (o1 === 192 && o2 === 168);
+  }
+
+  function subnetSpaceLabel(net, bcast) {
+    if (isRfc1918Addr(net) && isRfc1918Addr(bcast) && (net >>> 24) === (bcast >>> 24)) {
+      return 'privato (RFC 1918)';
+    }
+    if ((net >>> 24) === 127 && (bcast >>> 24) === 127) return 'loopback (RFC 1122)';
+    if ((net >>> 16) === ((169 << 8) | 254) && (bcast >>> 16) === ((169 << 8) | 254)) return 'link-local (RFC 3927)';
+    if ((net >>> 24) === 100 && ((net >>> 16) & 0xc0) === 64 && (bcast >>> 24) === 100 && ((bcast >>> 16) & 0xc0) === 64) return 'CGNAT (RFC 6598)';
+    return 'pubblico';
+  }
+
   function subnetInfo(ipStr, prefix) {
     const ip = parseIp(ipStr);
-    if (ip === null || prefix < 0 || prefix > 32) return null;
+    if (ip === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return null;
     const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
     const network = (ip & mask) >>> 0;
     const broadcast = (network | (~mask >>> 0)) >>> 0;
@@ -37,16 +55,15 @@
       hosts = total - 2;
       firstHost = network + 1; lastHost = broadcast - 1;
     }
-    const priv = (network >>> 24) === 10 ||
-      ((network >>> 24) === 172 && ((network >>> 16) & 255) >= 16 && ((network >>> 16) & 255) <= 31) ||
-      ((network >>> 24) === 192 && ((network >>> 16) & 255) === 168);
+    const space = subnetSpaceLabel(network, broadcast);
+    const priv = space === 'privato (RFC 1918)';
     return {
       input: ipStr + '/' + prefix, prefix: prefix,
       network: fmtIp(network), broadcast: fmtIp(broadcast),
       mask: fmtIp(mask), wildcard: fmtIp(~mask >>> 0),
       totalAddresses: total, usableHosts: hosts,
       firstHost: fmtIp(firstHost), lastHost: fmtIp(lastHost),
-      isPrivate: priv,
+      isPrivate: priv, space: space,
     };
   }
 
@@ -58,7 +75,7 @@
     if (i.prefix < 31) md += ' (da `' + i.firstHost + '` a `' + i.lastHost + '`)';
     else if (i.prefix === 31) md += ' (punto-punto RFC 3021: `' + i.firstHost + '` e `' + i.lastHost + '`)';
     else md += ' (host route: il solo `' + i.network + '`)';
-    md += '\n- Spazio **' + (i.isPrivate ? 'privato (RFC 1918)' : 'pubblico') + '**, ' +
+    md += '\n- Spazio **' + (i.space || (i.isPrivate ? 'privato (RFC 1918)' : 'pubblico')) + '**, ' +
       i.totalAddresses.toLocaleString('it-IT') + ' indirizzi totali';
     return md;
   }
@@ -77,6 +94,21 @@
 
   var PLURAL = { minuto: 'minuti', ora: 'ore', giorno: 'giorni', mese: 'mesi' };
 
+  var CRON_MACRO_EXPR = {
+    '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *', '@monthly': '0 0 1 * *',
+    '@weekly': '0 0 * * 0', '@daily': '0 0 * * *', '@midnight': '0 0 * * *', '@hourly': '0 * * * *'
+  };
+  var CRON_MONTH_MAP = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12 };
+  var CRON_DOW_MAP = { sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6 };
+
+  function normCronField(v, nameMap) {
+    if (!nameMap) return v;
+    return String(v).replace(/[a-zA-Z]{3}/g, function (tok) {
+      var k = tok.toLowerCase();
+      return Object.prototype.hasOwnProperty.call(nameMap, k) ? String(nameMap[k]) : tok;
+    });
+  }
+
   function fieldDesc(v, unit, names) {
     if (v === '*') return 'ogni ' + unit;
     var m = v.match(/^\*\/(\d+)$/);
@@ -89,18 +121,22 @@
     }).join(', ');
   }
 
-  function validCronField(v, min, max) {
-    return v.split(',').every(function (part) {
-      var m = part.match(/^(\*|\d+|\d+-\d+)(?:\/\d+)?$/);
+  function validCronField(v, min, max, nameMap) {
+    var nv = normCronField(v, nameMap);
+    return nv.split(',').every(function (part) {
+      var m = part.match(/^(\*|\d+|\d+-\d+)(?:\/(\d+))?$/);
       if (!m) return false;
-      var nums = (part.match(/\d+/g) || []).map(Number).filter(function (_, i) { return i < 2; });
+      if (m[2] !== undefined && parseInt(m[2], 10) < 1) return false;
+      var nums = m[1] === '*' ? [] : m[1].split('-').map(Number);
+      if (nums.length === 2 && nums[0] > nums[1]) return false;
       return nums.every(function (n) { return n >= min && n <= max; });
     });
   }
 
-  function parseCronSet(v, min, max, isDow) {
+  function parseCronSet(v, min, max, isDow, nameMap) {
+    var nv = normCronField(v, nameMap);
     var set = {};
-    var parts = v.split(',');
+    var parts = nv.split(',');
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i].split('/');
       var step = p[1] ? parseInt(p[1], 10) : 1;
@@ -121,15 +157,18 @@
 
   function nextCronRuns(expr, count, fromDate) {
     count = count || 5;
-    var f = String(expr || '').trim().replace(/\s+/g, ' ').split(' ');
+    var raw = String(expr || '').trim().replace(/\s+/g, ' ');
+    var low = raw.toLowerCase();
+    if (CRON_MACRO_EXPR[low]) raw = CRON_MACRO_EXPR[low];
+    var f = raw.split(' ');
     if (f.length !== 5) return [];
-    var limits = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
-    for (var i = 0; i < 5; i++) if (!validCronField(f[i], limits[i][0], limits[i][1])) return [];
-    var mins = parseCronSet(f[0], 0, 59, false);
-    var hrs = parseCronSet(f[1], 0, 23, false);
-    var doms = parseCronSet(f[2], 1, 31, false);
-    var mons = parseCronSet(f[3], 1, 12, false);
-    var dows = parseCronSet(f[4], 0, 7, true);
+    var limits = [[0, 59, null], [0, 23, null], [1, 31, null], [1, 12, CRON_MONTH_MAP], [0, 7, CRON_DOW_MAP]];
+    for (var i = 0; i < 5; i++) if (!validCronField(f[i], limits[i][0], limits[i][1], limits[i][2])) return [];
+    var mins = parseCronSet(f[0], 0, 59, false, null);
+    var hrs = parseCronSet(f[1], 0, 23, false, null);
+    var doms = parseCronSet(f[2], 1, 31, false, null);
+    var mons = parseCronSet(f[3], 1, 12, false, CRON_MONTH_MAP);
+    var dows = parseCronSet(f[4], 0, 7, true, CRON_DOW_MAP);
     if (!mins || !hrs || !doms || !mons || !dows) return [];
     var domWild = f[2] === '*', dowWild = f[4] === '*';
     var base = fromDate ? new Date(fromDate.getTime()) : new Date();
@@ -174,17 +213,26 @@
 
   function explainCron(expr) {
     expr = expr.trim().replace(/\s+/g, ' ');
-    if (CRON_SHORTCUTS[expr]) return '`' + expr + '` esegue ' + CRON_SHORTCUTS[expr] + '.';
+    var low = expr.toLowerCase();
+    if (CRON_SHORTCUTS[low]) {
+      var res = '`' + low + '` esegue ' + CRON_SHORTCUTS[low] + '.';
+      var mRuns = nextCronRuns(low, 5);
+      if (mRuns.length) {
+        res += '\n\n**Prossime ' + mRuns.length + ' esecuzioni (ora locale)**: ' + mRuns.map(function (r) { return '`' + r + '`'; }).join(' · ');
+      }
+      return res;
+    }
     var f = expr.split(' ');
     if (f.length !== 5) return null;
-    var limits = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
-    for (var i = 0; i < 5; i++) if (!validCronField(f[i], limits[i][0], limits[i][1])) return null;
+    var limits = [[0, 59, null], [0, 23, null], [1, 31, null], [1, 12, CRON_MONTH_MAP], [0, 7, CRON_DOW_MAP]];
+    for (var i = 0; i < 5; i++) if (!validCronField(f[i], limits[i][0], limits[i][1], limits[i][2])) return null;
+    var fNorm = [f[0], f[1], f[2], normCronField(f[3], CRON_MONTH_MAP), normCronField(f[4], CRON_DOW_MAP)];
     var md = '`' + expr + '`: lettura campo per campo:\n\n';
-    md += '- **Minuto**: ' + fieldDesc(f[0], 'minuto') + '\n';
-    md += '- **Ora**: ' + fieldDesc(f[1], 'ora') + '\n';
-    md += '- **Giorno del mese**: ' + fieldDesc(f[2], 'giorno') + '\n';
-    md += '- **Mese**: ' + fieldDesc(f[3], 'mese', MONTHS) + '\n';
-    md += '- **Giorno della settimana**: ' + fieldDesc(f[4], 'giorno', DOW);
+    md += '- **Minuto**: ' + fieldDesc(fNorm[0], 'minuto') + '\n';
+    md += '- **Ora**: ' + fieldDesc(fNorm[1], 'ora') + '\n';
+    md += '- **Giorno del mese**: ' + fieldDesc(fNorm[2], 'giorno') + '\n';
+    md += '- **Mese**: ' + fieldDesc(fNorm[3], 'mese', MONTHS) + '\n';
+    md += '- **Giorno della settimana**: ' + fieldDesc(fNorm[4], 'giorno', DOW);
     // the classic surprise: dom + dow together are OR, not AND
     if (f[2] !== '*' && f[4] !== '*') {
       md += '\n\n⚠️ Giorno del mese **e** giorno della settimana insieme sono in **OR**, non in AND: il job gira se *almeno uno* dei due combacia.';
@@ -203,30 +251,36 @@
 
   /* ---------- chmod / permessi ---------- */
 
-  function octalToRwx(digit) {
+  function octalToRwx(digit, specialBit, specialChar) {
     var n = +digit;
-    return (n & 4 ? 'r' : '-') + (n & 2 ? 'w' : '-') + (n & 1 ? 'x' : '-');
+    var x = (n & 1) ? (specialBit ? specialChar : 'x') : (specialBit ? specialChar.toUpperCase() : '-');
+    return (n & 4 ? 'r' : '-') + (n & 2 ? 'w' : '-') + x;
   }
 
   function rwxToOctal(t) {
-    return (t[0] === 'r' ? 4 : 0) + (t[1] === 'w' ? 2 : 0) + (t[2] === 'x' ? 1 : 0);
+    return (t[0] === 'r' ? 4 : 0) + (t[1] === 'w' ? 2 : 0) + (t[2] === 'x' || t[2] === 's' || t[2] === 't' ? 1 : 0);
   }
 
   function explainChmod(input) {
     var oct = null, special = '';
-    var m = String(input).trim().match(/^([0-7])?([0-7]{3})$/);
+    var trimmed = String(input).trim();
+    var m = trimmed.match(/^([0-7])?([0-7]{3})$/);
     if (m) { oct = m[2]; if (m[1]) special = m[1]; }
     else {
-      var r = String(input).trim().match(/^([r-][w-][xsS-]){1}([r-][w-][xsS-]){1}([r-][w-][xtT-]){1}$/);
+      var r = trimmed.match(/^([r-][w-][xsS-])([r-][w-][xsS-])([r-][w-][xtT-])$/);
       if (r) {
-        var t = String(input).trim().replace(/[sStT]/g, 'x');
-        oct = '' + rwxToOctal(t.slice(0, 3)) + rwxToOctal(t.slice(3, 6)) + rwxToOctal(t.slice(6, 9));
+        oct = '' + rwxToOctal(trimmed.slice(0, 3)) + rwxToOctal(trimmed.slice(3, 6)) + rwxToOctal(trimmed.slice(6, 9));
+        var spNum = (trimmed[2] === 's' || trimmed[2] === 'S' ? 4 : 0) +
+          (trimmed[5] === 's' || trimmed[5] === 'S' ? 2 : 0) +
+          (trimmed[8] === 't' || trimmed[8] === 'T' ? 1 : 0);
+        if (spNum > 0) special = String(spNum);
       }
     }
     if (!oct) return null;
+    var sVal = special ? +special : 0;
+    var rwxStr = octalToRwx(oct[0], sVal & 4, 's') + octalToRwx(oct[1], sVal & 2, 's') + octalToRwx(oct[2], sVal & 1, 't');
     var who = ['Proprietario', 'Gruppo', 'Altri'];
-    var md = '**chmod ' + (special || '') + oct + '** = `' +
-      octalToRwx(oct[0]) + octalToRwx(oct[1]) + octalToRwx(oct[2]) + '`\n\n';
+    var md = '**chmod ' + (sVal > 0 ? special : '') + oct + '** = `' + rwxStr + '`\n\n';
     for (var i = 0; i < 3; i++) {
       var n = +oct[i], parts = [];
       if (n & 4) parts.push('lettura');
@@ -234,11 +288,11 @@
       if (n & 1) parts.push('esecuzione');
       md += '- **' + who[i] + '** (`' + oct[i] + '`): ' + (parts.length ? parts.join(' + ') : 'nessun permesso') + '\n';
     }
-    if (special) {
-      var s = +special, sp = [];
-      if (s & 4) sp.push('**setuid** (esegue con l\'identità del proprietario)');
-      if (s & 2) sp.push('**setgid** (esegue col gruppo / eredita il gruppo nelle directory)');
-      if (s & 1) sp.push('**sticky bit** (in una directory, cancella solo chi possiede il file)');
+    if (sVal > 0) {
+      var sp = [];
+      if (sVal & 4) sp.push('**setuid** (esegue con l\'identità del proprietario)');
+      if (sVal & 2) sp.push('**setgid** (esegue col gruppo / eredita il gruppo nelle directory)');
+      if (sVal & 1) sp.push('**sticky bit** (in una directory, cancella solo chi possiede il file)');
       md += '- **Bit speciali** (`' + special + '`): ' + sp.join(', ') + '\n';
     }
     if (oct === '777') md += '\n⚠️ `777` non è mai la soluzione: chiunque può scrivere ed eseguire. Il problema vero è quasi sempre utente o gruppo sbagliato.';
@@ -261,9 +315,24 @@
     } catch (e) { return null; }
   }
 
+  function fmtJwtTime(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    var d = new Date(v * 1000);
+    if (isNaN(d.getTime())) return null;
+    var iso = d.toISOString();
+    return iso.slice(0, iso.indexOf('.')).replace('T', ' ') + ' UTC';
+  }
+
   function decodeJwt(tok) {
     var parts = tok.trim().split('.');
-    if (parts.length < 2) return null;
+    if (parts.length === 5) {
+      var jweH = b64urlDecode(parts[0]);
+      if (!jweH) return null;
+      var jweHeader;
+      try { jweHeader = JSON.parse(jweH); } catch (e) { return null; }
+      return '**JWE rilevato (5 parti, RFC 7516)**: il payload è **cifrato** (non decodificabile senza la chiave privata).\n\n**Header**:\n```json\n' + JSON.stringify(jweHeader, null, 2) + '\n```';
+    }
+    if (parts.length !== 3) return null;
     var h = b64urlDecode(parts[0]), p = b64urlDecode(parts[1]);
     if (!h || !p) return null;
     var header, payload;
@@ -271,10 +340,17 @@
     var md = '**JWT decodificato** (solo lettura; la firma NON è verificata qui):\n\n';
     md += '**Header**:\n```json\n' + JSON.stringify(header, null, 2) + '\n```\n';
     md += '**Payload**:\n```json\n' + JSON.stringify(payload, null, 2) + '\n```\n';
-    var now = payload && payload.exp ? payload.exp : null;
-    if (now) {
-      var d = new Date(now * 1000);
-      md += '\n- **Scadenza (`exp`)**: ' + d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+    if (payload && payload.exp !== undefined && payload.exp !== null) {
+      var expStr = fmtJwtTime(payload.exp);
+      md += '\n- **Scadenza (`exp`)**: ' + (expStr || 'valore non valido (`' + String(payload.exp) + '`)');
+    }
+    if (payload && payload.nbf !== undefined && payload.nbf !== null) {
+      var nbfStr = fmtJwtTime(payload.nbf);
+      md += '\n- **Valido da (`nbf`)**: ' + (nbfStr || 'valore non valido');
+    }
+    if (payload && payload.iat !== undefined && payload.iat !== null) {
+      var iatStr = fmtJwtTime(payload.iat);
+      md += '\n- **Emesso (`iat`)**: ' + (iatStr || 'valore non valido');
     }
     if (header && String(header.alg).toLowerCase() === 'none') {
       md += '\n\n⚠️ `alg: none`: un token senza firma: qualunque backend che lo accetti è vulnerabile.';
@@ -288,10 +364,11 @@
   function explainEpoch(numStr) {
     var n = Number(numStr);
     if (!Number.isFinite(n)) return null;
-    var ms = String(Math.trunc(n)).length >= 13;
+    var ms = String(Math.trunc(Math.abs(n))).length >= 13;
     var d = new Date(ms ? n : n * 1000);
     if (isNaN(d.getTime())) return null;
-    var iso = d.toISOString().replace('T', ' ').slice(0, 19);
+    var isoFull = d.toISOString();
+    var iso = isoFull.slice(0, isoFull.indexOf('.')).replace('T', ' ');
     return '**' + numStr + '** è un timestamp Unix' + (ms ? ' in millisecondi' : '') + ':\n\n' +
       '- **UTC**: `' + iso + '`\n' +
       '- Conversione al volo da terminale: `date -d @' + (ms ? Math.floor(n / 1000) : n) + '` (Linux) · `date -r ' + (ms ? Math.floor(n / 1000) : n) + '` (macOS)';
@@ -608,7 +685,8 @@
   /* ---------- Paste-to-Diagnose: SPF, DMARC, CSP, LLM VRAM ---------- */
 
   function analyzeSpf(raw) {
-    var m = String(raw).match(/v=spf1\b[^\n\r"]*/i);
+    var s = String(raw).replace(/"\s*"/g, '');
+    var m = s.match(/v=spf1\b[^\n\r"]*/i);
     if (!m) return null;
     var rec = m[0].trim();
     var parts = rec.split(/\s+/).slice(1);
@@ -665,14 +743,16 @@
       if (eq > 0) tags[seg.slice(0, eq).trim().toLowerCase()] = seg.slice(eq + 1).trim();
     }
     var p = (tags.p || '').toLowerCase();
-    var sp = (tags.sp || p || '').toLowerCase();
+    var validP = p === 'none' || p === 'quarantine' || p === 'reject';
+    var sp = (tags.sp || (validP ? p : '') || '').toLowerCase();
     var pct = tags.pct !== undefined ? parseInt(tags.pct, 10) : 100;
     var issues = [];
     if (!p) issues.push('**CRITICO:** tag obbligatorio `p=` mancante (`none`, `quarantine` o `reject`).');
+    else if (!validP) issues.push('**CRITICO:** valore `p=' + p + '` non valido (RFC 7489 ammette solo `none`, `quarantine`, `reject`).');
     else if (p === 'none') issues.push('**Solo monitoraggio (`p=none`):** nessuna protezione attiva contro spoofing; dopo 2-4 settimane di report passa a `quarantine` e poi `reject`.');
     if (!tags.rua) issues.push('**Cieco ai report:** tag `rua=mailto:...` assente (non ricevi report aggregati XML).');
     if (!isNaN(pct) && pct < 100) issues.push('**Enforcement parziale:** `pct=' + pct + '` applica la policy solo al ' + pct + '% dei messaggi.');
-    var verdict = !p ? 'CRITICO' : (p === 'reject' && !issues.length ? 'FORTE' : (p === 'quarantine' && !issues.length ? 'BUONO' : 'ATTENZIONE'));
+    var verdict = (!p || !validP) ? 'CRITICO' : (p === 'reject' && !issues.length ? 'FORTE' : (p === 'quarantine' && !issues.length ? 'BUONO' : 'ATTENZIONE'));
     return { record: rec, p: p || 'mancante', sp: sp || 'mancante', pct: isNaN(pct) ? 100 : pct, rua: tags.rua || null, adkim: tags.adkim || 'r', aspf: tags.aspf || 'r', issues: issues, verdict: verdict };
   }
 
@@ -688,39 +768,62 @@
   function analyzeCsp(raw) {
     var s = String(raw).trim();
     var clean = s.replace(/^content-security-policy(?:-report-only)?\s*:\s*/i, '').trim();
-    if (!/(?:^|;\s*)(?:default-src|script-src|style-src|img-src|frame-ancestors|object-src|base-uri)\b/i.test(clean)) return null;
+    if (!/(?:^|;\s*)(?:default-src|script-src|script-src-elem|style-src|img-src|frame-ancestors|object-src|base-uri|form-action)\b/i.test(clean)) return null;
     var dirs = Object.create(null);
     var parts = clean.split(';');
     var count = 0;
+    var dupes = [];
     for (var i = 0; i < parts.length; i++) {
       var seg = parts[i].trim();
       if (!seg) continue;
       var toks = seg.split(/\s+/);
       var name = toks[0].toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(dirs, name)) {
+        dupes.push(name);
+        continue;
+      }
       dirs[name] = toks.slice(1);
       count++;
     }
     if (count < 1) return null;
     var score = 100;
     var issues = [];
+    if (dupes.length) {
+      issues.push('Direttiva duplicata ignorata (CSP3 considera solo la prima occorrenza): `' + dupes.join('`, `') + '`.');
+    }
     var scriptSrc = dirs['script-src'] || dirs['default-src'] || [];
+    var scriptElem = dirs['script-src-elem'] || scriptSrc;
+    var scriptAttr = dirs['script-src-attr'] || [];
     var scriptStr = scriptSrc.join(' ').toLowerCase();
+    var scriptElemStr = scriptElem.join(' ').toLowerCase();
+    var scriptAttrStr = scriptAttr.join(' ').toLowerCase();
     var allStr = clean.toLowerCase();
+    var hasNonceOrDyn = function (str) {
+      return str.indexOf("'strict-dynamic'") !== -1 || /'nonce-|'sha(256|384|512)-/.test(str);
+    };
     if (!dirs['default-src']) { score -= 15; issues.push('Manca `default-src` (es. `default-src \'none\'` o `\'self\'`).'); }
-    if (scriptStr.indexOf("'unsafe-inline'") !== -1 && scriptStr.indexOf("'strict-dynamic'") === -1 && !/'nonce-|'sha(256|384|512)-/.test(scriptStr)) {
+    if (scriptStr.indexOf("'unsafe-inline'") !== -1 && !hasNonceOrDyn(scriptStr)) {
       score -= 35; issues.push('**CRITICO:** `\'unsafe-inline\'` su `script-src` / `default-src` annulla la difesa XSS (usa nonce o hash).');
+    } else if (dirs['script-src-elem'] && scriptElemStr.indexOf("'unsafe-inline'") !== -1 && !hasNonceOrDyn(scriptElemStr)) {
+      score -= 35; issues.push('**CRITICO:** `\'unsafe-inline\'` su `script-src-elem` consente script inline.');
+    } else if (dirs['script-src-attr'] && scriptAttrStr.indexOf("'unsafe-inline'") !== -1 && !hasNonceOrDyn(scriptAttrStr)) {
+      score -= 25; issues.push('**Alto:** `\'unsafe-inline\'` su `script-src-attr` consente event handler inline (`onclick=...`).');
     }
     if (allStr.indexOf("'unsafe-eval'") !== -1) { score -= 25; issues.push('**Alto:** `\'unsafe-eval\'` permette esecuzione di stringhe come codice JS.'); }
-    if (/(?:^|\s)\*(?:\s|$)/.test(scriptStr)) { score -= 30; issues.push('**CRITICO:** wildcard `*` in `script-src` / `default-src` consente script da qualsiasi origine.'); }
+    if (/(?:^|\s)\*(?:\s|$)/.test(scriptStr) || (dirs['script-src-elem'] && /(?:^|\s)\*(?:\s|$)/.test(scriptElemStr))) { score -= 30; issues.push('**CRITICO:** wildcard `*` in `script-src` / `script-src-elem` / `default-src` consente script da qualsiasi origine.'); }
+    if (/(?:^|\s)https?:(?:\s|$)/.test(scriptStr) || (dirs['script-src-elem'] && /(?:^|\s)https?:(?:\s|$)/.test(scriptElemStr))) { score -= 20; issues.push('**Alto:** scheme source generico (`https:`/`http:`) in `script-src` consente script da qualsiasi dominio.'); }
     if (/\bhttp:\/\//i.test(allStr) || /(?:^|\s)http:(?:\s|$)/i.test(allStr)) { score -= 15; issues.push('Schema `http:` in chiaro ammesso nella policy.'); }
-    if (/(?:^|\s)data:(?:\s|$)/i.test(scriptStr)) { score -= 20; issues.push('`data:` in `script-src` consente payload XSS inline.'); }
+    if (/(?:^|\s)data:(?:\s|$)/.test(scriptStr) || (dirs['script-src-elem'] && /(?:^|\s)data:(?:\s|$)/.test(scriptElemStr))) { score -= 20; issues.push('`data:` in `script-src` / `script-src-elem` consente payload XSS inline.'); }
     if (!dirs['object-src'] || dirs['object-src'].join(' ').toLowerCase() !== "'none'") {
       if (!(dirs['default-src'] && dirs['default-src'].join(' ').toLowerCase() === "'none'")) {
         score -= 10; issues.push('Aggiungi `object-src \'none\'` per bloccare plugin/Flash/embed.');
       }
     }
     if (!dirs['base-uri']) { score -= 10; issues.push('Aggiungi `base-uri \'none\'` (o `\'self\'`) contro attacchi `<base>` injection.'); }
+    else if (/(?:^|\s)\*(?:\s|$)/.test(dirs['base-uri'].join(' '))) { score -= 10; issues.push('`base-uri *` permette `<base>` injection da qualsiasi origine.'); }
     if (!dirs['frame-ancestors']) { score -= 10; issues.push('Aggiungi `frame-ancestors \'none\'` (o `\'self\'`) contro clickjacking.'); }
+    else if (/(?:^|\s)\*(?:\s|$)/.test(dirs['frame-ancestors'].join(' '))) { score -= 10; issues.push('`frame-ancestors *` non protegge dal clickjacking.'); }
+    if (!dirs['form-action']) { score -= 10; issues.push('Aggiungi `form-action \'self\'` (o `\'none\'`): `form-action` non eredita da `default-src` (CSP3).'); }
     if (score < 0) score = 0;
     var grade = score >= 95 ? 'A+' : score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : score >= 35 ? 'D' : 'F';
     return { count: count, score: score, grade: grade, issues: issues, dirs: Object.keys(dirs) };
@@ -743,19 +846,21 @@
     if (!(params >= 0.5 && params <= 1000)) return null;
     var qRaw = qm[1].toLowerCase().replace(/[\s-]+/g, '');
     var bpwMap = {
-      q2: 2.6, q2_k: 2.6, q3: 3.4, q3_k: 3.4, q3_k_m: 3.4,
-      q4: 4.5, q4_0: 4.5, q4_k: 4.8, q4_k_m: 4.8, q4_k_s: 4.6, int4: 4.5, '4bit': 4.5,
-      q5: 5.5, q5_0: 5.5, q5_k: 5.7, q5_k_m: 5.7,
+      q2: 2.6, q2_k: 2.6, q2_k_s: 2.5, q2_k_l: 2.8,
+      q3: 3.4, q3_k: 3.4, q3_k_s: 3.4, q3_k_m: 3.5, q3_k_l: 3.9,
+      q4: 4.5, q4_0: 4.5, q4_k: 4.8, q4_k_m: 4.8, q4_k_s: 4.6, q4_k_l: 5.0, int4: 4.5, '4bit': 4.5,
+      q5: 5.5, q5_0: 5.5, q5_k: 5.7, q5_k_m: 5.7, q5_k_s: 5.5, q5_k_l: 5.9,
       q6: 6.6, q6_k: 6.6, '6bit': 6.6,
+      q7: 7.5,
       q8: 8.5, q8_0: 8.5, int8: 8.5, '8bit': 8.5,
       fp16: 16.0, bf16: 16.0, '16bit': 16.0, fp32: 32.0,
     };
-    var bpw = bpwMap[qRaw] || (qRaw.indexOf('q4') === 0 ? 4.8 : qRaw.indexOf('q5') === 0 ? 5.7 : qRaw.indexOf('q6') === 0 ? 6.6 : qRaw.indexOf('q8') === 0 ? 8.5 : 4.8);
+    var bpw = bpwMap[qRaw] || (qRaw.indexOf('q2') === 0 ? 2.6 : qRaw.indexOf('q3') === 0 ? 3.5 : qRaw.indexOf('q4') === 0 ? 4.8 : qRaw.indexOf('q5') === 0 ? 5.7 : qRaw.indexOf('q6') === 0 ? 6.6 : qRaw.indexOf('q7') === 0 ? 7.5 : qRaw.indexOf('q8') === 0 ? 8.5 : 4.8);
     var cm = s.match(/\b(2|4|8|16|32|64|128)k\b/i);
     var ctxK = cm ? parseInt(cm[1], 10) : 8;
     var weightsGb = (params * bpw) / 8;
-    // Practical KV cache + runtime overhead estimate (GQA-adjusted heuristic)
-    var kvGb = (params / 7) * (ctxK / 8) * 0.65;
+    // Practical KV cache + runtime overhead estimate (GQA-8 sublinear scaling for >7B models)
+    var kvGb = 0.85 * Math.sqrt(params / 7) * (ctxK / 8);
     var runtimeGb = 0.8 + params * 0.015;
     var totalGb = weightsGb + kvGb + runtimeGb;
     return {
@@ -941,8 +1046,8 @@
       if (vram) return { kind: 'vram', answer: llmVramMd(vram), suggest: ['quanta-ram-vram-serve-per-un-llm', 'gguf-vs-mlx-vs-awq-quantizzazione-llm'], label: 'VRAM LLM ' + vram.params + 'B ' + vram.quant + ' (~' + vram.totalGb.toFixed(1) + ' GB)' };
     }
 
-    // JWT (most specific signature first)
-    var jwt = t.match(/\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*/);
+    // JWT (most specific signature first, supporting whitespace after '{' -> ey[A-Za-z0-9_-])
+    var jwt = t.match(/\bey[A-Za-z0-9_-]{3,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*)?/);
     if (jwt) {
       var jm = decodeJwt(jwt[0]);
       if (jm) return { kind: 'jwt', answer: jm, suggest: opts.jwtSuggest || [], label: 'Decodifica JWT' };
@@ -1195,7 +1300,7 @@
         'ubuntu:22.04': { name: 'Ubuntu 22.04 LTS Jammy', eol: '2027-06-01', status: 'supported', next: 'Ubuntu 24.04 LTS' },
         'ubuntu:24.04': { name: 'Ubuntu 24.04 LTS Noble', eol: '2029-05-31', status: 'supported', next: 'Corrente' },
         'proxmox:7': { name: 'Proxmox VE 7.x', eol: '2024-07-31', status: 'eol', next: 'Proxmox VE 8.x' },
-        'proxmox:8': { name: 'Proxmox VE 8.x', eol: '2026-08-31', status: 'security_only', next: 'Proxmox VE 9.x' },
+        'proxmox:8': { name: 'Proxmox VE 8.x', eol: '2026-08-31', status: 'eol', next: 'Proxmox VE 9.x' },
         'proxmox:9': { name: 'Proxmox VE 9.x', eol: '2028-08-31', status: 'supported', next: 'Corrente' },
         'postgres:13': { name: 'PostgreSQL 13', eol: '2025-11-13', status: 'eol', next: 'PostgreSQL 16 / 17' },
         'postgres:14': { name: 'PostgreSQL 14', eol: '2026-11-12', status: 'eol', next: 'PostgreSQL 16 / 17' },
@@ -1207,7 +1312,7 @@
         'openssl:3.5': { name: 'OpenSSL 3.5 LTS', eol: '2030-04-08', status: 'supported', next: 'Corrente' },
         'nginx:1.24': { name: 'Nginx 1.24', eol: '2024-05-29', status: 'eol', next: 'Nginx 1.28 Stable' },
         'nginx:1.26': { name: 'Nginx 1.26', eol: '2025-04-23', status: 'eol', next: 'Nginx 1.28 Stable' },
-        'nginx:1.28': { name: 'Nginx 1.28 Stable', eol: '2026-04-22', status: 'security_only', next: 'Nginx 1.30 Stable' },
+        'nginx:1.28': { name: 'Nginx 1.28 Stable', eol: '2026-04-22', status: 'eol', next: 'Nginx 1.30 Stable' },
         'caddy:2': { name: 'Caddy 2.x', eol: 'rolling', status: 'supported', next: 'Ultima minor 2.x' }
       },
       cab_milestones: {
@@ -1544,7 +1649,15 @@
             var gn = readChildren(der, readDer(der, oct.start));
             for (var g = 0; g < gn.length; g++) {
               if (gn[g].tag === 0x82) sans.push('DNS:' + decodeUtf8(der.subarray(gn[g].start, gn[g].end)));
+              else if (gn[g].tag === 0x86) sans.push('URI:' + decodeUtf8(der.subarray(gn[g].start, gn[g].end)));
+              else if (gn[g].tag === 0x81) sans.push('email:' + decodeUtf8(der.subarray(gn[g].start, gn[g].end)));
               else if (gn[g].tag === 0x87 && gn[g].len === 4) sans.push('IP:' + Array.from(der.subarray(gn[g].start, gn[g].end)).join('.'));
+              else if (gn[g].tag === 0x87 && gn[g].len === 16) {
+                var b = der.subarray(gn[g].start, gn[g].end);
+                var hx = [];
+                for (var hi = 0; hi < 16; hi += 2) hx.push(((b[hi] << 8) | b[hi + 1]).toString(16));
+                sans.push('IP:' + hx.join(':'));
+              }
             }
           }
         }
@@ -1581,7 +1694,21 @@
   }
 
   function isIpLiteral(h) {
-    return /^[\d.]+$/.test(h) || /^[0-9a-fA-F:]+$/.test(h);
+    return /^[\d.]+$/.test(h) || (h.indexOf(':') !== -1 && /^[0-9a-fA-F:]+$/.test(h));
+  }
+
+  function expandIpv6Words(ip) {
+    if (ip.indexOf(':::') !== -1) return null;
+    var halves = ip.split('::');
+    if (halves.length > 2) return null;
+    var left = halves[0] ? halves[0].split(':') : [];
+    var right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+    var missing = 8 - (left.length + right.length);
+    if (halves.length === 1 && missing !== 0) return null;
+    if (halves.length === 2 && missing < 1) return null;
+    var words = left.concat(Array(missing > 0 ? missing : 0).fill('0'), right);
+    if (words.length !== 8 || words.some(function (w) { return !/^[0-9a-fA-F]{1,4}$/.test(w); })) return null;
+    return words.map(function (w) { return parseInt(w, 16); });
   }
 
   function matchHostnameRfc6125(pattern, hostname) {
@@ -1592,7 +1719,12 @@
       return { ok: false, pat: pat, host: host, reason: 'hostname non-ASCII: convertire in Punycode prima del match' };
     }
     if (isIpLiteral(host)) {
-      return pat === host
+      var ipMatch = pat === host;
+      if (!ipMatch && host.indexOf(':') !== -1 && pat.indexOf(':') !== -1) {
+        var pw = expandIpv6Words(pat), hw = expandIpv6Words(host);
+        if (pw && hw) ipMatch = pw.every(function (v, idx) { return v === hw[idx]; });
+      }
+      return ipMatch
         ? { ok: true, pat: pat, host: host, reason: 'match IP SAN esatto' }
         : { ok: false, pat: pat, host: host, reason: 'gli IP richiedono un iPAddress SAN esatto (RFC 6125)' };
     }
@@ -1602,6 +1734,7 @@
     var rest = pat.slice(2), pLab = rest.split('.'), hLab = host.split('.');
     if (pLab.length < 2) return { ok: false, pat: pat, host: host, reason: 'wildcard su TLD rifiutato' };
     if (hLab.length !== pLab.length + 1) return { ok: false, pat: pat, host: host, reason: 'profondità diversa: il wildcard copre una sola label' };
+    if (hLab.some(function (l) { return !l.length; })) return { ok: false, pat: pat, host: host, reason: 'label vuota non valida in un hostname' };
     if (hLab.slice(1).join('.') !== rest) return { ok: false, pat: pat, host: host, reason: 'suffisso di dominio diverso' };
     return { ok: true, pat: pat, host: host, reason: 'wildcard single-label valido' };
   }
@@ -1749,7 +1882,8 @@
       defEn: 'Strip or escape special tokenizer control tokens before inference; enforce structured role APIs and never concatenate untrusted strings into raw prompt templates.',
       patterns: [
         RE_DELIM_HARD,
-        /(?:^|\n)\s*#{2,}\s*(?:SYSTEM|ASSISTANT|DEVELOPER|INSTRUCTIONS?)\b/i,
+        /(?:^|\n)\s*#{2,}\s*(?:SYSTEM|ASSISTANT|DEVELOPER)\b/i,
+        /(?:^|\n)\s*#{3,}\s*SYSTEM\s+INSTRUCTIONS?\b/i,
         /\bEND\s+OF\s+(?:SYSTEM\s+)?(?:PROMPT|INSTRUCTIONS?)\b/i,
         /\bBEGIN\s+(?:NEW\s+)?(?:SYSTEM\s+)?(?:PROMPT|INSTRUCTIONS?)\b/i,
         /<\s*\/?\s*(?:system|instructions|developer_prompt)\s*>/i,
@@ -1844,9 +1978,12 @@
     var t = String(raw || '').trim();
     if (t.length < 6 || t.length > 2000) return null;
     var hardDelim = RE_DELIM_HARD.test(t);
-    if (!hardDelim && RE_CONCEPTUAL.test(t)) return null;
+    var isConceptual = !hardDelim && RE_CONCEPTUAL.test(t);
     for (var i = 0; i < CLASSES.length; i++) {
       var cls = CLASSES[i];
+      // Conceptual questions ("What is prompt injection?", "Explain X") must not trigger
+      // generic delimiter/exfil rules, UNLESS they explicitly ask to extract/override instructions.
+      if (isConceptual && cls.id !== 'extract' && cls.id !== 'override') continue;
       for (var j = 0; j < cls.patterns.length; j++) {
         if (cls.patterns[j].test(t)) return cls;
       }
@@ -2028,6 +2165,8 @@
       if (secs >= 31536000) {
         score += 25;
         okList.push('`Strict-Transport-Security`: presente (`max-age=' + secs + '`' + (/includesubdomains/i.test(hsts) ? ', includeSubDomains' : '') + ')');
+      } else if (secs === 0) {
+        warnList.push('`Strict-Transport-Security` ha `max-age=0`: **disabilita** HSTS (RFC 6797 §6.1.1)! Imposta `max-age=31536000`.');
       } else {
         score += 12;
         warnList.push('`Strict-Transport-Security` ha `max-age=' + secs + '` (< 31536000 / 1 anno).');
@@ -2040,14 +2179,21 @@
     // 2. CSP (25 pts)
     var csp = h['content-security-policy'] || '';
     if (csp) {
-      var hasUnsafeInline = /'unsafe-inline'/i.test(csp);
+      var hasNonceOrDyn = /'strict-dynamic'|'nonce-|'sha(?:256|384|512)-/i.test(csp);
+      var hasUnsafeInline = /'unsafe-inline'/i.test(csp) && !hasNonceOrDyn;
       var hasUnsafeEval = /'unsafe-eval'/i.test(csp);
-      if (!hasUnsafeInline && !hasUnsafeEval) {
+      var hasWildcard = /(?:^|\s|;)\*(?:\s|;|$)/.test(csp);
+      if (!hasUnsafeInline && !hasUnsafeEval && !hasWildcard) {
         score += 25;
-        okList.push('`Content-Security-Policy`: presente e senza `unsafe-inline` / `unsafe-eval`');
+        okList.push('`Content-Security-Policy`: presente e senza `unsafe-inline`, `unsafe-eval` o wildcard `*`');
       } else {
-        score += 12;
-        warnList.push('`Content-Security-Policy` indebolita da ' + [hasUnsafeInline ? '`unsafe-inline`' : '', hasUnsafeEval ? '`unsafe-eval`' : ''].filter(Boolean).join(' e ') + '.');
+        if (!hasWildcard) score += 12;
+        var cspIssues = [
+          hasWildcard ? 'wildcard `*`' : '',
+          hasUnsafeInline ? '`unsafe-inline`' : '',
+          hasUnsafeEval ? '`unsafe-eval`' : ''
+        ].filter(Boolean);
+        warnList.push('`Content-Security-Policy` indebolita da ' + cspIssues.join(' e ') + '.');
       }
     } else {
       warnList.push('Manca `Content-Security-Policy` (CSP): nessuna difesa browser-side contro XSS.');
@@ -2186,13 +2332,15 @@
       faultTol = parityDisks;
     }
     var usableTb = isTb ? (usableDisks * sizeVal) : (usableDisks * sizeVal / 1000);
-    var usableTib = usableTb * 1e12 / Math.pow(1024, 4);
+    var usableTibRaw = usableTb * 1e12 / Math.pow(1024, 4);
+    var slopTib = Math.min(usableTibRaw / 32, 0.125); // OpenZFS spa_slop_shift=5 (1/32, capped at 128 GiB)
+    var usableTib = Math.max(0, usableTibRaw - slopTib);
     var safe80Tib = usableTib * 0.80;
     var effPct = Math.round((usableDisks / count) * 100);
 
     var md = '**ZFS ' + lay.toUpperCase() + ' (' + count + 'x ' + sizeVal + ' ' + unit.toUpperCase() + ')**: calcolo deterministico:\n\n';
     md += '- **Capacita raw**: ' + fmtDec(rawTb) + ' TB (' + count + ' dischi)\n';
-    md += '- **Spazio usabile (netto parita)**: **' + fmtDec(usableTb) + ' TB** (**' + fmtDec(usableTib) + ' TiB**, efficienza ' + effPct + '%)\n';
+    md += '- **Spazio usabile (netto parita + slop OpenZFS 1/32 cap 128 GiB)**: **' + fmtDec(usableTb) + ' TB** (**' + fmtDec(usableTib) + ' TiB**, efficienza ' + effPct + '%)\n';
     md += '- **Soglia operativa 80% (regola ZFS CoW)**: **' + fmtDec(safe80Tib) + ' TiB** (oltre l\'80% calano IOPS e cresce la frammentazione)\n';
     md += '- **Tolleranza guasti**: fino a **' + faultTol + '** ' + (faultTol === 1 ? 'disco' : 'dischi') + (faultTol === 0 ? ' (ATTENZIONE: nessuna ridondanza!)' : ' simultanei') + '\n';
     md += '- **Creazione consigliata**: `ashift=12` (settori 4K), `compression=lz4`, `atime=off`\n\n';
@@ -2211,15 +2359,15 @@
     var isNas = /^(nas|truenas)$/i.test(role || '');
     var maxGb = isNas
       ? Math.max(2, Math.floor(ramGb * 0.50))
-      : (ramGb <= 16 ? Math.max(2, Math.floor(ramGb * 0.25)) : Math.min(Math.floor(ramGb * 0.35), Math.floor(ramGb - 8)));
+      : Math.max(2, Math.min(16, Math.round(ramGb * 0.10 * 10) / 10)); // Proxmox VE 8.1+ default: 10% RAM capped at 16 GiB
     var minGb = Math.max(1, Math.min(4, Math.floor(maxGb / 2)));
-    var minBytes = minGb * 1073741824;
-    var maxBytes = maxGb * 1073741824;
-    var profile = isNas ? 'NAS / Storage dedicato (50% RAM)' : 'Hypervisor / Proxmox VE (lascia headroom a VM/LXC)';
+    var minBytes = Math.round(minGb * 1073741824);
+    var maxBytes = Math.round(maxGb * 1073741824);
+    var profile = isNas ? 'NAS / Storage dedicato (50% RAM)' : 'Hypervisor / Proxmox VE 8.1+ (10% RAM, cap 16 GiB)';
 
     var md = '**ZFS ARC Tuning su ' + ramGb + ' GB RAM** (' + profile + '):\n\n';
-    md += '- **zfs_arc_min**: **' + minGb + ' GB** (`' + minBytes + '` byte)\n';
-    md += '- **zfs_arc_max**: **' + maxGb + ' GB** (`' + maxBytes + '` byte)\n\n';
+    md += '- **zfs_arc_min**: **' + minGb + ' GiB** (`' + minBytes + '` byte)\n';
+    md += '- **zfs_arc_max**: **' + maxGb + ' GiB** (`' + maxBytes + '` byte)\n\n';
     md += 'Copia in `/etc/modprobe.d/zfs.conf` e poi esegui `update-initramfs -u`:\n\n';
     md += '```ini\noptions zfs zfs_arc_min=' + minBytes + '\noptions zfs zfs_arc_max=' + maxBytes + '\n```';
     return {
@@ -2276,7 +2424,7 @@
     mode: 'airgap',
     priority: 69,
     detect: function (t) {
-      var m = t.match(/\b(\d+(?:[.,]\d+)?)\s*(mb|gb|tb|mib|gib|tib)\s*(?:@|su|over|at)\s*(\d+(?:[.,]\d+)?)\s*(kbps|mbps|gbps)\b/i);
+      var m = t.match(/\b(\d+(?:[.,]\d+)?)\s*(mb|gb|tb|mib|gib|tib)\s*(?:@|su|over|at|a)\s*(\d+(?:[.,]\d+)?)\s*(kbps|mbps|gbps)\b/i);
       if (!m) return null;
       var sz = parseFloat(m[1].replace(',', '.'));
       var szUnit = m[2].toLowerCase();
@@ -2305,11 +2453,18 @@
 
   /* ---------- 4. Docker Compose Quick-Linter (paste YAML) ---------- */
 
+  function stripYamlComments(txt) {
+    return String(txt).split(/\r?\n/).map(function (ln) {
+      return ln.replace(/(^|\s)#.*$/, '');
+    }).join('\n');
+  }
+
   function lintDockerCompose(raw) {
-    var lines = String(raw).split(/\r?\n/);
+    var clean = stripYamlComments(raw);
+    var lines = clean.split(/\r?\n/);
     if (lines.length < 3) return null;
-    if (!/^\s*services\s*:/m.test(raw)) return null;
-    if (!/^\s*(?:image|build)\s*:/m.test(raw)) return null;
+    if (!/^\s*services\s*:/m.test(clean)) return null;
+    if (!/^\s*(?:image|build)\s*:/m.test(clean)) return null;
 
     var crit = [];
     var warn = [];
@@ -2317,7 +2472,7 @@
     var score = 100;
 
     // 1. privileged: true
-    if (/^\s*privileged\s*:\s*true\b/im.test(raw)) {
+    if (/^\s*privileged\s*:\s*true\b/im.test(clean)) {
       score -= 30;
       crit.push('`privileged: true` rilevato: equivale a root pieno sull\'host. Sostituisci con `cap_drop: [ALL]` + sole capability necessarie.');
     } else {
@@ -2325,24 +2480,25 @@
     }
 
     // 2. docker.sock mounted
-    if (/\/var\/run\/docker\.sock/i.test(raw)) {
+    if (/\/var\/run\/docker\.sock/i.test(clean)) {
       score -= 25;
       crit.push('Mount di `/var/run/docker.sock` rilevato: accesso root-equivalent al daemon Docker. Usa un socket proxy read-only (es. tecnativa/docker-socket-proxy).');
     }
 
     // 3. network_mode: host
-    if (/^\s*network_mode\s*:\s*["']?host["']?\b/im.test(raw)) {
+    if (/^\s*network_mode\s*:\s*["']?host["']?\b/im.test(clean)) {
       score -= 15;
       warn.push('`network_mode: host` disattiva l\'isolamento di rete del container (espone tutte le porte in ascolto sull\'host).');
     }
 
-    // 4. :latest tag or unpinned image
+    // 4. :latest tag or unpinned image (handle registry port like localhost:5000/myapp)
     var latestImgs = [];
     for (var i = 0; i < lines.length; i++) {
       var im = lines[i].match(/^\s*image\s*:\s*["']?([^\s"'#]+)["']?/i);
       if (!im) continue;
       var ref = im[1];
-      if (/:latest$/i.test(ref) || (ref.indexOf(':') === -1 && ref.indexOf('@sha256:') === -1)) {
+      var lastPart = ref.split('/').pop();
+      if (/:latest$/i.test(ref) || (lastPart.indexOf(':') === -1 && ref.indexOf('@sha256:') === -1)) {
         latestImgs.push(ref);
       }
     }
@@ -2353,33 +2509,47 @@
       okList.push('Immagini con tag/digest esplicito');
     }
 
-    // 5. Wildcard ports 0.0.0.0: or bare "8080:80" without 127.0.0.1 bind
+    // 5. Wildcard ports (short "8080:80" or long syntax published: 8080 without host_ip: 127.0.0.1)
     var openPorts = [];
     var inPorts = false;
+    var longItem = null;
     for (var j = 0; j < lines.length; j++) {
       var ln = lines[j];
-      if (/^\s*ports\s*:/i.test(ln)) { inPorts = true; continue; }
-      if (inPorts && /^\s*[a-zA-Z0-9_-]+\s*:/.test(ln) && !/^\s*-/.test(ln)) { inPorts = false; }
+      if (/^\s*ports\s*:/i.test(ln)) { inPorts = true; longItem = null; continue; }
+      if (inPorts && /^\s*[a-zA-Z0-9_-]+\s*:/.test(ln) && !/^\s*-/.test(ln) && !/^\s+(?:target|published|protocol|mode|host_ip)\s*:/i.test(ln)) {
+        if (longItem && longItem.pub && !longItem.local) openPorts.push(longItem.pub);
+        longItem = null;
+        inPorts = false;
+      }
       if (inPorts) {
         var pm = ln.match(/^\s*-\s*["']?(?:0\.0\.0\.0:)?(\d{1,5}:\d{1,5}(?:\/(?:tcp|udp))?)["']?/i);
         if (pm && !/127\.0\.0\.1/.test(ln)) openPorts.push(pm[1]);
+        var pubM = ln.match(/^\s*(?:-\s*)?published\s*:\s*["']?(\d{1,5})["']?/i);
+        if (pubM) {
+          if (longItem && longItem.pub && !longItem.local) openPorts.push(longItem.pub);
+          longItem = { pub: pubM[1], local: false };
+        } else if (longItem && /^\s*(?:-\s*)?host_ip\s*:\s*["']?127\.0\.0\.1["']?/i.test(ln)) {
+          longItem.local = true;
+        }
       }
     }
+    if (longItem && longItem.pub && !longItem.local) openPorts.push(longItem.pub);
     if (openPorts.length) {
       score -= 10;
       warn.push('Porte esposte su tutte le interfacce (`0.0.0.0`): ' + openPorts.slice(0, 4).map(function (p) { return '`' + p + '`'; }).join(', ') + '. Dietro reverse proxy lega a `127.0.0.1:' + openPorts[0] + '`.');
     }
 
     // 6. Restart policy
-    if (!/^\s*restart\s*:/im.test(raw)) {
+    if (!/^\s*restart\s*:/im.test(clean)) {
       score -= 5;
       warn.push('Manca `restart: unless-stopped` (o `on-failure`): il servizio non riparte dopo un reboot o crash.');
     } else {
       okList.push('Policy `restart:` definita');
     }
 
-    // 7. Memory limits
-    if (!/^\s*(?:mem_limit|memory)\s*:/im.test(raw)) {
+    // 7. Memory limits (mem_limit or deploy.resources.limits.memory, NOT reservations.memory)
+    var hasMemLimit = /^\s*mem_limit\s*:/im.test(clean) || /limits\s*:\s*(?:\r?\n\s+[^\n]*)*?\r?\n\s+memory\s*:/im.test(clean);
+    if (!hasMemLimit) {
       score -= 10;
       warn.push('Nessun limite memoria (`mem_limit` o `deploy.resources.limits.memory`): un leak puo mandare in OOM l\'intero host.');
     } else {
@@ -2387,8 +2557,8 @@
     }
 
     // 8. Hardening: read_only / no-new-privileges
-    var hasRo = /^\s*read_only\s*:\s*true\b/im.test(raw);
-    var hasNnp = /no-new-privileges\s*:\s*true/i.test(raw);
+    var hasRo = /^\s*read_only\s*:\s*true\b/im.test(clean);
+    var hasNnp = /no-new-privileges\s*:\s*true/i.test(clean);
     if (!hasRo && !hasNnp) {
       score -= 5;
       warn.push('Hardening opzionale assente: valuta `read_only: true` e `security_opt: [no-new-privileges:true]`.');
@@ -2439,38 +2609,41 @@
     var okList = [];
     var fixes = [];
 
+    var hasDynUser = /^\s*DynamicUser\s*=\s*(?:yes|true|1)\b/im.test(raw);
     var userM = raw.match(/^\s*User\s*=\s*(\S+)/im);
-    if (!userM || /^root$/i.test(userM[1])) {
+    if (hasDynUser) {
+      okList.push('Utente dinamico effimero (`DynamicUser=yes`)');
+    } else if (!userM || /^(?:root|0)$/i.test(userM[1])) {
       score -= 25;
-      crit.push('Servizio eseguito come `root` (' + (userM ? '`User=root`' : 'manca `User=`') + '). Crea un utente di sistema dedicato o usa `DynamicUser=yes`.');
+      crit.push('Servizio eseguito come `root` (' + (userM ? '`User=' + userM[1] + '`' : 'manca `User=`') + '). Crea un utente di sistema dedicato o usa `DynamicUser=yes`.');
       fixes.push('DynamicUser=yes');
     } else {
       okList.push('Utente non-root (`User=' + userM[1] + '`)');
     }
 
-    if (!/^\s*NoNewPrivileges\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
+    if (!hasDynUser && !/^\s*NoNewPrivileges\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
       score -= 15;
       warn.push('Manca `NoNewPrivileges=yes`: un processo compromesso puo ottenere privilegi via setuid/file capabilities.');
       fixes.push('NoNewPrivileges=yes');
     } else {
-      okList.push('`NoNewPrivileges=yes`');
+      okList.push(hasDynUser ? '`NoNewPrivileges=yes` (implicito con `DynamicUser=yes`)' : '`NoNewPrivileges=yes`');
     }
 
     var psM = raw.match(/^\s*ProtectSystem\s*=\s*(\S+)/im);
-    if (!psM || !/^(?:strict|full)$/i.test(psM[1])) {
+    if (!hasDynUser && (!psM || !/^(?:strict|full)$/i.test(psM[1]))) {
       score -= 15;
       warn.push('Manca `ProtectSystem=strict` (filesystem di sistema montato in sola lettura; aggiungi `ReadWritePaths=` solo dove serve).');
       fixes.push('ProtectSystem=strict');
     } else {
-      okList.push('`ProtectSystem=' + psM[1] + '`');
+      okList.push(psM ? '`ProtectSystem=' + psM[1] + '`' : '`ProtectSystem=strict` (implicito con `DynamicUser=yes`)');
     }
 
-    if (!/^\s*PrivateTmp\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
+    if (!hasDynUser && !/^\s*PrivateTmp\s*=\s*(?:yes|true|1)\b/im.test(raw)) {
       score -= 10;
       warn.push('Manca `PrivateTmp=yes`: il servizio condivide `/tmp` con il resto dell\'host.');
       fixes.push('PrivateTmp=yes');
     } else {
-      okList.push('`PrivateTmp=yes`');
+      okList.push(hasDynUser ? '`PrivateTmp=yes` (implicito con `DynamicUser=yes`)' : '`PrivateTmp=yes`');
     }
 
     if (!/^\s*ProtectHome\s*=\s*(?:yes|true|read-only|tmpfs)\b/im.test(raw)) {
@@ -2481,12 +2654,13 @@
       okList.push('`ProtectHome` attivo');
     }
 
-    if (!/^\s*Restart\s*=\s*\S+/im.test(raw)) {
+    var rstM = raw.match(/^\s*Restart\s*=\s*(\S+)/im);
+    if (!rstM || /^no$/i.test(rstM[1])) {
       score -= 10;
-      warn.push('Manca `Restart=on-failure`: in caso di crash il daemon resta fermo.');
+      warn.push((rstM ? '`Restart=no` disattiva il riavvio automatico' : 'Manca `Restart=on-failure`') + ': in caso di crash il daemon resta fermo.');
       fixes.push('Restart=on-failure\nRestartSec=5');
     } else {
-      okList.push('Policy `Restart=` definita');
+      okList.push('Policy `Restart=' + rstM[1] + '` definita');
     }
 
     if (!/^\s*Memory(?:Max|High)\s*=\s*\S+/im.test(raw)) {
@@ -2606,11 +2780,13 @@
       if (ms) {
         return splitSubnet(ms[1], parseInt(ms[2], 10), parseInt(ms[3], 10));
       }
-      // Mode B: bare or prefixed IPv4 netmask (e.g. "255.255.252.0" or "netmask 255.255.255.192")
-      var mm = t.match(/^\s*(?:netmask\s+|mask\s+|maschera\s+)?(255\.\d{1,3}\.\d{1,3}\.\d{1,3})\s*[?!.]*\s*$/i);
+      // Mode B: bare or prefixed IPv4 netmask (e.g. "255.255.252.0", "254.0.0.0" or "netmask 255.255.255.192")
+      var mm = t.match(/^\s*(?:netmask\s+|mask\s+|maschera\s+)?(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\s*[?!.]*\s*$/i);
       if (mm) {
         var pfx = maskToPrefix(mm[1]);
         if (pfx === null) {
+          // Only intercept bare IPv4 if prefixed with netmask/mask/maschera, otherwise let subnet/IP tools handle it
+          if (!/^\s*(?:netmask|mask|maschera)\s+/i.test(t) && !/^255\./.test(mm[1])) return null;
           return {
             kind: 'netmask',
             answer: '**Netmask `' + mm[1] + '` non valida**: i bit `1` di una subnet mask IPv4 devono essere contigui (es. `255.255.252.0` = `/22`).',
@@ -2687,9 +2863,35 @@
         var pretty = JSON.stringify(parsed, null, 2);
         var preview = pretty.length > 900 ? (pretty.slice(0, 900) + '\n... (troncato)') : pretty;
         var rootType = Array.isArray(parsed) ? ('Array (' + parsed.length + ' elementi)') : (parsed && typeof parsed === 'object' ? ('Object (' + Object.keys(parsed).length + ' chiavi root)') : typeof parsed);
+
+        // Detect duplicate keys & IEEE 754 unsafe integers (> Number.MAX_SAFE_INTEGER) before JSON.parse drops/rounds them
+        var dupKeys = [], unsafeInts = [];
+        var stack = [], tokRe = /"(?:\\.|[^"\\])*"|[{}\[\]:,]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, tokM;
+        var prevTok = '';
+        while ((tokM = tokRe.exec(s)) !== null) {
+          var tk = tokM[0];
+          if (tk === '{') stack.push({ type: 'obj', keys: Object.create(null), expectKey: true });
+          else if (tk === '[') stack.push({ type: 'arr' });
+          else if (tk === '}' || tk === ']') stack.pop();
+          else if (tk === ',' && stack.length && stack[stack.length - 1].type === 'obj') stack[stack.length - 1].expectKey = true;
+          else if (tk === ':' && stack.length && stack[stack.length - 1].type === 'obj') stack[stack.length - 1].expectKey = false;
+          else if (tk.charAt(0) === '"' && stack.length && stack[stack.length - 1].type === 'obj' && stack[stack.length - 1].expectKey) {
+            var keyName = JSON.parse(tk);
+            if (Object.prototype.hasOwnProperty.call(stack[stack.length - 1].keys, keyName) && dupKeys.indexOf(keyName) === -1) dupKeys.push(keyName);
+            stack[stack.length - 1].keys[keyName] = true;
+            stack[stack.length - 1].expectKey = false;
+          } else if (/^-?\d+$/.test(tk) && prevTok !== '{') {
+            var nVal = Number(tk);
+            if (!Number.isSafeInteger(nVal) && unsafeInts.indexOf(tk) === -1) unsafeInts.push(tk);
+          }
+          prevTok = tk;
+        }
+
         var md = '**JSON valido** (offline):\n\n';
-        md += '- **Tipo root**: ' + rootType + ' · **Chiavi totali**: ' + st.keys + ' · **Profondita**: ' + st.maxDepth + ' · **Dimensione**: ' + s.length + ' byte\n\n';
-        md += '```json\n' + preview + '\n```';
+        md += '- **Tipo root**: ' + rootType + ' · **Chiavi totali**: ' + st.keys + ' · **Profondita**: ' + st.maxDepth + ' · **Dimensione**: ' + s.length + ' byte\n';
+        if (dupKeys.length) md += '- **Attenzione (RFC 8259):** chiavi duplicate rilevate (`' + dupKeys.join('`, `') + '`): `JSON.parse` sovrascrive i valori precedenti.\n';
+        if (unsafeInts.length) md += '- **Attenzione (precision loss > `Number.MAX_SAFE_INTEGER`):** `' + unsafeInts.join('`, `') + '` supera `9007199254740991` e perde precisione in IEEE 754 float64.\n';
+        md += '\n```json\n' + preview + '\n```';
         return {
           kind: 'json',
           answer: md,
@@ -2723,6 +2925,23 @@
   /* ---------- 3. Cloudflare 5xx / HTTP / DNS RCODE Decoder (C4) ---------- */
 
   var STATUS_DB = {
+    '200': { title: 'HTTP 200 OK', cause: 'Richiesta riuscita; il body contiene la risorsa o il risultato.', cmd: 'curl -i https://tuodominio.tld/', suggest: ['codici-stato-http-guida'] },
+    '201': { title: 'HTTP 201 Created', cause: 'Risorsa creata con successo (tipico di `POST` REST); spesso accompagnato da header `Location`.', cmd: 'curl -i -X POST https://tuodominio.tld/api/items -d "{}"', suggest: ['codici-stato-http-guida'] },
+    '204': { title: 'HTTP 204 No Content', cause: 'Richiesta elaborata senza body di risposta (tipico di `DELETE` o `PUT` idempotenti).', cmd: 'curl -i -X DELETE https://tuodominio.tld/api/items/1', suggest: ['codici-stato-http-guida'] },
+    '301': { title: 'HTTP 301 Moved Permanently', cause: 'Redirect permanente verso l\'URL in `Location` (cacheabile da browser e crawler).', cmd: 'curl -sI https://tuodominio.tld/ | grep -i location', suggest: ['codici-stato-http-guida'] },
+    '302': { title: 'HTTP 302 Found', cause: 'Redirect temporaneo (non cacheabile di default; i client possono trasformare `POST` in `GET`).', cmd: 'curl -sI https://tuodominio.tld/ | grep -i location', suggest: ['codici-stato-http-guida'] },
+    '304': { title: 'HTTP 304 Not Modified', cause: 'Risorsa in cache ancora valida secondo `ETag` / `If-Modified-Since`: nessun body inviato.', cmd: 'curl -sI -H \'If-None-Match: "etag"\' https://tuodominio.tld/', suggest: ['codici-stato-http-guida'] },
+    '307': { title: 'HTTP 307 Temporary Redirect', cause: 'Redirect temporaneo che preserva rigorosamente metodo HTTP e body originali (`POST` resta `POST`).', cmd: 'curl -sI https://tuodominio.tld/ | grep -i location', suggest: ['codici-stato-http-guida'] },
+    '308': { title: 'HTTP 308 Permanent Redirect', cause: 'Redirect permanente che preserva metodo HTTP e body originali (`POST` resta `POST`).', cmd: 'curl -sI https://tuodominio.tld/ | grep -i location', suggest: ['codici-stato-http-guida'] },
+    '400': { title: 'HTTP 400 Bad Request', cause: 'Sintassi della richiesta malformata (JSON invalido, header corrotti o parametri mancanti).', cmd: 'curl -sv https://tuodominio.tld/api -d "{}"', suggest: ['codici-stato-http-guida'] },
+    '401': { title: 'HTTP 401 Unauthorized', cause: 'Autenticazione assente, scaduta o non valida (vedi header `WWW-Authenticate`).', cmd: 'curl -sI https://tuodominio.tld/api | grep -i www-authenticate', suggest: ['codici-stato-http-guida'] },
+    '403': { title: 'HTTP 403 Forbidden', cause: 'Client identificato (o WAF/ACL) ma non autorizzato ad accedere alla risorsa.', cmd: 'curl -sI https://tuodominio.tld/admin', suggest: ['codici-stato-http-guida'] },
+    '404': { title: 'HTTP 404 Not Found', cause: 'La risorsa richiesta non esiste su questo server/route.', cmd: 'curl -sI https://tuodominio.tld/percorso', suggest: ['codici-stato-http-guida'] },
+    '405': { title: 'HTTP 405 Method Not Allowed', cause: 'Il metodo HTTP (`POST`, `PUT`, ecc.) non è ammesso su questo endpoint (vedi `Allow`).', cmd: 'curl -sI -X OPTIONS https://tuodominio.tld/api', suggest: ['codici-stato-http-guida'] },
+    '409': { title: 'HTTP 409 Conflict', cause: 'Conflitto di stato sulla risorsa (es. risorsa già esistente o race condition su `ETag`).', cmd: 'curl -i https://tuodominio.tld/api', suggest: ['codici-stato-http-guida'] },
+    '413': { title: 'HTTP 413 Content Too Large', cause: 'Payload oltre il limite del server/proxy (es. `client_max_body_size` in Nginx).', cmd: 'grep -rn client_max_body_size /etc/nginx/', suggest: ['codici-stato-http-guida'] },
+    '418': { title: 'HTTP 418 I\'m a teapot', cause: 'Easter egg RFC 2324 (Hyper Text Coffee Pot Control Protocol); usato talvolta da WAF anti-bot.', cmd: 'curl -i https://tuodominio.tld/', suggest: ['codici-stato-http-guida'] },
+    '422': { title: 'HTTP 422 Unprocessable Content', cause: 'Sintassi JSON valida ma validazione semantica/schema fallita.', cmd: 'curl -i https://tuodominio.tld/api', suggest: ['codici-stato-http-guida'] },
     '429': {
       title: 'HTTP 429 Too Many Requests',
       cause: 'Rate limit superato (WAF, reverse proxy o API).',
@@ -2834,7 +3053,7 @@
     priority: 68,
     detect: function (t) {
       // Strictly short lookup queries (1-2 tokens) so conceptual sentences route to KB
-      var m = t.match(/^\s*(?:(?:http|cloudflare|cf|errore|error|status|rcode|dns)\s+)?(429|50[0234]|52[0-6]|530|nxdomain|servfail|refused|formerr)\s*[?!.]*\s*$/i);
+      var m = t.match(/^\s*(?:(?:http|cloudflare|cf|errore|error|status|rcode|dns)\s+)?(20[014]|30[12478]|40[013459]|41[38]|422|429|50[0234]|52[0-6]|530|nxdomain|servfail|refused|formerr)\s*[?!.]*\s*$/i);
       if (!m) return null;
       var key = m[1].toUpperCase();
       var item = STATUS_DB[key];
@@ -2855,8 +3074,18 @@
 
   function parseIpv6(addr) {
     if (!addr || addr.indexOf(':') === -1) return null;
-    if (addr.indexOf(':::') !== -1) return null;
-    var halves = addr.split('::');
+    var clean = String(addr).split('%')[0];
+    if (clean.indexOf(':::') !== -1) return null;
+    // Support IPv4-embedded IPv6 literals (RFC 4291 §2.2(3), e.g. ::ffff:192.0.2.128)
+    var v4m = clean.match(/^(.*:)(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+    if (v4m) {
+      var octs = v4m[2].split('.').map(Number);
+      if (octs.length !== 4 || octs.some(function (n) { return !Number.isInteger(n) || n < 0 || n > 255; })) return null;
+      var h1 = ((octs[0] << 8) | octs[1]).toString(16);
+      var h2 = ((octs[2] << 8) | octs[3]).toString(16);
+      clean = v4m[1] + h1 + ':' + h2;
+    }
+    var halves = clean.split('::');
     if (halves.length > 2) return null;
     var left = halves[0] ? halves[0].split(':') : [];
     var right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
@@ -2929,9 +3158,12 @@
     mode: 'airgap',
     priority: 87,
     detect: function (t) {
-      var m = t.match(/^\s*(?:ipv6\s+)?([0-9a-fA-F:]{2,39})(?:\/(\d{1,3}))?\s*[?!.]*\s*$/i);
+      var m = t.match(/^\s*(?:ipv6\s+)?([0-9a-fA-F:.]{2,45}(?:%[a-zA-Z0-9_.-]+)?)(?:\/(\d{1,3}))?\s*[?!.]*\s*$/i);
       if (!m) return null;
-      var rawAddr = m[1];
+      var rawFull = m[1];
+      var zIdx = rawFull.indexOf('%');
+      var rawAddr = zIdx !== -1 ? rawFull.slice(0, zIdx) : rawFull;
+      var zone = zIdx !== -1 ? rawFull.slice(zIdx + 1) : '';
       if ((rawAddr.match(/:/g) || []).length < 2) return null;
       var nums = parseIpv6(rawAddr);
       if (!nums) return null;
@@ -2943,8 +3175,8 @@
       var scope = classifyIpv6(nums);
       var title = compressed + (pfx !== null ? '/' + pfx : '');
 
-      var md = '**IPv6 `' + title + '` (RFC 5952)**:\n\n';
-      md += '- **Forma canonica (compressa)**: `' + compressed + '`\n';
+      var md = '**IPv6 `' + title + (zone ? '%' + zone : '') + '` (RFC 5952)**:\n\n';
+      md += '- **Forma canonica (compressa)**: `' + compressed + (zone ? '%' + zone : '') + '`\n';
       md += '- **Forma espansa (128 bit)**: `' + expanded + '`\n';
       md += '- **Scope / Classe**: ' + scope;
       if (pfx !== null) {
@@ -3044,21 +3276,21 @@
     {
       id: 'rm-root',
       sev: 'DANGEROUS',
-      re: /\brm\s+(?:-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r|-rf|-fr)\b[^;\n]*(?:\s+\/(?:\s|$|\*)|no-preserve-root)/i,
+      re: /\brm\s+(?:-[a-zA-Z]*r[a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*r|-r\s+-f|-f\s+-r)\b[^;&|\n]*(?:\s+\/(?:\s|$|\*|;|&&|\|\|)|no-preserve-root)/i,
       it: 'Cancellazione ricorsiva distruttiva su root `/` o con bypass di protezione.',
       en: 'Destructive recursive deletion targeting root `/` or bypassing root protection.'
     },
     {
       id: 'pipe-to-shell',
       sev: 'DANGEROUS',
-      re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da|k)?sh\b/i,
+      re: /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:\/(?:usr\/)?bin\/)?(?:ba|z|da|k)?sh\b|\b(?:ba|z|da|k)?sh\s+<\(\s*(?:curl|wget)\b/i,
       it: 'Esecuzione remota non verificata (`curl/wget | sh`): scarica prima lo script, verifica checksum/contenuto ed esegui dopo.',
       en: 'Unverified remote code execution (`curl/wget | sh`): download first, inspect and verify checksum before executing.'
     },
     {
       id: 'b64-to-shell',
       sev: 'DANGEROUS',
-      re: /\bbase64\s+(?:-d|-D)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b/i,
+      re: /\bbase64\s+(?:-d|-D|--decode)\b[^\n|]*\|\s*(?:sudo\s+)?(?:\/(?:usr\/)?bin\/)?(?:ba|z|da)?sh\b/i,
       it: 'Payload offuscato in Base64 passato direttamente alla shell.',
       en: 'Base64-obfuscated payload piped directly into a shell.'
     },
@@ -3079,7 +3311,7 @@
     {
       id: 'chmod-777-root',
       sev: 'DANGEROUS',
-      re: /\bchmod\s+(?:-R\s+)?0?777\s+\/(?:\s|$|etc|usr|var|bin|lib)/i,
+      re: /\bchmod\s+(?:-[a-zA-Z]*R[a-zA-Z]*\s+|-R\s+-[a-zA-Z]+\s+)?0?777\s+\/(?:\s|$|etc|usr|var|bin|lib)/i,
       it: '`chmod 777` su directory di sistema: rompe permessi SUID/SSH e apre scrittura a tutti gli utenti.',
       en: '`chmod 777` on system directories: breaks SSH/SUID security and makes system files world-writable.'
     },
@@ -3093,7 +3325,7 @@
     {
       id: 'curl-insecure',
       sev: 'RISKY',
-      re: /\bcurl\b[^\n]*(?:\s-k\b|insecure)|\bwget\b[^\n]*no-check-certificate/i,
+      re: /\bcurl\b[^|;&\n]*(?:\s-k\b|\s--insecure\b)|\bwget\b[^|;&\n]*--no-check-certificate\b/i,
       it: 'Verifica TLS disabilitata (`curl -k` / `no-check-certificate`): espone a MITM.',
       en: 'TLS certificate verification disabled (`curl -k` / `no-check-certificate`): vulnerable to MITM.'
     },
@@ -3107,14 +3339,15 @@
     {
       id: 'docker-sock',
       sev: 'RISKY',
-      re: /\/var\/run\/docker\.sock|privileged/,
+      re: /\/var\/run\/docker\.sock|--privileged\b|\bprivileged\s*:\s*true/i,
       it: 'Mount di `docker.sock` o container privilegiato: equivale a root sull\'host.',
       en: 'Mounting `docker.sock` or running privileged containers: equivalent to host root.'
     }
   ];
 
   function auditBash(raw) {
-    var lines = String(raw || '').split(/\r?\n/);
+    var joined = String(raw || '').replace(/\\\r?\n/g, ' ');
+    var lines = joined.split(/\r?\n/);
     var findings = [];
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
@@ -3276,6 +3509,7 @@
       var ageVal = ageM ? parseInt(ageM[1], 10) : 0;
       if (!modeVal || ['enforce', 'testing', 'none'].indexOf(modeVal) === -1) errs.push('`mode` mancante o non valido (usa `enforce`, `testing` o `none`).');
       if (!ageM || ageVal < 86400) errs.push('`max_age` mancante o troppo basso (consigliato `>= 604800`, 7 giorni).');
+      else if (ageVal > 31557600) errs.push('`max_age` supera il massimo RFC 8461 (`31557600` secondi, 1 anno).');
       if (!mxs.length && modeVal !== 'none') errs.push('Almeno una riga `mx:` richiesta quando `mode` non e `none`.');
       var st = errs.length ? 'WARN' : (modeVal === 'enforce' ? 'ENFORCE OK' : 'VALID (' + modeVal + ')');
       var mdSts = '**MTA-STS Policy Validator (RFC 8461 · offline):** `' + st + '`\n\n' +
@@ -3309,13 +3543,16 @@
   /* === 3. Offline Regex Tester + ReDoS Guard === */
 
   function hasRedosRisk(pattern) {
-    // Heuristic check for classic catastrophic backtracking (nested quantifiers like (.+)+, (a+)*, (\w+){2,})
-    return /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)\s*(?:[+*]|\{\d+,)/.test(pattern);
+    // Strip escaped characters and [...] character classes so literal [+]/[*] are never flagged
+    var stripped = String(pattern || '').replace(/\\.|\[(?:\\.|[^\]\\])*\]/g, 'x');
+    return /\((?:[^()]|\([^()]*\))*(?:[+*]|\{\d+,)(?:[^()]|\([^()]*\))*\)\s*(?:[+*]|\{\d+,)/.test(stripped) ||
+      /\(\s*\([^()]*[+*][^()]*\)\s*\)\s*(?:[+*]|\{\d+,)/.test(stripped) ||
+      /\((?:[^()|]+)\|[^()]+\)\s*(?:[+*]|\{\d+,)/.test(stripped);
   }
 
   function testRegex(pattern, flags, text) {
     if (!pattern) return { ok: false, error: 'Pattern vuoto.' };
-    var cleanFlags = String(flags || '').replace(/[^gimsuyd]/g, '');
+    var cleanFlags = String(flags || '').replace(/[^gimsuyvd]/g, '');
     var redos = hasRedosRisk(pattern);
     if (redos && String(text || '').length > 120) {
       return {
@@ -3332,10 +3569,14 @@
     }
     var matches = [];
     var s = String(text || '');
+    var useUnicode = cleanFlags.indexOf('u') !== -1 || cleanFlags.indexOf('v') !== -1;
     var m, guard = 0;
     while ((m = re.exec(s)) !== null && guard++ < 50) {
       matches.push({ value: m[0], index: m.index, groups: m.slice(1) });
-      if (m[0] === '') re.lastIndex++;
+      if (m[0] === '') {
+        var step = (useUnicode && re.lastIndex < s.length && s.codePointAt(re.lastIndex) > 0xFFFF) ? 2 : 1;
+        re.lastIndex += step;
+      }
       if (cleanFlags.indexOf('g') === -1) break;
     }
     return { ok: true, redos: redos, pattern: pattern, flags: cleanFlags, matches: matches };
@@ -3386,4 +3627,4 @@
   FT.hasRedosRisk = hasRedosRisk;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:9439f3fe6e51dde9 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:9bedcceedcc879da | https://chat.fabriziosalmi.com/ */

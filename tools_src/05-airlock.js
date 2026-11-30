@@ -105,7 +105,7 @@
         'ubuntu:22.04': { name: 'Ubuntu 22.04 LTS Jammy', eol: '2027-06-01', status: 'supported', next: 'Ubuntu 24.04 LTS' },
         'ubuntu:24.04': { name: 'Ubuntu 24.04 LTS Noble', eol: '2029-05-31', status: 'supported', next: 'Corrente' },
         'proxmox:7': { name: 'Proxmox VE 7.x', eol: '2024-07-31', status: 'eol', next: 'Proxmox VE 8.x' },
-        'proxmox:8': { name: 'Proxmox VE 8.x', eol: '2026-08-31', status: 'security_only', next: 'Proxmox VE 9.x' },
+        'proxmox:8': { name: 'Proxmox VE 8.x', eol: '2026-08-31', status: 'eol', next: 'Proxmox VE 9.x' },
         'proxmox:9': { name: 'Proxmox VE 9.x', eol: '2028-08-31', status: 'supported', next: 'Corrente' },
         'postgres:13': { name: 'PostgreSQL 13', eol: '2025-11-13', status: 'eol', next: 'PostgreSQL 16 / 17' },
         'postgres:14': { name: 'PostgreSQL 14', eol: '2026-11-12', status: 'eol', next: 'PostgreSQL 16 / 17' },
@@ -117,7 +117,7 @@
         'openssl:3.5': { name: 'OpenSSL 3.5 LTS', eol: '2030-04-08', status: 'supported', next: 'Corrente' },
         'nginx:1.24': { name: 'Nginx 1.24', eol: '2024-05-29', status: 'eol', next: 'Nginx 1.28 Stable' },
         'nginx:1.26': { name: 'Nginx 1.26', eol: '2025-04-23', status: 'eol', next: 'Nginx 1.28 Stable' },
-        'nginx:1.28': { name: 'Nginx 1.28 Stable', eol: '2026-04-22', status: 'security_only', next: 'Nginx 1.30 Stable' },
+        'nginx:1.28': { name: 'Nginx 1.28 Stable', eol: '2026-04-22', status: 'eol', next: 'Nginx 1.30 Stable' },
         'caddy:2': { name: 'Caddy 2.x', eol: 'rolling', status: 'supported', next: 'Ultima minor 2.x' }
       },
       cab_milestones: {

@@ -117,7 +117,15 @@
             var gn = readChildren(der, readDer(der, oct.start));
             for (var g = 0; g < gn.length; g++) {
               if (gn[g].tag === 0x82) sans.push('DNS:' + decodeUtf8(der.subarray(gn[g].start, gn[g].end)));
+              else if (gn[g].tag === 0x86) sans.push('URI:' + decodeUtf8(der.subarray(gn[g].start, gn[g].end)));
+              else if (gn[g].tag === 0x81) sans.push('email:' + decodeUtf8(der.subarray(gn[g].start, gn[g].end)));
               else if (gn[g].tag === 0x87 && gn[g].len === 4) sans.push('IP:' + Array.from(der.subarray(gn[g].start, gn[g].end)).join('.'));
+              else if (gn[g].tag === 0x87 && gn[g].len === 16) {
+                var b = der.subarray(gn[g].start, gn[g].end);
+                var hx = [];
+                for (var hi = 0; hi < 16; hi += 2) hx.push(((b[hi] << 8) | b[hi + 1]).toString(16));
+                sans.push('IP:' + hx.join(':'));
+              }
             }
           }
         }
@@ -154,7 +162,21 @@
   }
 
   function isIpLiteral(h) {
-    return /^[\d.]+$/.test(h) || /^[0-9a-fA-F:]+$/.test(h);
+    return /^[\d.]+$/.test(h) || (h.indexOf(':') !== -1 && /^[0-9a-fA-F:]+$/.test(h));
+  }
+
+  function expandIpv6Words(ip) {
+    if (ip.indexOf(':::') !== -1) return null;
+    var halves = ip.split('::');
+    if (halves.length > 2) return null;
+    var left = halves[0] ? halves[0].split(':') : [];
+    var right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+    var missing = 8 - (left.length + right.length);
+    if (halves.length === 1 && missing !== 0) return null;
+    if (halves.length === 2 && missing < 1) return null;
+    var words = left.concat(Array(missing > 0 ? missing : 0).fill('0'), right);
+    if (words.length !== 8 || words.some(function (w) { return !/^[0-9a-fA-F]{1,4}$/.test(w); })) return null;
+    return words.map(function (w) { return parseInt(w, 16); });
   }
 
   function matchHostnameRfc6125(pattern, hostname) {
@@ -165,7 +187,12 @@
       return { ok: false, pat: pat, host: host, reason: 'hostname non-ASCII: convertire in Punycode prima del match' };
     }
     if (isIpLiteral(host)) {
-      return pat === host
+      var ipMatch = pat === host;
+      if (!ipMatch && host.indexOf(':') !== -1 && pat.indexOf(':') !== -1) {
+        var pw = expandIpv6Words(pat), hw = expandIpv6Words(host);
+        if (pw && hw) ipMatch = pw.every(function (v, idx) { return v === hw[idx]; });
+      }
+      return ipMatch
         ? { ok: true, pat: pat, host: host, reason: 'match IP SAN esatto' }
         : { ok: false, pat: pat, host: host, reason: 'gli IP richiedono un iPAddress SAN esatto (RFC 6125)' };
     }
@@ -175,6 +202,7 @@
     var rest = pat.slice(2), pLab = rest.split('.'), hLab = host.split('.');
     if (pLab.length < 2) return { ok: false, pat: pat, host: host, reason: 'wildcard su TLD rifiutato' };
     if (hLab.length !== pLab.length + 1) return { ok: false, pat: pat, host: host, reason: 'profondità diversa: il wildcard copre una sola label' };
+    if (hLab.some(function (l) { return !l.length; })) return { ok: false, pat: pat, host: host, reason: 'label vuota non valida in un hostname' };
     if (hLab.slice(1).join('.') !== rest) return { ok: false, pat: pat, host: host, reason: 'suffisso di dominio diverso' };
     return { ok: true, pat: pat, host: host, reason: 'wildcard single-label valido' };
   }

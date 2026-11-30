@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/linter-docker-compose/index.html | fp:e9f2594eac73094b -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/linter-docker-compose/index.html | fp:5d31ac99fd41b9ae -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-tjXKANXl9DAz1bLXo6JsZAU9Fjj+2zaRS/Ox04C37Vk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-9CdSYYxoU0ct5yVhqX8D/J/g3F5PwSJj27Xe5/lk5cU='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -129,20 +129,29 @@
   var SAMPLE = "services:\n  app:\n    image: nginx:latest\n    privileged: true\n    ports:\n      - \"8080:80\"\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n";
   function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function audit() {
-    var txt = inp.value;
-    if (!txt.trim()) { out.innerHTML = '<p class="tool-empty">Paste a Compose file or load the sample to run the local security audit.</p>'; return; }
+    var rawTxt = inp.value;
+    if (!rawTxt.trim()) { out.innerHTML = '<p class="tool-empty">Paste a Compose file or load the sample to run the local security audit.</p>'; return; }
+    var txt = rawTxt.split(/\r?\n/).map(function (ln) { return ln.replace(/(^|\s)#.*$/, ''); }).join('\n');
     var findings = [];
     var score = 100;
     function add(sev, pts, title, fix) { score = Math.max(0, score - pts); findings.push({ sev: sev, title: title, fix: fix }); }
     if (/privileged\s*:\s*true/i.test(txt)) add('CRITICO', 25, 'Container privilegiato (privileged: true)', 'Rimuovi privileged: true e concedi solo le singole Linux capabilities necessarie con cap_add.');
     if (/docker\.sock/i.test(txt)) add('CRITICO', 25, 'Docker socket montato nel container', 'Dare accesso a /var/run/docker.sock equivale a root sull\'host: usa un socket-proxy read-only se indispensabile.');
     if (/network_mode\s*:\s*['"]?host/i.test(txt)) add('ALTO', 15, 'network_mode: host attivo', 'Usa una bridge network dedicata per isolare i servizi e non esporre porte interne.');
-    if (/image\s*:\s*[^\s#]+:latest\b/i.test(txt)) add('MEDIO', 10, 'Tag mutabile :latest rilevato', 'Pinna una versione esplicita o il digest @sha256:... per deploy riproducibili.');
-    if (/^\s*-\s*['"]?\d+:\d+/m.test(txt)) add('MEDIO', 10, 'Porta pubblicata su 0.0.0.0 (tutte le interfacce)', 'Vincola a localhost ("127.0.0.1:8080:80") se il servizio sta dietro reverse proxy.');
-    if (!/no-new-privileges/i.test(txt)) add('BASSO', 5, 'Manca security_opt: no-new-privileges:true', 'Aggiungi security_opt: [no-new-privileges:true] per impedire privilege escalation via setuid.');
+    var imgLines = txt.match(/^\s*image\s*:\s*['"]?([^\s'"#]+)['"]?/gim) || [];
+    var badImg = imgLines.some(function (l) {
+      var ref = l.replace(/^\s*image\s*:\s*['"]?/i, '').replace(/['"]?$/, '');
+      var last = ref.split('/').pop();
+      return /:latest$/i.test(ref) || (last.indexOf(':') === -1 && ref.indexOf('@sha256:') === -1);
+    });
+    if (badImg) add('MEDIO', 10, 'Immagine non pinnata (:latest o senza tag)', 'Pinna una versione esplicita o il digest @sha256:... per deploy riproducibili.');
+    if (/^\s*-\s*['"]?(?:0\.0\.0\.0:)?\d+:\d+/m.test(txt) || /published\s*:\s*['"]?\d+/i.test(txt)) {
+      if (!/127\.0\.0\.1/.test(txt)) add('MEDIO', 10, 'Porta pubblicata su 0.0.0.0 (tutte le interfacce)', 'Vincola a localhost ("127.0.0.1:8080:80") se il servizio sta dietro reverse proxy.');
+    }
+    if (!/no-new-privileges\s*:\s*true/i.test(txt)) add('BASSO', 5, 'Manca security_opt: no-new-privileges:true', 'Aggiungi security_opt: [no-new-privileges:true] per impedire privilege escalation via setuid.');
     if (!/cap_drop/i.test(txt)) add('BASSO', 5, 'Manca cap_drop: [ALL]', 'Rimuovi tutte le capabilities di default con cap_drop: [ALL] e aggiungi solo quelle strettamente necessarie.');
     if (!/read_only\s*:\s*true/i.test(txt)) add('INFO', 3, 'Filesystem root scrivibile', 'Valuta read_only: true con tmpfs su /tmp per bloccare modifiche runtime.');
-    if (!/(mem_limit|limits:\s*\n\s*memory)/i.test(txt)) add('INFO', 2, 'Nessun limite di memoria dichiarato', 'Imposta mem_limit o deploy.resources.limits.memory per evitare OOM sull\'host.');
+    if (!/(^\s*mem_limit\s*:|limits\s*:\s*(?:\n\s+[^\n]*)*?\n\s+memory\s*:)/im.test(txt)) add('INFO', 2, 'Nessun limite di memoria dichiarato', 'Imposta mem_limit o deploy.resources.limits.memory per evitare OOM sull\'host.');
     var cls = score >= 80 ? 'dns-ok' : 'dns-diff';
     var rows = findings.length
       ? '<table><tr><th>Livello</th><th>Controllo</th><th>Fix consigliato</th></tr>' + findings.map(function (f) {
@@ -161,4 +170,4 @@
 <script src="../../../palette.js?v=c13a57c1" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/linter-docker-compose/index.html | fp:e9f2594eac73094b | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/linter-docker-compose/index.html | fp:5d31ac99fd41b9ae | https://chat.fabriziosalmi.com/ -->
