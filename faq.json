@@ -307,7 +307,7 @@
         "certificato-tls-scaduto-cosa-fare",
         "cos-e-un-waf-web-application-firewall",
         "renovate-vs-dependabot-aggiornamento-dipendenze",
-        "sigstore-cosign-firmare-verificare-immagini-container",
+        "sigstore-cosign-firma-container",
         "slsa-provenance-attestazioni-build-verificabili",
         "supply-chain-npm-pip-lockfile-hash-pinning",
         "sbom-vex-exploitability-falsi-positivi",
@@ -19869,7 +19869,12 @@
         "firmare immagini container",
         "cosign verify",
         "firma crittografica oci",
-        "sigstore keyless"
+        "sigstore keyless",
+        "firmare immagini docker cosign",
+        "cosign keyless oidc",
+        "verificare firma container",
+        "rekor fulcio sigstore",
+        "supply chain container signing"
       ],
       "answers": [
         "**Cosign** (parte del progetto **Sigstore**) permette di firmare e verificare immagini container, SBOM e binari in registry OCI senza dover gestire e ruotare chiavi private a lunga scadenza (modalità **keyless**).\n\nIn CI (es. GitHub Actions), Cosign usa il token **OIDC** del workflow per ottenere da **Fulcio** un certificato effimero (valido pochi minuti), firma il digest SHA-256 dell'immagine e registra la firma nel transparency log pubblico **Rekor**.\n\n```bash\ncosign sign ghcr.io/org/app@sha256:<digest>\ncosign verify ghcr.io/org/app@sha256:<digest> \\\n  --certificate-identity-regexp 'https://github.com/org/app/.*' \\\n  --certificate-oidc-issuer https://token.actions.githubusercontent.com\n```\n\nFirma sempre per **digest `@sha256:...`**, mai solo per tag mutabile come `:latest`, e applica la verifica in admission controller (Kyverno/OPA) prima del deploy.",
@@ -21517,28 +21522,6 @@
       ]
     },
     {
-      "id": "cosign-sigstore-container-signing",
-      "slug": "sigstore-cosign-firmare-verificare-immagini-container",
-      "vertical": "security",
-      "question": "Come si firmano e verificano le immagini container con Sigstore Cosign (keyless OIDC)?",
-      "keywords": [
-        "sigstore cosign",
-        "firmare immagini docker cosign",
-        "cosign keyless oidc",
-        "verificare firma container",
-        "rekor fulcio sigstore",
-        "supply chain container signing"
-      ],
-      "answers": [
-        "Un tag Docker come `myapp:latest` o `myapp:1.2` può essere sovrascritto da chiunque comprometta il registry. **Sigstore Cosign** permette di firmare crittograficamente il **digest SHA-256** dell'immagine subito dopo la build in CI, senza dover gestire chiavi private a lunga durata (modalità **keyless**).\n\nIn CI, Cosign usa il token OIDC di GitHub/GitLab per ottenere da **Fulcio** un certificato X.509 valido 10 minuti, firma il digest e registra la prova nel log pubblico di trasparenza **Rekor**.\n\n```bash\n# Firma keyless in CI sul digest immutabile\ncosign sign --yes ghcr.io/org/app@sha256:9f86d081884c...\n\n# Verifica prima del deploy (o via Kyverno/Policy Controller)\ncosign verify ghcr.io/org/app@sha256:9f86d081884c... \\\n  --certificate-oidc-issuer https://token.actions.githubusercontent.com \\\n  --certificate-identity-regexp '^https://github\\.com/org/app/'\n```\n\nIn Kubernetes applica una policy Kyverno/OPA che rifiuta qualsiasi Pod la cui immagine non supera la verifica Cosign."
-      ],
-      "suggest": [
-        "slsa-provenance-attestazioni-build-verificabili",
-        "github-actions-oidc-keyless-aws-gcp",
-        "cos-e-la-supply-chain-security"
-      ]
-    },
-    {
       "id": "slsa-provenance-attestations",
       "slug": "slsa-provenance-attestazioni-build-verificabili",
       "vertical": "security",
@@ -21555,7 +21538,7 @@
         "**SLSA (Supply-chain Levels for Software Artifacts)** definisce livelli progressivi di integrità per garantire che un binario o container sia davvero uscito dal tuo repository e dalla tua CI, senza manomissioni lungo il percorso.\n\nLa **SLSA Provenance** è un documento JSON firmato (formato in-toto) che lega crittograficamente l'hash dell'artefatto prodotto al commit Git sorgente, al workflow CI esatto e al runner che lo ha compilato. Su GitHub Actions puoi generarla in 3 righe con l'azione ufficiale `actions/attest-build-provenance`.\n\n```yaml\npermissions:\n  id-token: write\n  attestations: write\nsteps:\n  - uses: actions/attest-build-provenance@c074443f1aee8d4aeeae555aebba3282517141b2\n    with:\n      subject-path: dist/myapp-linux-amd64\n```\n\nChiunque scarichi la release può verificarne l'origine autentica con `gh attestation verify dist/myapp-linux-amd64 --owner fabriziosalmi`."
       ],
       "suggest": [
-        "sigstore-cosign-firmare-verificare-immagini-container",
+        "sigstore-cosign-firma-container",
         "supply-chain-sbom-cyclonedx-spdx",
         "cos-e-la-supply-chain-security"
       ]
@@ -22070,7 +22053,7 @@
       ],
       "suggest": [
         "dockerfile-multi-stage-buildkit-cache-mount",
-        "sigstore-cosign-firmare-verificare-immagini-container",
+        "sigstore-cosign-firma-container",
         "cos-e-docker"
       ]
     },
@@ -22323,7 +22306,7 @@
       ],
       "suggest": [
         "kubernetes-rbac-least-privilege-serviceaccount",
-        "sigstore-cosign-firmare-verificare-immagini-container",
+        "sigstore-cosign-firma-container",
         "sicurezza-di-kubernetes-pod-security"
       ]
     },

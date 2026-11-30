@@ -35,7 +35,12 @@ def main():
     all_ok = True
 
     # ---- S1: JSON-LD integrity & TechArticle AEO completeness ----
-    q_files = sorted((ROOT / "q").glob("*/index.html"))
+    # Redirect stubs (retired slugs, /porte/ alias) are not content pages: they are
+    # excluded from S1-S3 and verified on their own in S3 (noindex, live target, not in sitemap).
+    def is_redirect(p):
+        return 'http-equiv="refresh"' in p.read_text(encoding="utf-8")
+
+    q_files = sorted(p for p in (ROOT / "q").glob("*/index.html") if not is_redirect(p))
     s1_bad = []
     for qf in q_files:
         txt = qf.read_text(encoding="utf-8")
@@ -102,21 +107,37 @@ def main():
     for u in sm_urls:
         p = re.sub(r"^https?://[^/]+/", "", u)
         sm_paths.add(p + "index.html" if p == "" or p.endswith("/") else p)
-    disk_pages = {
-        str(p.relative_to(ROOT))
-        for p in ROOT.rglob("index.html")
+    all_pages = [
+        p for p in ROOT.rglob("index.html")
         if not str(p.relative_to(ROOT)).startswith(("examples/", "embed/"))
-    }
+    ]
+    redirects = [p for p in all_pages if is_redirect(p)]
+    disk_pages = {str(p.relative_to(ROOT)) for p in all_pages if p not in redirects}
     missing = sorted(disk_pages - sm_paths)
     broken = sorted(sm_paths - disk_pages)
+    redir_bad = []
+    for p in redirects:
+        rel = str(p.relative_to(ROOT))
+        txt = p.read_text(encoding="utf-8")
+        tm = re.search(r'http-equiv="refresh" content="0; url=([^"]+)"', txt)
+        target = (p.parent / tm.group(1) / "index.html").resolve() if tm else None
+        if '<meta name="robots" content="noindex">' not in txt:
+            redir_bad.append(f"{rel}: redirect stub without noindex")
+        if target is None or not target.exists() or is_redirect(target):
+            redir_bad.append(f"{rel}: redirect target missing or itself a redirect")
+        if rel in sm_paths:
+            redir_bad.append(f"{rel}: redirect stub listed in sitemap")
+    for err in redir_bad:
+        print(f"  S3 redirect: {err}")
     lastmods = set(re.findall(r"<lastmod>([^<]+)</lastmod>", sm))
-    s3_issues = len(missing) + len(broken) + (1 if len(lastmods) == 1 else 0)
+    s3_issues = len(missing) + len(broken) + len(redir_bad) + (1 if len(lastmods) == 1 else 0)
     if missing:
         print(f"  S3 missing from sitemap ({len(missing)}): {missing[:5]}")
     if broken:
         print(f"  S3 broken in sitemap ({len(broken)}): {broken[:5]}")
     if len(lastmods) == 1:
         print(f"  S3 bulk single-date lastmod detected: {lastmods}")
+    print(f"  S3 redirect stubs verified: {len(redirects)}")
     all_ok &= gate("S3 sitemap", len(disk_pages) - min(s3_issues, len(disk_pages)), len(disk_pages))
 
     # ---- S4: AEO llms.txt modular coverage ----

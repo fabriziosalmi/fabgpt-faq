@@ -18,6 +18,26 @@ from pages_extra import build_diagnostics, build_widget_builder, build_feed
 ROOT = Path(__file__).parent
 OUT = ROOT / "q"
 
+# Retired /q/ slugs -> slug of the entry that absorbed them. The old URL keeps
+# resolving (redirect stub, noindex) so links and search results never 404.
+RETIRED_Q = {
+    "sigstore-cosign-firmare-verificare-immagini-container": "sigstore-cosign-firma-container",
+}
+
+
+def write_redirect(dest_dir: Path, rel_target: str, canonical: str, title: str) -> None:
+    """Static redirect stub: noindex, canonical to the live page, never listed in the sitemap."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    (dest_dir / "index.html").write_text(
+        f'<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8">'
+        f'<meta name="robots" content="noindex">'
+        f'<meta http-equiv="refresh" content="0; url={rel_target}">'
+        f'<link rel="canonical" href="{canonical}">'
+        f'<title>{html.escape(title)} | FabGPT-FAQ</title></head>'
+        f'<body><p>Reindirizzamento a <a href="{rel_target}">{html.escape(title)}</a>…</p></body></html>\n',
+        encoding="utf-8",
+    )
+
 
 def inline_md(s: str) -> str:
     # Code spans first, as placeholders: bold/italic must never eat the
@@ -2258,15 +2278,7 @@ def build_ports(db, entries, site) -> list:
     (ROOT / "porta").mkdir(parents=True, exist_ok=True)
     (ROOT / "porta" / "index.html").write_text(page, encoding="utf-8")
     # Alias /porte/ -> /porta/ so plural URLs never 404
-    (ROOT / "porte").mkdir(parents=True, exist_ok=True)
-    (ROOT / "porte" / "index.html").write_text(
-        f'<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8">'
-        f'<meta http-equiv="refresh" content="0; url=../porta/">'
-        f'<link rel="canonical" href="{site}/porta/">'
-        f'<title>Porte well-known | FabGPT-FAQ</title></head>'
-        f'<body><p>Reindirizzamento a <a href="../porta/">Porte well-known</a>…</p></body></html>\n',
-        encoding="utf-8",
-    )
+    write_redirect(ROOT / "porte", "../porta/", f"{site}/porta/", "Porte well-known")
     return urls
 
 
@@ -3089,6 +3101,11 @@ def build() -> None:
         )
         (d / "index.html").write_text(page, encoding="utf-8")
 
+    for old_slug, new_slug in RETIRED_Q.items():
+        assert old_slug not in by_slug, f"retired slug {old_slug} is still a live entry"
+        assert new_slug in by_slug, f"retired slug {old_slug} points to missing {new_slug}"
+        write_redirect(OUT / old_slug, f"../{new_slug}/", f"{site}/q/{new_slug}/", by_slug[new_slug]["question"])
+
     # --- index page with full FAQPage JSON-LD, instant search & vertical chips ---
 
 
@@ -3295,8 +3312,7 @@ def build() -> None:
 
     # --- sitemap.xml + robots.txt ---
     # Omit global commit-date <lastmod> (Google ignores identical bulk lastmod churn).
-    extra_hubs = [f"{site}/porte/"] if (ROOT / "porte" / "index.html").exists() else []
-    urls = [f"{site}/", f"{site}/q/"] + extra_hubs + path_urls + [f"{site}/q/{e['slug']}/" for e in entries]
+    urls = [f"{site}/", f"{site}/q/"] + path_urls + [f"{site}/q/{e['slug']}/" for e in entries]
     sitemap = (
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     )
@@ -3362,7 +3378,7 @@ def build() -> None:
     for t in TOOLS:
         lt.append(f"- [{t['title']}]({site}/tools/{t['slug']}/): {t['tagline']}")
     lt.append(f"- [Diagnostica guidata interattiva]({site}/diagnostica/): 5 alberi decisionali offline")
-    lt.append(f"- [Porte TCP/UDP well-known]({site}/porte/): riferimento porte di rete e rischi operativi")
+    lt.append(f"- [Porte TCP/UDP well-known]({site}/porta/): riferimento porte di rete e rischi operativi")
     (ROOT / "llms.txt").write_text("\n".join(lt) + "\n", encoding="utf-8")
 
     # --- llms-full.txt: every Q&A as plain text (full corpus for citation) ---
