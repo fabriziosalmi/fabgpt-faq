@@ -395,6 +395,12 @@
       official: 'git clone https://github.com/fabriziosalmi/llmproxy.git && cd llmproxy && docker compose up -d',
       verify: 'docker compose ps',
       suggest: ['llmproxy-audit-chain-hmac-e-tool-policy']
+    },
+    lmget: {
+      name: 'lmget (fabriziosalmi/lmget)',
+      official: 'uv tool install lmget  # oppure: pipx install lmget / docker run --rm ghcr.io/fabriziosalmi/lmget --help',
+      verify: 'lmget --help',
+      suggest: ['lmget-download-modelli-verificati-content-checks-lockfile']
     }
   };
 
