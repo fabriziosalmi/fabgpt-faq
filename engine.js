@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:dacc96ea4fcf739e */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:d67fab619d6c1ae0 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -250,6 +250,98 @@
       }
     }
 
+    let SEM_DIM = 32;
+    let SEM_MAP = new Map();
+
+    function decodeSem(sem) {
+      SEM_MAP = new Map();
+      if (!sem || !sem.keys || !sem.vecs) return;
+      SEM_DIM = sem.d || 32;
+      const bin = atob(sem.vecs);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const int8 = new Int8Array(bytes.buffer);
+      for (let i = 0; i < sem.keys.length; i++) {
+        const off = i * SEM_DIM;
+        SEM_MAP.set(sem.keys[i], int8.subarray(off, off + SEM_DIM));
+      }
+    }
+
+    function embedTokens(toks) {
+      if (!SEM_MAP.size) return { vec: null, hits: 0 };
+      const s = new Float64Array(SEM_DIM);
+      let hits = 0;
+      const seen = new Set();
+      for (const t of toks) {
+        if (seen.has(t)) continue;
+        seen.add(t);
+        const v = SEM_MAP.get(t);
+        if (v) {
+          hits++;
+          for (let i = 0; i < SEM_DIM; i++) s[i] += v[i];
+        }
+      }
+      if (!hits) return { vec: null, hits: 0 };
+      let n2 = 0;
+      for (let i = 0; i < SEM_DIM; i++) n2 += s[i] * s[i];
+      const n = Math.sqrt(n2) || 1.0;
+      for (let i = 0; i < SEM_DIM; i++) s[i] /= n;
+      return { vec: s, hits: hits };
+    }
+
+    function rankRRF(text, limit) {
+      const cap = limit || 8;
+      if (!DB) return [];
+      const inputNorm = norm(text);
+      const inputTokens = expandEnTokens(tokens(text));
+      const qe = embedTokens(inputTokens);
+      const allItems = [];
+      for (const e of (DB.entries || [])) allItems.push(e);
+      for (const c of COMMANDS) allItems.push(cardEntry(c));
+      for (const g of GROUND) allItems.push(g);
+      const lexList = [], semList = [];
+      const lexById = new Map(), semById = new Map(), itemById = new Map();
+      for (const it of allItems) {
+        const did = it.id;
+        itemById.set(did, it);
+        const ls = scoreEntry(it, inputNorm, inputTokens);
+        lexById.set(did, ls);
+        if (ls > 0) lexList.push({ s: ls, id: did });
+        let ss = 0;
+        if (qe.vec && qe.hits >= 2) {
+          const dtoks = tokens((it.question || it.q || '') + ' ' + (it.keywords || []).join(' '));
+          const de = embedTokens(dtoks);
+          if (de.vec) {
+            let dot = 0;
+            for (let i = 0; i < SEM_DIM; i++) dot += qe.vec[i] * de.vec[i];
+            ss = dot;
+          }
+        }
+        semById.set(did, ss);
+        if (ss > 0.35) semList.push({ s: ss, id: did });
+      }
+      lexList.sort((a, b) => b.s - a.s);
+      semList.sort((a, b) => b.s - a.s);
+      const rLex = new Map(), rSem = new Map();
+      lexList.forEach((x, i) => rLex.set(x.id, i + 1));
+      semList.slice(0, 50).forEach((x, i) => rSem.set(x.id, i + 1));
+      const ids = new Set([...rLex.keys(), ...rSem.keys()]);
+      const fused = [];
+      for (const did of ids) {
+        const rl = rLex.get(did), rs = rSem.get(did);
+        const rrf = (rl ? 1.0 / (60 + rl) : 0) + (rs ? 1.0 / (60 + rs) : 0);
+        fused.push({
+          rrf: rrf,
+          lex: lexById.get(did),
+          sem: semById.get(did),
+          entry: itemById.get(did),
+          qhits: qe.hits,
+        });
+      }
+      fused.sort((a, b) => (b.rrf - a.rrf) || (b.sem - a.sem) || (b.lex - a.lex));
+      return fused.slice(0, cap);
+    }
+
     function setData(data) {
       if (!data) return;
       if ('db' in data) {
@@ -258,6 +350,7 @@
           LEX_EN_TO_IT = DB.lexicon.en_to_it || EN_TO_IT;
           LEX_SYNONYMS = DB.lexicon.synonyms || {};
         }
+        if (DB && DB.sem) decodeSem(DB.sem);
       }
       if ('commands' in data) COMMANDS = data.commands || [];
       if ('ground' in data) GROUND = data.ground || [];
@@ -385,7 +478,18 @@
         if ((sg >= GROUND_MIN && (!kb || sg > bestScore || deflector)) ||
             (sg >= 1 && !kb)) return bg;
       }
-      return kb;
+      if (kb) return kb;
+      if (SEM_MAP.size) {
+        const rrfHits = rankRRF(text, 3);
+        if (rrfHits.length) {
+          const h0 = rrfHits[0];
+          const sem1 = rrfHits.length > 1 ? rrfHits[1].sem : 0;
+          if (h0.qhits >= 2 && ((h0.sem >= 0.72 && h0.sem - sem1 >= 0.04) || (h0.lex >= 0.4 && h0.sem >= 0.65))) {
+            return h0.entry;
+          }
+        }
+      }
+      return null;
     }
 
     function detectAct(text) {
@@ -441,6 +545,7 @@
       getCtx: getCtx,
       resetCtx: resetCtx,
       suggest: suggest,
+      rankRRF: rankRRF,
       query: query,
       threadStack: threadStack,
     };
@@ -466,4 +571,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:dacc96ea4fcf739e | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:d67fab619d6c1ae0 | https://chat.fabriziosalmi.com/ */
