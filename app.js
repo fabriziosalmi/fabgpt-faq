@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:feac470be61acf45 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:bd67f3d42ef32012 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -714,7 +714,8 @@
       const lenses = document.createElement('div');
       lenses.className = 'entity-lenses';
       const meta = (DB && DB.graph_meta) || {};
-      const isEn = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en';
+      const isEn = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en'
+        || /· EN|\(EN mediated\)/i.test(layerLabel || '');
       const tPrefix = isEn ? 'en/tools/' : 'tools/';
       const pills = [];
       for (const ts of (gNode.tool || []).slice(0, 2)) {
@@ -730,16 +731,16 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'lens-pill lens-cmd';
-        b.textContent = 'Comando: ' + formatChipLabel(c0.q);
+        b.textContent = (isEn ? 'Command: ' : 'Comando: ') + formatChipLabel(c0.q);
         b.addEventListener('click', () => ask('comando ' + c0.q));
         pills.push(b);
       }
       if (gNode.diag) {
-        const dlbl = (meta.diag && meta.diag[gNode.diag]) || 'Diagnostica guidata';
+        const dlbl = (meta.diag && meta.diag[gNode.diag]) || (isEn ? 'Guided diagnostics' : 'Diagnostica guidata');
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'lens-pill lens-diag';
-        b.textContent = dlbl + ' →';
+        b.textContent = (isEn ? 'Diagnostics: ' : '') + dlbl + ' →';
         b.addEventListener('click', () => ask('diagnostica guidata'));
         pills.push(b);
       }
@@ -749,7 +750,7 @@
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'lens-pill lens-repo';
-          b.textContent = 'Repo OSS: ' + gNode.repo;
+          b.textContent = (isEn ? 'OSS Repo: ' : 'Repo OSS: ') + gNode.repo;
           b.addEventListener('click', () => ask(re.question));
           pills.push(b);
         }
@@ -1500,12 +1501,23 @@
       return;
     }
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
-    const act = ctxEntry ? detectAct(text) : null;
+    const EN_ACT_MAP = {
+      'summary': 'breve', 'summarize': 'breve', 'in short': 'breve', 'short version': 'breve', 'brief': 'breve',
+      'example': 'esempio', 'give me an example': 'esempio', 'show example': 'esempio',
+      'commands': 'comandi', 'show commands': 'comandi', 'cli': 'comandi',
+      'source': 'fonte', 'reference': 'fonte', 'link': 'fonte',
+      'next': 'dopo', 'what next': 'dopo', 'follow up': 'dopo',
+      'back': 'indietro', 'previous': 'indietro', 'go back': 'indietro',
+      'more': 'perche', 'deep dive': 'perche', 'tell me more': 'perche', 'why': 'perche',
+    };
+    const normActText = text.trim().toLowerCase().replace(/[?!.]+$/g, '');
+    const act = ctxEntry ? (detectAct(text) || EN_ACT_MAP[normActText] || null) : null;
     if (act) {
       const hit = await runAct(act);
       if (hit) {
         if (hit.entry.slug) crumbForEntry(hit.entry);
-        streamAnswer(hit.answer, null, hit.suggest, hit.entry.slug ? hit.entry.id : null, text, 'Azione contesto · derivata');
+        const isEnAct = !!EN_ACT_MAP[normActText] || (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
+        streamAnswer(hit.answer, null, hit.suggest, hit.entry.slug ? hit.entry.id : null, text, isEnAct ? 'Context action · EN' : 'Azione contesto · derivata');
         return;
       }
     }
@@ -1562,9 +1574,13 @@
       if (wantEn && EN_PACK && EN_PACK[entry.id]) enEntry = EN_PACK[entry.id];
     }
     const codingBridge = !entry && isCodingOutOfScope(text);
+    const mediatedIt = !!(wantEn && !enEntry && entry && entry.slug);
+    const medPrefix = mediatedIt
+      ? '> *English note: this verified runbook is currently available in Italian; technical commands and configs below apply identically.*\n\n'
+      : '';
     const answer = enEntry
       ? enEntry.answer
-      : (entry ? pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(wantEn ? 'en' : reqLang)));
+      : (entry ? medPrefix + pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(wantEn ? 'en' : reqLang)));
     // a fallback must never be a dead end: offer the starter hubs to restart
     const fallbackChips = entry ? null : (codingBridge ? ['bash-scripting-le-basi-che-servono', 'docker-compose', 'cos-e-mcp'] : (DB.config.suggest || []));
     const qLabel = enEntry ? enEntry.question : (entry ? (entry.question || text) : text);
@@ -1625,7 +1641,7 @@
     }
     const ansLayer = enEntry
       ? 'Verified runbook · EN'
-      : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry));
+      : (mediatedIt ? 'Verified runbook · IT (EN mediated)' : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry)));
     streamAnswer(answer, null, chips, entry && entry.id, qLabel, ansLayer, disambig);
   }
 
@@ -2157,4 +2173,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:feac470be61acf45 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:bd67f3d42ef32012 | https://chat.fabriziosalmi.com/ */
