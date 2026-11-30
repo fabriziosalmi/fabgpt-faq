@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:e64dd5b630c053d6 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:dacc96ea4fcf739e */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -59,11 +59,21 @@
       .trim();
   }
 
+  let LEX_EN_TO_IT = EN_TO_IT;
+  let LEX_SYNONYMS = {};
+
   function expandEnTokens(toks) {
     const out = toks.slice();
     for (let i = 0; i < toks.length; i++) {
-      const it = EN_TO_IT[toks[i]];
+      const t = toks[i];
+      const it = LEX_EN_TO_IT[t];
       if (it && out.indexOf(it) === -1) out.push(it);
+      const syns = LEX_SYNONYMS[t];
+      if (syns) {
+        for (let j = 0; j < syns.length; j++) {
+          if (out.indexOf(syns[j]) === -1) out.push(syns[j]);
+        }
+      }
     }
     return out;
   }
@@ -139,6 +149,48 @@
     };
   }
 
+  let IDF_MAP = null;
+  let AVGDL = 6.0;
+
+  function buildCorpusIdf(sources) {
+    const df = new Map();
+    let docs = 0, totalLen = 0;
+    for (const item of sources) {
+      const q = item && (item.question || item.q);
+      if (!q) continue;
+      const qtoks = [...new Set(norm(q).split(' ').filter(w => w.length > 1 && !STOPWORDS.has(w)))];
+      if (!qtoks.length) continue;
+      docs++;
+      totalLen += qtoks.length;
+      for (const w of qtoks) df.set(w, (df.get(w) || 0) + 1);
+    }
+    AVGDL = docs ? (totalLen / docs) : 6.0;
+    IDF_MAP = new Map();
+    for (const [w, c] of df.entries()) {
+      IDF_MAP.set(w, Math.log(1 + (docs - c + 0.5) / (c + 0.5)));
+    }
+  }
+
+  function titleBm25(entry, inputTokens) {
+    if (!IDF_MAP || !inputTokens || !inputTokens.length) return 0;
+    const eid = entry && entry.id ? String(entry.id) : '';
+    if (eid.indexOf('st-') === 0) return 0;
+    const q = entry.question || entry.q || '';
+    if (!q) return 0;
+    const qtoks = [...new Set(norm(q).split(' ').filter(w => w.length > 1 && !STOPWORDS.has(w)))];
+    if (!qtoks.length) return 0;
+    const itSet = new Set(inputTokens);
+    const matched = qtoks.filter(w => itSet.has(w));
+    if (matched.length < 2) return 0;
+    const normLen = 1 - 0.5 + 0.5 * (qtoks.length / AVGDL);
+    let bonus = 0;
+    for (let i = 0; i < matched.length; i++) {
+      const wIdf = IDF_MAP.has(matched[i]) ? IDF_MAP.get(matched[i]) : 3.0;
+      bonus += 0.24 * Math.min(1.3, wIdf / 5.0) / normLen;
+    }
+    return bonus;
+  }
+
   function scoreEntry(entry, inputNorm, inputTokens, allowSpaceless) {
     let score = 0;
     const inputNoSp = (allowSpaceless && inputNorm) ? inputNorm.replace(/ /g, '') : '';
@@ -167,6 +219,7 @@
       }
       score += wordBest(kw, inputTokens);
     }
+    if (inputNorm && score < 1.5) score += titleBm25(entry, inputTokens);
     return score;
   }
 
@@ -199,14 +252,23 @@
 
     function setData(data) {
       if (!data) return;
-      if ('db' in data) DB = data.db;
+      if ('db' in data) {
+        DB = data.db;
+        if (DB && DB.lexicon) {
+          LEX_EN_TO_IT = DB.lexicon.en_to_it || EN_TO_IT;
+          LEX_SYNONYMS = DB.lexicon.synonyms || {};
+        }
+      }
       if ('commands' in data) COMMANDS = data.commands || [];
       if ('ground' in data) GROUND = data.ground || [];
       if ('dialog' in data) DIALOG = data.dialog || null;
       if ('guard' in data) GUARD = data.guard || null;
       if ('tools' in data) TOOLS = data.tools || null;
       if ('ports' in data) PORTS = data.ports || {};
-      if ('db' in data || 'commands' in data) buildVocab();
+      if ('db' in data || 'commands' in data || 'ground' in data) {
+        buildVocab();
+        buildCorpusIdf((DB && DB.entries ? DB.entries : []).concat(COMMANDS || []).concat(GROUND || []));
+      }
     }
 
     function tokens(s) {
@@ -404,4 +466,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:e64dd5b630c053d6 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:dacc96ea4fcf739e | https://chat.fabriziosalmi.com/ */
