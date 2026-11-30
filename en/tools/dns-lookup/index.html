@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/dns-lookup/index.html | fp:11f95589ba77ab14 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/dns-lookup/index.html | fp:83137ef3bd9c3518 -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-m0K27otyHly1wr0/VfSIJuFiI9OnG2AAyqicr5Sv648='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-gMs3ztBIZBlQKTkanYeZ38LCkn1DJyQN8Zc2FhLZiyk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../../style.css?v=5c6dcb84">
+<link rel="stylesheet" href="../../../style.css?v=8ba5495d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -96,6 +96,7 @@
     </select>
     <button id="dns-go" class="ask" style="margin:0">Query</button>
   </div>
+  <div class="tool-ex"><button type="button" class="ex" data-d="example.com" data-t="A">example.com (A)</button><button type="button" class="ex" data-d="example.com" data-t="TXT">example.com (TXT)</button><button type="button" class="ex" data-d="cloudflare.com" data-t="MX">cloudflare.com (MX)</button></div>
   <p class="tool-privacy">Queries run directly from <b>your browser</b> to <code>cloudflare-dns.com</code> e <code>dns.google</code> over DNS-over-HTTPS: this site sees and logs nothing.</p>
   <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Records, TTL, and side-by-side resolver comparison appear here.</p></div>
 </div>
@@ -167,21 +168,39 @@
       var res = await Promise.all([ask('Cloudflare', name, type), ask('Google', name, type)]);
       var same = values(res[0], type) === values(res[1], type);
       var badge = same
-        ? '<p class="dns-ok">I due resolver rispondono allo stesso modo.</p>'
-        : '<p class="dns-diff">Risposte diverse: propagazione in corso, oppure split DNS / geo-DNS.</p>';
-      out.innerHTML = badge + block('Cloudflare (1.1.1.1)', res[0]) + block('Google (8.8.8.8)', res[1]);
+        ? '<div class="tool-verdict v-ok"><span>Both resolvers return the same answer.</span></div>'
+        : '<div class="tool-verdict v-warn"><span>Different answers: DNS propagation in progress, or split/geo-DNS.</span></div>';
+      var shareH = 'q=' + encodeURIComponent(name + '|' + type);
+      try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+      out.innerHTML = badge + block('Cloudflare (1.1.1.1)', res[0]) + block('Google (8.8.8.8)', res[1]) +
+        '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copy result</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Share link</button></div>';
     } catch (e) {
       out.innerHTML = '<p>Impossibile interrogare i resolver (' + esc(e.message) + '). Sei offline, o un firewall blocca il DoH.</p>';
     }
   }
   document.getElementById('dns-go').addEventListener('click', run);
   nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+  document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
+    b.addEventListener('click', function () {
+      nameEl.value = b.getAttribute('data-d');
+      document.getElementById('dns-type').value = b.getAttribute('data-t');
+      run();
+    });
+  });
+  if (location.hash.indexOf('#q=') === 0) {
+    try {
+      var pts = decodeURIComponent(location.hash.slice(3)).split('|');
+      if (pts[0]) nameEl.value = pts[0];
+      if (pts[1]) document.getElementById('dns-type').value = pts[1];
+      if (pts[0]) run();
+    } catch (_) {}
+  }
 })();
 </script>
 <script src="../../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../../">Chat</a><a href="../../../percorsi/">Percorsi</a><a href="../../../comandi/">Comandi</a><a href="../../../tools/">Tools</a><a href="../../../diagnostica/">Diagnostica</a><a href="../../../porta/">Porte</a><a href="../../../q/">Domande</a><a href="../../../widget/">Widget</a><a href="../../../trasparenza/">Trasparenza</a><a href="../../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../../palette.js?v=c13a57c1" defer></script>
+<script src="../../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/dns-lookup/index.html | fp:11f95589ba77ab14 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/dns-lookup/index.html | fp:83137ef3bd9c3518 | https://chat.fabriziosalmi.com/ -->

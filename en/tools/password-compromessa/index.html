@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/password-compromessa/index.html | fp:d9f10061858f22f6 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/password-compromessa/index.html | fp:4f5a8f80d0f3a380 -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-v3cbkUNFDlJcmZ7/S2iQM8nBUsnDcR8Dzly+8Uf/6GQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-fsP+Sa0BQkTWCRqKlCv9KHf2Gobk/zCCy5W8J48SfBg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../../style.css?v=5c6dcb84">
+<link rel="stylesheet" href="../../../style.css?v=8ba5495d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -93,6 +93,7 @@
     <input id="pw-in" type="password" placeholder="Password to check" autocomplete="off" style="flex:1;min-width:200px" aria-label="Password to check">
     <button id="pw-go" class="ask" style="margin:0">Check</button>
   </div>
+  <div class="tool-ex"><button type="button" class="ex" data-v="password123">Try sample (password123)</button></div>
   <p class="tool-privacy">How it works (k-anonymity): your browser hashes SHA-1 locally and sends to <code>api.pwnedpasswords.com</code> <b>only the first 5 characters</b> dell'hash. La risposta contiene centinaia di suffissi e il confronto avviene qui: né la password né il suo hash completo lasciano mai il tuo computer.</p>
   <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">The verdict appears here: your password never leaves this browser.</p></div>
 </div>
@@ -150,11 +151,11 @@
         return false;
       });
       if (count > 0) {
-        out.innerHTML = '<p class="dns-diff"><b>Compromessa</b>: questa password compare <b>' + count.toLocaleString('it-IT') +
-          '</b> volte nei data breach noti. Va cambiata OVUNQUE tu la usi, subito; e mai più riusata.</p>' +
-          '<p>Il passo giusto: una password unica per servizio dentro un password manager, e MFA dove possibile.</p>';
+        out.innerHTML = '<div class="tool-verdict v-crit"><span><b>Compromessa:</b> compare <b>' + count.toLocaleString('it-IT') +
+          '</b> volte nei data breach noti.</span></div>' +
+          '<p>Va cambiata OVUNQUE tu la usi, subito, e mai più riusata. Usa una password unica per servizio dentro un password manager, e MFA dove possibile.</p>';
       } else {
-        out.innerHTML = '<p class="dns-ok">Non presente nei breach noti a Have I Been Pwned.</p>' +
+        out.innerHTML = '<div class="tool-verdict v-ok"><span>Non presente nei breach noti a Have I Been Pwned.</span></div>' +
           '<p>Non significa "sicura per sempre": significa solo che non è ancora in una lista pubblica. Le regole non cambiano: unica per servizio, lunga, in un password manager.</p>';
       }
     } catch (e) {
@@ -163,12 +164,15 @@
   }
   document.getElementById('pw-go').addEventListener('click', run);
   inEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+  document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
+    b.addEventListener('click', function () { inEl.value = b.getAttribute('data-v'); run(); });
+  });
 })();
 </script>
 <script src="../../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../../">Chat</a><a href="../../../percorsi/">Percorsi</a><a href="../../../comandi/">Comandi</a><a href="../../../tools/">Tools</a><a href="../../../diagnostica/">Diagnostica</a><a href="../../../porta/">Porte</a><a href="../../../q/">Domande</a><a href="../../../widget/">Widget</a><a href="../../../trasparenza/">Trasparenza</a><a href="../../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../../palette.js?v=c13a57c1" defer></script>
+<script src="../../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/password-compromessa/index.html | fp:d9f10061858f22f6 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/password-compromessa/index.html | fp:4f5a8f80d0f3a380 | https://chat.fabriziosalmi.com/ -->

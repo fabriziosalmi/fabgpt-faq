@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/calcolatore-vram-llm/index.html | fp:f3c628c795f16695 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/calcolatore-vram-llm/index.html | fp:0618ccded5330c64 -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-+yU98Rr/Rb9bqSiblCBFuQE+MU2iqCbB3csU0wT98sQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-FlsN+WoKjO0BuNs2MvOyeKfmoMc43UW8uTRD0+9bafo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../../style.css?v=5c6dcb84">
+<link rel="stylesheet" href="../../../style.css?v=8ba5495d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -142,14 +142,18 @@
     var totalGb = weightsGb + kvGb + overheadGb;
     var macMin = totalGb <= 10.5 ? 'Mac 16 GB (con margine OS)' : totalGb <= 22 ? 'Mac 32 GB' : totalGb <= 48 ? 'Mac 64 GB' : totalGb <= 96 ? 'Mac 128 GB' : 'Cluster / Mac Studio 192+ GB';
     var gpuMin = totalGb <= 7.5 ? 'GPU 8 GB VRAM' : totalGb <= 11.5 ? 'GPU 12 GB VRAM' : totalGb <= 15.5 ? 'GPU 16 GB VRAM' : totalGb <= 23.5 ? 'GPU 24 GB (RTX 3090/4090)' : totalGb <= 47 ? '2x 24 GB o 48 GB VRAM' : 'Multi-GPU 80+ GB VRAM';
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ b: b, q: qEl.value, c: ctx }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
     out.innerHTML =
-      '<table>' +
+      '<div class="tool-verdict v-info"><span>Estimated VRAM: <b>' + totalGb.toFixed(1) + ' GB</b> (' + b + 'B · ' + (ctx / 1024) + 'K)</span></div>' +
+      '<table class="tool-kv">' +
       '<tr><th>Peso modello stimato</th><td><b>' + weightsGb.toFixed(1) + ' GB</b></td></tr>' +
       '<tr><th>KV cache (' + (ctx / 1024) + 'K ctx) + overhead</th><td><b>' + (kvGb + overheadGb).toFixed(1) + ' GB</b></td></tr>' +
       '<tr><th>Memoria totale richiesta</th><td><b style="color:var(--accent)">' + totalGb.toFixed(1) + ' GB</b></td></tr>' +
       '<tr><th>Apple Silicon consigliato</th><td>' + macMin + '</td></tr>' +
       '<tr><th>GPU NVIDIA consigliata</th><td>' + gpuMin + '</td></tr>' +
-      '</table>';
+      '</table>' +
+      '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copy result</button><button type="button" class="tool-share-btn" data-share-hash="' + shareH + '">Share link</button></div>';
   }
   [bEl, qEl, cEl].forEach(function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
   document.querySelectorAll('.tool-ex .ex').forEach(function (btn) {
@@ -160,13 +164,21 @@
       calc();
     });
   });
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.b) bEl.value = st.b;
+      if (st.q) qEl.value = st.q;
+      if (st.c) cEl.value = st.c;
+    } catch (_) {}
+  }
   calc();
 })();
 </script>
 <script src="../../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../../">Chat</a><a href="../../../percorsi/">Percorsi</a><a href="../../../comandi/">Comandi</a><a href="../../../tools/">Tools</a><a href="../../../diagnostica/">Diagnostica</a><a href="../../../porta/">Porte</a><a href="../../../q/">Domande</a><a href="../../../widget/">Widget</a><a href="../../../trasparenza/">Trasparenza</a><a href="../../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../../palette.js?v=c13a57c1" defer></script>
+<script src="../../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/calcolatore-vram-llm/index.html | fp:f3c628c795f16695 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/calcolatore-vram-llm/index.html | fp:0618ccded5330c64 | https://chat.fabriziosalmi.com/ -->

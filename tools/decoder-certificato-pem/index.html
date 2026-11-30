@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/decoder-certificato-pem/index.html | fp:fe9542e2588f4c05 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/decoder-certificato-pem/index.html | fp:27521a79373d4cb3 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-tX9PzkRBbWx6qL2dl3m9OY4/F8PSJNuKTNIuXSxe2F8='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-MzYKR2bhHxNEFnJn5TgAruos/N6dWAahWrw933zjbFI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../style.css?v=5c6dcb84">
+<link rel="stylesheet" href="../../style.css?v=8ba5495d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -90,6 +90,7 @@
 <p class="intro">Valida la busta PEM (BEGIN/END, base64 strict) e decodifica X.509 (CN, Issuer, SAN, scadenza, fingerprint SHA-256) in locale senza upload.</p>
 <div class="tool-box">
   <textarea id="pem-in" rows="8" placeholder="Incolla qui uno o più blocchi PEM (BEGIN CERTIFICATE ... END CERTIFICATE)" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)" aria-label="Certificato PEM"></textarea>
+  <div class="tool-ex"><button type="button" class="ex" id="pem-sample">Carica certificato di esempio</button></div>
   <p class="tool-privacy">Parsing ASN.1 DER + Web Crypto SHA-256 eseguiti <b>100% nel tuo browser</b>: nessun certificato o chiave lascia il dispositivo.</p>
   <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p></div>
 </div>
@@ -229,11 +230,31 @@
     var buf = await crypto.subtle.digest('SHA-256', der);
     return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0').toUpperCase(); }).join(':');
   }
+  var SAMPLE_PEM = D5 + "BEGIN CERTIFICATE" + D5 + "\n" +
+    "MIIDZTCCAk2gAwIBAgIUH5w24+lpDah0CZOvIsoPXOcHsG0wDQYJKoZIhvcNAQEL\n" +
+    "BQAwPDEUMBIGA1UEAwwLZXhhbXBsZS5jb20xFzAVBgNVBAoMDkZhYkdQVCBFeGFt\n" +
+    "cGxlMQswCQYDVQQGEwJJVDAeFw0yNjExMzAxMDE3MjhaFw0yNzExMzAxMDE3Mjha\n" +
+    "MDwxFDASBgNVBAMMC2V4YW1wbGUuY29tMRcwFQYDVQQKDA5GYWJHUFQgRXhhbXBs\n" +
+    "ZTELMAkGA1UEBhMCSVQwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCb\n" +
+    "bhqQBEoj0jnV5km2VFqI/4j8u3THRDDMDkeLUfjSCas+22pHcTpgJU1ALYfu4dup\n" +
+    "o8fHTFQNjuFHicbWnrCFEeI2OjynfzYs76flicLrwRTJbp17kX+Rd9Ft2HPpxnL9\n" +
+    "3b0EX9SjLsnNLZFMuQ9J1izMPZGIKkWVmggrJ590PPMaQmcJ4axZ+ALD5zoqL5cZ\n" +
+    "V/pdE11vl22a4vx4MmlLx27Hj3M9Hu0H8sltisHr3Xyw1+kT74wU2h8bLehIt5TK\n" +
+    "kecs28m9Otvlj9OrvF0aAGbRYuy05eyrdafXhLnvOo9PdxahZ6dty8OUxAQmGeYd\n" +
+    "B0oGRUTJdp4pbvQ6PBsXAgMBAAGjXzBdMB0GA1UdDgQWBBQVfr0n27PuY5LfbfdW\n" +
+    "1kRiIG9UsTAPBgNVHRMBAf8EBTADAQH/MCsGA1UdEQQkMCKCC2V4YW1wbGUuY29t\n" +
+    "gg0qLmV4YW1wbGUuY29thwRduNgiMA0GCSqGSIb3DQEBCwUAA4IBAQAtx24541M2\n" +
+    "1u/cyii6rmj3fBfCN4BfNPoM1O7q60fq03/lj2WWUQ+FagD2K7XM6itPFf2vfLB7\n" +
+    "f7HykB2suPRgD5HE0PoKIGUkf7gFHHraRhCiSch0CuCDBIuH9QgKt2aCVf5a4O56\n" +
+    "N0DmjXGt643FL8aivz3eqYL/eCjC3JcRA4vcF6QEty0sTz8GEWV250VRC7ce+NEH\n" +
+    "cSCCaxri9HuTaMQq3cN7i63tME/4xtgwycEqgB4ysGH7p1bDc/WAhJLsYzcgyLNb\n" +
+    "3mzUMEDNh5z2s+fLVSTrF7WhXmzDsXA+4LqbZZivcfOBBJENRJgEWyksrZs70shH\n" +
+    "siws00fBirAu\n" + D5 + "END CERTIFICATE" + D5;
   async function run() {
     var res = validatePem(inp.value);
     if (!res) { out.innerHTML = '<p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p>'; return; }
-    if (!res.ok) { out.innerHTML = '<p class="dns-diff"><b>Errore PEM:</b> ' + esc(res.error) + '</p>'; return; }
-    var htmlOut = '<p class="dns-ok"><b>Busta PEM valida:</b> ' + res.blocks.length + ' blocco/i rilevati.</p>';
+    if (!res.ok) { out.innerHTML = '<div class="tool-verdict v-crit"><span><b>Errore PEM:</b> ' + esc(res.error) + '</span></div>'; return; }
+    var htmlOut = '<div class="tool-verdict v-ok"><span><b>Busta PEM valida:</b> ' + res.blocks.length + ' blocco/i rilevati.</span></div>';
     for (var i = 0; i < res.blocks.length; i++) {
       var b = res.blocks[i];
       var fp = await sha256Hex(b.der);
@@ -243,7 +264,7 @@
           var c = parseCert(b.der);
           var days = c.notAfter ? Math.ceil((c.notAfter.getTime() - Date.now()) / 86400000) : null;
           var st = days === null ? 'n/d' : (days <= 0 ? 'SCADUTO (' + days + 'g)' : days <= 15 ? 'URGENTE (' + days + 'g)' : 'Valido (' + days + ' giorni)');
-          htmlOut += '<table>'
+          htmlOut += '<table class="tool-kv">'
             + '<tr><th>Subject</th><td><code>' + esc(c.subject) + '</code></td></tr>'
             + '<tr><th>Issuer</th><td><code>' + esc(c.issuer) + '</code></td></tr>'
             + '<tr><th>Validità</th><td>' + esc(c.notBefore ? c.notBefore.toISOString().slice(0, 10) : 'n/d') + ' -> ' + esc(c.notAfter ? c.notAfter.toISOString().slice(0, 10) : 'n/d') + ' (<b>' + esc(st) + '</b>)</td></tr>'
@@ -257,15 +278,21 @@
         htmlOut += '<p>SHA-256 DER: <code style="word-break:break-all">' + esc(fp) + '</code></p>';
       }
     }
-    out.innerHTML = htmlOut;
+    var shareH = 'q=' + encodeURIComponent(inp.value.trim());
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = htmlOut + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
   }
   inp.addEventListener('input', run);
+  document.getElementById('pem-sample').addEventListener('click', function () { inp.value = SAMPLE_PEM; run(); });
+  if (location.hash.indexOf('#q=') === 0) {
+    try { inp.value = decodeURIComponent(location.hash.slice(3)); run(); } catch (_) {}
+  }
 })();
 </script>
 <script src="../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../palette.js?v=c13a57c1" defer></script>
+<script src="../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:tools/decoder-certificato-pem/index.html | fp:fe9542e2588f4c05 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:tools/decoder-certificato-pem/index.html | fp:27521a79373d4cb3 | https://chat.fabriziosalmi.com/ -->

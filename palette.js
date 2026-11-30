@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:ac671fedc6e9bdc4 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:99ff4a00664bc651 */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -515,20 +515,41 @@
       return;
     }
     const toolCopy = e.target.closest('.tool-copy-btn');
-    if (toolCopy) {
+    if (toolCopy && !toolCopy.classList.contains('tool-pdf-btn') && !toolCopy.classList.contains('tool-typ-btn')) {
       const out = document.getElementById('tool-out');
       if (out && navigator.clipboard) {
         const clone = out.cloneNode(true);
         clone.querySelectorAll('.tool-out-actions').forEach(el => el.remove());
         const txt = (clone.innerText || clone.textContent || '').trim();
         if (txt) {
+          const isEn = (document.documentElement.lang || '').startsWith('en');
           navigator.clipboard.writeText(txt).then(() => {
             if (navigator.vibrate) navigator.vibrate(12);
             toolCopy.classList.add('copied');
-            toolCopy.textContent = '✓ Copiato';
-            setTimeout(() => { toolCopy.classList.remove('copied'); toolCopy.textContent = 'Copia risultato'; }, 1400);
+            toolCopy.textContent = isEn ? 'Copied' : 'Copiato';
+            setTimeout(() => { toolCopy.classList.remove('copied'); toolCopy.textContent = isEn ? 'Copy result' : 'Copia risultato'; }, 1400);
           });
         }
+      }
+      return;
+    }
+    const toolShare = e.target.closest('.tool-share-btn');
+    if (toolShare) {
+      const customHash = toolShare.getAttribute('data-share-hash');
+      const inp = document.getElementById('tool-in');
+      if (customHash) {
+        try { history.replaceState(null, '', '#' + customHash); } catch (_) { location.hash = customHash; }
+      } else if (inp && inp.value.trim()) {
+        const h = '#q=' + encodeURIComponent(inp.value.trim());
+        try { history.replaceState(null, '', h); } catch (_) { location.hash = h; }
+      }
+      const isEn = (document.documentElement.lang || '').startsWith('en');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(window.location.href).then(() => {
+          toolShare.classList.add('copied');
+          toolShare.textContent = isEn ? 'Link copied' : 'Link copiato';
+          setTimeout(() => { toolShare.classList.remove('copied'); toolShare.textContent = isEn ? 'Share link' : 'Condividi link'; }, 1400);
+        });
       }
     }
   });
@@ -562,4 +583,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:ac671fedc6e9bdc4 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:99ff4a00664bc651 | https://chat.fabriziosalmi.com/ */
