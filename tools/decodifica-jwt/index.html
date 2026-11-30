@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/decodifica-jwt/index.html | fp:bc452628f45711f1 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/decodifica-jwt/index.html | fp:71e9ac9fb71a9b76 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-CXaGewTQohg8P2mDBj0PdTezx2BuFtRsKnRUpidtCUI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-XjyEPe6wNmoYpRNiT8YqOay91VcxbYNPasWQ2SrjST8='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../style.css?v=5c6dcb84">
+<link rel="stylesheet" href="../../style.css?v=8ba5495d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -90,7 +90,7 @@
 <p class="intro">Header e payload di un JSON Web Token, decodificati in locale: il token non lascia mai il tuo browser. Tutto gira in locale: <b>nessun dato lascia il browser</b>.</p>
 <div class="tool-box">
   <input id="tool-in" type="text" placeholder="eyJhbGciOi..." autocomplete="off" spellcheck="false" aria-label="Input dello strumento">
-  <div class="tool-ex"><button type="button" class="ex" data-v="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c">eyJhbGciOiJIUzI1NiIsInR5c…</button></div>
+  <div class="tool-ex"><button type="button" class="ex" data-v="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c" title="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c">eyJhbGciOiJIUzI1NiIsInR5c…</button></div>
   <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Il risultato appare qui, calcolato in locale: digita o tocca un esempio.</p></div>
 </div>
 <div class="related"><h2>Guide correlate</h2><ul><li><a href="../../q/oauth2-proxy-autenticazione-davanti-ai-servizi/">Come si mette un&#x27;autenticazione moderna davanti a un servizio (OAuth2-Proxy, Authelia)?</a></li><li><a href="../../q/vulnerabilita-nei-redirect-oauth/">Come i redirect mal validati in OAuth permettono il furto di token?</a></li><li><a href="../../q/come-gestire-i-secrets/">Come si gestiscono i secrets (e perché mai in git)?</a></li></ul></div>
@@ -140,6 +140,77 @@ function miniMd(md) {
   }
   return out;
 }
+function verdictTone(md) {
+  if (/CRITIC|DANGEROUS|non valid[ao]|EOL|Voto:\s*\*\*[DF]|Grade:\s*\*\*[DF]|SCADUT|EXPIRED|bloccata per sicurezza|ReDoS/i.test(md)) return 'v-crit';
+  if (/ATTENZIONE|WARN|RISKY|BUONO|Voto:\s*\*\*[BC]|Grade:\s*\*\*[BC]|Stretto|Tight|parziale/i.test(md)) return 'v-warn';
+  if (/\bSAFE\b|\bFORTE\b|\bSTRONG\b|\bVALID\b|ENFORCE OK|Voto:\s*\*\*A\+?|Grade:\s*\*\*A\+?|Esito:\s*\*\*OK|Result:\s*\*\*OK|valido|Valid/i.test(md)) return 'v-ok';
+  return 'v-info';
+}
+function inlineFmt(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+function renderToolCard(md) {
+  var blocks = String(md).split(/```(?:\w*)\n([\s\S]*?)```/g);
+  var lines = blocks[0].split(/\r?\n/);
+  var first = '';
+  var startIdx = 0;
+  for (var i = 0; i < lines.length; i++) {
+    if (lines[i].trim()) { first = lines[i].trim(); startIdx = i + 1; break; }
+  }
+  var tone = verdictTone(md);
+  var html = first ? '<div class="tool-verdict ' + tone + '"><span>' + inlineFmt(first) + '</span></div>' : '';
+  var kvRows = [], listItems = [], prose = [];
+  function flushKv() {
+    if (!kvRows.length) return;
+    html += '<table class="tool-kv"><tbody>' + kvRows.join('') + '</tbody></table>';
+    kvRows = [];
+  }
+  function flushList() {
+    if (!listItems.length) return;
+    html += '<ul>' + listItems.join('') + '</ul>';
+    listItems = [];
+  }
+  function flushProse() {
+    if (!prose.length) return;
+    html += '<p>' + prose.join('<br>') + '</p>';
+    prose = [];
+  }
+  function parseTextChunk(txt) {
+    var ls = txt.split(/\r?\n/);
+    for (var j = 0; j < ls.length; j++) {
+      var ln = ls[j].trim();
+      if (!ln) { flushKv(); flushList(); flushProse(); continue; }
+      var kv = ln.match(/^-\s+\*\*([^*]+)\*\*:\s*(.+)$/) || ln.match(/^-\s+([^:]{2,42}):\s+(.+)$/);
+      if (kv) {
+        flushList(); flushProse();
+        kvRows.push('<tr><th>' + inlineFmt(kv[1].replace(/:$/, '')) + '</th><td>' + inlineFmt(kv[2]) + '</td></tr>');
+        continue;
+      }
+      if (ln.indexOf('- ') === 0) {
+        flushKv(); flushProse();
+        listItems.push('<li>' + inlineFmt(ln.slice(2)) + '</li>');
+        continue;
+      }
+      flushKv(); flushList();
+      if (/^\*\*[^*]+:\*\*$/.test(ln)) {
+        flushProse();
+        html += '<div class="tool-sec-title">' + inlineFmt(ln.slice(2, -2).replace(/:$/, '')) + '</div>';
+      } else {
+        prose.push(inlineFmt(ln));
+      }
+    }
+    flushKv(); flushList(); flushProse();
+  }
+  parseTextChunk(lines.slice(startIdx).join('\n'));
+  for (var b = 1; b < blocks.length; b += 2) {
+    var codeEsc = blocks[b].replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    html += '<pre><code>' + codeEsc + '</code></pre>';
+    if (b + 1 < blocks.length && blocks[b + 1].trim()) parseTextChunk(blocks[b + 1]);
+  }
+  return html;
+}
 
 (function () {
   var input = document.getElementById('tool-in');
@@ -161,19 +232,23 @@ function miniMd(md) {
       else if (FN === 'bash_safety') { var q = /^(?:bash\s+(?:check|audit|scan)|(?:check|audit)\s+bash)\s+/i.test(v) ? v : ('bash check ' + v); var hb = FabTools.detect(q); md = hb && hb.answer; }
     } catch (e) { md = null; }
     out.innerHTML = md
-      ? miniMd(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button></div>'
+      ? renderToolCard(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn">Condividi link</button></div>'
       : '<p style="color:var(--text-dim)">Input non riconosciuto: prova uno degli esempi qui sopra.</p>';
+    if (md) { try { history.replaceState(null, '', '#q=' + encodeURIComponent(v)); } catch (_) {} }
   }
   input.addEventListener('input', run);
   document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
     b.addEventListener('click', function () { input.value = b.getAttribute('data-v'); run(); input.focus(); });
   });
+  if (location.hash.indexOf('#q=') === 0) {
+    try { input.value = decodeURIComponent(location.hash.slice(3)); run(); } catch (_) {}
+  }
 })();
 </script>
 <script src="../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../palette.js?v=c13a57c1" defer></script>
+<script src="../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:tools/decodifica-jwt/index.html | fp:bc452628f45711f1 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:tools/decodifica-jwt/index.html | fp:71e9ac9fb71a9b76 | https://chat.fabriziosalmi.com/ -->

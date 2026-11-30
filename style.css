@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:3039b2681fd9e69c */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:f1f69a7630f50e0a */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -2749,11 +2749,14 @@ button.cmdk-item {
   color: var(--accent);
 }
 .tool-out-actions {
-  margin-top: 10px;
+  margin-top: 12px;
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   justify-content: flex-end;
 }
-.tool-copy-btn {
+.tool-copy-btn,
+.tool-share-btn {
   padding: 5px 11px;
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -2763,14 +2766,59 @@ button.cmdk-item {
   cursor: pointer;
   transition: border-color var(--t), color var(--t), background var(--t);
 }
-.tool-copy-btn:hover {
+.tool-copy-btn:hover,
+.tool-share-btn:hover {
   border-color: var(--accent);
   color: var(--text);
   background: var(--bg-raised);
 }
-.tool-copy-btn.copied {
+.tool-copy-btn.copied,
+.tool-share-btn.copied {
   border-color: var(--accent);
   color: var(--accent);
+}
+.tool-verdict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  background: var(--bg-soft);
+  font: 600 14px/1.35 var(--font-sans);
+}
+.tool-verdict.v-ok { border-left-color: #22c55e; }
+.tool-verdict.v-warn { border-left-color: #eab308; }
+.tool-verdict.v-crit { border-left-color: #ef4444; }
+.tool-verdict.v-info { border-left-color: var(--accent); }
+.tool-kv {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+}
+.tool-kv th {
+  width: 34%;
+  color: var(--text-dim);
+  font-weight: 500;
+  vertical-align: top;
+}
+.tool-kv th,
+.tool-kv td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tool-sec-title {
+  margin: 12px 0 6px;
+  font: 600 13px/1.3 var(--font-sans);
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: .04em;
 }
 
 /* ---------- Editorial link affordance on static pages (incl. E-Ink) ---------- */
@@ -3201,4 +3249,4 @@ body.is-empty #export-chat-pdf {
   .cmd-card { page-break-inside: avoid; }
 }
 
-/* @fabgpt-provenance-end | file:style.css | fp:3039b2681fd9e69c | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:style.css | fp:f1f69a7630f50e0a | https://chat.fabriziosalmi.com/ */

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/calcolatore-rinnovo-47-giorni/index.html | fp:8770566df1eba57c -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/calcolatore-rinnovo-47-giorni/index.html | fp:75d1d4c49d1c5dbd -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-JT7YeHB3PdDxscCeopFqKBviOfiOlViuz5Mag4BvHLo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-wE7cJK+AkhbIH+Uhed8iDSGHj5jYc3FKOkinYLF8YKE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../../style.css?v=5c6dcb84">
+<link rel="stylesheet" href="../../../style.css?v=8ba5495d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -150,16 +150,29 @@
     var ariStart = new Date(notAfter.getTime() - Math.max(7, Math.round(Math.max(1, daysLeft) / 3)) * 86400000);
     var capNow = maxCapOn(now.getTime());
     var capAtExp = maxCapOn(notAfter.getTime());
-    var cls = daysLeft <= 0 ? 'dns-diff' : (daysLeft <= lead ? 'dns-diff' : 'dns-ok');
-    out.innerHTML = '<p class="' + cls + '"><b>' + (daysLeft <= 0 ? 'Certificato SCADUTO (' + daysLeft + ' giorni)' : 'Giorni rimanenti: ' + daysLeft) + '</b> · Rinnova entro il <b>' + renewBy.toISOString().slice(0, 10) + '</b></p>'
-      + '<table>'
+    var tone = daysLeft <= 0 ? 'v-crit' : (daysLeft <= lead ? 'v-warn' : 'v-ok');
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ d: dEl.value, l: lead }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = '<div class="tool-verdict ' + tone + '"><span><b>' + (daysLeft <= 0 ? 'Certificate EXPIRED (' + daysLeft + ' giorni)' : 'Days remaining: ' + daysLeft) + '</b> · Renew by <b>' + renewBy.toISOString().slice(0, 10) + '</b></span></div>'
+      + '<table class="tool-kv">'
       + '<tr><th>Scadenza (notAfter)</th><td><code>' + dEl.value + '</code></td></tr>'
       + '<tr><th>Rinnova entro (anticipo ' + lead + 'g)</th><td><code>' + renewBy.toISOString().slice(0, 10) + '</code></td></tr>'
       + '<tr><th>Finestra tipica ACME / ARI (1/3)</th><td><code>' + ariStart.toISOString().slice(0, 10) + '</code></td></tr>'
       + '<tr><th>Cap SC-081v3 oggi / a scadenza</th><td><code>' + capNow + ' giorni</code> oggi · <code>' + capAtExp + ' giorni</code> alla scadenza</td></tr>'
       + '</table>'
-      + '<p>Con il cap a <b>47 giorni</b> il rinnovo manuale non scala: usa ACME automatizzato con supporto ARI (es. CertMate o certbot systemd timer).</p>';
+      + '<p>Con il cap a <b>47 giorni</b> il rinnovo manuale non scala: usa ACME automatizzato con supporto ARI (es. CertMate o certbot systemd timer).</p>'
+      + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copy result</button><button type="button" class="tool-share-btn" data-share-hash="' + shareH + '">Share link</button></div>';
   }
+  dEl.addEventListener('input', run);
+  lEl.addEventListener('input', run);
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.d) dEl.value = st.d;
+      if (st.l) lEl.value = st.l;
+    } catch (_) {}
+  }
+  run();
   dEl.addEventListener('input', run);
   lEl.addEventListener('input', run);
   run();
@@ -168,7 +181,7 @@
 <script src="../../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../../">Chat</a><a href="../../../percorsi/">Percorsi</a><a href="../../../comandi/">Comandi</a><a href="../../../tools/">Tools</a><a href="../../../diagnostica/">Diagnostica</a><a href="../../../porta/">Porte</a><a href="../../../q/">Domande</a><a href="../../../widget/">Widget</a><a href="../../../trasparenza/">Trasparenza</a><a href="../../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../../palette.js?v=c13a57c1" defer></script>
+<script src="../../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/calcolatore-rinnovo-47-giorni/index.html | fp:8770566df1eba57c | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/calcolatore-rinnovo-47-giorni/index.html | fp:75d1d4c49d1c5dbd | https://chat.fabriziosalmi.com/ -->

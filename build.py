@@ -903,6 +903,77 @@ function miniMd(md) {
   }
   return out;
 }
+function verdictTone(md) {
+  if (/CRITIC|DANGEROUS|non valid[ao]|EOL|Voto:\\s*\\*\\*[DF]|Grade:\\s*\\*\\*[DF]|SCADUT|EXPIRED|bloccata per sicurezza|ReDoS/i.test(md)) return 'v-crit';
+  if (/ATTENZIONE|WARN|RISKY|BUONO|Voto:\\s*\\*\\*[BC]|Grade:\\s*\\*\\*[BC]|Stretto|Tight|parziale/i.test(md)) return 'v-warn';
+  if (/\\bSAFE\\b|\\bFORTE\\b|\\bSTRONG\\b|\\bVALID\\b|ENFORCE OK|Voto:\\s*\\*\\*A\\+?|Grade:\\s*\\*\\*A\\+?|Esito:\\s*\\*\\*OK|Result:\\s*\\*\\*OK|valido|Valid/i.test(md)) return 'v-ok';
+  return 'v-info';
+}
+function inlineFmt(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\\*\\*([^*]+)\\*\\*/g, '<b>$1</b>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+function renderToolCard(md) {
+  var blocks = String(md).split(/```(?:\\w*)\\n([\\s\\S]*?)```/g);
+  var lines = blocks[0].split(/\\r?\\n/);
+  var first = '';
+  var startIdx = 0;
+  for (var i = 0; i < lines.length; i++) {
+    if (lines[i].trim()) { first = lines[i].trim(); startIdx = i + 1; break; }
+  }
+  var tone = verdictTone(md);
+  var html = first ? '<div class="tool-verdict ' + tone + '"><span>' + inlineFmt(first) + '</span></div>' : '';
+  var kvRows = [], listItems = [], prose = [];
+  function flushKv() {
+    if (!kvRows.length) return;
+    html += '<table class="tool-kv"><tbody>' + kvRows.join('') + '</tbody></table>';
+    kvRows = [];
+  }
+  function flushList() {
+    if (!listItems.length) return;
+    html += '<ul>' + listItems.join('') + '</ul>';
+    listItems = [];
+  }
+  function flushProse() {
+    if (!prose.length) return;
+    html += '<p>' + prose.join('<br>') + '</p>';
+    prose = [];
+  }
+  function parseTextChunk(txt) {
+    var ls = txt.split(/\\r?\\n/);
+    for (var j = 0; j < ls.length; j++) {
+      var ln = ls[j].trim();
+      if (!ln) { flushKv(); flushList(); flushProse(); continue; }
+      var kv = ln.match(/^-\\s+\\*\\*([^*]+)\\*\\*:\\s*(.+)$/) || ln.match(/^-\\s+([^:]{2,42}):\\s+(.+)$/);
+      if (kv) {
+        flushList(); flushProse();
+        kvRows.push('<tr><th>' + inlineFmt(kv[1].replace(/:$/, '')) + '</th><td>' + inlineFmt(kv[2]) + '</td></tr>');
+        continue;
+      }
+      if (ln.indexOf('- ') === 0) {
+        flushKv(); flushProse();
+        listItems.push('<li>' + inlineFmt(ln.slice(2)) + '</li>');
+        continue;
+      }
+      flushKv(); flushList();
+      if (/^\\*\\*[^*]+:\\*\\*$/.test(ln)) {
+        flushProse();
+        html += '<div class="tool-sec-title">' + inlineFmt(ln.slice(2, -2).replace(/:$/, '')) + '</div>';
+      } else {
+        prose.push(inlineFmt(ln));
+      }
+    }
+    flushKv(); flushList(); flushProse();
+  }
+  parseTextChunk(lines.slice(startIdx).join('\\n'));
+  for (var b = 1; b < blocks.length; b += 2) {
+    var codeEsc = blocks[b].replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    html += '<pre><code>' + codeEsc + '</code></pre>';
+    if (b + 1 < blocks.length && blocks[b + 1].trim()) parseTextChunk(blocks[b + 1]);
+  }
+  return html;
+}
 """
 
 TOOLS = [
@@ -959,6 +1030,7 @@ TOOLS = [
     </select>
     <button id="dns-go" class="ask" style="margin:0">Interroga</button>
   </div>
+  <div class="tool-ex"><button type="button" class="ex" data-d="example.com" data-t="A">example.com (A)</button><button type="button" class="ex" data-d="example.com" data-t="TXT">example.com (TXT)</button><button type="button" class="ex" data-d="cloudflare.com" data-t="MX">cloudflare.com (MX)</button></div>
   <p class="tool-privacy">Le query partono dal <b>tuo browser</b> verso <code>cloudflare-dns.com</code> e <code>dns.google</code> in DNS-over-HTTPS: questo sito non vede né registra nulla.</p>
   <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Record, TTL e confronto tra i due resolver appaiono qui.</p></div>
 </div>""",
@@ -1001,15 +1073,33 @@ TOOLS = [
       var res = await Promise.all([ask('Cloudflare', name, type), ask('Google', name, type)]);
       var same = values(res[0], type) === values(res[1], type);
       var badge = same
-        ? '<p class="dns-ok">I due resolver rispondono allo stesso modo.</p>'
-        : '<p class="dns-diff">Risposte diverse: propagazione in corso, oppure split DNS / geo-DNS.</p>';
-      out.innerHTML = badge + block('Cloudflare (1.1.1.1)', res[0]) + block('Google (8.8.8.8)', res[1]);
+        ? '<div class="tool-verdict v-ok"><span>I due resolver rispondono allo stesso modo.</span></div>'
+        : '<div class="tool-verdict v-warn"><span>Risposte diverse: propagazione in corso, oppure split DNS / geo-DNS.</span></div>';
+      var shareH = 'q=' + encodeURIComponent(name + '|' + type);
+      try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+      out.innerHTML = badge + block('Cloudflare (1.1.1.1)', res[0]) + block('Google (8.8.8.8)', res[1]) +
+        '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
     } catch (e) {
       out.innerHTML = '<p>Impossibile interrogare i resolver (' + esc(e.message) + '). Sei offline, o un firewall blocca il DoH.</p>';
     }
   }
   document.getElementById('dns-go').addEventListener('click', run);
   nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+  document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
+    b.addEventListener('click', function () {
+      nameEl.value = b.getAttribute('data-d');
+      document.getElementById('dns-type').value = b.getAttribute('data-t');
+      run();
+    });
+  });
+  if (location.hash.indexOf('#q=') === 0) {
+    try {
+      var pts = decodeURIComponent(location.hash.slice(3)).split('|');
+      if (pts[0]) nameEl.value = pts[0];
+      if (pts[1]) document.getElementById('dns-type').value = pts[1];
+      if (pts[0]) run();
+    } catch (_) {}
+  }
 })();""",
     },
     {
@@ -1022,6 +1112,7 @@ TOOLS = [
     <input id="pw-in" type="password" placeholder="La password da verificare" autocomplete="off" style="flex:1;min-width:200px" aria-label="Password da verificare">
     <button id="pw-go" class="ask" style="margin:0">Verifica</button>
   </div>
+  <div class="tool-ex"><button type="button" class="ex" data-v="password123">Prova esempio (password123)</button></div>
   <p class="tool-privacy">Come funziona (k-anonymity): il browser calcola l'hash SHA-1 in locale e invia a <code>api.pwnedpasswords.com</code> <b>solo i primi 5 caratteri</b> dell'hash. La risposta contiene centinaia di suffissi e il confronto avviene qui: né la password né il suo hash completo lasciano mai il tuo computer.</p>
   <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Il verdetto appare qui: la password non lascia mai questo browser.</p></div>
 </div>""",
@@ -1050,11 +1141,11 @@ TOOLS = [
         return false;
       });
       if (count > 0) {
-        out.innerHTML = '<p class="dns-diff"><b>Compromessa</b>: questa password compare <b>' + count.toLocaleString('it-IT') +
-          '</b> volte nei data breach noti. Va cambiata OVUNQUE tu la usi, subito; e mai più riusata.</p>' +
-          '<p>Il passo giusto: una password unica per servizio dentro un password manager, e MFA dove possibile.</p>';
+        out.innerHTML = '<div class="tool-verdict v-crit"><span><b>Compromessa:</b> compare <b>' + count.toLocaleString('it-IT') +
+          '</b> volte nei data breach noti.</span></div>' +
+          '<p>Va cambiata OVUNQUE tu la usi, subito, e mai più riusata. Usa una password unica per servizio dentro un password manager, e MFA dove possibile.</p>';
       } else {
-        out.innerHTML = '<p class="dns-ok">Non presente nei breach noti a Have I Been Pwned.</p>' +
+        out.innerHTML = '<div class="tool-verdict v-ok"><span>Non presente nei breach noti a Have I Been Pwned.</span></div>' +
           '<p>Non significa "sicura per sempre": significa solo che non è ancora in una lista pubblica. Le regole non cambiano: unica per servizio, lunga, in un password manager.</p>';
       }
     } catch (e) {
@@ -1063,6 +1154,9 @@ TOOLS = [
   }
   document.getElementById('pw-go').addEventListener('click', run);
   inEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+  document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
+    b.addEventListener('click', function () { inEl.value = b.getAttribute('data-v'); run(); });
+  });
 })();""",
     },
     {
@@ -1112,8 +1206,11 @@ TOOLS = [
     var safe80 = usableTiB * 0.80;
     var arcGb = Math.max(2, Math.min(16, Math.round(ram * 0.10 * 10) / 10));
     var arcBytes = Math.round(arcGb * 1024 * 1024 * 1024);
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ n: n, tb: tb, r: mode, ram: ram }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
     out.innerHTML =
-      '<table>' +
+      '<div class="tool-verdict ' + (mode === 'stripe' ? 'v-warn' : 'v-ok') + '"><span>ZFS ' + mode.toUpperCase() + ': <b>' + usableTiB.toFixed(2) + ' TiB</b> usabili (' + tol + ')</span></div>' +
+      '<table class="tool-kv">' +
       '<tr><th>Capacita grezza (raw)</th><td><b>' + rawTb.toFixed(2) + ' TB</b></td></tr>' +
       '<tr><th>Capacita usabile stimata (TiB, dopo slop OpenZFS 1/32 cap 128 GiB)</th><td><b>' + usableTiB.toFixed(2) + ' TiB</b></td></tr>' +
       '<tr><th>Soglia consigliata 80% (performance ZFS)</th><td><b>' + safe80.toFixed(2) + ' TiB</b></td></tr>' +
@@ -1121,9 +1218,19 @@ TOOLS = [
       '<tr><th>ARC max suggerito su Proxmox 8.1+ (' + ram + ' GB RAM, 10% cap 16 GiB)</th><td><b>' + arcGb + ' GiB</b></td></tr>' +
       '</table>' +
       '<p style="margin:12px 0 6px;font-size:13px;color:var(--text-dim)">Snippet pronto per <code>/etc/modprobe.d/zfs.conf</code>:</p>' +
-      '<pre><code>options zfs zfs_arc_max=' + arcBytes + '</code></pre>';
+      '<pre><code>options zfs zfs_arc_max=' + arcBytes + '</code></pre>' +
+      '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + shareH + '">Condividi link</button></div>';
   }
   [nEl, tbEl, raidEl, ramEl].forEach(function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.n) nEl.value = st.n;
+      if (st.tb) tbEl.value = st.tb;
+      if (st.r) raidEl.value = st.r;
+      if (st.ram) ramEl.value = st.ram;
+    } catch (_) {}
+  }
   calc();
 })();""",
     },
@@ -1157,14 +1264,18 @@ TOOLS = [
     var totalGb = weightsGb + kvGb + overheadGb;
     var macMin = totalGb <= 10.5 ? 'Mac 16 GB (con margine OS)' : totalGb <= 22 ? 'Mac 32 GB' : totalGb <= 48 ? 'Mac 64 GB' : totalGb <= 96 ? 'Mac 128 GB' : 'Cluster / Mac Studio 192+ GB';
     var gpuMin = totalGb <= 7.5 ? 'GPU 8 GB VRAM' : totalGb <= 11.5 ? 'GPU 12 GB VRAM' : totalGb <= 15.5 ? 'GPU 16 GB VRAM' : totalGb <= 23.5 ? 'GPU 24 GB (RTX 3090/4090)' : totalGb <= 47 ? '2x 24 GB o 48 GB VRAM' : 'Multi-GPU 80+ GB VRAM';
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ b: b, q: qEl.value, c: ctx }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
     out.innerHTML =
-      '<table>' +
+      '<div class="tool-verdict v-info"><span>VRAM stimata: <b>' + totalGb.toFixed(1) + ' GB</b> (' + b + 'B · ' + (ctx / 1024) + 'K)</span></div>' +
+      '<table class="tool-kv">' +
       '<tr><th>Peso modello stimato</th><td><b>' + weightsGb.toFixed(1) + ' GB</b></td></tr>' +
       '<tr><th>KV cache (' + (ctx / 1024) + 'K ctx) + overhead</th><td><b>' + (kvGb + overheadGb).toFixed(1) + ' GB</b></td></tr>' +
       '<tr><th>Memoria totale richiesta</th><td><b style="color:var(--accent)">' + totalGb.toFixed(1) + ' GB</b></td></tr>' +
       '<tr><th>Apple Silicon consigliato</th><td>' + macMin + '</td></tr>' +
       '<tr><th>GPU NVIDIA consigliata</th><td>' + gpuMin + '</td></tr>' +
-      '</table>';
+      '</table>' +
+      '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + shareH + '">Condividi link</button></div>';
   }
   [bEl, qEl, cEl].forEach(function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
   document.querySelectorAll('.tool-ex .ex').forEach(function (btn) {
@@ -1175,6 +1286,14 @@ TOOLS = [
       calc();
     });
   });
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.b) bEl.value = st.b;
+      if (st.q) qEl.value = st.q;
+      if (st.c) cEl.value = st.c;
+    } catch (_) {}
+  }
   calc();
 })();""",
     },
@@ -1218,16 +1337,23 @@ TOOLS = [
     if (!/cap_drop/i.test(txt)) add('BASSO', 5, 'Manca cap_drop: [ALL]', 'Rimuovi tutte le capabilities di default con cap_drop: [ALL] e aggiungi solo quelle strettamente necessarie.');
     if (!/read_only\\s*:\\s*true/i.test(txt)) add('INFO', 3, 'Filesystem root scrivibile', 'Valuta read_only: true con tmpfs su /tmp per bloccare modifiche runtime.');
     if (!/(^\\s*mem_limit\\s*:|limits\\s*:\\s*(?:\\n\\s+[^\\n]*)*?\\n\\s+memory\\s*:)/im.test(txt)) add('INFO', 2, 'Nessun limite di memoria dichiarato', 'Imposta mem_limit o deploy.resources.limits.memory per evitare OOM sull\\'host.');
-    var cls = score >= 80 ? 'dns-ok' : 'dns-diff';
+    var tone = score >= 85 ? 'v-ok' : score >= 60 ? 'v-warn' : 'v-crit';
     var rows = findings.length
-      ? '<table><tr><th>Livello</th><th>Controllo</th><th>Fix consigliato</th></tr>' + findings.map(function (f) {
+      ? '<table class="tool-kv"><tr><th>Livello</th><th>Controllo</th><th>Fix consigliato</th></tr>' + findings.map(function (f) {
           return '<tr><td><b>' + esc(f.sev) + '</b></td><td>' + esc(f.title) + '</td><td>' + esc(f.fix) + '</td></tr>';
         }).join('') + '</table>'
-      : '<p class="dns-ok">Nessun problema rilevato sui 9 controlli di sicurezza.</p>';
-    out.innerHTML = '<p class="' + cls + '">Punteggio sicurezza Compose: <b>' + score + '/100</b> (' + findings.length + ' rilievi)</p>' + rows;
+      : '<div class="tool-verdict v-ok"><span>Nessun problema rilevato sui 9 controlli di sicurezza.</span></div>';
+    var shareH = 'q=' + encodeURIComponent(rawTxt);
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = '<div class="tool-verdict ' + tone + '"><span>Punteggio sicurezza Compose: <b>' + score + '/100</b> (' + findings.length + ' rilievi)</span></div>' +
+      (findings.length ? rows : '') +
+      '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
   }
   inp.addEventListener('input', audit);
   sampleBtn.addEventListener('click', function () { inp.value = SAMPLE; audit(); });
+  if (location.hash.indexOf('#q=') === 0) {
+    try { inp.value = decodeURIComponent(location.hash.slice(3)); audit(); } catch (_) {}
+  }
 })();""",
     },
     {
@@ -1237,6 +1363,7 @@ TOOLS = [
         "related": ["cos-e-certmate-gestione-certificati-tls", "certmate-certificati-47-giorni-e-ari", "certificato-tls-scaduto-cosa-fare", "certificato-wildcard-e-san"],
         "custom_html": """<div class="tool-box">
   <textarea id="pem-in" rows="8" placeholder="Incolla qui uno o più blocchi PEM (BEGIN CERTIFICATE ... END CERTIFICATE)" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)" aria-label="Certificato PEM"></textarea>
+  <div class="tool-ex"><button type="button" class="ex" id="pem-sample">Carica certificato di esempio</button></div>
   <p class="tool-privacy">Parsing ASN.1 DER + Web Crypto SHA-256 eseguiti <b>100% nel tuo browser</b>: nessun certificato o chiave lascia il dispositivo.</p>
   <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p></div>
 </div>""",
@@ -1347,11 +1474,31 @@ TOOLS = [
     var buf = await crypto.subtle.digest('SHA-256', der);
     return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0').toUpperCase(); }).join(':');
   }
+  var SAMPLE_PEM = D5 + "BEGIN CERTIFICATE" + D5 + "\\n" +
+    "MIIDZTCCAk2gAwIBAgIUH5w24+lpDah0CZOvIsoPXOcHsG0wDQYJKoZIhvcNAQEL\\n" +
+    "BQAwPDEUMBIGA1UEAwwLZXhhbXBsZS5jb20xFzAVBgNVBAoMDkZhYkdQVCBFeGFt\\n" +
+    "cGxlMQswCQYDVQQGEwJJVDAeFw0yNjExMzAxMDE3MjhaFw0yNzExMzAxMDE3Mjha\\n" +
+    "MDwxFDASBgNVBAMMC2V4YW1wbGUuY29tMRcwFQYDVQQKDA5GYWJHUFQgRXhhbXBs\\n" +
+    "ZTELMAkGA1UEBhMCSVQwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCb\\n" +
+    "bhqQBEoj0jnV5km2VFqI/4j8u3THRDDMDkeLUfjSCas+22pHcTpgJU1ALYfu4dup\\n" +
+    "o8fHTFQNjuFHicbWnrCFEeI2OjynfzYs76flicLrwRTJbp17kX+Rd9Ft2HPpxnL9\\n" +
+    "3b0EX9SjLsnNLZFMuQ9J1izMPZGIKkWVmggrJ590PPMaQmcJ4axZ+ALD5zoqL5cZ\\n" +
+    "V/pdE11vl22a4vx4MmlLx27Hj3M9Hu0H8sltisHr3Xyw1+kT74wU2h8bLehIt5TK\\n" +
+    "kecs28m9Otvlj9OrvF0aAGbRYuy05eyrdafXhLnvOo9PdxahZ6dty8OUxAQmGeYd\\n" +
+    "B0oGRUTJdp4pbvQ6PBsXAgMBAAGjXzBdMB0GA1UdDgQWBBQVfr0n27PuY5LfbfdW\\n" +
+    "1kRiIG9UsTAPBgNVHRMBAf8EBTADAQH/MCsGA1UdEQQkMCKCC2V4YW1wbGUuY29t\\n" +
+    "gg0qLmV4YW1wbGUuY29thwRduNgiMA0GCSqGSIb3DQEBCwUAA4IBAQAtx24541M2\\n" +
+    "1u/cyii6rmj3fBfCN4BfNPoM1O7q60fq03/lj2WWUQ+FagD2K7XM6itPFf2vfLB7\\n" +
+    "f7HykB2suPRgD5HE0PoKIGUkf7gFHHraRhCiSch0CuCDBIuH9QgKt2aCVf5a4O56\\n" +
+    "N0DmjXGt643FL8aivz3eqYL/eCjC3JcRA4vcF6QEty0sTz8GEWV250VRC7ce+NEH\\n" +
+    "cSCCaxri9HuTaMQq3cN7i63tME/4xtgwycEqgB4ysGH7p1bDc/WAhJLsYzcgyLNb\\n" +
+    "3mzUMEDNh5z2s+fLVSTrF7WhXmzDsXA+4LqbZZivcfOBBJENRJgEWyksrZs70shH\\n" +
+    "siws00fBirAu\\n" + D5 + "END CERTIFICATE" + D5;
   async function run() {
     var res = validatePem(inp.value);
     if (!res) { out.innerHTML = '<p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p>'; return; }
-    if (!res.ok) { out.innerHTML = '<p class="dns-diff"><b>Errore PEM:</b> ' + esc(res.error) + '</p>'; return; }
-    var htmlOut = '<p class="dns-ok"><b>Busta PEM valida:</b> ' + res.blocks.length + ' blocco/i rilevati.</p>';
+    if (!res.ok) { out.innerHTML = '<div class="tool-verdict v-crit"><span><b>Errore PEM:</b> ' + esc(res.error) + '</span></div>'; return; }
+    var htmlOut = '<div class="tool-verdict v-ok"><span><b>Busta PEM valida:</b> ' + res.blocks.length + ' blocco/i rilevati.</span></div>';
     for (var i = 0; i < res.blocks.length; i++) {
       var b = res.blocks[i];
       var fp = await sha256Hex(b.der);
@@ -1361,7 +1508,7 @@ TOOLS = [
           var c = parseCert(b.der);
           var days = c.notAfter ? Math.ceil((c.notAfter.getTime() - Date.now()) / 86400000) : null;
           var st = days === null ? 'n/d' : (days <= 0 ? 'SCADUTO (' + days + 'g)' : days <= 15 ? 'URGENTE (' + days + 'g)' : 'Valido (' + days + ' giorni)');
-          htmlOut += '<table>'
+          htmlOut += '<table class="tool-kv">'
             + '<tr><th>Subject</th><td><code>' + esc(c.subject) + '</code></td></tr>'
             + '<tr><th>Issuer</th><td><code>' + esc(c.issuer) + '</code></td></tr>'
             + '<tr><th>Validità</th><td>' + esc(c.notBefore ? c.notBefore.toISOString().slice(0, 10) : 'n/d') + ' -> ' + esc(c.notAfter ? c.notAfter.toISOString().slice(0, 10) : 'n/d') + ' (<b>' + esc(st) + '</b>)</td></tr>'
@@ -1375,9 +1522,15 @@ TOOLS = [
         htmlOut += '<p>SHA-256 DER: <code style="word-break:break-all">' + esc(fp) + '</code></p>';
       }
     }
-    out.innerHTML = htmlOut;
+    var shareH = 'q=' + encodeURIComponent(inp.value.trim());
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = htmlOut + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
   }
   inp.addEventListener('input', run);
+  document.getElementById('pem-sample').addEventListener('click', function () { inp.value = SAMPLE_PEM; run(); });
+  if (location.hash.indexOf('#q=') === 0) {
+    try { inp.value = decodeURIComponent(location.hash.slice(3)); run(); } catch (_) {}
+  }
 })();""",
     },
     {
@@ -1418,16 +1571,29 @@ TOOLS = [
     var ariStart = new Date(notAfter.getTime() - Math.max(7, Math.round(Math.max(1, daysLeft) / 3)) * 86400000);
     var capNow = maxCapOn(now.getTime());
     var capAtExp = maxCapOn(notAfter.getTime());
-    var cls = daysLeft <= 0 ? 'dns-diff' : (daysLeft <= lead ? 'dns-diff' : 'dns-ok');
-    out.innerHTML = '<p class="' + cls + '"><b>' + (daysLeft <= 0 ? 'Certificato SCADUTO (' + daysLeft + ' giorni)' : 'Giorni rimanenti: ' + daysLeft) + '</b> · Rinnova entro il <b>' + renewBy.toISOString().slice(0, 10) + '</b></p>'
-      + '<table>'
+    var tone = daysLeft <= 0 ? 'v-crit' : (daysLeft <= lead ? 'v-warn' : 'v-ok');
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ d: dEl.value, l: lead }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = '<div class="tool-verdict ' + tone + '"><span><b>' + (daysLeft <= 0 ? 'Certificato SCADUTO (' + daysLeft + ' giorni)' : 'Giorni rimanenti: ' + daysLeft) + '</b> · Rinnova entro il <b>' + renewBy.toISOString().slice(0, 10) + '</b></span></div>'
+      + '<table class="tool-kv">'
       + '<tr><th>Scadenza (notAfter)</th><td><code>' + dEl.value + '</code></td></tr>'
       + '<tr><th>Rinnova entro (anticipo ' + lead + 'g)</th><td><code>' + renewBy.toISOString().slice(0, 10) + '</code></td></tr>'
       + '<tr><th>Finestra tipica ACME / ARI (1/3)</th><td><code>' + ariStart.toISOString().slice(0, 10) + '</code></td></tr>'
       + '<tr><th>Cap SC-081v3 oggi / a scadenza</th><td><code>' + capNow + ' giorni</code> oggi · <code>' + capAtExp + ' giorni</code> alla scadenza</td></tr>'
       + '</table>'
-      + '<p>Con il cap a <b>47 giorni</b> il rinnovo manuale non scala: usa ACME automatizzato con supporto ARI (es. CertMate o certbot systemd timer).</p>';
+      + '<p>Con il cap a <b>47 giorni</b> il rinnovo manuale non scala: usa ACME automatizzato con supporto ARI (es. CertMate o certbot systemd timer).</p>'
+      + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + shareH + '">Condividi link</button></div>';
   }
+  dEl.addEventListener('input', run);
+  lEl.addEventListener('input', run);
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.d) dEl.value = st.d;
+      if (st.l) lEl.value = st.l;
+    } catch (_) {}
+  }
+  run();
   dEl.addEventListener('input', run);
   lEl.addEventListener('input', run);
   run();
@@ -1466,6 +1632,7 @@ TOOLS = [
     var sans = sEl.value.split(/[\\s,;]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
     var hosts = hEl.value.split(/[\\s,;]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
     if (!sans.length || !hosts.length) { out.innerHTML = '<p class="tool-empty">Inserisci almeno un SAN e un hostname da verificare.</p>'; return; }
+    var covCount = 0;
     var rows = hosts.map(function (h) {
       var ascii = /^[\\x00-\\x7f]*$/.test(h);
       var hit = null, reason = 'nessun SAN copre questo hostname';
@@ -1480,12 +1647,25 @@ TOOLS = [
           if (r.ok) { hit = sans[i]; reason = r.why; break; }
         }
       }
+      if (hit) covCount++;
       return '<tr><td><code>' + esc(h) + '</code></td><td><b>' + (hit ? 'COPERTO' : 'NON COPERTO') + '</b></td><td>' + esc(reason) + '</td></tr>';
     }).join('');
-    out.innerHTML = '<table><tr><th>Hostname</th><th>Esito RFC 6125</th><th>Dettaglio</th></tr>' + rows + '</table>';
+    var tone = covCount === hosts.length ? 'v-ok' : (covCount === 0 ? 'v-crit' : 'v-warn');
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ s: sEl.value, h: hEl.value }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = '<div class="tool-verdict ' + tone + '"><span>Coperti <b>' + covCount + '/' + hosts.length + '</b> hostname secondo RFC 6125</span></div>'
+      + '<table class="tool-kv"><tr><th>Hostname</th><th>Esito RFC 6125</th><th>Dettaglio</th></tr>' + rows + '</table>'
+      + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
   }
   sEl.addEventListener('input', run);
   hEl.addEventListener('input', run);
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.s) sEl.value = st.s;
+      if (st.h) hEl.value = st.h;
+    } catch (_) {}
+  }
   run();
 })();""",
     },
@@ -1541,15 +1721,16 @@ TOOLS = [
       var txtVal = b64u(await sha256(keyAuth));
       var dom = dEl.value.trim().toLowerCase().replace(/^\\*\\./, '').replace(/\\.$/, '') || 'esempio.it';
       var recName = '_acme-challenge.' + dom;
-      out.innerHTML = '<p class="dns-ok">Record DNS-01 pronto (RFC 8555):</p>'
-        + '<table>'
+      out.innerHTML = '<div class="tool-verdict v-ok"><span>Record DNS-01 pronto (RFC 8555)</span></div>'
+        + '<table class="tool-kv">'
         + '<tr><th>Nome record TXT</th><td><code>' + esc(recName) + '</code></td></tr>'
         + '<tr><th>Valore TXT</th><td><code style="word-break:break-all">' + esc(txtVal) + '</code></td></tr>'
         + '<tr><th>JWK Thumbprint (RFC 7638)</th><td><code style="word-break:break-all">' + esc(thumb) + '</code></td></tr>'
         + '</table>'
-        + '<p>Verifica propagazione da terminale: <code>dig +short TXT ' + esc(recName) + '</code></p>';
+        + '<p>Verifica propagazione da terminale: <code>dig +short TXT ' + esc(recName) + '</code></p>'
+        + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button></div>';
     } catch (e) {
-      out.innerHTML = '<p class="dns-diff"><b>Errore:</b> ' + esc(e.message) + '</p>';
+      out.innerHTML = '<div class="tool-verdict v-crit"><span><b>Errore:</b> ' + esc(e.message) + '</span></div>';
     }
   }
   gBtn.addEventListener('click', async function () {
@@ -1790,7 +1971,7 @@ def build_tools(db, entries, site) -> list:
             for r in t["related"]
         )
         examples = "".join(
-            f'<button type="button" class="ex" data-v="{html.escape(x)}">{html.escape(x if len(x) < 28 else x[:25] + "…")}</button>'
+            f'<button type="button" class="ex" data-v="{html.escape(x)}" title="{html.escape(x)}">{html.escape(x if len(x) < 28 else x[:25] + "…")}</button>'
             for x in t.get("examples", [])
         )
         jsonld = [
@@ -1858,13 +2039,17 @@ def build_tools(db, entries, site) -> list:
       else if (FN === 'bash_safety') {{ var q = /^(?:bash\\s+(?:check|audit|scan)|(?:check|audit)\\s+bash)\\s+/i.test(v) ? v : ('bash check ' + v); var hb = FabTools.detect(q); md = hb && hb.answer; }}
     }} catch (e) {{ md = null; }}
     out.innerHTML = md
-      ? miniMd(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button></div>'
+      ? renderToolCard(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn">Condividi link</button></div>'
       : '<p style="color:var(--text-dim)">Input non riconosciuto: prova uno degli esempi qui sopra.</p>';
+    if (md) {{ try {{ history.replaceState(null, '', '#q=' + encodeURIComponent(v)); }} catch (_) {{}} }}
   }}
   input.addEventListener('input', run);
   document.querySelectorAll('.tool-ex .ex').forEach(function (b) {{
     b.addEventListener('click', function () {{ input.value = b.getAttribute('data-v'); run(); input.focus(); }});
   }});
+  if (location.hash.indexOf('#q=') === 0) {{
+    try {{ input.value = decodeURIComponent(location.hash.slice(3)); run(); }} catch (_) {{}}
+  }}
 }})();
 </script>"""
         page += f"""<nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Tools</a> › <span>{html.escape(t["title"])}</span></nav>
@@ -1951,6 +2136,25 @@ def build_tools(db, entries, site) -> list:
             ("Il risultato appare qui, calcolato in locale: digita o tocca un esempio.", "Result appears here, computed locally: type or click an example."),
             ('aria-label="Input dello strumento"', 'aria-label="Tool input"'),
             ("Copia risultato", "Copy result"),
+            ("Condividi link", "Share link"),
+            ("Carica certificato di esempio", "Load sample certificate"),
+            ("Prova esempio (password123)", "Try sample (password123)"),
+            ("I due resolver rispondono allo stesso modo.", "Both resolvers return the same answer."),
+            ("Risposte diverse: propagazione in corso, oppure split DNS / geo-DNS.", "Different answers: DNS propagation in progress, or split/geo-DNS."),
+            ("Punteggio sicurezza Compose:", "Compose security score:"),
+            ("rilievi)", "findings)"),
+            ("Nessun problema rilevato sui 9 controlli di sicurezza.", "No issues found across all 9 security checks."),
+            ("Busta PEM valida:", "Valid PEM envelope:"),
+            ("blocco/i rilevati.", "block(s) found."),
+            ("Errore PEM:", "PEM error:"),
+            ("Giorni rimanenti:", "Days remaining:"),
+            ("Rinnova entro il", "Renew by"),
+            ("Certificato SCADUTO", "Certificate EXPIRED"),
+            ("Coperti", "Matched"),
+            ("hostname secondo RFC 6125", "hostnames per RFC 6125"),
+            ("Record DNS-01 pronto (RFC 8555)", "DNS-01 record ready (RFC 8555)"),
+            ("VRAM stimata:", "Estimated VRAM:"),
+            ("usabili (", "usable ("),
             ("Input non riconosciuto: prova uno degli esempi qui sopra.", "Unrecognized input: try one of the examples above."),
             # acme-dns-01
             ('placeholder="esempio.it"', 'placeholder="example.com"'),

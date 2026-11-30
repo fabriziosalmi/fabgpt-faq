@@ -961,6 +961,38 @@ try {
   })()`);
   check(rCustomPdf.hasPdf, 'Sprint 1 Custom Tool /tools/validatore-hostname-san/: auto-mounted PDF & .typ buttons', JSON.stringify(rCustomPdf));
 
+  // Interactive regression test 36: Phase B unified tool structure (.tool-verdict + .tool-kv + #q= hash restore + PEM sample + EN parity)
+  await go('/tools/calcolatore-subnet/#q=10.0.0.0%2F22', 'obsidian', 1280);
+  const rSubHash = await ev(`(() => ({
+    val: document.getElementById('tool-in')?.value,
+    verdict: !!document.querySelector('#tool-out .tool-verdict'),
+    kv: document.querySelectorAll('#tool-out .tool-kv tr').length >= 3,
+    share: !!document.querySelector('#tool-out .tool-share-btn'),
+  }))()`);
+  check(rSubHash.val === '10.0.0.0/22' && rSubHash.verdict && rSubHash.kv && rSubHash.share,
+    'Phase B Subnet: hash #q= restore + verdict banner + kv table + share button', JSON.stringify(rSubHash));
+
+  await go('/tools/decoder-certificato-pem/', 'obsidian', 1280);
+  const rPem = await ev(`(async () => {
+    document.getElementById('pem-sample')?.click();
+    await new Promise(r => setTimeout(r, 150));
+    const txt = document.getElementById('tool-out')?.innerText || '';
+    return {
+      verdictOk: !!document.querySelector('#tool-out .tool-verdict.v-ok'),
+      kv: document.querySelectorAll('#tool-out .tool-kv tr').length >= 3,
+      hasCn: /example\.com/.test(txt),
+    };
+  })()`);
+  check(rPem.verdictOk && rPem.kv && rPem.hasCn, 'Phase B PEM: sample certificate button loads & decodes X.509 in table', JSON.stringify(rPem));
+
+  await go('/en/tools/calcolatore-subnet/#q=10.0.0.0%2F24', 'paper', 1280);
+  const rEnToolB = await ev(`(() => ({
+    shareText: document.querySelector('#tool-out .tool-share-btn')?.textContent?.trim(),
+    copyText: document.querySelector('#tool-out .tool-copy-btn')?.textContent?.trim(),
+  }))()`);
+  check(rEnToolB.shareText === 'Share link' && rEnToolB.copyText === 'Copy result',
+    'Phase B EN parity: Share link & Copy result labels on /en/tools/', JSON.stringify(rEnToolB));
+
   ws.close();
 } finally {
   chrome.kill();
