@@ -978,20 +978,182 @@ function renderToolCard(md) {
 
 TOOLS = [
     {
-        "slug": "calcolatore-subnet", "fn": "subnet", "icon": "calc",
+        "slug": "calcolatore-subnet", "fn": "subnet", "icon": "calc", "needs_tools_js": True,
         "title": "Calcolatore subnet / CIDR",
-        "tagline": "Rete, broadcast, maschera e host usabili da una notazione CIDR. Calcolo esatto nel browser, niente server.",
-        "placeholder": "192.168.1.0/26",
-        "examples": ["192.168.1.0/24", "10.0.0.130/26", "172.16.0.0/12", "10.0.0.0/31"],
+        "tagline": "Rete, broadcast, maschera in binario, divisione in sottoreti e verifica appartenenza IP. Tutto nel browser.",
         "related": ["cos-e-il-subnetting-e-il-cidr", "segmentare-la-rete-con-vlan", "nat-statico-dinamico-e-pat", "differenza-ipv4-e-ipv6"],
+        "custom_html": """<div class="tool-box">
+  <div style="display:grid;grid-template-columns:2fr 1fr 1.4fr;gap:8px;margin-bottom:8px">
+    <label style="font-size:12.5px;color:var(--text-dim)">Rete / CIDR<input id="sub-cidr" type="text" value="192.168.1.0/24" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Dividi in sottoreti<select id="sub-split" style="margin-top:4px;width:100%"><option value="">Nessuna divisione</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Verifica appartenenza IP<input id="sub-check" type="text" placeholder="es. 192.168.1.42" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+  </div>
+  <div class="tool-ex"><button type="button" class="ex" data-c="192.168.1.0/24" data-k="192.168.1.42">192.168.1.0/24</button><button type="button" class="ex" data-c="10.0.0.130/26" data-k="10.0.0.195">10.0.0.130/26</button><button type="button" class="ex" data-c="172.16.0.0/12" data-k="">172.16.0.0/12</button><button type="button" class="ex" data-c="10.0.0.0/31" data-k="">10.0.0.0/31</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
+</div>""",
+        "custom_js": """(function () {
+  var cEl = document.getElementById('sub-cidr');
+  var sEl = document.getElementById('sub-split');
+  var kEl = document.getElementById('sub-check');
+  var out = document.getElementById('tool-out');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function toBin(ipStr) {
+    return ipStr.split('.').map(function (o) { return ('00000000' + (+o).toString(2)).slice(-8); }).join('.');
+  }
+  function updateSplitOpts(pfx) {
+    var cur = sEl.value;
+    var opts = '<option value="">Nessuna divisione</option>';
+    for (var p = pfx + 1; p <= Math.min(32, pfx + 6); p++) {
+      var cnt = Math.pow(2, p - pfx);
+      opts += '<option value="' + p + '">/' + p + ' (' + cnt + ' sottoreti)</option>';
+    }
+    sEl.innerHTML = opts;
+    if (cur && +cur > pfx && +cur <= Math.min(32, pfx + 6)) sEl.value = cur;
+  }
+  function run() {
+    var v = cEl.value.trim();
+    var m = v.match(/^(\\d{1,3}(?:\\.\\d{1,3}){3})\\/(\\d{1,2})$/);
+    if (!m) { out.innerHTML = '<div class="tool-verdict v-crit"><span>Formato atteso: <code>IPv4/prefisso</code> (es. <code>192.168.1.0/24</code>).</span></div>'; return; }
+    var info = FabTools.subnetInfo(m[1], +m[2]);
+    if (!info) { out.innerHTML = '<div class="tool-verdict v-crit"><span>Indirizzo IPv4 o prefisso /0../32 non valido.</span></div>'; return; }
+    updateSplitOpts(info.prefix);
+    var hostTxt = info.usableHosts.toLocaleString('it-IT');
+    if (info.prefix < 31) hostTxt += ' (da <code>' + info.firstHost + '</code> a <code>' + info.lastHost + '</code>)';
+    else if (info.prefix === 31) hostTxt += ' (punto-punto RFC 3021)';
+    else hostTxt += ' (host route)';
+    var html = '<div class="tool-verdict v-info"><span><b>' + esc(info.network) + '/' + info.prefix + '</b> · ' + info.usableHosts.toLocaleString('it-IT') + ' host usabili · ' + esc(info.space || (info.isPrivate ? 'privato (RFC 1918)' : 'pubblico')) + '</span></div>';
+    var chk = kEl.value.trim();
+    if (chk) {
+      var ipN = FabTools.parseIp(chk), netN = FabTools.parseIp(info.network), bcN = FabTools.parseIp(info.broadcast);
+      if (ipN === null) {
+        html += '<div class="tool-verdict v-warn"><span>IP da verificare non valido: <code>' + esc(chk) + '</code></span></div>';
+      } else {
+        var inside = ipN >= netN && ipN <= bcN;
+        html += '<div class="tool-verdict ' + (inside ? 'v-ok' : 'v-crit') + '"><span><code>' + esc(chk) + '</code> ' + (inside ? 'appartiene' : 'NON appartiene') + ' a <code>' + esc(info.network) + '/' + info.prefix + '</code></span></div>';
+      }
+    }
+    html += '<table class="tool-kv">'
+      + '<tr><th>Rete / Broadcast</th><td><code>' + info.network + '</code> · <code>' + info.broadcast + '</code></td></tr>'
+      + '<tr><th>Maschera / Wildcard</th><td><code>' + info.mask + '</code> · <code>' + info.wildcard + '</code></td></tr>'
+      + '<tr><th>Host usabili</th><td><b>' + hostTxt + '</b></td></tr>'
+      + '<tr><th>Rete (binario)</th><td><code>' + toBin(info.network) + '</code></td></tr>'
+      + '<tr><th>Maschera (binario)</th><td><code>' + toBin(info.mask) + '</code></td></tr>'
+      + '</table>';
+    var sp = parseInt(sEl.value, 10);
+    if (sp > info.prefix) {
+      var cnt = Math.pow(2, sp - info.prefix);
+      var show = Math.min(cnt, 16);
+      var baseN = FabTools.parseIp(info.network);
+      var step = Math.pow(2, 32 - sp);
+      var srows = '';
+      for (var i = 0; i < show; i++) {
+        var sub = FabTools.subnetInfo(FabTools.fmtIp((baseN + i * step) >>> 0), sp);
+        srows += '<tr><td>#' + (i + 1) + '</td><td><code>' + sub.network + '/' + sp + '</code></td><td><code>' + sub.firstHost + '</code> .. <code>' + sub.lastHost + '</code></td><td><code>' + sub.broadcast + '</code></td></tr>';
+      }
+      html += '<div class="tool-sec-title">Divisione in /' + sp + ' (' + show + ' di ' + cnt + ' sottoreti)</div>'
+        + '<table class="tool-kv"><tr><th>#</th><th>Sottorete</th><th>Range host</th><th>Broadcast</th></tr>' + srows + '</table>';
+    }
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ c: v, s: sEl.value, k: chk }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = html + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
+  }
+  [cEl, sEl, kEl].forEach(function (el) { el.addEventListener('input', run); el.addEventListener('change', run); });
+  document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
+    b.addEventListener('click', function () { cEl.value = b.getAttribute('data-c'); kEl.value = b.getAttribute('data-k') || ''; sEl.value = ''; run(); });
+  });
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.c) cEl.value = st.c;
+      if (st.k !== undefined) kEl.value = st.k;
+      run();
+      if (st.s) { sEl.value = st.s; run(); }
+      return;
+    } catch (_) {}
+  } else if (location.hash.indexOf('#q=') === 0) {
+    try { cEl.value = decodeURIComponent(location.hash.slice(3)); } catch (_) {}
+  }
+  run();
+})();""",
     },
     {
-        "slug": "spiega-cron", "fn": "cron", "icon": "clock",
+        "slug": "spiega-cron", "fn": "cron", "icon": "clock", "needs_tools_js": True,
         "title": "Spiega-cron",
-        "tagline": "Incolla un'espressione cron e leggila in italiano, campo per campo, con le trappole segnalate.",
-        "placeholder": "*/5 2 * * 1-5",
-        "examples": ["*/5 * * * *", "0 3 * * *", "0 9 * * 1-5", "@reboot", "0 3 1 * 1"],
+        "tagline": "Incolla un'espressione cron: spiegazione campo per campo, fuso orario, calendario del mese e trappola giorno-del-mese OR giorno-della-settimana.",
         "related": ["cron-la-sintassi-spiegata", "gestire-servizi-linux-con-systemctl", "bash-scripting-le-basi-che-servono"],
+        "custom_html": """<div class="tool-box">
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <input id="cr-expr" type="text" value="*/5 2 * * 1-5" placeholder="*/5 2 * * 1-5" autocomplete="off" spellcheck="false" style="flex:1;min-width:200px" aria-label="Espressione cron">
+    <select id="cr-tz" aria-label="Fuso orario"><option value="local">Ora locale</option><option value="utc">UTC</option></select>
+  </div>
+  <div class="tool-ex"><button type="button" class="ex" data-v="*/5 * * * *">*/5 * * * *</button><button type="button" class="ex" data-v="0 3 * * *">0 3 * * *</button><button type="button" class="ex" data-v="0 9 * * MON-FRI">0 9 * * MON-FRI</button><button type="button" class="ex" data-v="0 3 1 * 1">0 3 1 * 1 (trappola OR)</button><button type="button" class="ex" data-v="@daily">@daily</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
+</div>""",
+        "custom_js": """(function () {
+  var exprEl = document.getElementById('cr-expr');
+  var tzEl = document.getElementById('cr-tz');
+  var out = document.getElementById('tool-out');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function run() {
+    var v = exprEl.value.trim();
+    var md = FabTools.explainCron(v);
+    if (!md) { out.innerHTML = '<div class="tool-verdict v-crit"><span>Espressione cron non valida: attesi 5 campi o una @macro valida.</span></div>'; return; }
+    var isUtc = tzEl.value === 'utc';
+    var hasOrTrap = /OR.*non in AND/i.test(md);
+    var hasMinStar = /60 volte/i.test(md);
+    var tone = (hasOrTrap || hasMinStar) ? 'v-warn' : 'v-ok';
+    var runs = FabTools.nextCronRuns(v, 8, isUtc ? new Date(Date.now() + new Date().getTimezoneOffset() * 60000) : new Date());
+    var lines = md.split(/\\r?\\n/);
+    var rows = '';
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(/^-\\s+\\*\\*([^*]+)\\*\\*:\\s*(.+)$/);
+      if (m) rows += '<tr><th>' + esc(m[1]) + '</th><td>' + esc(m[2]) + '</td></tr>';
+    }
+    var warnHtml = '';
+    if (hasOrTrap) warnHtml += '<div class="tool-verdict v-warn"><span><b>Trappola cron:</b> giorno del mese e giorno della settimana insieme sono in <b>OR</b>, non in AND (gira se almeno uno combacia).</span></div>';
+    if (hasMinStar) warnHtml += '<div class="tool-verdict v-warn"><span><b>Attenzione:</b> minuto <code>*</code> con ora fissa esegue il job 60 volte in quell\\'ora.</span></div>';
+    // Visual calendar of current month days that match next runs (or scan month days)
+    var now = new Date();
+    var yr = isUtc ? now.getUTCFullYear() : now.getFullYear();
+    var mo = isUtc ? now.getUTCMonth() : now.getMonth();
+    var daysInMo = new Date(yr, mo + 1, 0).getDate();
+    var firstDow = (new Date(yr, mo, 1).getDay() + 6) % 7; // Mon=0
+    var activeDays = {};
+    var monthRuns = FabTools.nextCronRuns(v, 120, new Date(yr, mo, 1, 0, 0, 0));
+    var ym = yr + '-' + ('0' + (mo + 1)).slice(-2) + '-';
+    for (var r = 0; r < monthRuns.length; r++) {
+      if (monthRuns[r].indexOf(ym) === 0) activeDays[parseInt(monthRuns[r].slice(8, 10), 10)] = true;
+    }
+    var cal = '<div class="cron-cal"><span class="hdr">Lu</span><span class="hdr">Ma</span><span class="hdr">Me</span><span class="hdr">Gi</span><span class="hdr">Ve</span><span class="hdr">Sa</span><span class="hdr">Do</span>';
+    for (var e = 0; e < firstDow; e++) cal += '<span></span>';
+    for (var d = 1; d <= daysInMo; d++) cal += '<span class="' + (activeDays[d] ? 'hit' : '') + '">' + d + '</span>';
+    cal += '</div>';
+    var runsHtml = runs.length ? '<div class="tool-sec-title">Prossime ' + runs.length + ' esecuzioni (' + (isUtc ? 'UTC' : 'ora locale') + ')</div><p>' + runs.map(function (x) { return '<code>' + esc(x) + '</code>'; }).join(' · ') + '</p>' : '';
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ e: v, tz: tzEl.value }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = '<div class="tool-verdict ' + tone + '"><span><code>' + esc(v) + '</code> · ' + (runs[0] ? ('prossima: <code>' + esc(runs[0]) + '</code> (' + (isUtc ? 'UTC' : 'locale') + ')') : 'macro di avvio') + '</span></div>'
+      + warnHtml
+      + (rows ? '<table class="tool-kv">' + rows + '</table>' : '<p>' + esc(lines[0]) + '</p>')
+      + runsHtml
+      + '<div class="tool-sec-title">Giorni attivi questo mese (' + ym.slice(0, 7) + ')</div>' + cal
+      + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
+  }
+  exprEl.addEventListener('input', run);
+  tzEl.addEventListener('change', run);
+  document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
+    b.addEventListener('click', function () { exprEl.value = b.getAttribute('data-v'); run(); });
+  });
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.e) exprEl.value = st.e;
+      if (st.tz) tzEl.value = st.tz;
+    } catch (_) {}
+  } else if (location.hash.indexOf('#q=') === 0) {
+    try { exprEl.value = decodeURIComponent(location.hash.slice(3)); } catch (_) {}
+  }
+  run();
+})();""",
     },
     {
         "slug": "calcolatore-chmod", "fn": "chmod", "icon": "lock",
@@ -1002,12 +1164,79 @@ TOOLS = [
         "related": ["permessi-linux-chmod-chown-umask", "utenti-gruppi-e-sudo-su-linux", "come-funzionano-le-chiavi-ssh"],
     },
     {
-        "slug": "decodifica-jwt", "fn": "jwt", "icon": "ticket",
+        "slug": "decodifica-jwt", "fn": "jwt", "icon": "ticket", "needs_tools_js": True,
         "title": "Decodifica JWT",
-        "tagline": "Header e payload di un JSON Web Token, decodificati in locale: il token non lascia mai il tuo browser.",
-        "placeholder": "eyJhbGciOi...",
-        "examples": ["eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"],
+        "tagline": "Header, payload, timeline di scadenza (iat/nbf/exp) e controllo alg: none. Il token non lascia mai il tuo browser.",
         "related": ["oauth2-proxy-autenticazione-davanti-ai-servizi", "vulnerabilita-nei-redirect-oauth", "come-gestire-i-secrets"],
+        "custom_html": """<div class="tool-box">
+  <textarea id="jwt-in" rows="3" placeholder="eyJhbGciOi..." spellcheck="false" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)" aria-label="Token JWT">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c</textarea>
+  <div class="tool-ex"><button type="button" class="ex" data-v="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c">HS256 standard</button><button type="button" class="ex" data-v="eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJzdXBlcnVzZXIifQ.">alg: none (vulnerabile)</button><button type="button" class="ex" data-v="eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1MSIsImlhdCI6MTcwMDAwMDAwMCwibmJmIjoxNzAwMDAwMDYwLCJleHAiOjE3MDAwMDM2MDB9.sig">Con iat / nbf / exp scaduto</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
+</div>""",
+        "custom_js": """(function () {
+  var inp = document.getElementById('jwt-in');
+  var out = document.getElementById('tool-out');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function b64u(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    return decodeURIComponent(Array.prototype.map.call(atob(s), function (c) {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+  }
+  function relTime(sec) {
+    var d = Math.round(sec - Date.now() / 1000);
+    var abs = Math.abs(d);
+    var txt = abs >= 86400 ? Math.floor(abs / 86400) + 'g ' + Math.floor((abs % 86400) / 3600) + 'h' : abs >= 3600 ? Math.floor(abs / 3600) + 'h ' + Math.floor((abs % 3600) / 60) + 'm' : Math.floor(abs / 60) + 'm';
+    return d >= 0 ? ('tra ' + txt) : (txt + ' fa');
+  }
+  function fmtUtc(sec) {
+    var d = new Date(sec * 1000);
+    if (isNaN(d.getTime())) return 'non valido';
+    return d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+  }
+  function run() {
+    var v = inp.value.trim();
+    if (!v) { out.innerHTML = '<p class="tool-empty">Incolla un token JWT per decodificare header, payload e timeline.</p>'; return; }
+    var md = FabTools.decodeJwt(v);
+    if (!md) { out.innerHTML = '<div class="tool-verdict v-crit"><span>Token JWT non valido (attese 3 parti base64url o 5 parti JWE).</span></div>'; return; }
+    var parts = v.split('.');
+    if (parts.length === 5) {
+      out.innerHTML = '<div class="tool-verdict v-info"><span>JWE cifrato (5 parti, RFC 7516): payload non leggibile senza chiave privata.</span></div>' +
+        '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button></div>';
+      return;
+    }
+    var hdr = JSON.parse(b64u(parts[0])), pay = JSON.parse(b64u(parts[1]));
+    var isNone = hdr && String(hdr.alg).toLowerCase() === 'none';
+    var nowS = Date.now() / 1000;
+    var hasExp = typeof pay.exp === 'number' && Number.isFinite(pay.exp);
+    var hasNbf = typeof pay.nbf === 'number' && Number.isFinite(pay.nbf);
+    var hasIat = typeof pay.iat === 'number' && Number.isFinite(pay.iat);
+    var expired = hasExp && pay.exp < nowS;
+    var notYet = hasNbf && pay.nbf > nowS;
+    var tone = (isNone || expired) ? 'v-crit' : (notYet ? 'v-warn' : 'v-ok');
+    var summary = isNone ? 'ATTENZIONE: alg: none (token senza firma!)' : expired ? ('Token SCADUTO (' + relTime(pay.exp) + ')') : notYet ? ('Non ancora valido (nbf ' + relTime(pay.nbf) + ')') : ('Token strutturalmente valido · alg: ' + (hdr.alg || 'n/d'));
+    var tRows = '';
+    if (hasIat) tRows += '<tr><th>Emesso (<code>iat</code>)</th><td><code>' + fmtUtc(pay.iat) + '</code> (' + relTime(pay.iat) + ')</td></tr>';
+    if (hasNbf) tRows += '<tr><th>Valido da (<code>nbf</code>)</th><td><code>' + fmtUtc(pay.nbf) + '</code> (' + relTime(pay.nbf) + ')</td></tr>';
+    if (hasExp) tRows += '<tr><th>Scadenza (<code>exp</code>)</th><td><code>' + fmtUtc(pay.exp) + '</code> (<b>' + (expired ? 'scaduto ' : 'scade ') + relTime(pay.exp) + '</b>)</td></tr>';
+    var shareH = 'q=' + encodeURIComponent(v);
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = '<div class="tool-verdict ' + tone + '"><span>' + esc(summary) + '</span></div>'
+      + (tRows ? '<div class="tool-sec-title">Timeline claim temporali</div><table class="tool-kv">' + tRows + '</table>' : '')
+      + '<div class="tool-sec-title">Header</div><pre><code>' + esc(JSON.stringify(hdr, null, 2)) + '</code></pre>'
+      + '<div class="tool-sec-title">Payload</div><pre><code>' + esc(JSON.stringify(pay, null, 2)) + '</code></pre>'
+      + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
+  }
+  inp.addEventListener('input', run);
+  document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
+    b.addEventListener('click', function () { inp.value = b.getAttribute('data-v'); run(); });
+  });
+  if (location.hash.indexOf('#q=') === 0) {
+    try { inp.value = decodeURIComponent(location.hash.slice(3)); } catch (_) {}
+  }
+  run();
+})();""",
     },
     {
         "slug": "timestamp-unix", "fn": "epoch", "icon": "history",
@@ -1498,6 +1727,7 @@ TOOLS = [
     var res = validatePem(inp.value);
     if (!res) { out.innerHTML = '<p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p>'; return; }
     if (!res.ok) { out.innerHTML = '<div class="tool-verdict v-crit"><span><b>Errore PEM:</b> ' + esc(res.error) + '</span></div>'; return; }
+    var certs = [];
     var htmlOut = '<div class="tool-verdict v-ok"><span><b>Busta PEM valida:</b> ' + res.blocks.length + ' blocco/i rilevati.</span></div>';
     for (var i = 0; i < res.blocks.length; i++) {
       var b = res.blocks[i];
@@ -1506,6 +1736,7 @@ TOOLS = [
       if (b.label === 'CERTIFICATE') {
         try {
           var c = parseCert(b.der);
+          certs.push(c);
           var days = c.notAfter ? Math.ceil((c.notAfter.getTime() - Date.now()) / 86400000) : null;
           var st = days === null ? 'n/d' : (days <= 0 ? 'SCADUTO (' + days + 'g)' : days <= 15 ? 'URGENTE (' + days + 'g)' : 'Valido (' + days + ' giorni)');
           htmlOut += '<table class="tool-kv">'
@@ -1521,6 +1752,15 @@ TOOLS = [
       } else {
         htmlOut += '<p>SHA-256 DER: <code style="word-break:break-all">' + esc(fp) + '</code></p>';
       }
+    }
+    if (certs.length >= 2) {
+      var chainOk = true, links = [];
+      for (var ci = 0; ci < certs.length - 1; ci++) {
+        var linked = certs[ci].issuer === certs[ci + 1].subject;
+        if (!linked) chainOk = false;
+        links.push('#' + (ci + 1) + ' -> #' + (ci + 2) + ': ' + (linked ? 'OK (Issuer combacia con Subject)' : 'ROTTO (Issuer != Subject)'));
+      }
+      htmlOut = '<div class="tool-verdict ' + (chainOk ? 'v-ok' : 'v-warn') + '"><span>Ordine chain (' + certs.length + ' certificati): <b>' + (chainOk ? 'CORRETTO (Leaf -> Intermediate)' : 'NON ORDINATA / INCOMPLETA') + '</b> · ' + esc(links.join(' · ')) + '</span></div>' + htmlOut;
     }
     var shareH = 'q=' + encodeURIComponent(inp.value.trim());
     try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
@@ -1758,16 +1998,55 @@ TOOLS = [
         "related": ["spf-dkim-dmarc", "spf-limite-10-dns-lookup-flattening", "dmarc-senza-rompere-la-posta", "perche-email-in-spam"],
     },
     {
-        "slug": "verifica-csp", "fn": "csp", "icon": "lock",
+        "slug": "verifica-csp", "fn": "csp", "icon": "lock", "needs_tools_js": True,
         "title": "Grader Content-Security-Policy (AGSSH / OWASP)",
-        "tagline": "Incolla il tuo header Content-Security-Policy: voto A+..F offline, controllo unsafe-inline, unsafe-eval, wildcard e conformità AGSSH.",
-        "placeholder": "Content-Security-Policy: default-src 'none'; script-src 'self'",
-        "examples": [
-            "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
-            "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'",
-            "default-src *; script-src 'unsafe-inline' 'unsafe-eval'",
-        ],
+        "tagline": "Analisi per singola direttiva (CSP Level 3), controllo ereditarietà form-action, punteggio A+..F e policy Strict CSP pronta da copiare.",
         "related": ["csp-content-security-policy-nonce-strict-dynamic", "agssh-verifica-deterministica-air-gap-siti-statici", "cos-e-agssh-hardening-siti-statici"],
+        "custom_html": """<div class="tool-box">
+  <textarea id="csp-in" rows="3" placeholder="Content-Security-Policy: default-src 'none'; script-src 'self'; ..." spellcheck="false" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)" aria-label="Header Content-Security-Policy">Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'</textarea>
+  <div class="tool-ex"><button type="button" class="ex" data-v="Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'">Strict A+ (100/100)</button><button type="button" class="ex" data-v="Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'">Con unsafe-inline</button><button type="button" class="ex" data-v="default-src *; script-src 'unsafe-inline' 'unsafe-eval'">Policy debole (*)</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
+</div>""",
+        "custom_js": """(function () {
+  var inp = document.getElementById('csp-in');
+  var out = document.getElementById('tool-out');
+  var STRICT_REC = "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function run() {
+    var v = inp.value.trim();
+    if (!v) { out.innerHTML = '<p class="tool-empty">Incolla una Content-Security-Policy per analizzarla direttiva per direttiva.</p>'; return; }
+    var r = FabTools.analyzeCsp(v);
+    if (!r) { out.innerHTML = '<div class="tool-verdict v-crit"><span>Header CSP non riconosciuto (es. inizia con <code>default-src</code> o <code>script-src</code>).</span></div>'; return; }
+    var tone = r.score >= 85 ? 'v-ok' : r.score >= 60 ? 'v-warn' : 'v-crit';
+    var clean = v.replace(/^content-security-policy(?:-report-only)?\\s*:\\s*/i, '').trim();
+    var seen = {}, dirRows = '';
+    clean.split(';').forEach(function (seg) {
+      var t = seg.trim(); if (!t) return;
+      var toks = t.split(/\\s+/), name = toks[0].toLowerCase(), vals = toks.slice(1).join(' ') || '(vuoto)';
+      var note = seen[name] ? 'Duplicata (ignorata da CSP3)' : (name === 'form-action' || name === 'frame-ancestors' || name === 'base-uri') ? 'Non eredita da default-src' : 'OK';
+      if (/'unsafe-inline'|'unsafe-eval'|\\*/.test(vals) && !/'nonce-|'strict-dynamic'/.test(vals)) note = 'Rischio sicurezza';
+      seen[name] = true;
+      dirRows += '<tr><td><code>' + esc(name) + '</code></td><td><code>' + esc(vals) + '</code></td><td>' + esc(note) + '</td></tr>';
+    });
+    if (!seen['form-action']) dirRows += '<tr><td><code>form-action</code></td><td><i>assente</i></td><td>Non eredita da default-src (consigliato <code>&#39;self&#39;</code>)</td></tr>';
+    var issuesHtml = r.issues.length ? '<div class="tool-sec-title">Rilievi (' + r.issues.length + ')</div><ul>' + r.issues.map(function (x) { return '<li>' + esc(x).replace(/\\*\\*([^*]+)\\*\\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>') + '</li>'; }).join('') + '</ul>' : '';
+    var shareH = 'q=' + encodeURIComponent(v);
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = '<div class="tool-verdict ' + tone + '"><span>Voto CSP: <b>' + esc(r.grade) + '</b> (' + r.score + '/100) · ' + r.count + ' direttive</span></div>'
+      + '<table class="tool-kv"><tr><th>Direttiva</th><th>Sorgenti</th><th>Note CSP3</th></tr>' + dirRows + '</table>'
+      + issuesHtml
+      + (r.score < 95 ? '<div class="tool-sec-title">Policy Strict CSP suggerita</div><pre><code>' + esc(STRICT_REC) + '</code></pre>' : '')
+      + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
+  }
+  inp.addEventListener('input', run);
+  document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
+    b.addEventListener('click', function () { inp.value = b.getAttribute('data-v'); run(); });
+  });
+  if (location.hash.indexOf('#q=') === 0) {
+    try { inp.value = decodeURIComponent(location.hash.slice(3)); } catch (_) {}
+  }
+  run();
+})();""",
     },
     {
         "slug": "audit-bash", "fn": "bash_safety", "icon": "lock",
@@ -1796,16 +2075,86 @@ TOOLS = [
         "related": ["cos-e-certmate-gestione-certificati-tls", "come-funziona-lets-encrypt-acme"],
     },
     {
-        "slug": "tester-regex", "fn": "detect", "icon": "calc",
+        "slug": "tester-regex", "fn": "detect", "icon": "calc", "needs_tools_js": True,
         "title": "Regex Tester offline (con ReDoS Guard)",
-        "tagline": "Testa espressioni regolari nel browser con elenco match, gruppi e blocco preventivo di quantificatori annidati a rischio ReDoS.",
-        "placeholder": r"regex /\b\d{1,3}(?:\.\d{1,3}){3}\b/g host 10.0.0.1 e 192.168.1.5",
-        "examples": [
-            r"regex /\b\d{1,3}(?:\.\d{1,3}){3}\b/g host 10.0.0.1 e 192.168.1.5",
-            r"regex /([a-z0-9._-]+)@([a-z0-9.-]+)/gi contatti ops@example.com e sec@example.org",
-            r"regex /(a+)+$/ aaaaaaaaaaaaaaaaaaaa!",
-        ],
+        "tagline": "Campi separati per pattern, flag, testo e sostituzione, con evidenziazione match, gruppi di cattura e protezione ReDoS.",
         "related": ["bash-scripting-le-basi-che-servono"],
+        "custom_html": """<div class="tool-box">
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px">
+    <label style="font-size:12.5px;color:var(--text-dim)">Pattern regex<input id="rx-pat" type="text" value="\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b" placeholder="es. ([a-z]+)@([a-z.]+)" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Flag<input id="rx-flags" type="text" value="g" placeholder="gimuv" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+  </div>
+  <label style="display:block;font-size:12.5px;color:var(--text-dim);margin-bottom:8px">Testo di prova<textarea id="rx-txt" rows="3" spellcheck="false" style="margin-top:4px;width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospace;font-size:13.5px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)">host 10.0.0.1 e 192.168.1.5 su eth0</textarea></label>
+  <label style="display:block;font-size:12.5px;color:var(--text-dim)">Sostituzione (opzionale, es. [$1])<input id="rx-rep" type="text" placeholder="Lascia vuoto per sola ricerca" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+  <div class="tool-ex"><button type="button" class="ex" data-p="\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b" data-f="g" data-t="host 10.0.0.1 e 192.168.1.5" data-r="[IP]">IPv4</button><button type="button" class="ex" data-p="([a-z0-9._-]+)@([a-z0-9.-]+)" data-f="gi" data-t="contatti ops@example.com e sec@example.org" data-r="$1 [at] $2">Email + gruppi</button><button type="button" class="ex" data-p="(a+)+$" data-f="" data-t="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!" data-r="">Test ReDoS Guard</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
+</div>""",
+        "custom_js": """(function () {
+  var pEl = document.getElementById('rx-pat');
+  var fEl = document.getElementById('rx-flags');
+  var tEl = document.getElementById('rx-txt');
+  var rEl = document.getElementById('rx-rep');
+  var out = document.getElementById('tool-out');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function run() {
+    var pat = pEl.value, fl = fEl.value, txt = tEl.value, rep = rEl.value;
+    var res = FabTools.testRegex(pat, fl, txt);
+    if (!res.ok) {
+      out.innerHTML = '<div class="tool-verdict v-crit"><span>' + esc(res.error) + '</span></div>';
+      return;
+    }
+    var ms = res.matches;
+    var tone = res.redos ? 'v-warn' : (ms.length ? 'v-ok' : 'v-warn');
+    var html = '<div class="tool-verdict ' + tone + '"><span><b>' + ms.length + ' match</b> trovati' + (res.redos ? ' (attivo ReDoS Guard su pattern nidificato)' : '') + '</span></div>';
+    // Highlighted text preview
+    var hi = '', pos = 0;
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      if (m.index > pos) hi += esc(txt.slice(pos, m.index));
+      if (m.value.length) hi += '<mark class="rx-hit">' + esc(m.value) + '</mark>';
+      pos = Math.max(pos, m.index + m.value.length);
+    }
+    hi += esc(txt.slice(pos));
+    html += '<div class="tool-sec-title">Evidenziazione nel testo</div><div class="rx-preview">' + hi + '</div>';
+    if (ms.length) {
+      var rows = ms.slice(0, 20).map(function (m, idx) {
+        var grp = m.groups && m.groups.length ? m.groups.map(function (g, gi) { return '$' + (gi + 1) + '=<code>' + esc(g === undefined ? '' : g) + '</code>'; }).join(' ') : '-';
+        return '<tr><td>#' + (idx + 1) + '</td><td>' + m.index + '</td><td><code>' + esc(m.value) + '</code></td><td>' + grp + '</td></tr>';
+      }).join('');
+      html += '<table class="tool-kv"><tr><th>#</th><th>Indice</th><th>Match</th><th>Gruppi</th></tr>' + rows + '</table>';
+    }
+    if (rep !== '') {
+      try {
+        var cf = String(fl || '').replace(/[^gimsuyvd]/g, '');
+        var replaced = txt.replace(new RegExp(pat, cf), rep);
+        html += '<div class="tool-sec-title">Anteprima sostituzione</div><pre><code>' + esc(replaced) + '</code></pre>';
+      } catch (e) {}
+    }
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ p: pat, f: fl, t: txt, r: rep }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = html + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
+  }
+  [pEl, fEl, tEl, rEl].forEach(function (el) { el.addEventListener('input', run); });
+  document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
+    b.addEventListener('click', function () {
+      pEl.value = b.getAttribute('data-p');
+      fEl.value = b.getAttribute('data-f');
+      tEl.value = b.getAttribute('data-t');
+      rEl.value = b.getAttribute('data-r') || '';
+      run();
+    });
+  });
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.p !== undefined) pEl.value = st.p;
+      if (st.f !== undefined) fEl.value = st.f;
+      if (st.t !== undefined) tEl.value = st.t;
+      if (st.r !== undefined) rEl.value = st.r;
+    } catch (_) {}
+  }
+  run();
+})();""",
     },
     {
         "slug": "prompt-injection-guard", "fn": "detect", "icon": "lock",
@@ -2008,7 +2357,8 @@ def build_tools(db, entries, site) -> list:
         if "custom_html" in t:
             intro = html.escape(t["tagline"])
             body = t["custom_html"]
-            script = "<script>\n" + t["custom_js"] + "\n</script>"
+            tjs_tag = '<script src="../../tools.js"></script>\n' if t.get("needs_tools_js") else ""
+            script = tjs_tag + "<script>\n" + t["custom_js"] + "\n</script>"
         else:
             intro = html.escape(t["tagline"]) + " Tutto gira in locale: <b>nessun dato lascia il browser</b>."
             body = f"""<div class="tool-box">
@@ -2155,6 +2505,66 @@ def build_tools(db, entries, site) -> list:
             ("Record DNS-01 pronto (RFC 8555)", "DNS-01 record ready (RFC 8555)"),
             ("VRAM stimata:", "Estimated VRAM:"),
             ("usabili (", "usable ("),
+            # Phase C flagship tools (subnet, cron, regex, jwt, csp, pem chain)
+            ("Rete / CIDR", "Network / CIDR"),
+            ("Dividi in sottoreti", "Split into subnets"),
+            ("Nessuna divisione", "No split"),
+            ("Verifica appartenenza IP", "Check IP membership"),
+            ("es. 192.168.1.42", "e.g. 192.168.1.42"),
+            ("Rete / Broadcast", "Network / Broadcast"),
+            ("Maschera / Wildcard", "Mask / Wildcard"),
+            ("Host usabili", "Usable hosts"),
+            ("Rete (binario)", "Network (binary)"),
+            ("Maschera (binario)", "Mask (binary)"),
+            ("appartiene", "belongs"),
+            ("NON appartiene", "does NOT belong"),
+            ("Sottorete", "Subnet"),
+            ("Range host", "Host range"),
+            ("sottoreti)", "subnets)"),
+            ("host usabili", "usable hosts"),
+            ("Espressione cron", "Cron expression"),
+            ("Fuso orario", "Timezone"),
+            ("Ora locale", "Local time"),
+            ("0 3 1 * 1 (trappola OR)", "0 3 1 * 1 (OR trap)"),
+            ("Trappola cron:", "Cron trap:"),
+            ("giorno del mese e giorno della settimana insieme sono in <b>OR</b>, non in AND (gira se almeno uno combacia).", "day-of-month and day-of-week together are combined with <b>OR</b>, not AND (runs if either matches)."),
+            ("Giorni attivi questo mese", "Active days this month"),
+            ("Pattern regex", "Regex pattern"),
+            ("Testo di prova", "Test text"),
+            ("Sostituzione (opzionale, es. [$1])", "Replacement (optional, e.g. [$1])"),
+            ("Lascia vuoto per sola ricerca", "Leave empty for match only"),
+            ("Evidenziazione nel testo", "Match highlighting"),
+            ("Anteprima sostituzione", "Replacement preview"),
+            ("trovati", "found"),
+            ("Indice", "Index"),
+            ("Gruppi", "Groups"),
+            ("Email + gruppi", "Email + groups"),
+            ("Test ReDoS Guard", "ReDoS Guard test"),
+            ("Token JWT", "JWT Token"),
+            ("Timeline claim temporali", "Temporal claims timeline"),
+            ("Emesso (<code>iat</code>)", "Issued (<code>iat</code>)"),
+            ("Valido da (<code>nbf</code>)", "Not before (<code>nbf</code>)"),
+            ("Scadenza (<code>exp</code>)", "Expires (<code>exp</code>)"),
+            ("Token SCADUTO", "Token EXPIRED"),
+            ("Token strutturalmente valido", "Structurally valid token"),
+            ("alg: none (vulnerabile)", "alg: none (vulnerable)"),
+            ("Con iat / nbf / exp scaduto", "With expired iat / nbf / exp"),
+            ("Header Content-Security-Policy", "Content-Security-Policy Header"),
+            ("Direttiva", "Directive"),
+            ("Sorgenti", "Sources"),
+            ("Note CSP3", "CSP3 Notes"),
+            ("Non eredita da default-src", "Does not inherit from default-src"),
+            ("Policy Strict CSP suggerita", "Suggested Strict CSP policy"),
+            ("Voto CSP:", "CSP Grade:"),
+            ("direttive", "directives"),
+            ("Con unsafe-inline", "With unsafe-inline"),
+            ("Policy debole (*)", "Weak policy (*)"),
+            ("Ordine chain", "Chain order"),
+            ("certificati):", "certificates):"),
+            ("CORRETTO (Leaf -> Intermediate)", "VALID (Leaf -> Intermediate)"),
+            ("NON ORDINATA / INCOMPLETA", "UNORDERED / INCOMPLETE"),
+            ("Incolla un token JWT per decodificare header, payload e timeline.", "Paste a JWT token to decode its header, payload, and timeline."),
+            ("Incolla una Content-Security-Policy per analizzarla direttiva per direttiva.", "Paste a Content-Security-Policy to inspect it directive by directive."),
             ("Input non riconosciuto: prova uno degli esempi qui sopra.", "Unrecognized input: try one of the examples above."),
             # acme-dns-01
             ('placeholder="esempio.it"', 'placeholder="example.com"'),

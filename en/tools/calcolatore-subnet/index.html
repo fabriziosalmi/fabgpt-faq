@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/calcolatore-subnet/index.html | fp:36d318691eda90cb -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/calcolatore-subnet/index.html | fp:e2e012b013631bb6 -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-eSpWsnfESYlTW4PJTKHe/M/VQGz0ZOhABOKmFrilRiY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-jr4X87Dq6Lasf0fPuNlrMGUrP/x33ec9ceQf7MqXaP0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../../style.css?v=8ba5495d">
+<link rel="stylesheet" href="../../../style.css?v=90e31b49">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -87,11 +87,15 @@
 <main class="page">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="../../../?lang=en">FabGPT-FAQ</a> › <a href="../">Tools</a> › <span>IPv4 Subnet &amp; CIDR Calculator</span></nav>
 <h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="8" y1="18" x2="8" y2="18"/><line x1="12" y1="18" x2="12" y2="18"/></svg> IPv4 Subnet &amp; CIDR Calculator</h1>
-<p class="intro">Compute network, broadcast, netmask, wildcard, and usable host range offline in your browser. Everything runs locally: <b>no data leaves your browser</b>.</p>
+<p class="intro">Compute network, broadcast, netmask, wildcard, and usable host range offline in your browser.</p>
 <div class="tool-box">
-  <input id="tool-in" type="text" placeholder="192.168.1.0/26" autocomplete="off" spellcheck="false" aria-label="Tool input">
-  <div class="tool-ex"><button type="button" class="ex" data-v="192.168.1.0/24" title="192.168.1.0/24">192.168.1.0/24</button><button type="button" class="ex" data-v="10.0.0.130/26" title="10.0.0.130/26">10.0.0.130/26</button><button type="button" class="ex" data-v="172.16.0.0/12" title="172.16.0.0/12">172.16.0.0/12</button><button type="button" class="ex" data-v="10.0.0.0/31" title="10.0.0.0/31">10.0.0.0/31</button></div>
-  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Result appears here, computed locally: type or click an example.</p></div>
+  <div style="display:grid;grid-template-columns:2fr 1fr 1.4fr;gap:8px;margin-bottom:8px">
+    <label style="font-size:12.5px;color:var(--text-dim)">Network / CIDR<input id="sub-cidr" type="text" value="192.168.1.0/24" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Split into subnets<select id="sub-split" style="margin-top:4px;width:100%"><option value="">No split</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Check IP membership<input id="sub-check" type="text" placeholder="e.g. 192.168.1.42" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+  </div>
+  <div class="tool-ex"><button type="button" class="ex" data-c="192.168.1.0/24" data-k="192.168.1.42">192.168.1.0/24</button><button type="button" class="ex" data-c="10.0.0.130/26" data-k="10.0.0.195">10.0.0.130/26</button><button type="button" class="ex" data-c="172.16.0.0/12" data-k="">172.16.0.0/12</button><button type="button" class="ex" data-c="10.0.0.0/31" data-k="">10.0.0.0/31</button></div>
+  <div id="tool-out" class="tool-out" aria-live="polite"></div>
 </div>
 <div class="related"><h2>Related guides (IT)</h2><ul><li><a href="../../../q/cos-e-il-subnetting-e-il-cidr/">Cos&#x27;è il subnetting (e come si legge un /24)?</a></li><li><a href="../../../q/segmentare-la-rete-con-vlan/">Come si segmenta una rete con le VLAN?</a></li><li><a href="../../../q/nat-statico-dinamico-e-pat/">NAT statico, dinamico e PAT: che differenze (e implicazioni di sicurezza)?</a></li><li><a href="../../../q/differenza-ipv4-e-ipv6/">IPv4 e IPv6: che differenza c&#x27;è (e perché IPv6 stenta)?</a></li></ul></div>
 <a class="ask" href="../../../?lang=en"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Ask in chat</a>
@@ -123,126 +127,89 @@
 </style>
 <script src="../../../tools.js?v=cc76bf63"></script>
 <script>
-
-function miniMd(md) {
-  var esc = md.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  var blocks = esc.split(/```(\w*)\n([\s\S]*?)```/g);
-  var out = '';
-  for (var i = 0; i < blocks.length; i += 3) {
-    var t = blocks[i]
-      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/^- (.*)$/gm, '<li>$1</li>')
-      .replace(/(<li>[\s\S]*<\/li>)/, '<ul>$1</ul>')
-      .replace(/\n\n/g, '<br><br>');
-    out += t;
-    if (i + 2 < blocks.length) out += '<pre><code>' + blocks[i + 2] + '</code></pre>';
+(function () {
+  var cEl = document.getElementById('sub-cidr');
+  var sEl = document.getElementById('sub-split');
+  var kEl = document.getElementById('sub-check');
+  var out = document.getElementById('tool-out');
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function toBin(ipStr) {
+    return ipStr.split('.').map(function (o) { return ('00000000' + (+o).toString(2)).slice(-8); }).join('.');
   }
-  return out;
-}
-function verdictTone(md) {
-  if (/CRITIC|DANGEROUS|non valid[ao]|EOL|Voto:\s*\*\*[DF]|Grade:\s*\*\*[DF]|SCADUT|EXPIRED|bloccata per sicurezza|ReDoS/i.test(md)) return 'v-crit';
-  if (/ATTENZIONE|WARN|RISKY|BUONO|Voto:\s*\*\*[BC]|Grade:\s*\*\*[BC]|Stretto|Tight|parziale/i.test(md)) return 'v-warn';
-  if (/\bSAFE\b|\bFORTE\b|\bSTRONG\b|\bVALID\b|ENFORCE OK|Voto:\s*\*\*A\+?|Grade:\s*\*\*A\+?|Esito:\s*\*\*OK|Result:\s*\*\*OK|valido|Valid/i.test(md)) return 'v-ok';
-  return 'v-info';
-}
-function inlineFmt(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
-}
-function renderToolCard(md) {
-  var blocks = String(md).split(/```(?:\w*)\n([\s\S]*?)```/g);
-  var lines = blocks[0].split(/\r?\n/);
-  var first = '';
-  var startIdx = 0;
-  for (var i = 0; i < lines.length; i++) {
-    if (lines[i].trim()) { first = lines[i].trim(); startIdx = i + 1; break; }
+  function updateSplitOpts(pfx) {
+    var cur = sEl.value;
+    var opts = '<option value="">No split</option>';
+    for (var p = pfx + 1; p <= Math.min(32, pfx + 6); p++) {
+      var cnt = Math.pow(2, p - pfx);
+      opts += '<option value="' + p + '">/' + p + ' (' + cnt + ' subnets)</option>';
+    }
+    sEl.innerHTML = opts;
+    if (cur && +cur > pfx && +cur <= Math.min(32, pfx + 6)) sEl.value = cur;
   }
-  var tone = verdictTone(md);
-  var html = first ? '<div class="tool-verdict ' + tone + '"><span>' + inlineFmt(first) + '</span></div>' : '';
-  var kvRows = [], listItems = [], prose = [];
-  function flushKv() {
-    if (!kvRows.length) return;
-    html += '<table class="tool-kv"><tbody>' + kvRows.join('') + '</tbody></table>';
-    kvRows = [];
-  }
-  function flushList() {
-    if (!listItems.length) return;
-    html += '<ul>' + listItems.join('') + '</ul>';
-    listItems = [];
-  }
-  function flushProse() {
-    if (!prose.length) return;
-    html += '<p>' + prose.join('<br>') + '</p>';
-    prose = [];
-  }
-  function parseTextChunk(txt) {
-    var ls = txt.split(/\r?\n/);
-    for (var j = 0; j < ls.length; j++) {
-      var ln = ls[j].trim();
-      if (!ln) { flushKv(); flushList(); flushProse(); continue; }
-      var kv = ln.match(/^-\s+\*\*([^*]+)\*\*:\s*(.+)$/) || ln.match(/^-\s+([^:]{2,42}):\s+(.+)$/);
-      if (kv) {
-        flushList(); flushProse();
-        kvRows.push('<tr><th>' + inlineFmt(kv[1].replace(/:$/, '')) + '</th><td>' + inlineFmt(kv[2]) + '</td></tr>');
-        continue;
-      }
-      if (ln.indexOf('- ') === 0) {
-        flushKv(); flushProse();
-        listItems.push('<li>' + inlineFmt(ln.slice(2)) + '</li>');
-        continue;
-      }
-      flushKv(); flushList();
-      if (/^\*\*[^*]+:\*\*$/.test(ln)) {
-        flushProse();
-        html += '<div class="tool-sec-title">' + inlineFmt(ln.slice(2, -2).replace(/:$/, '')) + '</div>';
+  function run() {
+    var v = cEl.value.trim();
+    var m = v.match(/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/);
+    if (!m) { out.innerHTML = '<div class="tool-verdict v-crit"><span>Formato atteso: <code>IPv4/prefisso</code> (es. <code>192.168.1.0/24</code>).</span></div>'; return; }
+    var info = FabTools.subnetInfo(m[1], +m[2]);
+    if (!info) { out.innerHTML = '<div class="tool-verdict v-crit"><span>Indirizzo IPv4 o prefisso /0../32 non valido.</span></div>'; return; }
+    updateSplitOpts(info.prefix);
+    var hostTxt = info.usableHosts.toLocaleString('it-IT');
+    if (info.prefix < 31) hostTxt += ' (da <code>' + info.firstHost + '</code> a <code>' + info.lastHost + '</code>)';
+    else if (info.prefix === 31) hostTxt += ' (punto-punto RFC 3021)';
+    else hostTxt += ' (host route)';
+    var html = '<div class="tool-verdict v-info"><span><b>' + esc(info.network) + '/' + info.prefix + '</b> · ' + info.usableHosts.toLocaleString('it-IT') + ' usable hosts · ' + esc(info.space || (info.isPrivate ? 'privato (RFC 1918)' : 'pubblico')) + '</span></div>';
+    var chk = kEl.value.trim();
+    if (chk) {
+      var ipN = FabTools.parseIp(chk), netN = FabTools.parseIp(info.network), bcN = FabTools.parseIp(info.broadcast);
+      if (ipN === null) {
+        html += '<div class="tool-verdict v-warn"><span>IP da verificare non valido: <code>' + esc(chk) + '</code></span></div>';
       } else {
-        prose.push(inlineFmt(ln));
+        var inside = ipN >= netN && ipN <= bcN;
+        html += '<div class="tool-verdict ' + (inside ? 'v-ok' : 'v-crit') + '"><span><code>' + esc(chk) + '</code> ' + (inside ? 'belongs' : 'NON belongs') + ' a <code>' + esc(info.network) + '/' + info.prefix + '</code></span></div>';
       }
     }
-    flushKv(); flushList(); flushProse();
+    html += '<table class="tool-kv">'
+      + '<tr><th>Network / Broadcast</th><td><code>' + info.network + '</code> · <code>' + info.broadcast + '</code></td></tr>'
+      + '<tr><th>Mask / Wildcard</th><td><code>' + info.mask + '</code> · <code>' + info.wildcard + '</code></td></tr>'
+      + '<tr><th>Usable hosts</th><td><b>' + hostTxt + '</b></td></tr>'
+      + '<tr><th>Network (binary)</th><td><code>' + toBin(info.network) + '</code></td></tr>'
+      + '<tr><th>Mask (binary)</th><td><code>' + toBin(info.mask) + '</code></td></tr>'
+      + '</table>';
+    var sp = parseInt(sEl.value, 10);
+    if (sp > info.prefix) {
+      var cnt = Math.pow(2, sp - info.prefix);
+      var show = Math.min(cnt, 16);
+      var baseN = FabTools.parseIp(info.network);
+      var step = Math.pow(2, 32 - sp);
+      var srows = '';
+      for (var i = 0; i < show; i++) {
+        var sub = FabTools.subnetInfo(FabTools.fmtIp((baseN + i * step) >>> 0), sp);
+        srows += '<tr><td>#' + (i + 1) + '</td><td><code>' + sub.network + '/' + sp + '</code></td><td><code>' + sub.firstHost + '</code> .. <code>' + sub.lastHost + '</code></td><td><code>' + sub.broadcast + '</code></td></tr>';
+      }
+      html += '<div class="tool-sec-title">Divisione in /' + sp + ' (' + show + ' di ' + cnt + ' subnets)</div>'
+        + '<table class="tool-kv"><tr><th>#</th><th>Subnet</th><th>Host range</th><th>Broadcast</th></tr>' + srows + '</table>';
+    }
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ c: v, s: sEl.value, k: chk }));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = html + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copy result</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Share link</button></div>';
   }
-  parseTextChunk(lines.slice(startIdx).join('\n'));
-  for (var b = 1; b < blocks.length; b += 2) {
-    var codeEsc = blocks[b].replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    html += '<pre><code>' + codeEsc + '</code></pre>';
-    if (b + 1 < blocks.length && blocks[b + 1].trim()) parseTextChunk(blocks[b + 1]);
-  }
-  return html;
-}
-
-(function () {
-  var input = document.getElementById('tool-in');
-  var out = document.getElementById('tool-out');
-  var FN = 'subnet';
-  function run() {
-    var v = input.value.trim();
-    if (!v) { out.innerHTML = '<p class="tool-empty">Result appears here, computed locally: type or click an example.</p>'; return; }
-    var md = null;
-    try {
-      if (FN === 'subnet') {
-        var m = v.match(/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/);
-        if (m) { var i = FabTools.subnetInfo(m[1], +m[2]); md = i && FabTools.subnetMd(i); }
-      } else if (FN === 'cron') md = FabTools.explainCron(v);
-      else if (FN === 'chmod') md = FabTools.explainChmod(v);
-      else if (FN === 'jwt') md = FabTools.decodeJwt(v);
-      else if (FN === 'epoch') md = FabTools.explainEpoch(v);
-      else if (FN === 'spf_dmarc' || FN === 'csp' || FN === 'detect') { var hit = FabTools.detect(v, { lang: 'en' }); md = hit && hit.answer; }
-      else if (FN === 'bash_safety') { var q = /^(?:bash\s+(?:check|audit|scan)|(?:check|audit)\s+bash)\s+/i.test(v) ? v : ('bash check ' + v); var hb = FabTools.detect(q, { lang: 'en' }); md = hb && hb.answer; }
-    } catch (e) { md = null; }
-    out.innerHTML = md
-      ? renderToolCard(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copy result</button><button type="button" class="tool-share-btn">Share link</button></div>'
-      : '<p style="color:var(--text-dim)">Unrecognized input: try one of the examples above.</p>';
-    if (md) { try { history.replaceState(null, '', '#q=' + encodeURIComponent(v)); } catch (_) {} }
-  }
-  input.addEventListener('input', run);
+  [cEl, sEl, kEl].forEach(function (el) { el.addEventListener('input', run); el.addEventListener('change', run); });
   document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
-    b.addEventListener('click', function () { input.value = b.getAttribute('data-v'); run(); input.focus(); });
+    b.addEventListener('click', function () { cEl.value = b.getAttribute('data-c'); kEl.value = b.getAttribute('data-k') || ''; sEl.value = ''; run(); });
   });
-  if (location.hash.indexOf('#q=') === 0) {
-    try { input.value = decodeURIComponent(location.hash.slice(3)); run(); } catch (_) {}
+  if (location.hash.indexOf('#state=') === 0) {
+    try {
+      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (st.c) cEl.value = st.c;
+      if (st.k !== undefined) kEl.value = st.k;
+      run();
+      if (st.s) { sEl.value = st.s; run(); }
+      return;
+    } catch (_) {}
+  } else if (location.hash.indexOf('#q=') === 0) {
+    try { cEl.value = decodeURIComponent(location.hash.slice(3)); } catch (_) {}
   }
+  run();
 })();
 </script>
 <script src="../../../pdf-export.js" defer></script>
@@ -251,4 +218,4 @@ function renderToolCard(md) {
 <script src="../../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/calcolatore-subnet/index.html | fp:36d318691eda90cb | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/calcolatore-subnet/index.html | fp:e2e012b013631bb6 | https://chat.fabriziosalmi.com/ -->
