@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:percorsi/dati-messaging-disaster-recovery/index.html | fp:259723d7c8180a5e -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:percorsi/dati-messaging-disaster-recovery/index.html | fp:6e0a473ec9f8586b -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
 <link rel="stylesheet" href="../../style.css?v=e94d6006">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Percorsi", "item": "https://chat.fabriziosalmi.com/percorsi/"}, {"@type": "ListItem", "position": 3, "name": "Dati, Messaging e Disaster Recovery in produzione", "item": "https://chat.fabriziosalmi.com/percorsi/dati-messaging-disaster-recovery/"}]}, {"@context": "https://schema.org", "@type": "ItemList", "name": "Dati, Messaging e Disaster Recovery in produzione", "description": "Da PostgreSQL MVCC/Partitioning e DuckDB/Iceberg fino a Kafka/NATS, Debezium CDC, Redis caching, S3 WORM e Restore Drill.", "itemListOrder": "https://schema.org/ItemListOrderAscending", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Livelli di isolamento SQL in PostgreSQL (`Read Committed`, `Repeatable Read`, `Serializable`): cosa cambia davvero?", "url": "https://chat.fabriziosalmi.com/q/postgresql-livelli-isolamento-sql-mvcc/"}, {"@type": "ListItem", "position": 2, "name": "Table Partitioning su PostgreSQL o Sharding orizzontale: quando serve davvero ciascuno?", "url": "https://chat.fabriziosalmi.com/q/postgresql-table-partitioning-vs-sharding/"}, {"@type": "ListItem", "position": 3, "name": "Quando usare `JSONB` su PostgreSQL (con indici GIN `jsonb_path_ops`) e quando restare su colonne relazionali?", "url": "https://chat.fabriziosalmi.com/q/postgresql-jsonb-indici-gin-schema-design/"}, {"@type": "ListItem", "position": 4, "name": "Pattern di caching con Redis/Valkey: Cache-Aside, TTL jitter e protezione da Cache Stampede", "url": "https://chat.fabriziosalmi.com/q/redis-valkey-caching-patterns-cache-stampede/"}, {"@type": "ListItem", "position": 5, "name": "Kafka, NATS JetStream o RabbitMQ: quale message broker scegliere e quando?", "url": "https://chat.fabriziosalmi.com/q/kafka-vs-nats-jetstream-vs-rabbitmq-confronto/"}, {"@type": "ListItem", "position": 6, "name": "Come funzionano Change Data Capture (CDC) con Debezium e il pattern Transactional Outbox su PostgreSQL?", "url": "https://chat.fabriziosalmi.com/q/debezium-cdc-transactional-outbox-postgresql/"}, {"@type": "ListItem", "position": 7, "name": "Come si progettano code e API resilienti con Idempotency Keys, exponential backoff con jitter e DLQ?", "url": "https://chat.fabriziosalmi.com/q/idempotency-keys-retry-backoff-dlq/"}, {"@type": "ListItem", "position": 8, "name": "Cos'è DuckDB e quando sostituisce Spark o un data warehouse per analytics su Parquet e S3?", "url": "https://chat.fabriziosalmi.com/q/duckdb-analytics-olap-parquet-s3-locale/"}, {"@type": "ListItem", "position": 9, "name": "Come si blindano i backup su S3 contro ransomware con Object Lock (WORM) e Lifecycle Policies?", "url": "https://chat.fabriziosalmi.com/q/s3-object-lock-worm-lifecycle-anti-ransomware/"}, {"@type": "ListItem", "position": 10, "name": "Come si esegue un Restore Drill (test di Disaster Recovery) per verificare che i backup funzionino davvero?", "url": "https://chat.fabriziosalmi.com/q/disaster-recovery-restore-drill-test-backup/"}]}]</script>
@@ -67,7 +67,7 @@
 <header class="topbar topbar-unified">
   <div class="brand-wrap">
     <a class="brand" href="../../">
-      <span class="brand-dot">F</span>
+      <span class="brand-dot"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span class="brand-name">FabGPT</span>
     </a>
     <details class="brand-switch">
@@ -143,4 +143,4 @@
 <script src="../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:percorsi/dati-messaging-disaster-recovery/index.html | fp:259723d7c8180a5e | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:percorsi/dati-messaging-disaster-recovery/index.html | fp:6e0a473ec9f8586b | https://chat.fabriziosalmi.com/ -->

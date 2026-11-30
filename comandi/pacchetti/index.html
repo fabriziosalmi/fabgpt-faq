@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/pacchetti/index.html | fp:139f8da768848a10 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:comandi/pacchetti/index.html | fp:1124ebf5f9aac9a8 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
 <link rel="stylesheet" href="../../style.css?v=e94d6006">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come aggiorno tutti i pacchetti?", "acceptedAnswer": {"@type": "Answer", "text": "apt update && apt upgrade        # Debian/Ubuntu\ndnf upgrade                      # RHEL/Fedora\napt update scarica solo gli INDICI: senza l'upgrade dopo, non hai aggiornato nulla."}}, {"@type": "Question", "name": "Come installo o rimuovo un pacchetto?", "acceptedAnswer": {"@type": "Answer", "text": "apt install nginx\napt remove nginx      # tiene le config\napt purge nginx       # via anche le config\nremove vs purge: se reinstallerai, remove; se vuoi ripartire pulito, purge."}}, {"@type": "Question", "name": "Come pulisco dipendenze orfane e cache dei pacchetti?", "acceptedAnswer": {"@type": "Answer", "text": "apt autoremove --purge\napt clean\nSicuro per definizione: rimuove solo ciò che nessun pacchetto installato richiede più."}}, {"@type": "Question", "name": "Quale pacchetto fornisce un certo file o comando?", "acceptedAnswer": {"@type": "Answer", "text": "dnf provides '*/bin/dig'          # RHEL/Fedora\napt-file search bin/dig           # Debian (apt install apt-file; apt-file update)\nIl riflesso giusto per ogni command not found: si cerca il file, non si tira a indovinare il nome del pacchetto."}}, {"@type": "Question", "name": "Come blocco l'aggiornamento di un singolo pacchetto?", "acceptedAnswer": {"@type": "Answer", "text": "apt-mark hold nginx        # sblocco: apt-mark unhold\ndnf versionlock add nginx  # (plugin versionlock)\nUn hold è debito tecnico con la data di scadenza: annota PERCHÉ l'hai messo, o resterà lì per sempre."}}, {"@type": "Question", "name": "Come vedo i pacchetti installati (e cerco tra loro)?", "acceptedAnswer": {"@type": "Answer", "text": "apt list --installed 2>/dev/null | grep nginx\ndnf list installed | grep nginx\nPer sapere se un pacchetto c'è e in che versione; la storia di chi ha installato cosa sta in /var/log/apt/history.log."}}, {"@type": "Question", "name": "apt ha dipendenze rotte: come sistemo?", "acceptedAnswer": {"@type": "Answer", "text": "apt --fix-broken install\ndpkg --configure -a      # se un'installazione si era interrotta\nQuasi sempre basta questa coppia; se il pasticcio nasce da un repo di terze parti, il problema è il repo."}}, {"@type": "Question", "name": "Come aggiungo un repository di terze parti nel modo giusto?", "acceptedAnswer": {"@type": "Answer", "text": "curl -fsSL https://esempio.com/key.gpg | gpg --dearmor -o /usr/share/keyrings/esempio.gpg\necho 'deb [signed-by=/usr/share/keyrings/esempio.gpg] https://repo.esempio.com stable main' > /etc/apt/sources.list.d/esempio.list\napt update\nsigned-by lega la chiave al SOLO repo che firma: il vecchio apt-key autorizzava quella chiave per tutto."}}, {"@type": "Question", "name": "Simulare gli aggiornamenti di sicurezza automatici su Debian/Ubuntu (unattended-upgrades)", "acceptedAnswer": {"@type": "Answer", "text": "sudo unattended-upgrade --dry-run --debug\nMostra quali pacchetti di sicurezza verrebbero installati automaticamente senza modificare il sistema."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Comandi", "item": "https://chat.fabriziosalmi.com/comandi/"}, {"@type": "ListItem", "position": 3, "name": "Pacchetti", "item": "https://chat.fabriziosalmi.com/comandi/pacchetti/"}]}]</script>
@@ -67,7 +67,7 @@
 <header class="topbar topbar-unified">
   <div class="brand-wrap">
     <a class="brand" href="../../">
-      <span class="brand-dot">F</span>
+      <span class="brand-dot"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span class="brand-name">FabGPT</span>
     </a>
     <details class="brand-switch">
@@ -191,4 +191,4 @@ document.addEventListener('click', function (e) {
 <script src="../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:comandi/pacchetti/index.html | fp:139f8da768848a10 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:comandi/pacchetti/index.html | fp:1124ebf5f9aac9a8 | https://chat.fabriziosalmi.com/ -->

@@ -406,7 +406,7 @@ PAGE = """<!DOCTYPE html>
 <meta name="twitter:description" content="{description}">
 <meta name="twitter:image" content="{ogimg}">
 <link rel="stylesheet" href="{base}style.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">{jsonld}</script>
@@ -416,7 +416,7 @@ PAGE = """<!DOCTYPE html>
 <header class="topbar topbar-unified">
   <div class="brand-wrap">
     <a class="brand" href="{base}">
-      <span class="brand-dot">F</span>
+      <span class="brand-dot"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span class="brand-name">FabGPT</span>
     </a>
     <details class="brand-switch">
@@ -516,7 +516,7 @@ INDEX = """<!DOCTYPE html>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{site}/og/default.png">
 <link rel="stylesheet" href="../style.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<link rel="icon" href="../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">{jsonld}</script>
@@ -545,7 +545,7 @@ INDEX = """<!DOCTYPE html>
 <header class="topbar topbar-unified">
   <div class="brand-wrap">
     <a class="brand" href="../">
-      <span class="brand-dot">F</span>
+      <span class="brand-dot"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span class="brand-name">FabGPT</span>
     </a>
     <details class="brand-switch">
@@ -662,7 +662,7 @@ PATH_HEAD = """<!DOCTYPE html>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{site}/og/default.png">
 <link rel="stylesheet" href="{base}style.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">{jsonld}</script>
@@ -702,7 +702,7 @@ PATH_HEAD = """<!DOCTYPE html>
 <header class="topbar topbar-unified">
   <div class="brand-wrap">
     <a class="brand" href="{base}">
-      <span class="brand-dot">F</span>
+      <span class="brand-dot"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span class="brand-name">FabGPT</span>
     </a>
     <details class="brand-switch">
@@ -3404,6 +3404,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
                     "@type": "Person",
                     "name": "Fabrizio Salmi",
                     "url": "https://github.com/fabriziosalmi",
+            "logo": f"{site}/brand/fs-solid.svg",
                     "sameAs": [
                         "https://github.com/fabriziosalmi",
                         "https://www.linkedin.com/in/fabriziosalmi",
@@ -3670,6 +3671,7 @@ def build() -> None:
                     "@type": "Organization",
                     "name": "FabGPT-FAQ",
                     "url": f"{site}/",
+            "logo": f"{site}/brand/fs-solid.svg",
                 },
                 "inLanguage": "it",
                 "articleSection": vlabel,
@@ -4068,6 +4070,7 @@ def build() -> None:
         f"- Corpus integrale per LLM: {site}/llms-full.txt",
         f"- Trasparenza e metodologia: {site}/trasparenza/",
         f"- English hub ({len(en_map)} core runbooks + {len(TOOLS)} offline tools): {site}/en/q/ · {site}/en/tools/ · {site}/llms-en.txt",
+        f"- Brand Kit SVG: {site}/brand/fs-solid.svg · {site}/brand/fs-favicon.svg",
         f"- Identity Graph autore: https://fabriziosalmi.github.io/identity/graph.json\n",
         "## Indici per verticale (AEO)\n",
     ]
@@ -4140,7 +4143,7 @@ def build() -> None:
 <title>Pagina non trovata | FabGPT-FAQ</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/style.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<link rel="icon" href="brand/fs-favicon.svg" type="image/svg+xml">
 <style>
   .nf { max-width: 620px; margin: 12vh auto; padding: 0 16px; text-align: center; }
   .nf h1 { font-size: 64px; margin: 0; color: var(--accent); }
@@ -4234,7 +4237,7 @@ def build() -> None:
 <body class="is-empty is-embed">
   <header class="embed-bar">
     <a class="embed-brand" id="brand-home" href="./" title="Nuova sessione">
-      <span class="brand-dot" style="width:20px;height:20px;font-size:11px">F</span>
+      <span class="brand-dot" style="width:20px;height:20px"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span>FabGPT</span>
       <span class="embed-badge">air-gapped · &lt;1ms</span>
     </a>
@@ -4343,7 +4346,9 @@ const CORE = [
   './faq-index.json',
   './faq-en.json',
   './ports.json',
-  './commands.json'
+  './commands.json',
+  './brand/fs-favicon.svg',
+  './brand/fs-solid.svg'
 ];
 
 self.addEventListener('install', (e) => {{

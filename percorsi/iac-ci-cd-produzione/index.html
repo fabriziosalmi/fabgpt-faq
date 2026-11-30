@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:percorsi/iac-ci-cd-produzione/index.html | fp:bdc056af1110fd36 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:percorsi/iac-ci-cd-produzione/index.html | fp:a36ee17353aeb946 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
 <link rel="stylesheet" href="../../style.css?v=e94d6006">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310a37f'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>F</text></svg>">
+<link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Percorsi", "item": "https://chat.fabriziosalmi.com/percorsi/"}, {"@type": "ListItem", "position": 3, "name": "IaC, CI/CD e GitOps in produzione", "item": "https://chat.fabriziosalmi.com/percorsi/iac-ci-cd-produzione/"}]}, {"@context": "https://schema.org", "@type": "ItemList", "name": "IaC, CI/CD e GitOps in produzione", "description": "Dallo state remoto cifrato all'autenticazione keyless OIDC, fino a firme Cosign, SLSA e rilasci Blue-Green/Canary senza downtime.", "itemListOrder": "https://schema.org/ItemListOrderAscending", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Cosa sono Terraform e OpenTofu e a cosa serve l'Infrastructure as Code?", "url": "https://chat.fabriziosalmi.com/q/cos-e-terraform-opentofu/"}, {"@type": "ListItem", "position": 2, "name": "Come si gestisce il remote state di OpenTofu/Terraform con state locking e cifratura?", "url": "https://chat.fabriziosalmi.com/q/opentofu-terraform-remote-state-locking-cifratura/"}, {"@type": "ListItem", "position": 3, "name": "Come funziona la drift detection e come si importano risorse esistenti in OpenTofu/Terraform?", "url": "https://chat.fabriziosalmi.com/q/opentofu-terraform-drift-detection-import-block/"}, {"@type": "ListItem", "position": 4, "name": "Meglio moduli con directory separate o Workspaces per gestire dev, staging e prod in OpenTofu/Terraform?", "url": "https://chat.fabriziosalmi.com/q/opentofu-terraform-moduli-vs-workspaces-ambienti/"}, {"@type": "ListItem", "position": 5, "name": "Come si costruiscono Golden Images con Packer per infrastruttura immutabile su Proxmox e Cloud?", "url": "https://chat.fabriziosalmi.com/q/packer-golden-images-infrastruttura-immutabile-proxmox/"}, {"@type": "ListItem", "position": 6, "name": "Come si configurano pre-commit hooks locali e CI gates con gitleaks, ruff, shellcheck e hadolint?", "url": "https://chat.fabriziosalmi.com/q/pre-commit-hooks-gitleaks-ruff-shellcheck-hadolint/"}, {"@type": "ListItem", "position": 7, "name": "Come funziona l'autenticazione OIDC keyless da GitHub Actions verso AWS e GCP senza chiavi statiche?", "url": "https://chat.fabriziosalmi.com/q/github-actions-oidc-keyless-aws-gcp/"}, {"@type": "ListItem", "position": 8, "name": "Perché fare il pinning delle GitHub Actions per commit SHA completo invece del tag v4?", "url": "https://chat.fabriziosalmi.com/q/github-actions-pinning-commit-sha-supply-chain/"}, {"@type": "ListItem", "position": 9, "name": "Come si usano Cosign e Sigstore per firmare e verificare immagini container in OCI registry?", "url": "https://chat.fabriziosalmi.com/q/sigstore-cosign-firma-container/"}, {"@type": "ListItem", "position": 10, "name": "Blue-Green, Canary o Rolling deployment: quali differenze e come gestire il rollback?", "url": "https://chat.fabriziosalmi.com/q/blue-green-vs-canary-vs-rolling-deployment/"}]}]</script>
@@ -67,7 +67,7 @@
 <header class="topbar topbar-unified">
   <div class="brand-wrap">
     <a class="brand" href="../../">
-      <span class="brand-dot">F</span>
+      <span class="brand-dot"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span class="brand-name">FabGPT</span>
     </a>
     <details class="brand-switch">
@@ -143,4 +143,4 @@
 <script src="../../palette.js?v=e66aa070" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:percorsi/iac-ci-cd-produzione/index.html | fp:bdc056af1110fd36 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:percorsi/iac-ci-cd-produzione/index.html | fp:a36ee17353aeb946 | https://chat.fabriziosalmi.com/ -->
