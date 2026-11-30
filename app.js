@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:ae9a380894d1c97e */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:dba368eb638129b7 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1339,7 +1339,7 @@
       activeRunbook = null;
       const plugs = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins().length : 0;
       streamAnswer(
-        'Hi! I am **FabGPT-FAQ**, a deterministic, zero-hallucination technical engine (**{n} verified runbooks** + **' + plugs + ' air-gapped plugins**, 100% local in your browser).\n\n' +
+        'Hi! I am **FabGPT-FAQ**, a deterministic technical engine with no generated text (**{n} curated runbooks** + **' + plugs + ' air-gapped plugins**, 100% local in your browser).\n\n' +
         'Ask a technical question (Proxmox, ZFS, Cloudflare, TLS/PKI, Docker, Linux, Security) or paste a CIDR, cron, PEM cert, `curl -sI` headers, `docker-compose.yml`, systemd `.service`, or JSON directly here:',
         null,
         [
@@ -2058,7 +2058,7 @@
 
     const heroCard = document.getElementById('hero-card');
     const heroCount = document.getElementById('hero-count');
-    if (heroCount) heroCount.textContent = new Intl.NumberFormat('it-IT').format(DB.entries.length) + ' risposte verificate';
+    if (heroCount) heroCount.textContent = new Intl.NumberFormat('it-IT').format(DB.entries.length) + ' risposte curate';
     const brandHome = document.getElementById('brand-home');
     if (brandHome) {
       brandHome.addEventListener('click', (e) => {
@@ -2211,4 +2211,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:ae9a380894d1c97e | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:dba368eb638129b7 | https://chat.fabriziosalmi.com/ */

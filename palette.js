@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:a6a6dcfc3d89d1eb */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:30e4b786c6623f9c */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -101,7 +101,7 @@
     it: {
       h1: 'Il motore tecnico <em>che non inventa mai.</em>',
       sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare e infrastruttura.',
-      placeholder: 'Cerca tra le risposte verificate o incolla CIDR, cron, PEM, JSON, curl -sI…',
+      placeholder: 'Cerca tra le risposte curate o incolla CIDR, cron, PEM, JSON, curl -sI…',
       hint: 'Invio invia · Shift+Invio a capo · ↑ modifica ultimo · ⌘K cerca tutto',
       jump: '↓ Torna in basso',
       waf: 'Schema WAF',
@@ -249,7 +249,7 @@
     gatePop.innerHTML =
       '<div class="gate-pop-head"><span>13/13 Quality Gate verificati</span><span class="gate-meter" aria-hidden="true">' + '<i></i>'.repeat(13) + '</span></div>' +
       '<ul class="gate-pop-list">' + GATES_LIST.map(g => '<li>' + g + '</li>').join('') + '</ul>' +
-      '<div class="gate-pop-foot"><span>Zero allucinazioni · CI attiva</span><a href="' + BASE + 'trasparenza/">Report completo →</a></div>';
+      '<div class="gate-pop-foot"><span>Nessun testo generato · CI attiva</span><a href="' + BASE + 'trasparenza/">Report completo →</a></div>';
     document.body.appendChild(gatePop);
     const pw = gatePop.offsetWidth;
     const left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left));
@@ -585,4 +585,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:a6a6dcfc3d89d1eb | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:30e4b786c6623f9c | https://chat.fabriziosalmi.com/ */

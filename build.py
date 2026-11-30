@@ -363,7 +363,7 @@ def footer(base: str) -> str:
     return (
         '<footer class="sitefoot"><div class="sitefoot-in">'
         '<span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ '
-        '<span class="sitefoot-dim">· risposte verificate, zero allucinazioni</span></span>'
+        '<span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span>'
         f'<nav class="sitefoot-nav" aria-label="Mappa del sito">{links}'
         '<a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav>'
         "</div></footer>"
@@ -887,7 +887,7 @@ def build_paths(db, entries, site) -> list:
     page += (
         '<nav class="crumbs" aria-label="Percorso"><a href="../">FabGPT-FAQ</a> › <span>Percorsi</span></nav>\n'
         "<h1>Percorsi guidati</h1>\n"
-        '<p class="intro">Le stesse risposte verificate della knowledge base, messe in fila nell\'ordine giusto: ogni percorso è una strada completa, tappa per tappa. Il progresso resta salvato nel tuo browser.</p>\n'
+        '<p class="intro">Le stesse risposte curate della knowledge base, messe in fila nell\'ordine giusto: ogni percorso è una strada completa, tappa per tappa. Il progresso resta salvato nel tuo browser.</p>\n'
         + cards
     )
     page += """<script>
@@ -3303,7 +3303,7 @@ def stamp_assets(site: str) -> str:
         # Stamp live entry count into #hero-count at build time for 0ms zero-CLS first paint
         n_entries = len(json.loads((ROOT / "faq.json").read_text(encoding="utf-8"))["entries"])
         n_fmt = f"{n_entries:,}".replace(",", ".")
-        txt = re.sub(r'(<span id="hero-count">)[^<]*(</span>)', rf'\g<1>{n_fmt} risposte verificate\g<2>', txt)
+        txt = re.sub(r'(<span id="hero-count">)[^<]*(</span>)', rf'\g<1>{n_fmt} risposte curate\g<2>', txt)
         if dvers:
             meta_tag = f'<meta name="fab-data-v" content="{"&".join(dvers)}">'
             txt = re.sub(r'\n?\s*<meta name="fab-data-v"[^>]*>', "", txt)
@@ -3562,7 +3562,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
     )
     hub += f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="../../?lang=en">FabGPT</a> / <span>Questions (EN)</span></nav>
   <h1>Core Technical Questions (EN)</h1>
-  <p class="lead">{len(en_map)} verified English runbooks on cybersecurity, AI &amp; LLM defense, Proxmox VE, Cloudflare, and deterministic infrastructure. <a href="../../q/">Browse all {len(entries)} Italian entries →</a></p>
+  <p class="lead">{len(en_map)} curated English runbooks on cybersecurity, AI &amp; LLM defense, Proxmox VE, Cloudflare, and deterministic infrastructure. <a href="../../q/">Browse all {len(entries)} Italian entries →</a></p>
   {"".join(hub_sections)}
 """
     hub += close_page("../../")
@@ -3580,11 +3580,11 @@ def build_en_q(entries, en_map, site, verticals) -> list:
         "name": "FabGPT-FAQ (English)",
         "url": f"{site}/en/",
         "inLanguage": "en",
-        "description": "Deterministic technical assistant by Fabrizio Salmi: verified English runbooks, offline diagnostic tools, and zero hallucinations.",
+        "description": "Deterministic technical assistant by Fabrizio Salmi: curated English runbooks, offline diagnostic tools, and no generated text.",
     }]
     en_home = path_head(
         title="FabGPT-FAQ (English)",
-        description="Deterministic technical assistant by Fabrizio Salmi: verified English runbooks, offline diagnostic tools, and zero hallucinations.",
+        description="Deterministic technical assistant by Fabrizio Salmi: curated English runbooks, offline diagnostic tools, and no generated text.",
         canonical=f"{site}/en/",
         base="../",
         site=site,
@@ -3595,7 +3595,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
     )
     en_home += f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="../?lang=en">FabGPT</a> / <span>English</span></nav>
   <h1>FabGPT-FAQ (English)</h1>
-  <p class="lead">Deterministic technical assistant by Fabrizio Salmi: zero-hallucination runbooks, offline browser tools, and verified infrastructure references. <a href="../">Italian edition →</a></p>
+  <p class="lead">Deterministic technical assistant by Fabrizio Salmi: curated runbooks, offline browser tools, and no generated text. <a href="../">Italian edition →</a></p>
   <section class="idx-sec">
     <h2>Entry Points</h2>
     <ul>
@@ -4131,8 +4131,8 @@ def build() -> None:
     lt = [
         "# FabGPT-FAQ (chat.fabriziosalmi.com)\n",
         "> **chat.fabriziosalmi.com** è la sede canonica di **FabGPT-FAQ**: motore tecnico deterministico "
-        "di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura. Risposte verificate, "
-        "zero allucinazioni. Ecosistema FabGPT insieme a **FabGPT-coder** (code.fabriziosalmi.com).\n",
+        "di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura. Risposte curate, "
+        "nessun testo generato. Ecosistema FabGPT insieme a **FabGPT-coder** (code.fabriziosalmi.com).\n",
         f"- Chat interattiva: {site}/",
         f"- Indice completo ({len(entries)} voci): {site}/q/",
         f"- Tool deterministici offline ({len(TOOLS)} tool): {site}/tools/",
@@ -4194,7 +4194,7 @@ def build() -> None:
     # --- llms-full.txt: every Q&A as plain text (full corpus for citation) ---
     lf = [
         "# FabGPT-FAQ: knowledge base completa\n",
-        "Domande e risposte verificate. Fonte: https://github.com/fabriziosalmi\n",
+        "Domande e risposte curate. Fonte: https://github.com/fabriziosalmi\n",
         f"Hub principali: {site}/q/ · {site}/tools/ · {site}/comandi/ · {site}/percorsi/ · {site}/diagnostica/ · {site}/en/q/\n",
     ]
     for vid, label in verticals.items():
