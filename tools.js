@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:6c6f05eddd70cb2a */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:2e413e9e53f42a32 */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -4024,6 +4024,12 @@
       official: 'git clone https://github.com/fabriziosalmi/llmproxy.git && cd llmproxy && docker compose up -d',
       verify: 'docker compose ps',
       suggest: ['llmproxy-audit-chain-hmac-e-tool-policy']
+    },
+    lmget: {
+      name: 'lmget (fabriziosalmi/lmget)',
+      official: 'uv tool install lmget  # oppure: pipx install lmget / docker run --rm ghcr.io/fabriziosalmi/lmget --help',
+      verify: 'lmget --help',
+      suggest: ['lmget-download-modelli-verificati-content-checks-lockfile']
     }
   };
 
@@ -4082,4 +4088,4 @@
   FT.resolveInstall = resolveInstall;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:6c6f05eddd70cb2a | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:2e413e9e53f42a32 | https://chat.fabriziosalmi.com/ */
