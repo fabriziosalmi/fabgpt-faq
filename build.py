@@ -157,8 +157,20 @@ def render_md(text: str) -> str:
     return "".join(out)
 
 
-def md_to_plain(text: str) -> str:
-    """Markdown -> plain text, for meta descriptions and JSON-LD answers."""
+def md_to_plain(text: str, preserve_blocks: bool = False) -> str:
+    """Markdown -> plain text, for meta descriptions, JSON-LD, and llms-full.txt."""
+    if preserve_blocks:
+        blocks = []
+        def _stash_cb(m):
+            blocks.append(m.group(0).strip())
+            return f"\n\n@@CB{len(blocks) - 1}@@\n\n"
+        s = re.sub(r"```[a-zA-Z0-9_-]*\n[\s\S]*?```", _stash_cb, text)
+        s = re.sub(r"\[([^\]]+)\]\((?:https?|mailto):[^)\s]+\)", r"\1", s)
+        s = re.sub(r"[*`]", "", s)
+        s = re.sub(r"\n{3,}", "\n\n", s).strip()
+        for i, b in enumerate(blocks):
+            s = s.replace(f"@@CB{i}@@", b)
+        return s
     s = re.sub(r"```[a-zA-Z0-9_-]*\n([\s\S]*?)```", r"\1", text)
     s = re.sub(r"\[([^\]]+)\]\((?:https?|mailto):[^)\s]+\)", r"\1", s)
     s = re.sub(r"[*`]", "", s)
@@ -3997,6 +4009,13 @@ def build() -> None:
     sidx = [
         {"k": "tool", "t": "Diagnostica guidata interattiva (5 alberi)", "g": "Diagnostica", "u": "diagnostica/"},
         {"k": "tool", "t": "Embed Widget Builder (Shadow DOM)", "g": "Widget", "u": "widget/"},
+        {"k": "q", "t": f"Indice completo FAQ ({len(entries)} voci)", "g": "Indice", "u": "q/"},
+        {"k": "q", "t": f"English Technical Runbooks ({len(en_map)} entries)", "g": "Index (EN)", "u": "en/q/"},
+        {"k": "tool", "t": f"Tool deterministici offline ({len(TOOLS)} tool)", "g": "Tools", "u": "tools/"},
+        {"k": "tool", "t": f"Offline Deterministic Tools ({len(TOOLS)} tools)", "g": "Tools (EN)", "u": "en/tools/"},
+        {"k": "cmd", "t": "Comandi verificati & cheat-sheet", "g": "Comandi", "u": "comandi/"},
+        {"k": "path", "t": f"Percorsi guidati ({len(paths_meta)} runbook)", "g": "Percorsi", "u": "percorsi/"},
+        {"k": "port", "t": "Porte TCP/UDP well-known", "g": "Porte", "u": "porta/"},
     ]
     for t in TOOLS:
         sidx.append({"k": "tool", "t": t["title"], "g": "Tool", "u": f"tools/{t['slug']}/"})
@@ -4041,6 +4060,11 @@ def build() -> None:
         "zero allucinazioni. Ecosistema FabGPT insieme a **FabGPT-coder** (code.fabriziosalmi.com).\n",
         f"- Chat interattiva: {site}/",
         f"- Indice completo ({len(entries)} voci): {site}/q/",
+        f"- Tool deterministici offline ({len(TOOLS)} tool): {site}/tools/",
+        f"- Comandi verificati & cheat-sheet: {site}/comandi/",
+        f"- Percorsi guidati ({len(paths_meta)} runbook): {site}/percorsi/",
+        f"- Diagnostica guidata (5 alberi): {site}/diagnostica/",
+        f"- Embed Widget Builder: {site}/widget/",
         f"- Corpus integrale per LLM: {site}/llms-full.txt",
         f"- Trasparenza e metodologia: {site}/trasparenza/",
         f"- English hub ({len(en_map)} core runbooks + {len(TOOLS)} offline tools): {site}/en/q/ · {site}/en/tools/ · {site}/llms-en.txt",
@@ -4095,6 +4119,7 @@ def build() -> None:
     lf = [
         "# FabGPT-FAQ: knowledge base completa\n",
         "Domande e risposte verificate. Fonte: https://github.com/fabriziosalmi\n",
+        f"Hub principali: {site}/q/ · {site}/tools/ · {site}/comandi/ · {site}/percorsi/ · {site}/diagnostica/ · {site}/en/q/\n",
     ]
     for vid, label in verticals.items():
         ventries = [e for e in entries if e["vertical"] == vid]
@@ -4102,7 +4127,7 @@ def build() -> None:
             continue
         lf.append(f"\n\n# {label}")
         for e in ventries:
-            lf.append(f"\n\n## {e['question']}\n{site}/q/{e['slug']}/\n\n{md_to_plain(e['answers'][0])}")
+            lf.append(f"\n\n## {e['question']}\n{site}/q/{e['slug']}/\n\n{md_to_plain(e['answers'][0], preserve_blocks=True)}")
     (ROOT / "llms-full.txt").write_text("".join(lf) + "\n", encoding="utf-8")
 
     # --- 404 page ---
