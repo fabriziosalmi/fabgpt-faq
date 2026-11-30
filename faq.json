@@ -4626,7 +4626,8 @@
         "cosa fare subito",
         "contenimento",
         "postmortem",
-        "compromissione domain controller contenimento emergenza"
+        "compromissione domain controller contenimento emergenza",
+        "bucato il server"
       ],
       "answers": [
         "Le prime ore decidono se è un brutto giorno o un disastro. La sequenza:\n\n- **non spegnere tutto d'istinto**: spegnere distrugge la memoria volatile e avvisa l'attaccante. **Contieni** invece: isola le macchine sospette dalla rete (staccale, non spegnerle), revoca credenziali e sessioni, blocca gli accessi che l'attaccante sta usando\n- **preserva le prove**: snapshot dei sistemi, copia dei [log](q/security-logging-fatto-bene/) verso un posto sicuro, cronologia scritta di ogni azione con orario; servirà per capire, e per [le notifiche di legge](q/notifica-data-breach-garante/)\n- **capisci l'estensione prima di bonificare**: rimuovere l'attaccante da una macchina mentre ne controlla altre tre insegna solo a nascondersi meglio\n- comunica su **canali fuori banda** (l'attaccante potrebbe leggere la tua email) e attiva chi di dovere: management, legale, eventuale assicurazione, [Garante e ACN nei termini previsti](q/notifica-data-breach-garante/)\n\nDopo: bonifica da fonte pulita, [restore verificato](q/backup-3-2-1/), e postmortem **senza colpevoli**; i processi si migliorano, le persone si difendono. Playbook pronti per il contesto NIS2: [nis2-public](https://github.com/fabriziosalmi/nis2-public)."
@@ -5013,7 +5014,8 @@
         "dns filtrante casa",
         "pihole",
         "adguard",
-        "pihole dhcp"
+        "pihole dhcp",
+        "pi hole o adguard"
       ],
       "answers": [
         "Fanno lo stesso mestiere; DNS filtrante per tutta la rete: pubblicità, tracker e [domini malevoli](q/come-bloccare-domini-malevoli/) spariscono a livello di risoluzione, per ogni dispositivo senza configurare nulla. Le differenze oneste:\n\n- **Pi-hole**: il veterano, comunità enorme, ecosistema di script e integrazioni; DHCP incluso; il [DNS cifrato in uscita](q/cos-e-doh-dns-over-https/) richiede un componente in più (unbound/cloudflared)\n- **AdGuard Home**: più moderno out-of-the-box: DoH/DoT nativi sia in ingresso che in uscita, filtri per-client più comodi, un solo binario Go\n\nVerdetto pragmatico: per un nuovo setup AdGuard Home fa meno attrito; chi ha già un Pi-hole rodato non ha motivi di migrare. Entrambi valgono quanto le **liste** che li alimentano: [blacklists](https://github.com/fabriziosalmi/blacklists) (5M+ domini, aggiornata ogni giorno, con whitelist curata) si carica identica su tutti e due. E su [Proxmox](q/cos-e-proxmox-ve/), un LXC da mezza CPU li ospita alla grande."
@@ -11882,7 +11884,7 @@
         "cos'è zion"
       ],
       "answers": [
-        "[Zion](https://github.com/fabriziosalmi/zion) è un **reverse proxy TLS a binario singolo con WAF integrato, cache RAM ad altissima efficienza e toolkit edge, scritto in Rust**. Progettato per sostituire stack complessi con un unico eseguibile snello da pochi megabyte.\n\nInstallazione ed esecuzione:\n```bash\n# 1. Download binario precompilato o compilazione Cargo\ncargo install --git https://github.com/fabriziosalmi/zion\n\n# 2. Esecuzione reverse proxy con certificato automatico e cache attiva\nzion serve --domain app.tuodominio.it --upstream http://127.0.0.1:3000 --cache-ram 512MB --waf\n```\n\nIdeale per servire siti statici, API microservizi e dashboard interne a zero latenza con protezione DoS e rate limiting nativo a livello kernel."
+        "[Zion](https://github.com/fabriziosalmi/zion) è un **reverse proxy TLS a binario singolo scritto in Rust**, con WAF integrato senza regex e cache RAM a due livelli. Termina TLS 1.3, parla HTTP/1.1, 2 e 3, ricarica la configurazione a caldo ed espone metriche Prometheus.\n\nAvvio rapido davanti a un backend di sviluppo:\n```bash\ngit clone https://github.com/fabriziosalmi/zion.git\ncd zion\ncargo build --release --features init,tui\n# certificato e configurazione effimeri, proxy TLS verso la porta 3000\n./target/release/zion auto --upstream :3000\n```\n\nPer un'installazione stabile, `zion init` è la procedura guidata che genera `zion.toml`, `zion doctor` controlla l'ambiente e si avvia con `ZION_CONFIG=zion.toml zion`. Se arrivi da Nginx c'è [l'import guidato](q/zion-migrazione-nginx-hot-reload-build/); il dettaglio di WAF e cache è in [questa voce](q/zion-waf-zero-regex-aho-corasick-cache-ram/)."
       ],
       "suggest": [
         "cos-e-wildbox-siem-soar-open-source",
@@ -12146,7 +12148,7 @@
         "cockpit da terminale"
       ],
       "answers": [
-        "[proxxx](https://github.com/fabriziosalmi/proxxx) è un **cockpit da terminale ad alte prestazioni per Proxmox VE e Proxmox Backup Server**, scritto in Rust con architettura async e distribuito come **binario statico singolo senza runtime esterni**. Include oltre 25 tool di sistema auditabili a compile-time.\n\nInstallazione rapida da terminale:\n```bash\n# 1. Installazione automatica con rilevamento architettura (x86_64 / arm64)\ncurl -fsSL https://raw.githubusercontent.com/fabriziosalmi/proxxx/main/install.sh | bash\n\n# 2. Oppure compilazione diretta con Cargo\ncargo install --git https://github.com/fabriziosalmi/proxxx\n\n# 3. Avvio interattivo della TUI\nproxxx --node pve-node-01 --api-token-file ~/.proxmox-token\n```\n\nPermette il monitoraggio real-time di CPU/RAM/IOPS di cluster interi, gestione snapshot ZFS a caldo, migrazione live di VM e controllo storage PBS senza dover aprire l'interfaccia web. Si integra con [pegaprox](q/pegaprox-interfaccia-ottimizzazione-proxmox-italiano/) e [proxmox-autoscale](q/autoscaling-vm-lxc-proxmox/)."
+        "[proxxx](https://github.com/fabriziosalmi/proxxx) è un **cockpit da terminale per Proxmox VE e Proxmox Backup Server** scritto in Rust: TUI, CLI e server MCP nello stesso binario statico, senza agenti da installare sui nodi. Parla con le API REST di PVE e PBS e usa SSH per il resto.\n\nInstallazione e primo avvio:\n```bash\n# macOS e Linux via Homebrew (per i nodi Proxmox c'è il pacchetto .deb nelle release)\nbrew install fabriziosalmi/proxxx/proxxx\n\n# procedura guidata: URL, TLS, token; ogni campo viene verificato sul cluster\nproxxx init --interactive\n\n# verifica della connessione, poi la TUI\nproxxx ls nodes\nproxxx\n```\n\nLe operazioni distruttive passano da un controllo di rischio preliminare e, se lo configuri, da un'approvazione umana via Telegram. Approfondimenti: [quickstart](q/proxxx-cockpit-proxmox-quickstart/), [GitOps dello stato](q/proxxx-gitops-state-export-diff-apply/), [server MCP](q/proxxx-server-mcp-e-sicurezza-default/)."
       ],
       "suggest": [
         "pegaprox-interfaccia-ottimizzazione-proxmox-italiano",
@@ -12167,11 +12169,10 @@
         "terminale",
         "gestire proxmox",
         "command line",
-        "docker cli",
-        "proximity"
+        "docker cli"
       ],
       "answers": [
-        "Due strumenti, per due filosofie diverse:\n\n- [proxxx](https://github.com/fabriziosalmi/proxxx): un **cockpit da terminale per Proxmox VE e PBS**: TUI + CLI in Rust, binario statico singolo, nessun agente da installare sui nodi. Chiedimi di proxxx per i dettagli.\n- [lws](https://github.com/fabriziosalmi/lws): una **CLI unificata** che parla con Proxmox, LXC e Docker con la stessa sintassi, per chi gestisce ambienti misti.\n\nSe invece cerchi l'autoscaling, chiedimi della famiglia proxmox-autoscale.\n\nC'è anche [proximity](https://github.com/fabriziosalmi/proximity), un livello di gestione immersivo per infrastrutture personali basate su Proxmox."
+        "Due strumenti, per due filosofie diverse:\n\n- [proxxx](https://github.com/fabriziosalmi/proxxx): un **cockpit da terminale per Proxmox VE e PBS**: TUI + CLI in Rust, binario statico singolo, nessun agente da installare sui nodi. Chiedimi di proxxx per i dettagli.\n- [lws](https://github.com/fabriziosalmi/lws): una **CLI unificata** che parla con Proxmox, LXC e Docker con la stessa sintassi, per chi gestisce ambienti misti.\n\nSe invece cerchi l'autoscaling, chiedimi della famiglia proxmox-autoscale."
       ],
       "suggest": [
         "cos-e-proxxx-cockpit-terminale-proxmox",
@@ -12527,7 +12528,7 @@
         "cloudflare"
       ],
       "answers": [
-        "[RainLogs](https://github.com/fabriziosalmi/rainlogs) risolve il dilemma tra conformità NIS2 (obbligo di conservazione evidenze di log) e GDPR (minimizzazione dati) aggregando e firmando crittograficamente i log di rete e di accesso prima di archiviarli su database distribuiti (Cloudflare D1 / S3 / SQLite locale).\n\nInstallazione e configurazione:\n```bash\n# 1. Setup con Node.js / Worker CLI\nnpm install -g @fabriziosalmi/rainlogs\n\n# 2. Configurazione pipeline di ingestione e retention\nrainlogs init --db d1 --retention-days 180 --anonymize-ip --sign-hmac\n```\n\nI dati sensibili vengono anonimizzati a livello di subnet prima della scrittura, e ogni blocco di log riceve un digest crittografico immutabile per garantire che nessun log possa essere manomesso post-incidente."
+        "[RainLogs](https://github.com/fabriziosalmi/rainlogs) archivia i log di Cloudflare su **object storage S3 compatibile in UE**, con retention configurabile e una **catena di hash SHA-256** che rende evidente ogni manomissione. Così tiene insieme due esigenze: conservare le evidenze per NIS2 e limitare la conservazione come chiede il GDPR.\n\nÈ uno stack self-hosted (API e worker in Go, PostgreSQL, Redis), non un pacchetto npm. Avvio con Docker Compose:\n```bash\ngit clone https://github.com/fabriziosalmi/rainlogs.git\ncd rainlogs\n# leggi lo script prima di eseguirlo: genera i segreti in .env e avvia lo stack\nless install.sh\nbash install.sh\n```\n\nLa raccolta si adatta al piano Cloudflare: Logpull su Enterprise, Instant Logs su Business, solo eventi WAF su Pro e Free. L'integrità si controlla in modo indipendente con la CLI `rainlogs-verify`. Dettagli in [questa voce](q/rainlogs-archiviazione-log-cloudflare-nis2-worm/)."
       ],
       "suggest": [
         "migrare-da-cloudflare-self-hosted-eu",
@@ -14962,7 +14963,7 @@
       "suggest": [
         "misurare-mitigare-lost-in-the-middle-context-effect-agenti",
         "alerting-predittivo-picchi-anomali-allucinazioni-produzione",
-        "nanocode-coding-assistant-minimale-terminale"
+        "ridurre-token-agenti-ai"
       ]
     },
     {
@@ -14982,7 +14983,7 @@
       "suggest": [
         "ridurre-costi-inferenza-llm",
         "lm-evaluation-harness-accuratezza-calibrazione-perplexity",
-        "nanocode-coding-assistant-minimale-terminale"
+        "ridurre-token-agenti-ai"
       ]
     },
     {
@@ -15010,7 +15011,7 @@
       "slug": "pegaprox-interfaccia-ottimizzazione-proxmox-italiano",
       "vertical": "proxmox",
       "answers": [
-        "[Pegaprox](https://github.com/fabriziosalmi) è uno strumento di ottimizzazione e interfaccia per Proxmox VE che semplifica la gestione quotidiana di macchine virtuali, template LXC e storage. Fabrizio Salmi ha curato la **localizzazione e traduzione italiana completa**, rendendo tutti i menu, gli avvisi di stato e le procedure guidate perfettamente accessibili in lingua italiana.\n\nInstallazione e attivazione rapida sul nodo Proxmox:\n```bash\n# 1. Download e installazione dello script Pegaprox\ncurl -fsSL https://raw.githubusercontent.com/fabriziosalmi/pegaprox/main/install.sh | bash\n\n# 2. Selezione della lingua italiana e applicazione ottimizzazioni\npegaprox --lang it --apply-tweaks\n```\n\nFunzionalità chiave:\n- **Traduzione italiana nativa**: zero stringhe mancanti o traduzioni automatiche approssimative.\n- **Scorciatoie di gestione**: creazione rapida di container LXC unprivileged con storage ZFS ottimizzato.\n- **Integrazione cockpit**: si affianca perfettamente a [proxxx](q/cos-e-proxxx-cockpit-terminale-proxmox/) e [proxmox-autoscale](q/autoscaling-vm-lxc-proxmox/) per un controllo totale da terminale e web. Il progetto vive su [pegaprox](https://github.com/fabriziosalmi/pegaprox)."
+        "[PegaProx](https://github.com/PegaProx/project-pegaprox) è un'**interfaccia web open source (AGPL-3.0) per gestire più cluster Proxmox VE e XCP-ng** da un'unica dashboard: metriche live, migrazione di VM, snapshot pianificati, aggiornamenti dei nodi, audit log. È un progetto della community PegaProx; Fabrizio Salmi ha contribuito la **traduzione italiana** ([PR #332](https://github.com/PegaProx/project-pegaprox/pull/332)), e l'italiano è tra le lingue dell'interfaccia.\n\nInstallazione con lo script ufficiale, oppure con Docker:\n```bash\n# script ufficiale: scaricalo e leggilo prima di eseguirlo\ncurl -O https://raw.githubusercontent.com/PegaProx/project-pegaprox/refs/heads/main/deploy.sh\nless deploy.sh\nchmod +x deploy.sh\nsudo ./deploy.sh\n\n# in alternativa, container\ndocker run -d --name pegaprox \\\n  -p 5000:5000 -p 5001:5001 -p 5002:5002 \\\n  -v pegaprox-config:/app/config -v pegaprox-logs:/app/logs \\\n  --restart unless-stopped ghcr.io/pegaprox/pegaprox:latest\n```\n\nL'interfaccia risponde di default sulla porta 5000. Richiede Proxmox VE 8.0 o successivo; altri metodi nella [documentazione ufficiale](https://docs.pegaprox.com). Da terminale il complemento naturale è [proxxx](q/cos-e-proxxx-cockpit-terminale-proxmox/)."
       ],
       "keywords": [
         "pegaprox",
@@ -15025,27 +15026,6 @@
         "cos-e-proxmox-cluster-balancer-drs"
       ],
       "question": "Cos'è Pegaprox e come si usa con la traduzione italiana curata da Fabrizio Salmi?"
-    },
-    {
-      "id": "nanocode",
-      "slug": "nanocode-coding-assistant-minimale-terminale",
-      "vertical": "ai",
-      "answers": [
-        "[Nanocode](https://github.com/fabriziosalmi/nanocode) è un **micro coding assistant per terminale** ultra-leggero e orientato alla massima efficienza. A differenza di assistenti pesanti ed estensioni IDE invasive, Nanocode opera direttamente nella shell Unix con zero dipendenze esterne, zero telemetria e consumo di token ridotto all'essenziale.\n\nInstallazione e utilizzo rapido:\n```bash\n# 1. Installazione globale tramite script o Go/Rust\ncurl -fsSL https://raw.githubusercontent.com/fabriziosalmi/nanocode/main/install.sh | bash\n\n# 2. Utilizzo immediato per refactoring o generazione test su un file\nnanocode --file app.py --prompt \"Aggiungi type hinting e gestione eccezioni\"\n\n# 3. Pipe da terminale con modello locale (Ollama)\ngit diff | nanocode --prompt \"Genera un messaggio di commit semantico e conciso\"\n```\n\nVantaggi principali:\n- **Zero bloat**: avvio istantaneo in meno di 5 ms.\n- **Privacy assoluta**: si collega via API standard a [Ollama](q/far-girare-un-llm-in-locale/) o a qualsiasi endpoint compatibile OpenAI.\n- **Integrazione con L0**: combina la compressione di [l0-compressor](q/ridurre-token-agenti-ai/) per mantenere i costi a zero."
-      ],
-      "keywords": [
-        "nanocode",
-        "coding assistant minimale",
-        "nanocode terminale",
-        "ai coding shell",
-        "nanocode fabrizio salmi"
-      ],
-      "suggest": [
-        "far-girare-un-llm-in-locale",
-        "ridurre-token-agenti-ai",
-        "cos-e-aidlp-data-loss-prevention-llm"
-      ],
-      "question": "Cos'è Nanocode e come si usa per il coding assistito da terminale?"
     },
     {
       "id": "cf-box",
@@ -15094,7 +15074,7 @@
       ],
       "suggest": [
         "cos-e-ai-dependency-guard-slopsquatting",
-        "nanocode-coding-assistant-minimale-terminale",
+        "ridurre-token-agenti-ai",
         "misurare-mitigare-lost-in-the-middle-context-effect-agenti"
       ]
     },
@@ -15119,7 +15099,7 @@
       ],
       "suggest": [
         "cos-e-aidlp-data-loss-prevention-llm",
-        "nanocode-coding-assistant-minimale-terminale",
+        "ridurre-token-agenti-ai",
         "misurare-mitigare-lost-in-the-middle-context-effect-agenti"
       ]
     },
@@ -15140,7 +15120,7 @@
         "liste blocco nftables blacklists"
       ],
       "answers": [
-        "Il repository **blacklists** di Fabrizio Salmi fornisce liste aggregate e normalizzate quotidianamente di domini associati ad attività malevole (botnet, scanner di vulnerabilità, tentativi di brute force SSH/HTTP, server C2 e spammer).\n\nCaratteristiche dei feed:\n- **Aggiornamento continuo**: pipeline automatizzata tramite GitHub Actions che raccoglie, valida, deduplica e consolida oltre 30 sorgenti pubbliche e honeypot proprietari.\n- **Formati pronti all'uso**: distribuiti in formati nativi per `nftables` (set di IP/CIDR), `iptables` (ipset), `fail2ban`, `Pi-hole` (adlist/domain list) e formati grezzi `txt`/`csv`.\n- **Filtraggio falsi positivi**: rimozione automatica di IP di infrastrutture critiche, CDN pubbliche, DNS resolver affidabili (1.1.1.1, 8.8.8.8) e range bogon/RFC1918.\n\nEsempio di importazione rapida in un set nftables:\n```bash\n# Download dell'elenco IP aggregato e caricamento in nftables\ncurl -sSL https://raw.githubusercontent.com/fabriziosalmi/blacklists/main/blacklists/ip.txt | \\\n  grep -v '^#' | \\\n  xargs -I {} nft add element inet filter blacklist_set { {} }\n```\n\nIdeale per potenziare le difese perimetrali di server VPS, router edge, gateway Proxmox e firewall aziendali. Le liste, aggiornate quotidianamente, vivono su [blacklists](https://github.com/fabriziosalmi/blacklists)."
+        "Il repository [blacklists](https://github.com/fabriziosalmi/blacklists) pubblica ogni giorno una **lista di domini** aggregata e deduplicata da fonti curate, con attribuzione per fonte. **Contiene domini, non indirizzi IP**: si usa su resolver DNS, proxy e ad-blocker, non in un set nftables o in fail2ban.\n\nAttenzione a cosa installi: è una lista unica, che oltre a pubblicità, tracking, malware e phishing blocca anche gioco d'azzardo, pirateria, streaming e contenuti per adulti.\n\nI tre formati nella release `latest`:\n```bash\n# Pi-hole, AdGuard Home, uBlock Origin, Squid\ncurl -fsSLO https://github.com/fabriziosalmi/blacklists/releases/download/latest/blacklist.txt\n# Unbound\ncurl -fsSLO https://github.com/fabriziosalmi/blacklists/releases/download/latest/unbound_blacklist.txt\n# BIND9 e PowerDNS (RPZ)\ncurl -fsSLO https://github.com/fabriziosalmi/blacklists/releases/download/latest/rpz_blacklist.txt\n```\n\nPer bloccare IP che attaccano un servizio serve altro: [fail2ban e le sue alternative](q/fail2ban-e-alternative/). Formati e licenza della lista sono in [questa voce](q/blacklists-domini-formati-pihole-unbound-rpz/)."
       ],
       "suggest": [
         "cos-e-il-subnetting-e-il-cidr",
@@ -16990,7 +16970,7 @@
       ],
       "ref3p": {
         "label": "Valkey Official Documentation",
-        "url": "https://valkey.io/documentation/"
+        "url": "https://valkey.io/docs/"
       }
     },
     {
@@ -28389,7 +28369,6 @@
       "id": "st-noia",
       "keywords": [
         "mi annoio",
-        "cosa faccio",
         "sono annoiato",
         "intrattienimi",
         "dimmi qualcosa di interessante",

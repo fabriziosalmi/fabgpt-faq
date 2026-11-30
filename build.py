@@ -22,6 +22,7 @@ OUT = ROOT / "q"
 # Retired /q/ slugs -> slug of the entry that absorbed them. The old URL keeps
 # resolving (redirect stub, noindex) so links and search results never 404.
 RETIRED_Q = {
+    "nanocode-coding-assistant-minimale-terminale": "cos-e-il-vibe-coding",
     "sigstore-cosign-firmare-verificare-immagini-container": "sigstore-cosign-firma-container",
 }
 

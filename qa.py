@@ -149,13 +149,20 @@ def damerau1(a, b):
     return a[i:] == b[i + 1:]
 
 
+def _is_other_word(t, w):
+    """A token the corpus already uses in its questions is a word, not a typo of
+    another word (server is not semver). Last-letter inflections still match.
+    Mirrors isOtherWord in engine.js."""
+    return t in _corpus_idf(str(Path(__file__).parent))[0] and t[:-1] != w[:-1]
+
+
 @lru_cache(maxsize=131072)
 def _pair_score(w, t):
     sim = dice(t, w)
     best = sim * 0.95 if sim >= 0.7 else 0.0
     # short-word typos that bigram similarity misses (toen -> token);
     # first char must match: bash!=hash are different words, not typos
-    if best < 0.8 and abs(len(t) - len(w)) <= 1 and t[0] == w[0] and damerau1(t, w):
+    if best < 0.8 and abs(len(t) - len(w)) <= 1 and t[0] == w[0] and not _is_other_word(t, w) and damerau1(t, w):
         best = 0.8
     return best
 

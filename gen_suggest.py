@@ -9,8 +9,9 @@ Also adds config.suggest (starter chips shown after the welcome message).
 """
 import json
 import re
+from pathlib import Path
 
-FAQ = "/Users/fab/Documents/git/fabgpt-faq/faq.json"
+FAQ = Path(__file__).parent / "faq.json"
 CAP = 4      # store up to 4 (UI shows 3, keeps a spare for thread-history filtering)
 MIN = 3      # pad to at least this many
 
