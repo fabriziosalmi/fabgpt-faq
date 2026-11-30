@@ -3123,7 +3123,7 @@ def build_commands(db, entries, site) -> list:
         )
         page += f"""<nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Comandi</a> › <span>{html.escape(g["title"])}</span></nav>
 <h1>{html.escape(g["title"])}</h1>
-<p class="intro">{html.escape(g["tagline"])} Ogni comando è verificato e copiabile; in <a href="../../">chat</a> basta descrivere cosa vuoi fare.</p>
+<p class="intro">{html.escape(g["tagline"])} Ogni comando è pronto da copiare; in <a href="../../">chat</a> basta descrivere cosa vuoi fare.</p>
 <div class="qa-actions" style="margin:0 0 14px">
   <button type="button" class="qa-pdf-btn" id="export-cheatsheet-pdf" title="Esporta Cheat-Sheet A4 2 colonne in PDF offline">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
@@ -3175,7 +3175,7 @@ document.addEventListener('click', function (e) {{
         for g in groups if any(c["group"] == g["slug"] for c in cards)
     )
     page = path_head(
-        title="Comandi verificati",
+        title="Comandi pronti",
         description="Cheat-sheet operativi: il comando giusto, il suo gotcha e la guida di contesto. Anche in chat: descrivi cosa vuoi fare.",
         canonical=f"{site}/comandi/",
         site=site,
@@ -3191,7 +3191,7 @@ document.addEventListener('click', function (e) {{
     )
     page += (
         '<nav class="crumbs" aria-label="Percorso"><a href="../">FabGPT-FAQ</a> › <span>Comandi</span></nav>\n'
-        "<h1>Comandi verificati</h1>\n"
+        "<h1>Comandi pronti</h1>\n"
         '<p class="intro">Il comando giusto con il suo gotcha, per schede tematiche. Gli stessi comandi rispondono in <a href="../">chat</a>: descrivi cosa vuoi fare ("come sbanno un IP?", "il container si riavvia") e arriva la riga pronta.</p>\n'
         + cardsidx
     )
@@ -4088,7 +4088,7 @@ def build() -> None:
         {"k": "q", "t": f"English Technical Runbooks ({len(en_map)} entries)", "g": "Index (EN)", "u": "en/q/"},
         {"k": "tool", "t": f"Tool deterministici offline ({len(TOOLS)} tool)", "g": "Tools", "u": "tools/"},
         {"k": "tool", "t": f"Offline Deterministic Tools ({len(TOOLS)} tools)", "g": "Tools (EN)", "u": "en/tools/"},
-        {"k": "cmd", "t": "Comandi verificati & cheat-sheet", "g": "Comandi", "u": "comandi/"},
+        {"k": "cmd", "t": "Comandi pronti & cheat-sheet", "g": "Comandi", "u": "comandi/"},
         {"k": "path", "t": f"Percorsi guidati ({len(paths_meta)} runbook)", "g": "Percorsi", "u": "percorsi/"},
         {"k": "port", "t": "Porte TCP/UDP well-known", "g": "Porte", "u": "porta/"},
     ]
@@ -4136,7 +4136,7 @@ def build() -> None:
         f"- Chat interattiva: {site}/",
         f"- Indice completo ({len(entries)} voci): {site}/q/",
         f"- Tool deterministici offline ({len(TOOLS)} tool): {site}/tools/",
-        f"- Comandi verificati & cheat-sheet: {site}/comandi/",
+        f"- Comandi pronti & cheat-sheet: {site}/comandi/",
         f"- Percorsi guidati ({len(paths_meta)} runbook): {site}/percorsi/",
         f"- Diagnostica guidata (5 alberi): {site}/diagnostica/",
         f"- Embed Widget Builder: {site}/widget/",
@@ -4179,7 +4179,7 @@ def build() -> None:
             lt.append(f"- [{p['title']}]({site}/percorsi/{p['slug']}/): {p['tagline']}")
     if (ROOT / "commands.json").exists():
         _cd = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))
-        lt.append("\n## Comandi verificati\n")
+        lt.append("\n## Comandi pronti\n")
         for g in _cd["groups"]:
             n = sum(1 for c in _cd["cards"] if c["group"] == g["slug"])
             if n:

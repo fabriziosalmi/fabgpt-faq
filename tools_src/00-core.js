@@ -514,7 +514,7 @@
   function arithMd(expr, result, exactBig, lang) {
     var shown = formatArithResult(result, exactBig);
     var note = lang === 'en'
-      ? 'Exact local computation' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (arbitrary-precision BigInt)' : '') + '. Zero LLM, zero hallucinations.'
+      ? 'Exact local computation' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (arbitrary-precision BigInt)' : '') + '. Zero LLM.'
       : 'Calcolo esatto, eseguito in locale' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (BigInt precisione arbitraria)' : '') + '. Niente modello, niente allucinazioni.';
     return '`' + expr.trim() + '` = **' + shown + '**\n\n' + note;
   }

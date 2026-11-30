@@ -115,7 +115,7 @@ def compile_markdown_dir(md_dir: Path, output_file: Path, bot_name: str = "ZeroG
         "smalltalk": [
             {"id": "st-saluto", "keywords": ["ciao", "salve", "buongiorno"], "answers": [f"Ciao! Come posso aiutarti con {bot_name}?"]}
         ],
-        "fallbacks": ["Non ho trovato una risposta verificata per questa domanda."]
+        "fallbacks": ["Non ho trovato una risposta per questa domanda."]
     }
 
     output_file.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

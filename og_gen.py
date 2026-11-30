@@ -126,7 +126,7 @@ def make_default_card(n_entries: int, site_host: str, out_path: Path):
     f_sub = load_font(30)
     f_pill = load_font(22, mono=True)
     draw.text((72, 185), "Il motore di risposte tecniche", fill=INK, font=f_h1)
-    draw.text((72, 260), "che non inventa mai.", fill=ACCENT_SOFT, font=f_h1)
+    draw.text((72, 260), "senza testo generato.", fill=ACCENT_SOFT, font=f_h1)
     draw.text(
         (72, 355),
         "Cybersecurity, AI & LLM, Proxmox, Cloudflare e infrastruttura.",

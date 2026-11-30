@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:cf05df3f9bf2e5f9 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:4afa572d0e05a6f4 */
 /* FabGPT-FAQ - <fabgpt-assistant> Shadow DOM Web Component SDK (fabgpt-assistant.js).
  * Zero external dependencies, 100% air-gapped, built on FabEngine (engine.js) + FabTools (tools.js).
  * Usage:
@@ -260,8 +260,8 @@
       if (!answer) {
         layer = 'Fallback';
         answer = wantEn
-          ? 'No verified entry for this query. Try 2-3 technical keywords (WAF, Proxmox, CertMate, SSH) or paste a CIDR/cron/JWT.'
-          : 'Nessuna voce verificata per questa richiesta. Prova con 2-3 parole chiave tecniche (WAF, Proxmox, CertMate, SSH) o incolla un CIDR/cron/JWT.';
+          ? 'No entry for this query. Try 2-3 technical keywords (WAF, Proxmox, CertMate, SSH) or paste a CIDR/cron/JWT.'
+          : 'Nessuna voce per questa richiesta. Prova con 2-3 parole chiave tecniche (WAF, Proxmox, CertMate, SSH) o incolla un CIDR/cron/JWT.';
       }
 
       var bEl = document.createElement('div');
@@ -280,4 +280,4 @@
   root.FabGPTAssistant = FabGPTAssistant;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:cf05df3f9bf2e5f9 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:4afa572d0e05a6f4 | https://chat.fabriziosalmi.com/ */

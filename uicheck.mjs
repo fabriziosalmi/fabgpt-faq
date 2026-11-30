@@ -60,6 +60,14 @@ if (!CHROME) {
   process.exit(strict ? 1 : 0);
 }
 
+// What a fallback looks like, taken from the fallbacks themselves: every one of them must be
+// recognized, or the "not a fallback" checks below pass on anything.
+const FALLBACK_RE = new RegExp(
+  JSON.parse(readFileSync(join(ROOT, 'faq.json'), 'utf8')).fallbacks
+    .map((f) => f.split(/[.*(,:]/)[0].trim())
+    .concat(["I don't have an entry", 'No match found'])
+    .map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const { srv, base } = await startServer();
 const profile = mkdtempSync(join(tmpdir(), 'fabgpt-ui-'));
@@ -261,7 +269,7 @@ try {
     const crumbHidden = document.getElementById('ctxcrumb').hidden;
     return { last, crumbHidden };
   })()`);
-  check(/FabGPT/i.test(rFused.last) && !/Nessuna voce verificata/i.test(rFused.last), 'Home fused words: "come tichiami ?" matches identity (no fallback)', rFused.last.slice(0, 120));
+  check(/FabGPT/i.test(rFused.last) && !FALLBACK_RE.test(rFused.last), 'Home fused words: "come tichiami ?" matches identity (no fallback)', rFused.last.slice(0, 120));
   check(rFused.crumbHidden, 'Home smalltalk/fallback: stale ctxcrumb is hidden');
 
   // Interactive regression test 6: Procedural ambient field mounted on desktop Obsidian, hidden on E-Ink
@@ -338,7 +346,7 @@ try {
     }
     const msgs = Array.from(document.querySelectorAll('.msg-bot .body')).map(b => b.innerText);
     const last = msgs[msgs.length - 1] || '';
-    return { last: last.slice(0, 180), matched: /scadut|rinnov|certificat/i.test(last) && !/Nessuna voce verificata/i.test(last) };
+    return { last: last.slice(0, 180), matched: /scadut|rinnov|certificat/i.test(last) && !${FALLBACK_RE}.test(last) };
   })()`);
   check(rEn.matched, 'Home EN bridge: "my ssl certificate expired" routes to certificato-scaduto', JSON.stringify(rEn));
 
@@ -629,7 +637,7 @@ try {
     const h1 = document.querySelector('#hero-card h1')?.textContent || '';
     const navs = Array.from(document.querySelectorAll('.topbar-links a')).map(a => a.textContent.trim());
     btn.click(); // restore IT
-    return { wDrift: Math.abs(wBefore - wAfter), enH1: /never hallucinates/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions') };
+    return { wDrift: Math.abs(wBefore - wAfter), enH1: /no generated text/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions') };
   })()`);
   check(rEn2.wDrift <= 1 && rEn2.enH1 && rEn2.enNav, 'EN-2 Switcher: 0ms chrome translation (H1 + Nav) with 0px width drift', JSON.stringify(rEn2));
 
@@ -1127,7 +1135,7 @@ try {
     const bots = [...document.querySelectorAll('.msg-bot .body')];
     const last = bots[bots.length - 1]?.innerText || '';
     return {
-      notFallback: !/Nessuna voce verificata/i.test(last),
+      notFallback: !${FALLBACK_RE}.test(last),
       hasConfigContent: /(caddy|waf|regole|config|rate)/i.test(last),
     };
   })()`);
@@ -1173,7 +1181,7 @@ try {
   const rEnAct = await ev(`(() => {
     const bots = [...document.querySelectorAll('.msg-bot .body')];
     const last = bots[bots.length - 1]?.innerText || '';
-    return { notFallback: !/Nessuna voce verificata|No verified match/i.test(last), len: last.length };
+    return { notFallback: !${FALLBACK_RE}.test(last), len: last.length };
   })()`);
   check(rEnAct.notFallback && rEnAct.len > 30,
     'Phase 5 EN dialogue acts: "what is a waf?" -> "commands" resolves context act without fallback',
@@ -1211,6 +1219,12 @@ try {
   const rLink = await ev(`(() => [...document.querySelectorAll('.msg-bot a[href*="issues/new"]')].map(a => a.href).pop() || '')()`);
   check(/body=permesso%20di%20soggiorno%20rinnovo/.test(rLink),
     'Report link: opt-in link to a GitHub issue carries the short question', rLink);
+  const rHacked = await askUI('mi hanno bucato il server che faccio adesso');
+  check(/incidente/i.test(rHacked.text) && !/Parental control/i.test(rHacked.text),
+    'Disambiguation: an alternative needs lexical evidence, not only vector proximity', JSON.stringify(rHacked).slice(0, 300));
+  const rDdos = await askUI('ddos in corso cosa faccio');
+  check(/DDoS/.test(rDdos.text) && !/Non ho una risposta sicura|can stand behind/i.test(rDdos.text),
+    'Abstention: an ongoing DDoS is answered', JSON.stringify(rDdos).slice(0, 300));
   const rSure = await askUI('cos è zion');
   check(!/Non ho una risposta sicura|can stand behind/i.test(rSure.text) && /reverse proxy/i.test(rSure.text),
     'Abstention: a question the entry accounts for is still answered', JSON.stringify(rSure).slice(0, 300));

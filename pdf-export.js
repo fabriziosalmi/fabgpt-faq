@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:d9971adff3a782ee */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:94e2bad2484a18db */
 /* FabGPT-FAQ: Lazy-loaded client-side Typst WASM PDF and .typ exporter (Enterprise v2).
  * Zero bytes of WASM or fonts are fetched on page load; assets load strictly on first PDF click.
  */
@@ -795,7 +795,7 @@ ${cmdClean}
     [
       #icon_pill(rgb("#fee2e2"), rgb("#991b1b"), "/icon-term.svg", "A4 REFERENCE CHEAT-SHEET")
       #h(4pt)
-      #pill(rgb("#e2e8f0"), rgb("#334155"), "${cards.length} ${lang === 'en' ? 'COMMANDS' : 'COMANDI VERIFICATI'}")
+      #pill(rgb("#e2e8f0"), rgb("#334155"), "${cards.length} ${lang === 'en' ? 'COMMANDS' : 'COMANDI'}")
     ],
     text(size: 7.2pt, fill: ink_subtle, number-width: "tabular")[${tsHuman}]
   )
@@ -1258,4 +1258,4 @@ ${stepBlocks}
   };
 })();
 
-/* @fabgpt-provenance-end | file:pdf-export.js | fp:d9971adff3a782ee | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:pdf-export.js | fp:94e2bad2484a18db | https://chat.fabriziosalmi.com/ */
