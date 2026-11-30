@@ -70,15 +70,25 @@ const chrome = spawn(CHROME, [
   // desktop-only features (ambient.js) never mount. Pin a mouse-like pointer on every OS.
   '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2',
   'about:blank',
-], { stdio: 'ignore' });
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+// A browser that does not come up must say why: the tail of its stderr goes in the error.
+let chromeErr = '';
+chrome.stderr.on('data', (d) => { chromeErr = (chromeErr + d).slice(-4000); });
+const chromeStart = Date.now();
+const CHROME_START_MS = 45000;
 
 async function getPort() {
   const f = join(profile, 'DevToolsActivePort');
-  for (let i = 0; i < 100; i++) {
-    if (existsSync(f)) return readFileSync(f, 'utf8').split('\n')[0].trim();
+  while (Date.now() - chromeStart < CHROME_START_MS) {
+    const port = existsSync(f) ? readFileSync(f, 'utf8').split('\n')[0].trim() : '';
+    if (port) {
+      console.log(`Chrome ready in ${Date.now() - chromeStart} ms`);
+      return port;
+    }
+    if (chrome.exitCode !== null) break;
     await sleep(100);
   }
-  throw new Error('Chrome CDP port did not appear');
+  throw new Error(`Chrome CDP port did not appear after ${Date.now() - chromeStart} ms (exit code ${chrome.exitCode}). Chrome stderr:\n${chromeErr || '(empty)'}`);
 }
 
 let pass = 0, fail = 0;
