@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:bd67f3d42ef32012 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:64a8a74ad62cbf52 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -731,7 +731,7 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'lens-pill lens-cmd';
-        b.textContent = (isEn ? 'Command: ' : 'Comando: ') + formatChipLabel(c0.q);
+        b.innerHTML = (isEn ? 'Command: ' : 'Comando: ') + formatChipLabel(c0.q);
         b.addEventListener('click', () => ask('comando ' + c0.q));
         pills.push(b);
       }
@@ -986,7 +986,7 @@
     }
   }
 
-  function tryFastPath(text) {
+  function tryFastPath(text, preview = false) {
     if (typeof FabTools === 'undefined') return null;
     const uiLang = document.documentElement.dataset.lang || document.documentElement.lang || 'it';
     const opts = {
@@ -998,7 +998,7 @@
       epochSuggest: TOOL_SUGGEST.epoch, datetimeSuggest: TOOL_SUGGEST.datetime,
     };
     let hit = FabTools.detect(text, opts);
-    if (!hit && lastFpKind) {
+    if (!hit && !preview && lastFpKind) {
       const clean = text.trim();
       let synth = null;
       if (lastFpKind === 'port') {
@@ -1017,7 +1017,7 @@
       }
       if (synth) hit = FabTools.detect(synth, opts);
     }
-    if (hit) {
+    if (hit && !preview) {
       lastFpKind = hit.kind;
       lastFpVal = text.trim().slice(0, 32);
       workingMem.fpKind = hit.kind;
@@ -1092,7 +1092,7 @@
     }
     // 1. Deterministic 0ms tools ONLY (CIDR, cron, port, chmod, JWT, epoch, calc).
     // KB suggestions live exclusively in #suggestbox so we never render two duplicate bars.
-    const fp = tryFastPath(raw);
+    const fp = tryFastPath(raw, true);
     if (fp) {
       hideSuggest();
       const firstLine = (fp.answer || '').split('\n').map(l => l.trim()).find(l => l && !l.startsWith('```') && !l.startsWith('['));
@@ -1147,10 +1147,10 @@
           for (const pt of raw) {
             const counts = {};
             for (const st of pt.steps) {
-              const e = byId[st.id];
+              const e = byId[st.entry || st.id];
               if (e && e.vertical) counts[e.vertical] = (counts[e.vertical] || 0) + 1;
             }
-            pt._topVert = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+            pt.vert = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
           }
           PATHS = raw;
           return PATHS;
@@ -1806,7 +1806,7 @@
   function updateSuggest() {
     if (!suggestEl || !DB) return;
     const raw = inputEl.value.trim();
-    if (raw.length < 3 || raw.length > 80 || tryFastPath(raw)) { hideSuggest(); return; }
+    if (raw.length < 3 || raw.length > 80 || tryFastPath(raw, true)) { hideSuggest(); return; }
     const inputNorm = norm(raw);
     const inputTokens = tokens(raw);
     if (!inputTokens.length) { hideSuggest(); return; }
@@ -2053,12 +2053,21 @@
         clearSession();
         _crumbReady = false;
         lastUserRow = null;
-        lastEntry = null;
+        lastEntryId = null;
         activeRunbook = null;
+        askedSlugs.clear();
+        offeredPaths.clear();
+        vertStreak = { v: null, n: 0 };
+        lastFpKind = null;
+        lastFpVal = null;
+        workingMem.stack = null;
+        workingMem.fpKind = null;
+        workingMem.fpVal = null;
+        renderWorkingMem();
         if (window.location.search) history.replaceState(null, '', window.location.pathname);
         inputEl.value = '';
         inputEl.style.height = 'auto';
-        sendBtn.disabled = true;
+        if (sendEl) sendEl.disabled = true;
         hideOmnibar();
         delete document.documentElement.dataset.vert;
         window.dispatchEvent(new CustomEvent('fabgpt:reset'));
@@ -2173,4 +2182,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:bd67f3d42ef32012 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:64a8a74ad62cbf52 | https://chat.fabriziosalmi.com/ */

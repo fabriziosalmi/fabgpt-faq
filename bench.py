@@ -100,6 +100,9 @@ NEGATIVES = [
     "numeri del lotto di stasera",
     "oroscopo del giorno bilancia",
     "come si pota un ulivo",
+    "migliori ristoranti vicino al porto",
+    "regole del gioco degli scacchi arrocco",
+    "orari dei treni milano firenze",
 ]
 
 
@@ -257,18 +260,17 @@ def main():
     all_ok &= gate("G4 battery", len(tests) - len(b_fails), len(tests), 100)
 
     # ---- G5: negatives -------------------------------------------------
-    kb_ids = {e["id"] for e in entries}
+    cmds = json.load(open(f"{ROOT}/commands.json"))["cards"]
     n_fails = []
     for q in NEGATIVES:
-        got, score = match(db, q, ground=GROUND)
-        if got and got["id"] in kb_ids:
+        got, score = match(db, q, commands=cmds, ground=GROUND)
+        if got:
             n_fails.append((q, got["id"], score))
     for q, got, score in n_fails:
-        print(f"  G5: {q!r} wrongly hit KB entry {got} ({score:.2f})")
+        print(f"  G5: {q!r} wrongly hit entry {got} ({score:.2f})")
     all_ok &= gate("G5 negatives", len(NEGATIVES) - len(n_fails), len(NEGATIVES), 100)
 
     # ---- G6: paraphrase recall (lexicon + BM25F title fallback) --------
-    cmds = json.load(open(f"{ROOT}/commands.json"))["cards"]
     paraphrases = [
         ("come configuro il firewall ufw su ubuntu", "firewall-vs-waf"),
         ("certificato x509 scaduto come lo rinnovo", "certificato-scaduto"),

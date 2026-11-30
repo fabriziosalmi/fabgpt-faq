@@ -1169,6 +1169,18 @@ try {
     'Phase 5 EN dialogue acts: "what is a waf?" -> "commands" resolves context act without fallback',
     JSON.stringify(rEnAct));
 
+  await ev(`(() => {
+    document.getElementById('brand-home')?.click();
+  })()`);
+  await sleep(150);
+  const rReset = await ev(`(() => ({
+    isEmpty: document.body.classList.contains('is-empty'),
+    wmChips: document.querySelectorAll('#wm-bar .wm-chip').length,
+  }))()`);
+  check(rReset.isEmpty && rReset.wmChips === 0,
+    'Brand-home reset: clears chat and #wm-bar without ReferenceError',
+    JSON.stringify(rReset));
+
   ws.close();
 } finally {
   chrome.kill();
