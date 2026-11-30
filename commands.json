@@ -612,7 +612,11 @@
         "immagine arm64",
         "multi-architettura",
         "immagine per arm64",
-        "build multiarch"
+        "build multiarch",
+        "docker buildx platform",
+        "buildx amd64 arm64 push",
+        "compilare immagine multiarch",
+        "comando buildx multiarch"
       ],
       "cmd": "docker buildx build --platform linux/amd64,linux/arm64 -t utente/app:1.0 --push .",
       "note": "Serve buildx con QEMU; `--push` è obbligatorio: il manifest multi-arch non vive nello store locale.",
@@ -682,9 +686,13 @@
         "docker scout",
         "scansione vulnerabilita immagine trivy",
         "cve nelle immagini",
-        "trivy per le vulnerabilita"
+        "trivy per le vulnerabilita",
+        "trivy image scan",
+        "scansionare cve docker trivy",
+        "trivy exit-code 1",
+        "vulnerabilita immagine container"
       ],
-      "cmd": "trivy image nginx:1.27\n# oppure: docker scout cves nginx:1.27",
+      "cmd": "trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 nginx:1.27\n# oppure: docker scout cves nginx:1.27",
       "note": "Da mettere in CI, non da lanciare una volta l'anno: le CVE arrivano dopo la build.",
       "related": [
         "sicurezza-delle-immagini-container",
@@ -1031,9 +1039,14 @@
         "compose pull",
         "aggiornare le immagini compose",
         "aggiornare le immagini dello stack",
-        "stack compose aggiornamento"
+        "stack compose aggiornamento",
+        "comando docker compose pull up",
+        "aggiornare stack docker compose",
+        "remove-orphans compose",
+        "compose pull --remove-orphans",
+        "aggiornare immagini remove-orphans"
       ],
-      "cmd": "docker compose pull && docker compose up -d",
+      "cmd": "docker compose pull && docker compose up -d --remove-orphans",
       "note": "Ricrea solo i servizi con immagine nuova; per l'automatico c'è Watchtower; conoscendone i rischi.",
       "related": [
         "aggiornare-automaticamente-i-container",
@@ -1328,7 +1341,11 @@
         "journal occupa troppo",
         "pulire il journal",
         "vacuum journal",
-        "journalctl dimensione"
+        "journalctl dimensione",
+        "journalctl vacuum-size",
+        "pulire log journald",
+        "ridurre spazio journald",
+        "journalctl disk-usage"
       ],
       "cmd": "journalctl --disk-usage\njournalctl --vacuum-size=500M",
       "note": "Per renderlo strutturale: `SystemMaxUse=500M` in `/etc/systemd/journald.conf` e restart di systemd-journald.",
@@ -1410,7 +1427,10 @@
         "file piu grandi",
         "du -sh",
         "ncdu",
-        "occupa spazio sul disco"
+        "occupa spazio sul disco",
+        "comando du -xhd1",
+        "cartelle piu pesanti disco linux",
+        "spazio disco sort -hr"
       ],
       "cmd": "du -xhd1 / | sort -h | tail -20\n# interattivo: ncdu -x /",
       "note": "`-x` non attraversa altri filesystem: eviti di contare due volte i mount.",
@@ -1426,9 +1446,12 @@
         "lsblk",
         "dischi e partizioni",
         "elenco dischi",
-        "vedere i dischi collegati"
+        "vedere i dischi collegati",
+        "comando lsblk -f",
+        "vedere uuid dischi linux",
+        "partizioni filesystem lsblk"
       ],
-      "cmd": "lsblk -f",
+      "cmd": "lsblk -f\n# vista dettagliata UUID + mountpoints:\nlsblk -o NAME,SIZE,FSTYPE,UUID,MOUNTPOINTS",
       "note": "`-f` aggiunge filesystem, etichette e UUID: quelli che servono per fstab.",
       "related": [
         "storage-pieno-liberare-spazio"
@@ -1745,7 +1768,10 @@
         "acl setfacl",
         "permessi a un solo utente",
         "getfacl",
-        "permessi extra senza gruppo"
+        "permessi extra senza gruppo",
+        "comando setfacl -m",
+        "permessi acl linux getfacl",
+        "accesso cartella singolo utente"
       ],
       "cmd": "setfacl -m u:anna:rwX /srv/progetto\ngetfacl /srv/progetto\nsetfacl -d -m u:anna:rwX /srv/progetto   # default per i nuovi file",
       "note": "Le ACL risolvono il caso \"due utenti, permessi diversi\" senza inventare gruppi; il `+` in `ls -l` ne segnala la presenza.",
@@ -2039,9 +2065,12 @@
         "chi occupa la porta",
         "processo sulla porta",
         "porta occupata da chi",
-        "lsof porta"
+        "lsof porta",
+        "comando lsof -i tcp",
+        "chi usa porta 8080 lsof",
+        "trovare pid su porta"
       ],
-      "cmd": "ss -tlnp | grep :8080\n# oppure: fuser 8080/tcp",
+      "cmd": "ss -tlnp | grep :8080\n# oppure con lsof: sudo lsof -nP -iTCP:8080 -sTCP:LISTEN",
       "note": "Il PID è tra parentesi nell'output di ss; da lì `ps -fp <pid>` dice chi è davvero.",
       "related": [
         "porte-tcp-e-udp-quali-conoscere"
@@ -2073,7 +2102,10 @@
         "perdita di pacchetti",
         "latenza verso un host",
         "traceroute moderno",
-        "mtr per la latenza"
+        "mtr per la latenza",
+        "comando mtr -rwzbc",
+        "mtr packet loss traceroute",
+        "diagnostica rete mtr"
       ],
       "cmd": "ping -c 10 host.example.com\nmtr -rwbz host.example.com    # report: rotta + perdita per hop",
       "note": "In mtr conta la perdita che PERSISTE fino all'ultimo hop: quella solo sugli hop intermedi è rate-limiting, non un guasto.",
@@ -2793,7 +2825,10 @@
         "scadenza del certificato comando",
         "openssl s_client",
         "controllare il certificato di un sito",
-        "quando scade il certificato"
+        "quando scade il certificato",
+        "comando openssl s_client san",
+        "vedere domini san certificato",
+        "openssl checkend"
       ],
       "cmd": "echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null | openssl x509 -noout -dates -issuer",
       "note": "`-servername` è obbligatorio con la SNI (host multipli sullo stesso IP), o ispezioni il certificato sbagliato.",
@@ -3899,9 +3934,13 @@
         "cifrare secrets sops age",
         "sops crittografia yaml",
         "cifrare file sops",
-        "sops encrypt age yaml"
+        "sops encrypt age yaml",
+        "sops encrypt age",
+        "cifrare yaml con sops",
+        "comando sops age",
+        "sops -e -i"
       ],
-      "cmd": "sops --encrypt --age <age-public-key> secrets.enc.yaml > secrets.enc.yaml",
+      "cmd": "sops --encrypt --age <age-public-key> secrets.yaml > secrets.enc.yaml\n# oppure in-place:\nsops --encrypt --in-place --age <age-public-key> secrets.yaml",
       "note": "Cifra selettivamente i valori mantenendo in chiaro le chiavi strutturate per diff e merge review puliti.",
       "related": [
         "git-crypt-vs-sops-age",
@@ -4071,23 +4110,6 @@
       ]
     },
     {
-      "id": "sops_age_encrypt",
-      "group": "git-security",
-      "q": "Come cifro un file YAML/JSON di secrets con SOPS e chiave age?",
-      "keywords": [
-        "sops encrypt age",
-        "cifrare yaml con sops",
-        "comando sops age",
-        "sops -e -i"
-      ],
-      "cmd": "sops --encrypt --in-place --age age1xxxxxxxxxxxxxxxx secrets.yaml",
-      "note": "Cifra solo i valori mantenendo in chiaro le chiavi YAML; in CI decifra con `SOPS_AGE_KEY` da variabile effimera.",
-      "related": [
-        "git-crypt-vs-sops-age",
-        "come-gestire-i-secrets"
-      ]
-    },
-    {
       "id": "cosign_verify_keyless",
       "group": "git-security",
       "q": "Come verifico la firma keyless Sigstore Cosign di un'immagine container?",
@@ -4160,23 +4182,6 @@
       ]
     },
     {
-      "id": "trivy_image_scan",
-      "group": "git-security",
-      "q": "Come scansiono un'immagine container per CVE critiche bloccando la CI con Trivy?",
-      "keywords": [
-        "trivy image scan",
-        "scansionare cve docker trivy",
-        "trivy exit-code 1",
-        "vulnerabilita immagine container"
-      ],
-      "cmd": "trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 myapp:1.2.0",
-      "note": "Esce con codice 1 solo se esistono CVE HIGH/CRITICAL con fix disponibile, evitando falsi blocchi su pacchetti senza patch.",
-      "related": [
-        "cos-e-la-supply-chain-security",
-        "supply-chain-sbom-cyclonedx-spdx"
-      ]
-    },
-    {
       "id": "syft_sbom_cyclonedx",
       "group": "git-security",
       "q": "Come genero un SBOM CycloneDX JSON da un'immagine container con Syft?",
@@ -4208,23 +4213,6 @@
       "related": [
         "systemd-sandboxing-hardening-servizi-linux",
         "gestire-servizi-linux-con-systemctl"
-      ]
-    },
-    {
-      "id": "journalctl_vacuum_size",
-      "group": "systemd-journal",
-      "q": "Come libero spazio dai log di journald mantenendo solo gli ultimi 500MB?",
-      "keywords": [
-        "journalctl vacuum-size",
-        "pulire log journald",
-        "ridurre spazio journald",
-        "journalctl disk-usage"
-      ],
-      "cmd": "sudo journalctl --vacuum-size=500M",
-      "note": "Elimina i file di journal archiviati più vecchi finché l'occupazione scende sotto 500MB; controlla prima con `journalctl --disk-usage`.",
-      "related": [
-        "systemd-journald-persistenza-rotazione",
-        "dove-sono-i-log-su-linux"
       ]
     },
     {
@@ -4296,23 +4284,6 @@
       ]
     },
     {
-      "id": "ip_route_get_from",
-      "group": "rete",
-      "q": "Come verifico quale gateway e interfaccia userà Linux per un pacchetto da un IP sorgente specifico?",
-      "keywords": [
-        "ip route get from",
-        "verificare routing sorgente",
-        "quale gateway usa linux",
-        "debug policy routing"
-      ],
-      "cmd": "ip route get 1.1.1.1 from 198.51.100.10",
-      "note": "Interroga direttamente il motore di policy routing del kernel mostrando `via`, `dev` e `table` selezionati.",
-      "related": [
-        "linux-policy-routing-ip-rule-multi-wan",
-        "linux-network-namespaces-ip-netns-veth"
-      ]
-    },
-    {
       "id": "tcpdump_ring_buffer",
       "group": "rete",
       "q": "Come catturo pacchetti con `tcpdump` a rotazione fissa senza rischiare di riempire il disco?",
@@ -4345,23 +4316,6 @@
       "related": [
         "linux-psi-pressure-stall-information",
         "cgroups-v2-memory-qos-oomd"
-      ]
-    },
-    {
-      "id": "docker_buildx_multiarch",
-      "group": "docker-immagini",
-      "q": "Come compilo e pusho un'immagine Docker multi-arch (`amd64` + `arm64`) con Buildx?",
-      "keywords": [
-        "docker buildx platform",
-        "buildx amd64 arm64 push",
-        "compilare immagine multiarch",
-        "comando buildx multiarch"
-      ],
-      "cmd": "docker buildx build --platform linux/amd64,linux/arm64 --push -t ghcr.io/org/app:1.0 .",
-      "note": "Crea una manifest list OCI unica; verifica le architetture pubblicate con `docker buildx imagetools inspect`.",
-      "related": [
-        "docker-buildx-multi-architettura-amd64-arm64",
-        "dockerfile-multi-stage-buildkit-cache-mount"
       ]
     },
     {
@@ -5171,21 +5125,6 @@
       ]
     },
     {
-      "id": "openssl_check_san_expiry",
-      "group": "reverse-proxy-ssl",
-      "q": "Leggere tutti i domini SAN e la data di scadenza di un certificato TLS remoto",
-      "keywords": [
-        "comando openssl s_client san",
-        "vedere domini san certificato",
-        "openssl checkend"
-      ],
-      "cmd": "echo | openssl s_client -servername esempio.it -connect esempio.it:443 2>/dev/null | openssl x509 -noout -dates -ext subjectAltName",
-      "note": "Utile per verificare se un sottodominio manca dal certificato o quanti giorni mancano al rinnovo.",
-      "related": [
-        "certificato-tls-scaduto-cosa-fare"
-      ]
-    },
-    {
       "id": "openssl_rand_secret_gen",
       "group": "git-security",
       "q": "Generare token o chiavi segrete crittograficamente sicure (CSPRNG) con openssl",
@@ -5228,21 +5167,6 @@
       "note": "Separa in un solo comando se la lentezza dipende dal DNS, dall'handshake TLS o dal tempo di risposta del backend.",
       "related": [
         "errore-502-bad-gateway"
-      ]
-    },
-    {
-      "id": "mtr_packet_loss_route",
-      "group": "rete",
-      "q": "Diagnosticare packet loss e latenza hop per hop con mtr in modalita report",
-      "keywords": [
-        "comando mtr -rwzbc",
-        "mtr packet loss traceroute",
-        "diagnostica rete mtr"
-      ],
-      "cmd": "mtr -rwzbc 20 1.1.1.1",
-      "note": "Invia 20 sonde con risoluzione ASN (-z) e stampa un report tabellare pulito da allegare ai ticket ISP.",
-      "related": [
-        "bgp-anycast-ecmp-load-balancing"
       ]
     },
     {
@@ -5295,21 +5219,6 @@
       ]
     },
     {
-      "id": "lsof_port_owner",
-      "group": "rete",
-      "q": "Scoprire quale processo e PID stanno occupando una porta TCP con lsof",
-      "keywords": [
-        "comando lsof -i tcp",
-        "chi usa porta 8080 lsof",
-        "trovare pid su porta"
-      ],
-      "cmd": "sudo lsof -nP -iTCP:8080 -sTCP:LISTEN",
-      "note": "Funziona sia su Linux sia su macOS; -nP evita risoluzioni DNS/servizi lente.",
-      "related": [
-        "errore-502-bad-gateway"
-      ]
-    },
-    {
       "id": "strace_failed_syscalls",
       "group": "incident-response",
       "q": "Tracciare solo file aperti e syscall fallite di un comando con strace",
@@ -5329,9 +5238,13 @@
       "keywords": [
         "comando ip route get",
         "quale interfaccia usa linux rotta",
-        "verificare gateway ip route"
+        "verificare gateway ip route",
+        "ip route get from",
+        "verificare routing sorgente",
+        "quale gateway usa linux",
+        "debug policy routing"
       ],
-      "cmd": "ip route get 1.1.1.1",
+      "cmd": "ip route get 1.1.1.1\n# con IP sorgente specifico:\nip route get 1.1.1.1 from 198.51.100.10",
       "note": "Mostra esattamente la rotta effettiva scelta dal kernel (utile con VPN WireGuard, Tailscale o multi-NIC).",
       "related": [
         "wireguard-persistentkeepalive-mtu-nat-traversal"
@@ -5413,51 +5326,6 @@
       ]
     },
     {
-      "id": "lsblk_fs_uuid_mount",
-      "group": "dischi-filesystem",
-      "q": "Mostrare dischi, partizioni, filesystem, UUID e mountpoint in una tabella (lsblk)",
-      "keywords": [
-        "comando lsblk -f",
-        "vedere uuid dischi linux",
-        "partizioni filesystem lsblk"
-      ],
-      "cmd": "lsblk -o NAME,SIZE,FSTYPE,UUID,MOUNTPOINTS",
-      "note": "Fornisce gli UUID esatti da usare in /etc/fstab (mai usare /dev/sda1 che puo cambiare al riavvio).",
-      "related": [
-        "luks2-clevis-tang-decifratura-automatica-boot"
-      ]
-    },
-    {
-      "id": "ncdu_disk_usage_interactive",
-      "group": "dischi-filesystem",
-      "q": "Individuare subito le cartelle che occupano piu spazio su disco (du / ncdu)",
-      "keywords": [
-        "comando du -xhd1",
-        "cartelle piu pesanti disco linux",
-        "spazio disco sort -hr"
-      ],
-      "cmd": "sudo du -xhd1 /var | sort -hr | head -n 15",
-      "note": "-x resta sullo stesso filesystem senza scendere su mount NFS/proc; ordina le directory dalla piu grande.",
-      "related": [
-        "proxmox-pbs-sync-jobs-pruning-garbage-collection"
-      ]
-    },
-    {
-      "id": "acl_setfacl_getfacl_dir",
-      "group": "utenti-permessi",
-      "q": "Concedere permessi granulari a un singolo utente su una cartella con ACL (setfacl)",
-      "keywords": [
-        "comando setfacl -m",
-        "permessi acl linux getfacl",
-        "accesso cartella singolo utente"
-      ],
-      "cmd": "sudo setfacl -R -m u:deploy:rwX /srv/app && getfacl /srv/app",
-      "note": "Assegna lettura/scrittura ed esecuzione solo sulle directory (X maiuscola) senza cambiare proprietario o usare 777.",
-      "related": [
-        "utenti-gruppi-e-sudo-su-linux"
-      ]
-    },
-    {
       "id": "date_utc_iso8601_epoch",
       "group": "cron-bash",
       "q": "Convertire timestamp Unix epoch e stampare date in formato ISO 8601 UTC",
@@ -5487,23 +5355,6 @@
       "note": "Decodifica localmente il payload senza incollare token di produzione su siti esterni (non verifica la firma).",
       "related": [
         "jwt-sicurezza-alg-none-jwks-rotazione-revoca"
-      ]
-    },
-    {
-      "id": "docker_compose_pull_recreate",
-      "group": "docker-compose",
-      "q": "Aggiornare le immagini di uno stack Docker Compose e rimuovere container orfani",
-      "keywords": [
-        "comando docker compose pull up",
-        "aggiornare stack docker compose",
-        "remove-orphans compose",
-        "compose pull --remove-orphans",
-        "aggiornare immagini remove-orphans"
-      ],
-      "cmd": "docker compose pull && docker compose up -d --remove-orphans",
-      "note": "Scarica le nuove immagini prima di ricreare i soli container cambiati, riducendo il downtime a pochi secondi.",
-      "related": [
-        "docker-compose-healthcheck-depends-on-service-healthy"
       ]
     },
     {

@@ -20,6 +20,7 @@ check-fast:
 	python3 scenecheck.py
 	python3 snippetcheck.py
 	python3 seocheck.py
+	python3 dedupcheck.py
 
 check: check-fast
 	python3 bench.py
