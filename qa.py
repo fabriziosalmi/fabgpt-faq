@@ -9,8 +9,11 @@ validated without a browser:
 
 Keep tests.json growing: at least one query per entry.
 """
+import base64
+import hashlib
 import json
 import math
+import struct
 import sys
 import unicodedata
 import re
@@ -247,6 +250,147 @@ def _title_bm25(entry, it, explain=None):
         if explain is not None:
             explain.append(f"  +{g:.2f} title-bm25 '{w}'")
     return bonus
+
+
+def build_static_embeddings(entries, commands=None, ground=None, dim=32):
+    """Build deterministic Int8 static token embeddings via Random Indexing (stdlib only)."""
+    docs = []
+    for e in entries:
+        docs.append((e["id"], e.get("question", "") + " " + " ".join(e.get("keywords", []))))
+    for c in (commands or []):
+        docs.append(("cmd/" + c["id"], c.get("q", "") + " " + " ".join(c.get("keywords", []))))
+    for g in (ground or []):
+        docs.append((g["id"], g.get("question", "") + " " + " ".join(g.get("keywords", []))))
+    doc_toks = []
+    df = {}
+    for did, txt in docs:
+        ts = list(dict.fromkeys(tokens(txt)))
+        doc_toks.append((did, ts))
+        for t in ts:
+            df[t] = df.get(t, 0) + 1
+    n_docs = max(1, len(docs))
+    max_df = int(n_docs * 0.35)
+    vocab = sorted(t for t, c in df.items() if 2 <= c <= max_df)
+    accum = {t: [0.0] * dim for t in vocab}
+    for did, ts in doc_toks:
+        h = hashlib.blake2b(did.encode("utf-8"), digest_size=8).digest()
+        w = 1.0 / math.sqrt(max(1, len(ts)))
+        coords = [(h[i * 2] % dim, 1.0 if (h[i * 2 + 1] & 1) == 0 else -1.0) for i in range(4)]
+        for t in ts:
+            vec = accum.get(t)
+            if vec is not None:
+                for c_idx, sgn in coords:
+                    vec[c_idx] += sgn * w
+    flat = []
+    for t in vocab:
+        vec = accum[t]
+        h = hashlib.blake2b(t.encode("utf-8"), digest_size=4).digest()
+        for i in range(2):
+            vec[h[i * 2] % dim] += 0.25 * (1.0 if (h[i * 2 + 1] & 1) == 0 else -1.0)
+        vnorm = math.sqrt(sum(x * x for x in vec)) or 1.0
+        for x in vec:
+            flat.append(max(-127, min(127, int(round((x / vnorm) * 127.0)))))
+    raw = struct.pack(f"{len(flat)}b", *flat) if flat else b""
+    return {"d": dim, "keys": vocab, "vecs": base64.b64encode(raw).decode("ascii")}
+
+
+_SEM_CACHE = {}
+
+
+def _decode_sem(sem):
+    dim = int(sem["d"])
+    keys = sem["keys"]
+    raw = base64.b64decode(sem["vecs"])
+    vals = struct.unpack(f"{len(keys) * dim}b", raw) if keys else ()
+    vmap = {}
+    for i, k in enumerate(keys):
+        off = i * dim
+        vmap[k] = vals[off:off + dim]
+    return dim, vmap
+
+
+def _get_sem(db, commands=None, ground=None):
+    sem = db.get("sem") if isinstance(db, dict) else None
+    key = (len(db.get("entries", [])), len(commands or ()), len(ground or ())) if sem is None else id(sem)
+    if key not in _SEM_CACHE:
+        if sem is None:
+            idx_path = Path(__file__).parent / "faq-index.json"
+            if idx_path.exists():
+                try:
+                    idx_sem = json.loads(idx_path.read_text(encoding="utf-8")).get("sem")
+                    if idx_sem and idx_sem.get("keys") and idx_sem.get("vecs"):
+                        sem = idx_sem
+                except OSError:
+                    sem = None
+        if sem is None:
+            sem = build_static_embeddings(db.get("entries", []), commands, ground)
+        _SEM_CACHE[key] = _decode_sem(sem)
+    return _SEM_CACHE[key]
+
+
+def _embed_tokens(toks, dim, vmap):
+    s = [0] * dim
+    hits = 0
+    seen = set()
+    for t in toks:
+        if t in seen:
+            continue
+        seen.add(t)
+        v = vmap.get(t)
+        if v is not None:
+            hits += 1
+            for i in range(dim):
+                s[i] += v[i]
+    if not hits:
+        return None, 0
+    n = math.sqrt(sum(x * x for x in s)) or 1.0
+    return [x / n for x in s], hits
+
+
+def rank_rrf(db, text, commands=None, ground=None, limit=8):
+    """Fuse lexical/BM25F score and Int8 static semantic cosine via RRF (k=60)."""
+    input_norm = norm(text)
+    input_tokens = expand_en_tokens(tokens(text))
+    dim, vmap = _get_sem(db, commands, ground)
+    qv, qhits = _embed_tokens(input_tokens, dim, vmap)
+    all_items = list(db.get("entries", []))
+    for c in (commands or []):
+        all_items.append(command_entry(c))
+    for g in (ground or []):
+        all_items.append(g)
+    lex_list = []
+    sem_list = []
+    lex_by_id = {}
+    sem_by_id = {}
+    item_by_id = {}
+    for it in all_items:
+        did = it["id"]
+        item_by_id[did] = it
+        ls = score_entry(it, input_norm, input_tokens)
+        lex_by_id[did] = ls
+        if ls > 0:
+            lex_list.append((ls, did))
+        ss = 0.0
+        if qv is not None and qhits >= 2:
+            dtoks = tokens((it.get("question") or it.get("q") or "") + " " + " ".join(it.get("keywords", [])))
+            dv, _ = _embed_tokens(dtoks, dim, vmap)
+            if dv is not None:
+                ss = sum(qv[i] * dv[i] for i in range(dim))
+        sem_by_id[did] = ss
+        if ss > 0.35:
+            sem_list.append((ss, did))
+    lex_list.sort(key=lambda x: -x[0])
+    sem_list.sort(key=lambda x: -x[0])
+    r_lex = {did: i + 1 for i, (_, did) in enumerate(lex_list)}
+    r_sem = {did: i + 1 for i, (_, did) in enumerate(sem_list[:50])}
+    fused = []
+    for did in set(r_lex) | set(r_sem):
+        rl = r_lex.get(did)
+        rs = r_sem.get(did)
+        rrf = (1.0 / (60 + rl) if rl else 0.0) + (1.0 / (60 + rs) if rs else 0.0)
+        fused.append((rrf, lex_by_id[did], sem_by_id[did], item_by_id[did], qhits))
+    fused.sort(key=lambda x: (-x[0], -x[2], -x[1]))
+    return fused[:limit]
 
 
 def score_entry(entry, input_norm, input_tokens, explain=None, allow_spaceless=False):
@@ -620,6 +764,13 @@ def match(db, text, ctx=None, commands=None, ground=None, guard=False):
             return bg, sg
     if kb is not None:
         return kb, best_score
+    # Semantic RRF Rescue (Phase 2): only when lexical/BM25F/ctx/cmd/ground found nothing >= threshold
+    rrf_hits = rank_rrf(db, text, commands=commands, ground=ground, limit=3)
+    if rrf_hits:
+        _, lex0, sem0, it0, qhits = rrf_hits[0]
+        sem1 = rrf_hits[1][2] if len(rrf_hits) > 1 else 0.0
+        if qhits >= 2 and ((sem0 >= 0.72 and sem0 - sem1 >= 0.04) or (lex0 >= 0.4 and sem0 >= 0.65)):
+            return it0, max(best_score, round(sem0, 3))
     return None, best_score
 
 

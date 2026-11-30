@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:324a266d8363edf5 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:86fb58c0b8631441 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1411,6 +1411,15 @@
           disambig = { chosen: entry.question, alts: scored.slice(0, cap).map(x => x[1]), family: isFamily };
         }
       }
+      if (!disambig && engine && typeof engine.rankRRF === 'function') {
+        const rrfAlts = engine.rankRRF(text, 4)
+          .filter(x => x.entry && x.entry.slug && x.entry.id !== entry.id && x.sem >= 0.55)
+          .slice(0, 2)
+          .map(x => x.entry);
+        if (rrfAlts.length) {
+          disambig = { chosen: entry.question, alts: rrfAlts, family: false };
+        }
+      }
     }
     const ansLayer = enEntry
       ? 'Verified runbook · EN'
@@ -1946,4 +1955,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:324a266d8363edf5 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:86fb58c0b8631441 | https://chat.fabriziosalmi.com/ */

@@ -299,6 +299,24 @@ def main():
             print(f"  G6: {q!r}: want {want}, got {got}")
     all_ok &= gate("G6 paraphrase", len(paraphrases) - len(p_fails), len(paraphrases), 90)
 
+    # ---- G7: Int8 static embeddings + RRF sanity -----------------------
+    from qa import rank_rrf
+    idx_data = json.load(open(f"{ROOT}/faq-index.json"))
+    sem_ok = bool(idx_data.get("sem") and len(idx_data["sem"].get("keys", [])) >= 1000 and idx_data["sem"].get("d") == 32)
+    rrf_checks = [
+        ("come posso rilevare intrusioni o anomalie nella rete", "ndr"),
+        ("proteggere servizio interno dietro proxy senza esporre porte", "tunnel-senza-porte"),
+        ("certificato x509 scaduto come lo rinnovo", "certificato-scaduto"),
+    ]
+    rrf_pass = 0
+    for q, want_id in rrf_checks:
+        top_ids = [x[3]["id"] for x in rank_rrf(db, q, commands=cmds, ground=GROUND, limit=5)]
+        if want_id in top_ids:
+            rrf_pass += 1
+        elif VERBOSE:
+            print(f"  G7: {q!r}: {want_id} not in top5 {top_ids}")
+    all_ok &= gate("G7 semantic-rrf", (1 if sem_ok else 0) + rrf_pass, 1 + len(rrf_checks), 100)
+
     # ---- fragility report (non-blocking) -------------------------------
     if fragile:
         fragile.sort()

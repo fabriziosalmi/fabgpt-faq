@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import quote
 from scene_svg import render_scene_svg
 from pages_extra import build_diagnostics, build_widget_builder, build_feed
+from qa import build_static_embeddings
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "q"
@@ -3862,6 +3863,12 @@ def build() -> None:
         index_entries.append(slim)
     lex_path = ROOT / "lexicon.json"
     lex_data = json.loads(lex_path.read_text(encoding="utf-8")) if lex_path.exists() else {}
+    cmds_path = ROOT / "commands.json"
+    cmds_cards = json.loads(cmds_path.read_text(encoding="utf-8")).get("cards", []) if cmds_path.exists() else []
+    grd_path = ROOT / "ground.json"
+    grd_raw = json.loads(grd_path.read_text(encoding="utf-8")) if grd_path.exists() else []
+    grd_entries = grd_raw.get("entries", []) if isinstance(grd_raw, dict) else grd_raw
+    sem_data = build_static_embeddings(entries, cmds_cards, grd_entries)
     faq_index = {
         "provenance": {
             "author": "Fabrizio Salmi",
@@ -3870,6 +3877,7 @@ def build() -> None:
         },
         "config": db.get("config", {}),
         "lexicon": lex_data,
+        "sem": sem_data,
         "fallbacks": db.get("fallbacks", []),
         "smalltalk": db.get("smalltalk", []),
         "entries": index_entries,
