@@ -7,6 +7,7 @@ og:
 	python3 og_gen.py
 
 check-fast:
+	for f in ambient.js app.js engine.js fabgpt-assistant.js page.js palette.js pdf-export.js scenes.js sw.js tools.js voice.js; do node --check $$f || exit 1; done
 	node tools_test.mjs
 	python3 qa.py
 	python3 traj.py
@@ -17,11 +18,15 @@ check-fast:
 	python3 guardcheck.py
 	python3 dashcheck.py
 	python3 scenecheck.py
+	python3 snippetcheck.py
+	python3 seocheck.py
 
 check: check-fast
 	python3 bench.py
 
-verify: build check
+verify:
+	TZ=UTC python3 build.py
+	$(MAKE) check
 	git diff --exit-code --stat
 
 serve:

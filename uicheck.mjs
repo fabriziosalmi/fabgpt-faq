@@ -45,16 +45,19 @@ function startServer() {
   });
 }
 
-const CHROME = process.env.CHROME || [
+// An explicit CHROME is the only candidate: a wrong path must surface, not silently fall back.
+const CHROME = (process.env.CHROME ? [process.env.CHROME] : [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome',
   '/usr/bin/chromium',
   '/usr/bin/chromium-browser',
-].find((p) => existsSync(p));
+]).find((p) => existsSync(p));
 
 if (!CHROME) {
-  console.error('SKIP uicheck.mjs: Chrome/Chromium binary not found (set CHROME=/path/to/chrome)');
-  process.exit(0);
+  // In CI a missing browser must not read as a green audit: UICHECK_REQUIRE_CHROME=1 turns the skip into a failure.
+  const strict = process.env.UICHECK_REQUIRE_CHROME === '1';
+  console.error(`${strict ? 'FAIL' : 'SKIP'} uicheck.mjs: Chrome/Chromium binary not found (set CHROME=/path/to/chrome)`);
+  process.exit(strict ? 1 : 0);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -62,7 +65,11 @@ const { srv, base } = await startServer();
 const profile = mkdtempSync(join(tmpdir(), 'fabgpt-ui-'));
 const chrome = spawn(CHROME, [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-  '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank',
+  '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars',
+  // Headless Linux runners expose no pointing device, so (pointer: fine) is false there and
+  // desktop-only features (ambient.js) never mount. Pin a mouse-like pointer on every OS.
+  '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2',
+  'about:blank',
 ], { stdio: 'ignore' });
 
 async function getPort() {

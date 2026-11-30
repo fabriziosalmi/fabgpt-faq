@@ -17,17 +17,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
 
@@ -37,11 +37,12 @@ jobs:
             echo "ERROR: .triage400.json must not be tracked in git"
             exit 1
           fi
-          node --check app.js
-          node --check page.js
-          node --check palette.js
-          node --check scenes.js
-          node --check tools.js
+          # Every shipped browser script, not a hand-picked subset: a syntax error in
+          # sw.js or pdf-export.js would otherwise reach Pages with CI green.
+          for f in ambient.js app.js engine.js fabgpt-assistant.js page.js palette.js \
+                   pdf-export.js scenes.js sw.js tools.js voice.js; do
+            node --check "$f"
+          done
           node tools_test.mjs
 
       - name: "Parallel Quality Gates (4-slot pool)"
@@ -75,14 +76,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
 
       - name: G1-G5 single-turn bench (bench.py)
         run: python3 bench.py
+
+  ui-audit:
+    # Real headless Chrome CDP audit (uicheck.mjs). Non-blocking during the
+    # stabilization week: remove continue-on-error once it has stayed green.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Browser CDP audit (uicheck.mjs)
+        env:
+          UICHECK_REQUIRE_CHROME: '1'
+        run: |
+          google-chrome --version
+          node uicheck.mjs

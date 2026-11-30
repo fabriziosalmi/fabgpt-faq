@@ -78,7 +78,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | Typography (T12) | `python3 dashcheck.py` | Zero long dashes in user-visible text |
 | Scenes | `python3 scenecheck.py` | Integrity of `scenes.json` and generated SVG output |
 | Snippet syntax (T14) | `python3 snippetcheck.py` | Syntax validation of fenced `bash`, `python`, `json` and `yaml` code blocks |
-| Browser CDP audit | `node uicheck.mjs` | 132 headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
+| Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | 132 headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
 | Build freshness | `TZ=UTC python3 build.py && git diff --exit-code --stat` | Verifies zero drift between JSON sources and committed HTML/sitemap |
 
 ## Run locally
@@ -146,6 +146,10 @@ The core runtime is extracted into standalone, dependency-free files under `engi
 ## Deploy
 
 Any static host works. For GitHub Pages, publish from the repository root (`main` branch), keep `.nojekyll` present, set `config.siteUrl` in `faq.json`, run `python3 build.py` and push. `build.py` appends content hashes (`?v=<hash>`) to CSS/JS URLs for cache busting.
+
+## Releases
+
+Release notes are published as [GitHub Releases](https://github.com/fabriziosalmi/fabgpt-faq/releases).
 
 ## License
 
