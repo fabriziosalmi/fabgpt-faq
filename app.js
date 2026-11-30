@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:64a8a74ad62cbf52 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:343fcba03bef7077 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -524,7 +524,7 @@
     if (vertStreak.n < 3 || !vertStreak.v) return;
     if (!PATHS) {
       try {
-        const raw = (await (await fetch('paths.json', { cache: 'no-cache' })).json()).paths;
+        const raw = (await (await fetch(BASE + 'paths.json', { cache: 'no-cache' })).json()).paths;
         const byId = {};
         for (const e of DB.entries) byId[e.id] = e;
         for (const pt of raw) {
@@ -544,7 +544,7 @@
     offeredPaths.add(p.slug);
     const a = document.createElement('a');
     a.className = 'chip chip-path';
-    a.href = 'percorsi/' + p.slug + '/';
+    a.href = BASE + 'percorsi/' + p.slug + '/';
     a.textContent = 'Percorso guidato: ' + p.title + ' (' + p.steps.length + ' tappe) →';
     wrap.appendChild(a);
   }
@@ -716,7 +716,7 @@
       const meta = (DB && DB.graph_meta) || {};
       const isEn = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en'
         || /· EN|\(EN mediated\)/i.test(layerLabel || '');
-      const tPrefix = isEn ? 'en/tools/' : 'tools/';
+      const tPrefix = BASE + (isEn ? 'en/tools/' : 'tools/');
       const pills = [];
       for (const ts of (gNode.tool || []).slice(0, 2)) {
         const lbl = (meta.tools && meta.tools[ts]) || ts;
@@ -882,7 +882,7 @@
 
   let fallbackIdx = -1;
   const EN_FALLBACKS = [
-    "I don't have a verified entry for that exact query yet (and I never hallucinate answers). Try rephrasing with technical keywords, run `/tools` for 29 offline deterministic tools, or pick a topic below.",
+    "I don't have a verified entry for that exact query yet (and I never hallucinate answers). Try rephrasing with technical keywords, run `/tools` for 27 offline deterministic tool pages, or pick a topic below.",
     "No verified match found for this phrasing. You can paste a CIDR, cron, PEM certificate, `curl -sI` headers, `docker-compose.yml`, JSON, or type `/tools` to see all offline tools."
   ];
   function pickFallback(lang) {
@@ -1085,7 +1085,7 @@
       omniQuery = raw;
       omniEl.innerHTML =
         '<span class="omnibar-left"><span class="omnibar-tag">✦ live</span>' +
-        '<span class="omnibar-val">Tool offline (' + pCnt + ' plugin + 16 core) → esempi 1-click</span></span>' +
+        '<span class="omnibar-val">Tool offline (' + pCnt + ' plugin + 27 pagine tool) → esempi 1-click</span></span>' +
         '<span class="omnibar-go">↵ Apri</span>';
       omniEl.hidden = false;
       return;
@@ -1138,7 +1138,7 @@
   async function ensurePaths() {
     if (PATHS) return PATHS;
     if (!pathsLoading) {
-      pathsLoading = fetch('paths.json', { cache: 'no-cache' })
+      pathsLoading = fetch(BASE + 'paths.json', { cache: 'no-cache' })
         .then(r => r.json())
         .then(data => {
           const raw = data.paths || [];
@@ -1162,7 +1162,7 @@
 
   const CIAO_CHIPS = [
     { label: 'Risolvi un problema ora →', q: 'diagnostica guidata', accent: true },
-    { label: 'Segui un percorso guidato (18 runbook)', q: 'percorsi guidati' },
+    { label: 'Segui un percorso guidato (19 runbook)', q: 'percorsi guidati' },
     { label: 'Usa un tool offline (0ms)', q: 'tool offline' },
     { label: 'Sorprendimi con una perla tecnica', q: 'sorprendimi' },
   ];
@@ -1251,7 +1251,7 @@
     },
     'percorsi ai': {
       title: 'AI, LLM, Agenti & NIS2',
-      slugs: ['llm-e-agenti-sicuri', 'agenti-ai-in-regola', 'adeguamento-tecnico-nis2'],
+      slugs: ['llm-e-agenti-sicuri', 'agenti-ai-in-regola', 'orchestrare-agenti-ai-multi-llm', 'adeguamento-tecnico-nis2'],
     },
     'percorsi dati': {
       title: 'PostgreSQL, Messaging & Disaster Recovery',
@@ -1342,7 +1342,7 @@
       activeRunbook = null;
       const plugs = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins() : [];
       streamAnswer(
-        '**Deterministic air-gapped engine (' + plugs.length + ' plugins + 16 core tools, <1ms, zero network).**\n\n' +
+        '**Deterministic air-gapped engine (' + plugs.length + ' plugins + 27 tool pages, <1ms, zero network).**\n\n' +
         '- **Infra & Storage:** ZFS RAIDZ/Mirror, ZFS ARC tuner, Transfer time, Docker Compose & Systemd `.service` Quick-Linter (paste YAML/unit), EOL/LTS lookup (`eol debian 12`)\n' +
         '- **PKI & Security:** PEM/X.509 decoder (paste cert), SC-081v3 47-day renewal (`expires 2029-06-01`), RFC 6125 SAN match, HTTP Headers Grader (paste `curl -sI`), SPF/DMARC/CSP\n' +
         '- **Net & Dev:** CIDR, Netmask & Subnet Split, IPv6 RFC 5952, Cloudflare 5xx/HTTP/DNS RCODE, Cron + Next-5, JSON Validator, ISO-8601 timestamp, LLM VRAM, chmod, JWT, UUID\n\n' +
@@ -1491,9 +1491,9 @@
       const pn = fp.kind === 'port' && fp.label.match(/\d+/);
       const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
       const tp = TOOL_PAGES[fp.kind];
-      const tpHref = tp ? (isEnUi ? 'en/' + tp : tp) : null;
+      const tpHref = tp ? (BASE + (isEnUi ? 'en/' + tp : tp)) : null;
       updateCrumb(fp.kind === 'port' ? 'port' : 'tool', fp.label,
-        fp.kind === 'port' ? (pn ? 'porta/' + pn[0] + '/' : null) : tpHref);
+        fp.kind === 'port' ? (pn ? BASE + 'porta/' + pn[0] + '/' : null) : tpHref);
       const fpLabel = fp.kind === 'ai_guard'
         ? 'Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01') + ' · <1ms'
         : 'Calcolo deterministico · <1ms';
@@ -1589,7 +1589,7 @@
       setCtx(entry);                                // cards and ground carry context too
       updateWorkingMemFromEntry(entry);
     }
-    if (enEntry) updateCrumb('entry', enEntry.question, 'en/q/' + enEntry.slug + '/');
+    if (enEntry) updateCrumb('entry', enEntry.question, BASE + 'en/q/' + enEntry.slug + '/');
     else crumbForEntry(entry);
     // retention: track how long the user stays inside one vertical + ambient micro-tint
     if (entry && entry.vertical) {
@@ -1953,10 +1953,10 @@
       return;
     }
     if (entry.kind === 'command' && entry.group && entry.cardId) {
-      updateCrumb('cmd', entry.question, 'comandi/' + entry.group + '/#' + entry.cardId);
+      updateCrumb('cmd', entry.question, BASE + 'comandi/' + entry.group + '/#' + entry.cardId);
     } else if (entry.slug) {
       const vlabel = ((DB.verticals || []).find(v => v.id === entry.vertical) || {}).label;
-      updateCrumb('book', (vlabel ? vlabel + ' › ' : '') + entry.question, 'q/' + entry.slug + '/');
+      updateCrumb('book', (vlabel ? vlabel + ' › ' : '') + entry.question, BASE + 'q/' + entry.slug + '/');
     }
   }
 
@@ -2153,7 +2153,7 @@
     // 1) Type-anywhere autofocus on zero-state
     // 2) Cmd/Ctrl+Shift+C copies latest answer as clean Markdown
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
-      const regSw = () => navigator.serviceWorker.register('sw.js').catch(() => {});
+      const regSw = () => navigator.serviceWorker.register(BASE + 'sw.js').catch(() => {});
       if (document.readyState === 'complete') regSw();
       else window.addEventListener('load', regSw, { once: true });
     }
@@ -2182,4 +2182,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:64a8a74ad62cbf52 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:343fcba03bef7077 | https://chat.fabriziosalmi.com/ */
