@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:99ff4a00664bc651 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:a6a6dcfc3d89d1eb */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -201,9 +201,11 @@
     if (!lb) return;
     const next = getLang() === 'en' ? 'it' : 'en';
     try { localStorage.setItem(LANG_KEY, next); } catch (_) {}
-    // Direct route swap via hreflang alternate link when present (/q/<slug>/ <-> /en/q/<slug>/, /tools/ <-> /en/tools/)
+    // Direct route swap via hreflang alternate link when present (/q/<slug>/ <-> /en/q/<slug>/, /tools/ <-> /en/tools/).
+    // On the interactive chat home (/), keep 0ms in-place chrome translation instead of navigating to /en/.
+    const isChatHome = !!document.getElementById('chat') && !document.body.classList.contains('is-embed');
     const altLink = document.querySelector('link[rel="alternate"][hreflang="' + next + '"]');
-    if (altLink && altLink.href) {
+    if (!isChatHome && altLink && altLink.href) {
       try {
         const u = new URL(altLink.href);
         if (u.pathname && u.pathname !== location.pathname) {
@@ -583,4 +585,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:99ff4a00664bc651 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:a6a6dcfc3d89d1eb | https://chat.fabriziosalmi.com/ */

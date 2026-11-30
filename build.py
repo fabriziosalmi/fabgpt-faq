@@ -3539,6 +3539,48 @@ def build_en_q(entries, en_map, site, verticals) -> list:
 """
     hub += close_page("../../")
     (en_root / "index.html").write_text(hub, encoding="utf-8")
+
+    # /en/ landing hub (prevents 404 on /en/ and exposes EN chat, runbooks, tools, llms-en.txt)
+    en_home_hreflang = (
+        f'<link rel="alternate" hreflang="en" href="{site}/en/">\n'
+        f'<link rel="alternate" hreflang="it" href="{site}/">\n'
+        f'<link rel="alternate" hreflang="x-default" href="{site}/">\n'
+    )
+    en_home_jsonld = [{
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": "FabGPT-FAQ (English)",
+        "url": f"{site}/en/",
+        "inLanguage": "en",
+        "description": "Deterministic technical assistant by Fabrizio Salmi: verified English runbooks, offline diagnostic tools, and zero hallucinations.",
+    }]
+    en_home = path_head(
+        title="FabGPT-FAQ (English)",
+        description="Deterministic technical assistant by Fabrizio Salmi: verified English runbooks, offline diagnostic tools, and zero hallucinations.",
+        canonical=f"{site}/en/",
+        base="../",
+        site=site,
+        jsonld=json.dumps(en_home_jsonld, ensure_ascii=False),
+        section="en/",
+        lang="en",
+        extra_head=en_home_hreflang,
+    )
+    en_home += f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="../?lang=en">FabGPT</a> / <span>English</span></nav>
+  <h1>FabGPT-FAQ (English)</h1>
+  <p class="lead">Deterministic technical assistant by Fabrizio Salmi: zero-hallucination runbooks, offline browser tools, and verified infrastructure references. <a href="../">Italian edition →</a></p>
+  <section class="idx-sec">
+    <h2>Entry Points</h2>
+    <ul>
+      <li><a href="../?lang=en">Interactive Deterministic Chat (EN)</a></li>
+      <li><a href="q/">Core Technical Runbooks ({len(en_map)} curated English entries)</a></li>
+      <li><a href="tools/">Offline Deterministic Tools ({len(TOOLS)} air-gapped browser tools)</a></li>
+      <li><a href="../llms-en.txt">AI / LLM Context Index (llms-en.txt)</a></li>
+    </ul>
+  </section>
+"""
+    en_home += close_page("../")
+    (ROOT / "en" / "index.html").write_text(en_home, encoding="utf-8")
+    urls.insert(0, f"{site}/en/")
     return urls
 
 
