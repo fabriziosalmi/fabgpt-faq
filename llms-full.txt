@@ -1724,11 +1724,6 @@ https://chat.fabriziosalmi.com/q/pre-commit-hooks-gitleaks-ruff-shellcheck-hadol
 
 Fermare una chiave API o un bug di sintassi prima che entri nella history Git costa 1 secondo; revocare una chiave dopo il push costa ore di incident response. Usa il framework pre-commit con hook versionati per eseguire controlli deterministici in locale e replicali identici in CI (perché in locale un dev può sempre passare --no-verify). Il quartetto minimo ad altissimo ROI per repo infrastrutturali: gitleaks (secrets), ruff (Python), shellcheck (Bash) e hadolint (Dockerfile). # .pre-commit-config.yaml repos: repo: https://github.com/gitleaks/gitleaks rev: v8.24.2 hooks: [{ id: gitleaks }] repo: https://github.com/koalaman/shellcheck-precommit rev: v0.10.0 hooks: [{ id: shellcheck }] Attivalo con pre-commit install e in CI esegui pre-commit run --all-files (oppure gitleaks git --redact) come gate bloccante sulla PR.
 
-## Come si firmano e verificano le immagini container con Sigstore Cosign (keyless OIDC)?
-https://chat.fabriziosalmi.com/q/sigstore-cosign-firmare-verificare-immagini-container/
-
-Un tag Docker come myapp:latest o myapp:1.2 può essere sovrascritto da chiunque comprometta il registry. Sigstore Cosign permette di firmare crittograficamente il digest SHA-256 dell'immagine subito dopo la build in CI, senza dover gestire chiavi private a lunga durata (modalità keyless). In CI, Cosign usa il token OIDC di GitHub/GitLab per ottenere da Fulcio un certificato X.509 valido 10 minuti, firma il digest e registra la prova nel log pubblico di trasparenza Rekor. # Firma keyless in CI sul digest immutabile cosign sign --yes ghcr.io/org/app@sha256:9f86d081884c... # Verifica prima del deploy (o via Kyverno/Policy Controller) cosign verify ghcr.io/org/app@sha256:9f86d081884c... \ --certificate-oidc-issuer https://token.actions.githubusercontent.com \ --certificate-identity-regexp '^https://github\.com/org/app/' In Kubernetes applica una policy Kyverno/OPA che rifiuta qualsiasi Pod la cui immagine non supera la verifica Cosign.
-
 ## Cos'è SLSA Provenance e come si generano attestazioni di build verificabili in CI/CD?
 https://chat.fabriziosalmi.com/q/slsa-provenance-attestazioni-build-verificabili/
 
