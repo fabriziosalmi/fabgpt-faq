@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:5f107dde031608c6 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:ae9a380894d1c97e */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -885,6 +885,19 @@
     "I don't have a verified entry for that exact query yet (and I never hallucinate answers). Try rephrasing with technical keywords, run `/tools` for 27 offline deterministic tool pages, or pick a topic below.",
     "No verified match found for this phrasing. You can paste a CIDR, cron, PEM certificate, `curl -sI` headers, `docker-compose.yml`, JSON, or type `/tools` to see all offline tools."
   ];
+  // Opt-in signal: a link to a public GitHub issue, opened only if the visitor
+  // clicks. The question is prefilled only when it is one short line in which
+  // the secret scanner finds nothing; otherwise the form opens empty.
+  function reportLink(text, en) {
+    const q = String(text || '').trim();
+    const scan = (typeof FabTools !== 'undefined' && FabTools.scanSecrets) ? FabTools.scanSecrets(q) : null;
+    const safe = q.length <= 120 && !/\n/.test(q) && typeof FabTools !== 'undefined' && !scan;
+    const enc = s => encodeURIComponent(s).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16));
+    const url = 'https://github.com/fabriziosalmi/fabgpt-faq/issues/new?title=' +
+      enc(en ? 'Unanswered question' : 'Domanda senza risposta') + (safe ? '&body=' + enc(q) : '');
+    return '\n\n[' + (en ? 'Report this question on GitHub (public)' : 'Segnala questa domanda su GitHub (pubblico)') + '](' + url + ')';
+  }
+
   function pickFallback(lang) {
     lastEntryId = null;
     if (lang === 'en') {
@@ -1573,7 +1586,7 @@
         const items = cands.map(c => '- [' + c.question + '](q/' + c.slug + '/)').join('\n');
         streamAnswer((en
           ? "I don't have an answer I can stand behind for this question. Closest entries:\n\n"
-          : 'Non ho una risposta sicura per questa domanda. Le voci più vicine:\n\n') + items,
+          : 'Non ho una risposta sicura per questa domanda. Le voci più vicine:\n\n') + items + reportLink(text, en),
           null, cands.map(c => c.slug), null, text, en ? 'Not sure · no answer served' : 'Non sicuro · nessuna risposta servita');
         return;
       }
@@ -1596,7 +1609,7 @@
       : '';
     const answer = enEntry
       ? enEntry.answer
-      : (entry ? medPrefix + pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(wantEn ? 'en' : reqLang)));
+      : (entry ? medPrefix + pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(wantEn ? 'en' : reqLang) + reportLink(text, wantEn)));
     // a fallback must never be a dead end: offer the starter hubs to restart
     const fallbackChips = entry ? null : (codingBridge ? ['bash-scripting-le-basi-che-servono', 'docker-compose', 'cos-e-mcp'] : (DB.config.suggest || []));
     const qLabel = enEntry ? enEntry.question : (entry ? (entry.question || text) : text);
@@ -2198,4 +2211,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:5f107dde031608c6 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:ae9a380894d1c97e | https://chat.fabriziosalmi.com/ */

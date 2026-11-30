@@ -3040,7 +3040,9 @@ spiegazione attorno sia giusta. Le voci senza badge non contengono nulla di veri
 sbagliata. Il 30 novembre 2026 il controllo dei riferimenti ha trovato 13 voci che descrivevano
 installer, opzioni o progetti inesistenti: sono state riscritte dalle fonti o ritirate. Se trovi un errore, segnalalo su
 <a href="https://github.com/fabriziosalmi/fabgpt-faq/issues" target="_blank"
-rel="noopener">GitHub</a>: le correzioni arrivano con il commit successivo.</p>
+rel="noopener">GitHub</a>: le correzioni arrivano con il commit successivo. Quando la chat non ha una
+risposta, propone un link che apre una issue pubblica: parte solo se lo premi, e riporta la domanda
+solo se è una riga breve in cui il controllo dei segreti non trova nulla.</p>
 </div>
 <style>
   .answer { line-height: 1.65; }

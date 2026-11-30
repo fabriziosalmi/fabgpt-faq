@@ -1198,6 +1198,9 @@ try {
   const rUnsure = await askUI('permesso di soggiorno rinnovo');
   check(/Non ho una risposta sicura|don't have an answer I can stand behind/i.test(rUnsure.text) && /CertMate/i.test(rUnsure.text),
     'Abstention: a lone-keyword hit proposes candidates instead of answering', JSON.stringify(rUnsure).slice(0, 300));
+  const rLink = await ev(`(() => [...document.querySelectorAll('.msg-bot a[href*="issues/new"]')].map(a => a.href).pop() || '')()`);
+  check(/body=permesso%20di%20soggiorno%20rinnovo/.test(rLink),
+    'Report link: opt-in link to a GitHub issue carries the short question', rLink);
   const rSure = await askUI('cos è zion');
   check(!/Non ho una risposta sicura|can stand behind/i.test(rSure.text) && /reverse proxy/i.test(rSure.text),
     'Abstention: a question the entry accounts for is still answered', JSON.stringify(rSure).slice(0, 300));
