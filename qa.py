@@ -47,7 +47,7 @@ def tokens(s):
 
 
 # Words that say nothing about the subject (mirrored 1:1 in engine.js FILLERS).
-FILLERS = set(("serve servono servire funziona funzionano significa significano usare uso usa protocollo quanta quanti quante").split())
+FILLERS = set(("serve servono servire funziona funzionano significa significano usare uso usa protocollo quanta quanti quante on").split())
 
 # Deterministic EN->IT technical token bridge (mirrored 1:1 in app.js).
 # Keys are unambiguous English-only tokens (never Italian words); values are

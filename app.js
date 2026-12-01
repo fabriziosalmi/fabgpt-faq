@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:4cdb41bcf9ed6cff */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:18c2ad2b18ecd74c */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -926,6 +926,7 @@
   let injAttempts = 0;
   let lastFpKind = null;
   let lastFpVal = null;
+  let lastFpService = null;
   const workingMem = { stack: null, fpKind: null, fpVal: null };
   const STACK_LIST = [
     ['Proxmox', /\b(proxmox|pve|lxc|pbs)\b/i],
@@ -1027,11 +1028,14 @@
         const m = clean.match(/^(?:e\s+(?:in|con|su)?\s*)?(\/\d{1,2})\s*\??$/i);
         const ip = lastFpVal.match(/\d{1,3}(?:\.\d{1,3}){3}/);
         if (m && ip) synth = ip[0] + m[1];
+      } else if (lastFpKind === 'service_op') {
+        synth = FabTools.serviceFollowUp(clean, lastFpService);
       }
       if (synth) hit = FabTools.detect(synth, opts);
     }
     if (hit && !preview) {
       lastFpKind = hit.kind;
+      lastFpService = hit.kind === 'service_op' ? { service: hit.service, op: hit.op } : null;
       lastFpVal = text.trim().slice(0, 32);
       workingMem.fpKind = hit.kind;
       workingMem.fpVal = (hit.label || lastFpVal).replace(/^[^:]+:\s*/, '').slice(0, 28);
@@ -1495,9 +1499,24 @@
     return false;
   }
 
+  // What a question becomes when its words were typed without spaces or with a
+  // slip, if that reading leads somewhere. Only asked when the first one did not.
+  function secondReading(text, hadCandidates) {
+    const again = engine.respell(text);
+    if (!again) return null;
+    if (typeof FabTools !== 'undefined' && FabTools.detect(again, { ports: PORTS })) return again;
+    const e = match(again);
+    if (!e) return null;
+    return engine.isConfident(e, again) || (!hadCandidates && (e.slug || e.kind === 'command') && engine.candidates(e, again, 3).length) ? again : null;
+  }
+
   async function ask(text) {
     enterChatMode();
     addUserMessage(text);
+    return reply(text, '');
+  }
+
+  async function reply(text, readNote) {
     if (await tryGuidedFlow(text)) return;
     const fp = tryFastPath(text);
     if (fp) {
@@ -1511,7 +1530,7 @@
       const fpLabel = fp.kind === 'ai_guard'
         ? 'Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01') + ' · <1ms'
         : 'Calcolo deterministico · <1ms';
-      streamAnswer(fp.answer, null, fp.suggest, null, text, fpLabel);
+      streamAnswer(readNote + fp.answer, null, fp.suggest, null, text, fpLabel);
       return;
     }
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
@@ -1577,6 +1596,14 @@
       streamAnswer(entry.answers[idx], null, entry.suggest, entry.id, entry.question, layerLabelFor(entry));
       return;
     }
+    if (!readNote && (!entry || !engine.isConfident(entry, text))) {
+      const again = secondReading(text, !!(entry && (entry.slug || entry.kind === 'command') && engine.candidates(entry, text, 3).length));
+      if (again) {
+        const enUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
+        return reply(again, (enUi ? '*I read it as: ' : '*Ho letto: ') + again + '*\n\n');
+      }
+      entry = match(text);   // the second reading may have moved the engine's state: take the first one again
+    }
     // Nothing vouches for this match: propose, do not answer. Small talk and
     // encyclopedic answers have no page to propose, so they become a fallback.
     if (entry && !engine.isConfident(entry, text)) {
@@ -1584,7 +1611,7 @@
       if (cands.length) {
         const en = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
         const items = cands.map(c => '- [' + c.question + '](q/' + c.slug + '/)').join('\n');
-        streamAnswer((en
+        streamAnswer(readNote + (en
           ? "I don't have an answer I can stand behind for this question. Closest entries:\n\n"
           : 'Non ho una risposta sicura per questa domanda. Le voci più vicine:\n\n') + items + reportLink(text, en),
           null, cands.map(c => c.slug), null, text, en ? 'Not sure · no answer served' : 'Non sicuro · nessuna risposta servita');
@@ -1608,8 +1635,8 @@
       ? '> *English note: this runbook is currently available in Italian; technical commands and configs below apply identically.*\n\n'
       : '';
     const answer = enEntry
-      ? enEntry.answer
-      : (entry ? medPrefix + pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(wantEn ? 'en' : reqLang) + reportLink(text, wantEn)));
+      ? readNote + enEntry.answer
+      : (entry ? readNote + medPrefix + pickAnswer(entry) : (codingBridge ? codingBridgeReply() : pickFallback(wantEn ? 'en' : reqLang) + reportLink(text, wantEn)));
     // a fallback must never be a dead end: offer the starter hubs to restart
     const fallbackChips = entry ? null : (codingBridge ? ['bash-scripting-le-basi-che-servono', 'docker-compose', 'cos-e-mcp'] : (DB.config.suggest || []));
     const qLabel = enEntry ? enEntry.question : (entry ? (entry.question || text) : text);
@@ -2211,4 +2238,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:4cdb41bcf9ed6cff | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:18c2ad2b18ecd74c | https://chat.fabriziosalmi.com/ */
