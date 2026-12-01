@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:cb9b68ec3de0ab06 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:9eadca46fada9783 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -20,6 +20,8 @@
   const FIT_CAP = 2;            // score counted at most once as a full phrase: stacked keywords buy nothing
   const FIT_COVERAGE = 2;       // weight of the share of the question the entry's words explain
   const FIT_TITLE = 1;          // weight of the share its title alone explains
+  const CAND_RATIO = 0.5;       // a second proposal explains at least this fraction of what the best one does
+  const ACTION_COVERAGE = 0.6;  // a page that does not know the verb of a how-to has to explain this much of the rest
   const CTX_MIN = 2;            // a contextual candidate must reach this combined score
   const CTX_CAP = 24;           // max context tokens carried from the previous entry
   const CTX_MAX_TOKENS = 4;     // context applies to follow-up inputs (<= this many content words)
@@ -30,11 +32,15 @@
     'c è ce cos cose cioe questo questa questi queste quello quella mio mia tuo tua suo sua piu meno molto poco anche ancora gia solo cose roba ' +
     'the a an of to is are was were be been what who how why when where and or me my your tell about does do can could would please').split(/\s+/));
 
-  const EN_WORDS = new Set('the of to is are was were how what why when where who which does do did can should my your and or vs versus with without for from not'.split(' '));
+  // Stems of the verbs people use to ask how to do one thing.
+  const ACTIONS = ('riavvi ricaric ferm spegn avvi accend spost copi mett impost cambi reindirizz ripristin recuper allarg ingrand aggiung ' +
+    'togli rimuov cancell elimin mont collega espon passare passo trasform diventi rinnov schedul pulire pulisco svuot liber').split(' ');
+
+  const EN_WORDS = new Set('the of to is are was were how what why when where who which does do did can should my your and or vs versus with without for from not on'.split(' '));
 
   // Words that say nothing about the subject: they do not count as part of the
   // question when measuring how much of it an entry explains. Mirrored in qa.py.
-  const FILLERS = new Set(('serve servono servire funziona funzionano significa significano usare uso usa protocollo quanta quanti quante').split(' '));
+  const FILLERS = new Set(('serve servono servire funziona funzionano significa significano usare uso usa protocollo quanta quanti quante on').split(' '));
 
   // Deterministic EN->IT technical token bridge (mirrored 1:1 in qa.py).
   const EN_TO_IT = {
@@ -385,9 +391,10 @@
       if ('ground' in data) GROUND = data.ground || [];
       if ('dialog' in data) DIALOG = data.dialog || null;
       if ('guard' in data) GUARD = data.guard || null;
-      if ('tools' in data) TOOLS = data.tools || null;
+      if ('tools' in data) { TOOLS = data.tools || null; WORDS = null; }
       if ('ports' in data) PORTS = data.ports || {};
       if ('db' in data || 'commands' in data || 'ground' in data) {
+        WORDS = null;
         buildVocab();
         buildCorpusIdf((DB && DB.entries ? DB.entries : []).concat(COMMANDS || []).concat(GROUND || []));
       }
@@ -630,23 +637,203 @@
     // entry and a match decided by the conversation are always served.
     function isConfident(entry, text) {
       if (!entry || entry.kind === 'guard' || entry.id === 'st-emotivo' || viaCtx) return true;
-      if (scoreEntry(entry, norm(text), expandEnTokens(tokens(text))) >= SURE_SCORE) return coverage(entry, text) >= (isEnglish(text) ? SERVE_COVERAGE_EN : SERVE_COVERAGE);
+      if (offTopic(entry, text) || lacksVerb(entry, text)) return false;
+      const own = scoreEntry(entry, norm(text), expandEnTokens(tokens(text)));
+      if (own >= 2 && String(entry.id).indexOf('st-') === 0 && (entry.keywords || []).some(k => k.indexOf(' ') > 0 && (' ' + norm(text) + ' ').includes(' ' + norm(k) + ' '))) return true;   // a whole phrase of small talk was said
+      if (own >= SURE_SCORE) return coverage(entry, text) >= (isEnglish(text) ? SERVE_COVERAGE_EN : SERVE_COVERAGE);
       return coverage(entry, text) >= SURE_COVERAGE;
     }
 
-    // Entries to propose instead of an answer nobody can vouch for.
+    // Entries to propose instead of an answer nobody can vouch for. An entry that
+    // shares no subject word with the question is noise, however near its vector is.
     function candidates(entry, text, limit) {
+      const toks = subject(text), exps = toks.map(t => expandEnTokens([t]));
       const out = [];
-      const add = e => { if (e && e.slug && !out.includes(e)) out.push(e); };
+      const add = (e, always) => {
+        if (!e || !e.slug || out.some(c => c.e === e) || (!always && offTopic(e, text))) return;
+        out.push({ e: e, s: share(vocabOf(e).all, toks, exps), always: always });
+      };
       add(entry);
       for (const s of (entry && entry.kind === 'command' && entry.suggest) || []) {
-        add((DB.entries || []).find(e => e.slug === s));
+        add((DB.entries || []).find(e => e.slug === s), true);
       }
+      // a comparison nobody wrote: the page of each side is the useful thing to show
+      for (const side of sides(text) || []) add(pageOf(side), true);
       for (const h of rankRRF(text, 6)) add(h.entry);
-      return out.slice(0, limit || 3);
+      const top = out.reduce((m, c) => Math.max(m, c.s), 0);
+      return out.filter(c => c.always || (c.s > 0 && c.s >= top * CAND_RATIO))
+        .map(c => c.e).slice(0, limit || 3);
+    }
+
+    // "X o Y", "X vs Y", "X oppure Y": the last word before and the first word after.
+    function sides(text) {
+      const raw = String(text || '').toLowerCase().replace(/[^a-z0-9\u00c0-\u017f.+\s-]/g, ' ');
+      const m = raw.match(/([a-z0-9][\w.+-]*)(?:\s+(?:server|linux))?\s+(?:o|oppure|vs|versus|or)\s+([a-z0-9][\w.+-]*)/);
+      if (!m) return null;
+      const a = norm(m[1]), b = norm(m[2]);
+      if (a.length < 2 || b.length < 2 || STOPWORDS.has(a) || STOPWORDS.has(b) || a === b) return null;
+      return [a, b];
+    }
+
+    // The entry about one thing: its name is a keyword and is in the title.
+    function pageOf(name) {
+      let hit = null, len = Infinity;
+      for (const e of (DB.entries || [])) {
+        if (!e.slug || !(e.keywords || []).some(k => norm(k) === name)) continue;
+        const t = norm(e.question).split(' ');
+        if (t.includes(name) && t.length < len) { hit = e; len = t.length; }
+      }
+      return hit;
+    }
+
+    // Reasons not to serve an entry whatever it scored: a comparison it knows no
+    // side of, or a page about one of the author's projects for a question that
+    // does not name that project (its words are everybody's: docker, install, port).
+    function offTopic(entry, text) {
+      if (norm(entry.question || entry.q) === norm(text)) return false;
+      const s = sides(text);
+      if (s && s.some(pageOf) && entry.kind === 'command' && !(entry.keywords || []).some(k => s.every(x => norm(k).split(' ').includes(x)))) return true;
+      if (s && entry.slug) {
+        const words = vocabOf(entry).all;
+        if (!s.some(x => words.includes(x))) return true;
+      }
+      if (String(entry.id).indexOf('repo-') === 0) {
+        const own = projectOf(entry);
+        const said = new Set(tokens(text).concat(norm(text).split(' ')));
+        if (own.length && !own.some(w => said.has(w) || [...said].some(t => t.length >= 5 && damerau1(t, w)))) return true;
+      }
+      return false;
+    }
+
+    // The verbs of a how-to: infinitives ("spostare una vm") and first persons after
+    // "come" ("come lo allargo"). "Il riavvio" and "cpu ferma" are not verbs to do.
+    function verbs(text) {
+      const w = norm(text).split(' ');
+      return w.filter((t, i) => ACTIONS.some(a => t.indexOf(a) === 0) &&
+        (/(?:are|ere|ire|ar(?:lo|la|li|le))$/.test(t) ||
+         (/o$/.test(t) && (w[i - 1] === 'come' || (w[i - 2] === 'come' && /^(?:lo|la|li|le|si)$/.test(w[i - 1]))))));
+    }
+
+    // A question about doing something, and a page that only knows the thing.
+    function lacksVerb(entry, text) {
+      if (!entry.slug || norm(entry.question) === norm(text)) return false;
+      const todo = verbs(text);
+      if (!todo.length || coverage(entry, text) >= ACTION_COVERAGE) return false;
+      const words = vocabOf(entry).all;
+      return !todo.some(t => words.some(x => x.slice(0, 5) === t.slice(0, 5)));
+    }
+
+    // The words that name the project of a repo-* page: those of its id that its title also has.
+    function projectOf(entry) {
+      const title = new Set(norm(entry.question).split(' '));
+      return norm(entry.id.slice(5)).split(' ').filter(w => w.length > 2 && title.has(w)).slice(0, 2);
+    }
+
+    // Second reading of a question that got no answer: words typed without the
+    // space between them, and one-letter slips. The words come from the corpus and
+    // from lexicon.json ("common"). Never consulted when the first reading is
+    // answered, so it cannot change an answer, only add one.
+    let WORDS = null, SLIPS = null;
+
+    function deletes(w) {
+      const out = [w];
+      for (let i = 0; i < w.length; i++) out.push(w.slice(0, i) + w.slice(i + 1));
+      return out;
+    }
+
+    function buildWords() {
+      WORDS = new Map();   // word -> cost: the words people say cost less than the rest of the corpus
+      for (const w of VOCAB) WORDS.set(w, 1.2);
+      for (const e of (DB.entries || []).concat(COMMANDS)) {
+        for (const w of norm(e.question || e.q).split(' ')) if (w.length >= 3) WORDS.set(w, 1.2);
+      }
+      for (const w of (TOOLS && TOOLS.SERVICE_NAMES) || []) if (/^[a-z0-9]{3,}$/.test(w)) WORDS.set(w, 1.1);
+      for (const w of STOPWORDS) if (w.length > 1) WORDS.set(w, 1);
+      for (const w of (DB.lexicon && DB.lexicon.common) || []) WORDS.set(w, 1);
+      for (const w of 'a e o i'.split(' ')) WORDS.set(w, 1.3);
+      SLIPS = new Map();
+      for (const w of WORDS.keys()) {
+        if (w.length < 4) continue;
+        for (const d of deletes(w)) { const l = SLIPS.get(d); if (l) l.push(w); else SLIPS.set(d, [w]); }
+      }
+    }
+
+    // The known word one slip away from t. Ties go to the cheaper word.
+    function nearest(t) {
+      let best = null, cost = Infinity;
+      const seen = new Set();
+      for (const d of deletes(t)) {
+        for (const w of SLIPS.get(d) || []) {
+          if (seen.has(w)) continue;
+          seen.add(w);
+          if (!damerau1(t, w)) continue;
+          const c = WORDS.get(w) + (w[0] === t[0] ? 0 : 0.2) + (w.length === t.length ? 0 : 0.1);
+          if (c < cost) { cost = c; best = w; }
+        }
+      }
+      return best;
+    }
+
+    // Cheapest way to cut t into known words, with at most one slip in all.
+    function cut(t) {
+      const n = t.length;
+      const at = Array.from({ length: n + 1 }, () => [null, null]);   // [no slip used, slip used]
+      at[0][0] = { c: 0, w: [] };
+      const put = (j, k, c, w) => { if (!at[j][k] || c < at[j][k].c) at[j][k] = { c: c, w: w }; };
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < 2; k++) {
+          const cur = at[i][k];
+          if (!cur) continue;
+          for (let j = i + 1; j <= Math.min(n, i + 18); j++) {
+            const s = t.slice(i, j);
+            // short words cost more: without this, noise is cut into articles
+            const base = s.length === 1 ? (i === 0 && j < n ? 0.3 : 1.2) : s.length === 2 ? 0.4 : s.length === 3 ? 0.2 : 0;
+            if (WORDS.has(s)) put(j, k, cur.c + WORDS.get(s) + base, cur.w.concat(s));
+            else if (k === 0 && s.length >= 4) {
+              const fix = nearest(s);
+              if (fix) put(j, 1, cur.c + WORDS.get(fix) + (s.length < 6 ? 2.4 : 1.6), cur.w.concat(fix));
+            }
+          }
+        }
+      }
+      const a = at[n][0], b = at[n][1];
+      const r = a && b ? (a.c <= b.c ? a : b) : (a || b);
+      // at least three letters a word on average: "xqzaeio" is not a sentence
+      return r && r.w.length && n / r.w.length >= (r.w.length === 2 ? 2 : 2.6) ? r.w : null;
+    }
+
+    function respell(text) {
+      if (!DB) return null;
+      const raw = norm(text);
+      if (!raw || raw.length > 160) return null;
+      if (!WORDS) buildWords();
+      let changed = false;
+      const out = [];
+      for (const t of raw.split(' ')) {
+        if (WORDS.has(t) || t.length < 3 || /\d/.test(t)) { out.push(t); continue; }
+        let w = null;
+        if (t.length === 3) {
+          for (const s of ['cosa', 'come', 'dove', 'chi', 'che', 'per', 'non', 'con', 'puo']) if (damerau1(t, s)) { w = [s]; break; }
+        } else {
+          w = cut(t);
+        }
+        if (w && w.join(' ') !== t) { changed = true; out.push(...w); } else out.push(t);
+      }
+      return changed ? out.join(' ') : null;
     }
 
     function query(text, opts) {
+      const r = queryOnce(text, opts);
+      if (r.layer !== 'none' && r.layer !== 'unsure') return r;
+      const again = respell(text);
+      if (!again) return r;
+      const r2 = queryOnce(again, opts);
+      if (r2.layer === 'none' || (r2.layer === 'unsure' && (r.layer === 'unsure' || !r2.candidates.length))) return r;
+      r2.readAs = again;
+      return r2;
+    }
+
+    function queryOnce(text, opts) {
       if (TOOLS && typeof TOOLS.detect === 'function') {
         const fp = TOOLS.detect(text, Object.assign({ ports: PORTS }, opts || {}));
         if (fp) return { layer: 'tool', fastPath: fp, entry: null };
@@ -674,6 +861,7 @@
       suggest: suggest,
       rankRRF: rankRRF,
       isConfident: isConfident,
+      respell: respell,
       candidates: candidates,
       query: query,
       threadStack: threadStack,
@@ -700,4 +888,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:cb9b68ec3de0ab06 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:9eadca46fada9783 | https://chat.fabriziosalmi.com/ */

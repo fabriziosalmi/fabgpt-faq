@@ -48,7 +48,12 @@ const TOOL_DEFS = [
     inputSchema: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'], additionalProperties: false },
     run: ({ question }) => {
       engine.resetCtx();   // each call stands alone
-      const e = engine.match(question);
+      let e = engine.match(question);
+      if (!e || !engine.isConfident(e, question)) {
+        const again = engine.respell(question);
+        const e2 = again && engine.match(again);
+        if (e2 && engine.isConfident(e2, again)) { e = e2; question = again; }
+      }
       if (!e) return { status: 'none' };
       if (e.kind === 'guard') return { status: 'refused', answer: e.answers[0] };
       if (!engine.isConfident(e, question)) {

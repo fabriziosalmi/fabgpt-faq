@@ -1237,6 +1237,15 @@ try {
   const rDdos = await askUI('ddos in corso cosa faccio');
   check(/DDoS/.test(rDdos.text) && !/Non ho una risposta sicura|can stand behind/i.test(rDdos.text),
     'Abstention: an ongoing DDoS is answered', JSON.stringify(rDdos).slice(0, 300));
+  const rSecond = await askUI("cheoresono ?");
+  check(/Ho letto: che ore sono|read it as: che ore sono/i.test(rSecond.text) && /Timestamp Unix/.test(rSecond.text),
+    'Second reading: words typed without spaces are read, and the chat says how', JSON.stringify(rSecond).slice(0, 300));
+  const rSvc = await askUI('come riavvio apache2?');
+  check(/systemctl restart apache2/.test(rSvc.text) && /systemctl restart httpd/.test(rSvc.text) && !/Ho letto/.test(rSvc.text),
+    'Service resolver: an operation on a named service is answered', JSON.stringify(rSvc).slice(0, 300));
+  const rSvc2 = await askUI('e nginx?');
+  check(/systemctl restart nginx/.test(rSvc2.text),
+    'Service resolver: a follow-up keeps the operation', JSON.stringify(rSvc2).slice(0, 300));
   const rSure = await askUI('cos è zion');
   check(!/Non ho una risposta sicura|can stand behind/i.test(rSure.text) && /reverse proxy/i.test(rSure.text),
     'Abstention: a question the entry accounts for is still answered', JSON.stringify(rSure).slice(0, 300));

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:4afa572d0e05a6f4 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:e093d776bfa7cfa3 */
 /* FabGPT-FAQ - <fabgpt-assistant> Shadow DOM Web Component SDK (fabgpt-assistant.js).
  * Zero external dependencies, 100% air-gapped, built on FabEngine (engine.js) + FabTools (tools.js).
  * Usage:
@@ -229,6 +229,11 @@
 
       if (!answer && this._engine && this._db) {
         var entry = this._engine.match(q);
+        if (!entry || !this._engine.isConfident(entry, q)) {
+          var again = this._engine.respell(q);
+          var e2 = again && this._engine.match(again);
+          if (e2 && this._engine.isConfident(e2, again)) { entry = e2; q = again; }
+        }
         if (entry && !this._engine.isConfident(entry, q)) {
           var cands = (entry.slug || entry.kind === 'command') ? this._engine.candidates(entry, q, 3) : [];
           if (cands.length) {
@@ -280,4 +285,4 @@
   root.FabGPTAssistant = FabGPTAssistant;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:4afa572d0e05a6f4 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:e093d776bfa7cfa3 | https://chat.fabriziosalmi.com/ */

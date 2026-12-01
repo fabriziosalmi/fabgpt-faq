@@ -1194,7 +1194,9 @@
         "partire al boot",
         "avvio automatico al boot",
         "disabilitare dal boot",
-        "servizio all'avvio"
+        "servizio all'avvio",
+        "disabilito un servizio",
+        "disabilitare un servizio al boot"
       ],
       "cmd": "systemctl enable --now nginx\nsystemctl disable --now nginx",
       "note": "`--now` agisce anche subito, non solo al prossimo boot: enable senza `--now` non avvia niente oggi.",
@@ -1241,7 +1243,10 @@
         "creare un servizio systemd",
         "unit personalizzata",
         "servizio per il mio script",
-        "file service"
+        "file service",
+        "script come servizio",
+        "far diventare uno script un servizio",
+        "script che parte da solo"
       ],
       "cmd": "# /etc/systemd/system/mio.service\n[Unit]\nDescription=Mio servizio\nAfter=network-online.target\n\n[Service]\nExecStart=/opt/mio/app\nUser=mio\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n\n# poi: systemctl daemon-reload && systemctl enable --now mio",
       "note": "Dopo OGNI modifica al file serve `systemctl daemon-reload`, o systemd continua a usare la versione vecchia.",
@@ -1466,7 +1471,9 @@
         "mount temporaneo",
         "montare una partizione",
         "partizione al volo",
-        "come monto una partizione"
+        "come monto una partizione",
+        "monto un disco usb",
+        "montare un disco usb"
       ],
       "cmd": "mount /dev/sdb1 /mnt/dati",
       "note": "Montaggio temporaneo: sparisce al riavvio. Per quello stabile c'è fstab (scheda dopo).",
@@ -2048,7 +2055,10 @@
         "porte in ascolto",
         "ss -tlnp",
         "cosa ascolta sul server",
-        "porte aperte localmente"
+        "porte aperte localmente",
+        "porte sono aperte",
+        "vedo che porte sono aperte",
+        "quali porte sono aperte"
       ],
       "cmd": "ss -tlnp     # TCP\nss -ulnp     # UDP",
       "note": "La colonna `0.0.0.0` = esposto su tutte le interfacce; `127.0.0.1` = solo locale. La differenza È la superficie d'attacco.",
@@ -2068,7 +2078,10 @@
         "lsof porta",
         "comando lsof -i tcp",
         "chi usa porta 8080 lsof",
-        "trovare pid su porta"
+        "trovare pid su porta",
+        "chi sta usando la porta",
+        "chi usa la porta",
+        "cosa usa la porta"
       ],
       "cmd": "ss -tlnp | grep :8080\n# oppure con lsof: sudo lsof -nP -iTCP:8080 -sTCP:LISTEN",
       "note": "Il PID è tra parentesi nell'output di ss; da lì `ps -fp <pid>` dice chi è davvero.",
@@ -2511,7 +2524,10 @@
         "cron reboot",
         "eseguire al boot",
         "script a ogni avvio",
-        "ogni avvio"
+        "ogni avvio",
+        "script all avvio",
+        "eseguire uno script all avvio",
+        "faccio uno script all avvio"
       ],
       "cmd": "@reboot sleep 30 && /opt/script/avvio.sh",
       "note": "Lo `sleep` dà tempo alla rete di salire; per dipendenze serie (db pronto, mount presenti) meglio una unit systemd con `After=`.",
@@ -2792,7 +2808,10 @@
       "keywords": [
         "certbot renew",
         "rinnovo certificati test",
-        "forzare il rinnovo"
+        "forzare il rinnovo",
+        "rinnovare letsencrypt a mano",
+        "rinnovo letsencrypt",
+        "rinnovare il certificato a mano"
       ],
       "cmd": "certbot renew --dry-run\ncertbot renew --force-renewal   # solo se serve davvero",
       "note": "Il `--dry-run` usa l'ambiente staging: prova il rinnovo senza bruciare i rate limit di Let's Encrypt.",
@@ -3074,7 +3093,10 @@
         "restic restore",
         "ripristinare da restic",
         "recuperare file da restic",
-        "snapshot restic"
+        "snapshot restic",
+        "ripristinare una cartella da restic",
+        "ripristino una cartella da restic",
+        "ripristinare un backup restic"
       ],
       "cmd": "restic snapshots\nrestic restore a1b2c3d4 --target /tmp/ripristino --include /home/mario/documenti",
       "note": "`--include` per il singolo path invece dell'intero snapshot; `restic mount /mnt/r` per sfogliarli come filesystem.",
@@ -4326,7 +4348,10 @@
         "docker system df",
         "spazio occupato docker",
         "quanto occupa buildkit cache",
-        "docker disk usage"
+        "docker disk usage",
+        "docker occupa troppo spazio",
+        "docker occupa spazio",
+        "docker ha riempito il disco"
       ],
       "cmd": "docker system df -v",
       "note": "Mostra il dettaglio per immagini, container, volumi e build cache; pulisci solo cache vecchia con `docker builder prune --filter 'until=168h'`.",
@@ -5013,7 +5038,10 @@
       "keywords": [
         "comando find -size +100m",
         "trovare file grandi linux find",
-        "find -mtime +30"
+        "find -mtime +30",
+        "trovo i file piu grossi",
+        "file piu grossi",
+        "trovare file grandi"
       ],
       "cmd": "find /var/log -type f -size +100M -mtime +30 -exec ls -lh {} +",
       "note": "Elenca i file oltre 100 MB non modificati da almeno 30 giorni prima di decidere se archiviarli o rimuoverli.",
@@ -7013,6 +7041,274 @@
       "related": [
         "caddy-waf-errore-not-an-ordered-http-handler",
         "caddy-waf-trusted-proxies-ip-reale-cloudflare"
+      ]
+    },
+    {
+      "id": "qm_migrate",
+      "group": "dischi-filesystem",
+      "q": "Come sposto una VM su un altro nodo Proxmox?",
+      "keywords": [
+        "spostare una vm",
+        "sposto una vm",
+        "qm migrate",
+        "migrare una vm su un altro nodo",
+        "sposto un container su un altro nodo"
+      ],
+      "cmd": "qm migrate 101 pve2 --online                       # VM accesa, storage condiviso\nqm migrate 101 pve2 --online --with-local-disks    # VM accesa, dischi locali\npct migrate 201 pve2 --restart                     # container LXC: riavvia",
+      "note": "Nodi nello stesso cluster. Se la CPU dei nodi è diversa, il tipo `host` può bloccare la migrazione a caldo: usa `x86-64-v2-AES` o simile. Fuori dal cluster: backup e ripristino.",
+      "related": [
+        "migrazione-live-tra-nodi"
+      ]
+    },
+    {
+      "id": "qm_disk_resize",
+      "group": "dischi-filesystem",
+      "q": "Come allargo il disco di una VM Proxmox?",
+      "keywords": [
+        "allargare il disco di una vm",
+        "allargo il disco di una vm",
+        "ingrandire il disco di una vm",
+        "ingrandisco il disco",
+        "aumentare disco vm",
+        "qm disk resize",
+        "resize disco vm"
+      ],
+      "cmd": "qm disk resize 101 scsi0 +20G          # sull'host Proxmox\n# poi dentro la VM (ext4 su partizione 1 di sda)\nsudo growpart /dev/sda 1\nsudo resize2fs /dev/sda1                # XFS: sudo xfs_growfs /",
+      "note": "Solo in aumento: ridurre non è previsto. `growpart` sta in `cloud-guest-utils`. Con LVM serve anche `pvresize` e `lvextend -r`. Fai prima un backup.",
+      "related": [
+        "storage-proxmox-lvm-zfs-nfs-ceph"
+      ]
+    },
+    {
+      "id": "pve_add_disk",
+      "group": "dischi-filesystem",
+      "q": "Come aggiungo un disco nuovo a Proxmox come storage?",
+      "keywords": [
+        "aggiungere un disco a proxmox",
+        "aggiungo un disco a proxmox",
+        "aggiungo un disco",
+        "disco nuovo proxmox",
+        "nuovo storage proxmox",
+        "pvesm add"
+      ],
+      "cmd": "lsblk -o NAME,SIZE,MODEL,SERIAL,FSTYPE        # riconosci il disco, controlla che sia vuoto\nls -l /dev/disk/by-id/\nzpool create -o ashift=12 tank /dev/disk/by-id/ID_DEL_DISCO\npvesm add zfspool tank --pool tank --content images,rootdir",
+      "note": "`zpool create` cancella il disco: usa il nome in `by-id`, mai `/dev/sdX`. Per due dischi in mirror: `zpool create tank mirror ID1 ID2`.",
+      "related": [
+        "storage-proxmox-lvm-zfs-nfs-ceph"
+      ]
+    },
+    {
+      "id": "qm_template",
+      "group": "dischi-filesystem",
+      "q": "Come creo un template di VM in Proxmox e lo clono?",
+      "keywords": [
+        "creare un template",
+        "creo un template",
+        "template proxmox",
+        "clonare una vm",
+        "clono una vm",
+        "qm template",
+        "qm clone"
+      ],
+      "cmd": "qm template 9000                          # irreversibile: la VM diventa un modello\nqm clone 9000 120 --name web01 --full     # copia indipendente",
+      "note": "Prima di convertire: `cloud-init clean`, svuota `/etc/machine-id` e cancella le chiavi host SSH, altrimenti i cloni le condividono.",
+      "related": [
+        "template-e-cloud-init-proxmox"
+      ]
+    },
+    {
+      "id": "qmrestore",
+      "group": "backup-sync",
+      "q": "Come ripristino una VM o un container da un backup Proxmox?",
+      "keywords": [
+        "ripristinare una vm",
+        "ripristino una vm",
+        "ripristino un backup di una vm",
+        "ripristino backup proxmox",
+        "qmrestore",
+        "pct restore"
+      ],
+      "cmd": "pvesm list local --content backup                                  # trova l'archivio\nqmrestore local:backup/NOME_ARCHIVIO.vma.zst 150 --storage local-lvm\npct restore 250 local:backup/NOME_ARCHIVIO.tar.zst --storage local-lvm",
+      "note": "Ripristina su un ID **nuovo** e avvia con la rete staccata: così provi il backup senza toccare la macchina viva.",
+      "related": [
+        "cos-e-proxmox-backup-server"
+      ]
+    },
+    {
+      "id": "sys_hostname",
+      "group": "rete",
+      "q": "Come cambio l'hostname di un server Linux?",
+      "keywords": [
+        "cambiare hostname",
+        "cambio hostname",
+        "cambio l hostname",
+        "hostnamectl",
+        "rinominare il server",
+        "cambio nome al server"
+      ],
+      "cmd": "sudo hostnamectl set-hostname web01\nsudoedit /etc/hosts        # aggiorna la riga 127.0.1.1\nhostnamectl",
+      "note": "Su un nodo **Proxmox** non farlo così: il nome sta nella configurazione del cluster e in `/etc/pve/nodes/`. Con cloud-init imposta `preserve_hostname: true`.",
+      "related": [
+        "hardening-server-linux"
+      ]
+    },
+    {
+      "id": "root_password_reset",
+      "group": "utenti-permessi",
+      "q": "Ho perso la password di root: come la reimposto?",
+      "keywords": [
+        "password di root",
+        "perso la password di root",
+        "cambio password root",
+        "cambiare password root",
+        "reset password root",
+        "dimenticato la password di root"
+      ],
+      "cmd": "sudo passwd root          # se hai un utente con sudo\n# altrimenti dalla console, nel menu di GRUB: premi e,\n# aggiungi init=/bin/bash alla riga linux, avvia con Ctrl+X, poi:\nmount -o remount,rw /\npasswd root\nsync; reboot -f",
+      "note": "Serve la console (fisica, IPMI o quella dell'hypervisor). Su RHEL e derivate, con SELinux: usa `rd.break`, e prima di riavviare `touch /.autorelabel`. Container LXC su Proxmox: `pct enter ID` e poi `passwd`.",
+      "related": [
+        "hardening-server-linux"
+      ]
+    },
+    {
+      "id": "scp_copy",
+      "group": "rete",
+      "q": "Come copio file da e verso un server con scp?",
+      "keywords": [
+        "scp",
+        "copiare file con scp",
+        "copio file con scp",
+        "copio file via ssh",
+        "copiare file via ssh",
+        "copio file su un server"
+      ],
+      "cmd": "scp file.txt utente@server:/percorso/             # verso il server\nscp utente@server:/var/log/app.log .              # dal server\nscp -P 2222 -r cartella utente@server:/percorso/  # porta diversa, ricorsivo",
+      "note": "`-P` maiuscola per la porta. Per cartelle grandi o copie da riprendere usa `rsync -aP`, che manda solo le differenze.",
+      "related": [
+        "come-funzionano-le-chiavi-ssh"
+      ]
+    },
+    {
+      "id": "sensors_temp",
+      "group": "processi-performance",
+      "q": "Come vedo la temperatura di CPU e dischi?",
+      "keywords": [
+        "temperatura cpu",
+        "temperatura della cpu",
+        "temperatura del server",
+        "temperatura dischi",
+        "lm sensors",
+        "sensors"
+      ],
+      "cmd": "sudo apt install -y lm-sensors smartmontools\nsudo sensors-detect --auto\nsensors\nsudo smartctl -A /dev/sda | grep -i temperature",
+      "note": "In una VM i sensori non ci sono: guarda sull'host. Per gli NVMe: `sudo nvme smart-log /dev/nvme0`.",
+      "related": [
+        "hardening-server-linux"
+      ]
+    },
+    {
+      "id": "net_restart",
+      "group": "rete",
+      "q": "Come riavvio la rete su un server Linux?",
+      "keywords": [
+        "riavviare la rete",
+        "riavvio la rete",
+        "restart networking",
+        "ricaricare la rete",
+        "applicare la configurazione di rete",
+        "ifreload"
+      ],
+      "cmd": "sudo ifreload -a                        # Proxmox e Debian con ifupdown2\nsudo netplan try                        # Ubuntu: torna indietro da solo se ti chiudi fuori\nsudo systemctl restart networking       # Debian con ifupdown\nsudo nmcli connection up NOME           # RHEL, Rocky, Alma (NetworkManager)",
+      "note": "Via SSH un errore ti lascia fuori: tieni una console aperta, o programma il ritorno indietro. Su Proxmox usa solo `ifreload -a`: `restart networking` stacca le interfacce delle VM.",
+      "related": [
+        "hardening-server-linux"
+      ]
+    },
+    {
+      "id": "docker_install_distro",
+      "group": "docker-container",
+      "q": "Come installo Docker con lo script ufficiale?",
+      "keywords": [
+        "installare docker su debian",
+        "installo docker su debian",
+        "installo docker su ubuntu",
+        "installo docker su rocky",
+        "installare docker su ubuntu",
+        "installo docker"
+      ],
+      "cmd": "curl -fsSL https://get.docker.com -o get-docker.sh\nless get-docker.sh                     # leggilo prima di eseguirlo\nsudo sh get-docker.sh\nsudo docker run --rm hello-world",
+      "note": "Su Debian esiste anche il pacchetto `docker.io` della distribuzione: più lento negli aggiornamenti, ma gestito con il sistema. Non mescolare i due. Chi sta nel gruppo `docker` è root a tutti gli effetti.",
+      "related": [
+        "cos-e-docker"
+      ]
+    },
+    {
+      "id": "net_static_ifupdown",
+      "group": "rete",
+      "q": "Come metto un IP statico su Debian (o Proxmox) con ifupdown?",
+      "keywords": [
+        "ip statico su debian",
+        "ip statico debian",
+        "ip fisso su debian",
+        "etc network interfaces",
+        "ip statico proxmox"
+      ],
+      "cmd": "sudoedit /etc/network/interfaces\n# auto ens18\n# iface ens18 inet static\n#     address 192.168.1.50/24\n#     gateway 192.168.1.1\nsudo ifreload -a      # con ifupdown2; altrimenti: sudo ifdown ens18 && sudo ifup ens18",
+      "note": "Il nome dell'interfaccia lo dà `ip -br link`. Su Proxmox l'indirizzo sta su `vmbr0`, non sulla scheda fisica: modificalo dalla UI. Via SSH tieni una console aperta.",
+      "related": [
+        "hardening-server-linux"
+      ]
+    },
+    {
+      "id": "http_to_https",
+      "group": "reverse-proxy-ssl",
+      "q": "Come reindirizzo tutto il traffico HTTP su HTTPS?",
+      "keywords": [
+        "reindirizzare http su https",
+        "reindirizzo http su https",
+        "reindirizzare tutto su https",
+        "forzare https",
+        "forzo https"
+      ],
+      "cmd": "# Nginx: un server dedicato alla porta 80\nserver { listen 80; listen [::]:80; server_name esempio.it; return 301 https://$host$request_uri; }\n# Apache: nel vhost *:80\nRedirect permanent / https://esempio.it/\n# Caddy: lo fa da solo per ogni nome con certificato automatico",
+      "note": "Attiva HSTS solo quando HTTPS funziona su tutti i sottodomini. Dietro Cloudflare in modalità Flexible il redirect va in loop: passa a Full (Strict).",
+      "related": [
+        "cos-e-nginx"
+      ]
+    },
+    {
+      "id": "redis_password",
+      "group": "utenti-permessi",
+      "q": "Come metto una password a Redis o Valkey?",
+      "keywords": [
+        "password a redis",
+        "password redis",
+        "requirepass",
+        "proteggere redis",
+        "redis senza password",
+        "mettere la password a redis"
+      ],
+      "cmd": "openssl rand -base64 32                       # genera la password\nsudoedit /etc/redis/redis.conf\n# requirepass la-password-generata\n# bind 127.0.0.1 -::1\nsudo systemctl restart redis-server\nredis-cli --askpass ping",
+      "note": "Redis non va mai esposto su Internet, nemmeno con la password: legalo a localhost o alla rete dei container. Per utenti con permessi diversi ci sono le ACL (`ACL SETUSER`).",
+      "related": [
+        "hardening-server-linux"
+      ]
+    },
+    {
+      "id": "ufw_reload",
+      "group": "firewall-ssh",
+      "q": "Come ricarico le regole di UFW?",
+      "keywords": [
+        "ricaricare ufw",
+        "ricarico ufw",
+        "ufw reload",
+        "ricaricare le regole di ufw",
+        "ricarico le regole di ufw"
+      ],
+      "cmd": "sudo ufw reload\nsudo ufw status verbose",
+      "note": "Serve dopo aver modificato a mano i file in `/etc/ufw/`. Le regole aggiunte con `ufw allow` sono già attive.",
+      "related": [
+        "hardening-server-linux"
       ]
     }
   ]

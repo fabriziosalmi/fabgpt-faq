@@ -25,6 +25,7 @@ check-fast:
 	python3 badges.py
 	node shipcheck.mjs
 	node blindcheck.mjs
+	node sessioncheck.mjs
 	node mcp/check.mjs
 
 check: check-fast

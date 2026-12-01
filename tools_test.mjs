@@ -583,6 +583,23 @@ const vram70 = T.calcLlmVram('llama 70b q4_k_m 128k');
 ok(vram70 && vram70.kvGb < 65, 'vram: 70B 128K GQA KV cache is not linearly inflated >100GB');
 
 /* 15. Deterministic Install Recipe Resolver (#125) */
+// service_op: service x operation
+const svc = q => T.detect(q);
+const isSvc = (q, op, re) => { const h = svc(q); return h && h.kind === 'service_op' && h.op === op && (!re || re.test(h.answer)); };
+ok(isSvc('come riavvio apache2?', 'restart', /restart apache2[\s\S]*restart httpd/), 'service: apache has one unit per family');
+ok(isSvc('come riavvio nginx', 'restart', /nginx -t && sudo systemctl restart nginx/), 'service: config is tested before a restart');
+ok(isSvc('come faccio partire apache al boot', 'enable', /enable --now apache2/), 'service: at boot is enable, not start');
+ok(isSvc('nginx non parte', 'fail', /journalctl -xeu nginx/), 'service: does not start');
+ok(isSvc('dove sono i log di postgres', 'log', /\/var\/log\/postgresql/), 'service: logs, with alias');
+ok(isSvc('come ricarico redis', 'reload', /non prevede il reload/), 'service: says when a unit has no reload');
+ok(isSvc('come riavvio docker', 'restart', /ferma i container/), 'service: docker restart warns about containers');
+ok(isSvc('how do I restart nginx', 'restart', /Only changed the configuration/), 'service: EN');
+for (const q of ['nginx o apache', 'come riavvio nginx senza downtime', 'come rinnovo il certificato di nginx', 'docker restart', 'come avvio n8n con Docker?', 'cron non parte', 'certificato scaduto dopo il riavvio di nginx']) {
+  ok(!(svc(q) && svc(q).kind === 'service_op'), 'service: not an operation on a service: ' + q);
+}
+ok(T.serviceFollowUp('e apache?', { service: 'nginx', op: 'restart' }) === 'come riavvio apache', 'service: follow-up on another service');
+ok(T.serviceFollowUp('e la pizza?', { service: 'nginx', op: 'restart' }) === null, 'service: follow-up about something else is not one');
+
 const instMysql = T.detect('come si installa mysql?');
 ok(instMysql && instMysql.kind === 'install_recipe' && /mariadb-server/.test(instMysql.answer), 'install: come si installa mysql');
 const instPg = T.detect('installa pg');

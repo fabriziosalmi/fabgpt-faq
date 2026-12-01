@@ -1140,7 +1140,7 @@
     }
 
     // date/time (IT + EN): computed from the visitor's own clock
-    var isDtIt = /\b(che\s+or[ae]\s+(sono|e|è)|dimmi\s+l'?ora|che\s+giorno\s+(e|è)(\s+oggi)?|data\s+di\s+oggi|oggi\s+che\s+giorno|in\s+che\s+anno\s+siamo|quanti\s+ne\s+abbiamo\s+oggi)\b/i.test(t);
+    var isDtIt = /^che\s+(?:giorno|ora|ore)\s*[?!.]*$/i.test(t) || /\b(che\s+or[ae]\s+(sono|e|è)|dimmi\s+l'?ora|che\s+giorno\s+(e|è)(\s+oggi)?|data\s+di\s+oggi|oggi\s+che\s+giorno|in\s+che\s+anno\s+siamo|quanti\s+ne\s+abbiamo\s+oggi)\b/i.test(t);
     var isDtEn = /\b(what\s+time\s+is\s+it|what'?s\s+the\s+time|current\s+time|time\s+now|what\s+day\s+is\s+it(\s+today)?|what\s+date\s+is\s+it|what'?s\s+today'?s\s+date|today'?s\s+date|what\s+year\s+is\s+it)\b/i.test(t);
     if (isDtIt || isDtEn) {
       var dtLang = isDtEn && !isDtIt ? 'en' : 'it';

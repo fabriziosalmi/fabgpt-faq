@@ -4742,7 +4742,7 @@ curl -fsSL https://raw.githubusercontent.com/fabriziosalmi/secure-proxy-manager/
 ## Qual è lo stack di certmate-tools e come si aggiunge un nuovo tool client-side senza upload?
 https://chat.fabriziosalmi.com/q/certmate-tools-stack-astro-peculiar-x509-no-upload/
 
-certmate-tools è una raccolta di utility online per TLS, certificati SSL, ACME, domini e DNS progettata con approccio privacy-first, client-side e zero upload: tutto il parsing crittografico gira nel browser usando @peculiar/x509 e la Web Crypto API, così certificati e chiavi non lasciano mai la macchina dell'utente. Lo stack è Astro 6 (SSG con routing file-based: una cartella per tool = un URL = una keyword), Tailwind v4 (engine Oxide) e TypeScript strict.
+certmate-tools è una raccolta di utility online per TLS, certificati SSL, ACME, domini e DNS progettata con approccio privacy-first, client-side e zero upload: tutto il parsing crittografico gira nel browser usando @peculiar/x509 e la Web Crypto API, così certificati e chiavi non lasciano mai la macchina dell'utente. Lo stack è Astro 7 (SSG con routing file-based: una cartella per tool, con il corrispettivo in src/pages/[lang]/ per l'italiano), Tailwind v4 (engine Oxide) e TypeScript strict.
 
 ```bash
 npm install && npm run dev
@@ -4805,7 +4805,7 @@ ai-security (Markdown + PDF, sito Jekyll, licenza CC BY 4.0) è la guida in ital
 ## Come tipizza le colonne csv-anonymizer (whole-word, IBAN ISO 13616) e quali preset Mild, Moderate e Aggressive offre?
 https://chat.fabriziosalmi.com/q/csv-anonymizer-tipizzazione-colonne-iban-preset/
 
-CSV Anonymizer (app web statica 100% client-side, AGPL-3.0, usabile anche offline aprendo index.html) tipizza ogni colonna dal nome dell'intestazione usando match su parole intere (mai substring, così provider o width non matchano id, candidate non matcha date e plate_number non matcha lat) in inglese, italiano, spagnolo, francese e tedesco. Gli identificativi sensibili (ssn, iban, codice_fiscale, partita_iva, credit_card, cvv, phone) vengono sempre sostituiti con REDACTED in ogni preset; inoltre un valore che supera il check ISO 13616 mod-97 viene trattato come IBAN sensibile anche se l'intestazione è generica.
+CSV Anonymizer (app web statica 100% client-side, AGPL-3.0, usabile anche offline aprendo index.html) tipizza ogni colonna dal nome dell'intestazione usando match su parole intere (mai substring, così provider o width non matchano id, candidate non matcha date e plate_number non matcha lat) in inglese, italiano, spagnolo, francese e tedesco. Gli identificativi sensibili (ssn, iban, codice_fiscale, partita_iva, credit_card, cvv, phone) vengono sempre sostituiti con REDACTED in ogni preset; un IBAN valido (ISO 13616 mod-97) viene redatto qualunque sia l'intestazione, in ogni preset, se occupa l'intera cella: dentro un testo più lungo non viene riconosciuto. Fino al 1° dicembre 2026 il controllo saltava le colonne con un nome riconosciuto (value, data, importo, date): ricontrolla i file anonimizzati prima. Le intestazioni in camelCase, come codiceFiscale, non vengono riconosciute.
 
 ## Come calcola il risk score ASN (0-100) asn-api con 22 regole additive, ClickHouse, RIPE RIS e feed EDL?
 https://chat.fabriziosalmi.com/q/asn-api-risk-scoring-22-regole-bgp-clickhouse/
@@ -4820,7 +4820,7 @@ curl -H "X-API-Key: $API_KEY" "http://localhost/api/feeds/edl?max_score=49"
 ## Quali fonti ridistribuibili usa caddy-feeds per ip_blacklist.txt, dns_blacklist.txt e rules.json e come separa le licenze?
 https://chat.fabriziosalmi.com/q/caddy-feeds-blacklist-quotidiane-licenze-fonti/
 
-caddy-feeds aggiorna e pubblica ogni giorno tramite GitHub Actions gli artefatti per caddy-waf, aggregando solo fonti i cui termini consentono esplicitamente la ridistribuzione (fonti non ridistribuibili come FireHOL Level 1, Spamhaus DROP, BlockList.de, AlienVault OTX sono state rimosse): ip_blacklist.txt (IPsum Unlicense, CI Army List CINS, Emerging Threats GPL-2.0), dns_blacklist.txt (uBlockOrigin/uAssets Badware GPL-3.0) e rules.json (OWASP CRS Apache-2.0 + Naxsi GPL-3.0 + caddy-waf base AGPL-3.0).
+caddy-feeds contiene un workflow GitHub Actions pensato per rigenerare ogni giorno gli artefatti per caddy-waf, ma oggi è disattivato per inattività: i file scaricabili dalla release latest sono fermi al 3 febbraio 2025. La configurazione attuale usa solo fonti i cui termini consentono la ridistribuzione; FireHOL Level 1, Spamhaus DROP, BlockList.de e AlienVault OTX sono state tolte a luglio 2026, ma la release scaricabile è precedente e fu generata con una configurazione che le includeva ancora. Le fonti configurate oggi: ip_blacklist.txt (IPsum Unlicense, CI Army List CINS, Emerging Threats GPL-2.0), dns_blacklist.txt (uBlockOrigin/uAssets Badware GPL-3.0) e rules.json (OWASP CRS Apache-2.0 + Naxsi GPL-3.0 + caddy-waf base AGPL-3.0).
 
 ```bash
 curl -fsSLO https://github.com/fabriziosalmi/caddy-feeds/releases/download/latest/ip_blacklist.txt
@@ -4923,6 +4923,50 @@ Regole operative principali:
 - on_events: salvando da UI imposta di default ["created", "renewed"]. L'evento revoked va abilitato esplicitamente e scatta solo per i certificati client (POST /api/client-certs/<id>/revoke), impostando CERTMATE_DOMAIN.
 - window: opzionale per limitare l'esecuzione automatica a una finestra di manutenzione.
 - Test manuale: puoi testare qualsiasi hook via POST /api/deploy/test/<id> anche se enabled: false.
+
+## ufw, firewalld o nftables: quale firewall usare su Linux?
+https://chat.fabriziosalmi.com/q/ufw-firewalld-o-nftables-quale-firewall-linux/
+
+Sotto c'è sempre lo stesso motore, netfilter nel kernel: cambia l'interfaccia.
+
+- ufw: pochi comandi leggibili. Giusto per un server Debian o Ubuntu con qualche porta da aprire.
+- firewalld: zone, servizi e modifiche a caldo. È il default su RHEL, Rocky, Alma e Fedora: lì tieni quello.
+- nftables: il linguaggio diretto delle regole, un file solo, atomico. Per router, NAT, set di indirizzi, configurazioni versionate.
+- iptables: il predecessore. Sulle distribuzioni attuali il comando iptables di solito è un traduttore verso nftables (iptables -V dice nf_tables).
+
+Due regole che evitano i guai: uno solo alla volta, perché due gestori attivi si sovrascrivono; e prima di attivarlo apri SSH.
+
+```bash
+# Chi sta gestendo il firewall adesso?
+systemctl is-active ufw firewalld nftables
+sudo nft list ruleset | head -40
+```
+
+Con Docker attenzione: le porte pubblicate con -p scavalcano le regole di ufw. Pubblica su 127.0.0.1 ciò che deve vedere solo il reverse proxy.
+
+## Serve un antivirus su un server Linux?
+https://chat.fabriziosalmi.com/q/serve-un-antivirus-su-linux/
+
+Di solito non è la prima cosa che ti serve. I server Linux vengono compromessi soprattutto da servizi esposti non aggiornati, password deboli, chiavi rubate e applicazioni web bucate: un antivirus a firme se ne accorge tardi o mai.
+
+Prima, in ordine: aggiornamenti di sicurezza automatici, SSH solo con chiave, porte esposte ridotte al minimo, backup che il server non può cancellare, log raccolti altrove.
+
+Un antivirus ha senso quando il server distribuisce file ad altri: mail, condivisioni SMB, upload degli utenti, Nextcloud. Lì ClamAV protegge i client Windows, non il server.
+
+Un EDR ha senso quando serve vedere il comportamento e reagire, o quando lo chiedono un contratto, una polizza o la NIS2. In quel caso scegli uno strumento che guarda processi e connessioni ([EDR e XDR](q/differenza-edr-xdr-antivirus/)), non uno scanner di file.
+
+## Serve un dominio per avere HTTPS valido in casa?
+https://chat.fabriziosalmi.com/q/serve-un-dominio-per-avere-https-in-casa/
+
+Per un certificato che i browser accettano senza avvisi e senza toccare i dispositivi, sì. Un nome inventato come nas.local o server.lan non può ottenerlo da una CA pubblica.
+
+La strada comoda: un dominio vero (pochi euro l'anno) e la challenge DNS-01. Non serve aprire porte né avere un IP pubblico: si dimostra il controllo del DNS, e i record possono puntare a indirizzi privati. Un wildcard .casa.tuodominio.it copre tutto.
+
+Senza dominio: una CA privata (step-ca, o quella di Caddy con tls internal). Funziona, ma la radice va installata su ogni dispositivo, telefoni e TV compresi.
+
+Con Tailscale: tailscale cert emette un certificato valido per il nome ts.net della macchina.
+
+Il dettaglio che si scopre dopo: ogni certificato pubblico finisce nei log di Certificate Transparency. Se non vuoi pubblicare i nomi dei servizi interni usa il wildcard.
 
 # AI e LLM
 
@@ -6851,7 +6895,7 @@ Slopless (@fabriziosalmi/slopless, MIT) esegue 152 regole (ognuna dotata di esem
 ## Cosa fa Brutal Rep Auditor (brutal-coding-tool) e quali limiti onesti ha il suo audit client-side?
 https://chat.fabriziosalmi.com/q/brutal-coding-tool-audit-vibecoding-byo-key/
 
-Brutal Rep Auditor (brutal-coding-tool, React 19 + Vite, MIT) gira interamente nel browser senza backend: incolli l'URL di un repository GitHub pubblico e la tua chiave Google Gemini (BYO-key, salvata solo in localStorage e mai inclusa nel build), ottenendo un report Markdown/PDF in 3 fasi: Matrice 20 punti (5 categorie x 4 metriche), Vibe Check e Fix Plan prioritizzato.
+Brutal Rep Auditor (brutal-coding-tool, React 19 + Vite, MIT) gira nel browser senza backend proprio, ma invia il contenuto campionato del repository a Google Gemini: incolli l'URL di un repository GitHub pubblico e la tua chiave Google Gemini (BYO-key, salvata solo in localStorage e mai inclusa nel build), ottenendo un report Markdown/PDF in 3 fasi: Matrice 20 punti (5 categorie x 4 metriche), Vibe Check e Fix Plan prioritizzato.
 
 ## Come coordina git-flare molti agenti di coding sullo stesso repository con lease, review cross-family e merge queue?
 https://chat.fabriziosalmi.com/q/git-flare-coordinamento-agenti-coding-merge-queue/
@@ -7014,6 +7058,31 @@ cargo install --path bin/synapseed --force
 synapseed search "error handling" --project .
 synapseed serve --project .
 ```
+
+## Come capisco se un LLM gira su questo computer?
+https://chat.fabriziosalmi.com/q/un-llm-gira-sul-mio-computer/
+
+Non posso vedere il tuo hardware: questo sito non legge RAM e GPU. Bastano però due numeri, la memoria disponibile e il peso del file del modello.
+
+```bash
+# Linux con GPU NVIDIA: VRAM totale e libera
+nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv
+# Linux senza GPU: guarda la colonna available
+free -h
+# macOS: chip e memoria unificata
+system_profiler SPHardwareDataType | grep -E 'Chip|Memory'
+```
+
+La regola: peso del file (GGUF o MLX) più 1-3 GB per il contesto devono stare nella memoria libera. Un modello quantizzato a 4 bit pesa circa 0,6 GB per miliardo di parametri: un 8B sta in 6-8 GB, un 14B in 10-12, un 32B in 22-24.
+
+- Sta tutto in VRAM: veloce.
+- Sta in VRAM più RAM: gira, ma i livelli sulla CPU lo rallentano molto.
+- Sta solo in RAM: usabile con modelli piccoli o MoE.
+- Non sta nemmeno in RAM: scegli un modello più piccolo, non una quantizzazione a 2 bit.
+
+Sul Mac la memoria unificata vale come VRAM, ma di norma non tutta: il sistema ne riserva una parte. Su 16 GB conta di averne 10-11 per il modello.
+
+Per il calcolo esatto scrivimi modello e quantizzazione, per esempio 14B q4. La tabella completa è in [quanta RAM o VRAM serve](q/quanta-ram-vram-serve-per-un-llm/).
 
 # Proxmox e self-hosting
 
@@ -8841,6 +8910,39 @@ proxmox-lxc-autoscale-ml scala CPU e RAM dei container LXC su Proxmox VE 8 (Debi
 systemctl status lxc_autoscale_api.service lxc_monitor.service lxc_autoscale_ml.service
 curl -s http://127.0.0.1:5000/health/check
 ```
+
+## Serve davvero PBS se Proxmox VE fa già i backup da solo?
+https://chat.fabriziosalmi.com/q/serve-proxmox-backup-server-se-proxmox-fa-gia-backup/
+
+No, non è obbligatorio. Proxmox VE fa backup da solo con vzdump: scegli uno storage (disco locale, NFS, SMB), pianifichi il job da Datacenter → Backup e ottieni un archivio completo per ogni VM o container. Per poche macchine e un NAS può bastare.
+
+Cosa aggiunge [PBS](q/cos-e-proxmox-backup-server/):
+
+- Incrementali veri: vzdump su uno storage normale salva ogni volta l'intera macchina; PBS trasferisce solo i blocchi cambiati e li deduplica tra tutte le VM.
+- Verifica: rilegge i blocchi e ne controlla le somme, così scopri un backup corrotto prima di averne bisogno.
+- Cifratura lato client e sync verso un secondo PBS, cioè la copia fuori sede.
+- Retention articolata e ripristino di singoli file dalla UI.
+
+Quando passare a PBS: più di una manciata di VM, dischi grandi, finestre di backup lunghe, o bisogno di una copia remota.
+
+L'errore da evitare: installarlo come VM sullo stesso host che deve salvare, con i dati sugli stessi dischi. Se muore l'host perdi macchine e backup insieme.
+
+```bash
+# Backup di una VM senza PBS, su uno storage già configurato
+vzdump 101 --storage local --mode snapshot --compress zstd
+```
+
+## Proxmox VE, VMware ESXi, Hyper-V o XCP-ng: quale hypervisor scegliere?
+https://chat.fabriziosalmi.com/q/proxmox-vmware-esxi-hyper-v-o-xcp-ng/
+
+- Proxmox VE: KVM per le VM e LXC per i container, su Debian. Open source e completo senza licenza: cluster, HA, ZFS, Ceph, backup. L'abbonamento compra il repository stabile e il supporto, non funzioni.
+- VMware ESXi / vSphere: il più diffuso in azienda e il più certificato. Dopo l'acquisizione da parte di Broadcom le licenze sono solo in abbonamento e il prezzo minimo è salito: per le piccole installazioni è il motivo principale di [migrazione](q/migrare-da-vmware-a-proxmox/).
+- Hyper-V: incluso in Windows Server. Sensato se l'ambiente è già Microsoft e le licenze ci sono.
+- XCP-ng: Xen open source con Xen Orchestra come console. Solido, con un modello vicino a vSphere; niente container LXC.
+
+Regola pratica: homelab e PMI: Proxmox. Parco Windows con Active Directory e licenze Datacenter: Hyper-V. Vieni da XenServer o vuoi l'architettura Xen: XCP-ng. Software certificato solo su vSphere: ESXi.
+
+Prima di scegliere controlla backup e driver, non i benchmark: lo strumento di backup che usi deve supportare quell'hypervisor.
 
 # Cloudflare
 
@@ -13284,6 +13386,203 @@ Navigator (monorepo TypeScript 5+, MIT, Node.js 18+) è un SDK framework-agnosti
 pnpm add @navigator.menu/core @navigator.menu/react @navigator.menu/plugin-keyboard
 pnpm validate
 ```
+
+## Debian, Ubuntu Server o Rocky Linux: quale distribuzione scegliere per un server?
+https://chat.fabriziosalmi.com/q/debian-ubuntu-server-o-rocky-linux-quale-scegliere/
+
+Per un server le tre scelte sensate si distinguono per ciclo di vita e famiglia di pacchetti, non per prestazioni:
+
+- Debian stable: apt, pochi servizi attivi di base, nessuna azienda dietro. Circa 3 anni di supporto pieno più 2 di LTS. È la base di Proxmox VE e PBS: se vivi lì, è la scelta naturale.
+- Ubuntu Server LTS: apt, pacchetti più recenti e molta documentazione di terzi. 5 anni di supporto standard, estendibili con Ubuntu Pro. Porta con sé snap e netplan.
+- Rocky Linux (o AlmaLinux): dnf, compatibile con RHEL, 10 anni per versione maggiore, SELinux attivo e firewalld di serie. Ha senso se il software che installi è certificato per RHEL o se in azienda usi già quella famiglia.
+
+Regola pratica: homelab e servizi in container: Debian. Guide e pacchetti di terzi pensati per Ubuntu: Ubuntu LTS. Software enterprise certificato RHEL: Rocky o Alma. Se gira tutto in Docker la differenza quasi sparisce: scegli quella che sai aggiornare senza pensarci.
+
+Confronto tra le due compatibili RHEL: [Rocky o AlmaLinux](q/rocky-linux-o-almalinux/).
+
+## Rocky Linux o AlmaLinux: quale scegliere al posto di CentOS o RHEL?
+https://chat.fabriziosalmi.com/q/rocky-linux-o-almalinux/
+
+Entrambe nascono dopo la fine di CentOS Linux annunciata nel 2020, sono gratuite e seguono le versioni maggiori di RHEL con lo stesso orizzonte di 10 anni. La differenza è l'obiettivo dichiarato:
+
+- Rocky Linux: compatibilità bug per bug con RHEL. Progetto avviato da Gregory Kurtzer, cofondatore di CentOS.
+- AlmaLinux: compatibilità ABI, cioè il software compilato per RHEL deve girare, ma dal 2023 non insegue l'identità riga per riga e può correggere un difetto prima di RHEL. Progetto di una fondazione, nato da CloudLinux.
+
+Per un server normale sono intercambiabili. Scegli Rocky se un fornitore certifica il comportamento identico a RHEL; scegli AlmaLinux se preferisci correzioni indipendenti o se l'hardware è vecchio: per la 10 pubblica anche una build x86-64-v2, mentre RHEL 10 chiede x86-64-v3.
+
+```bash
+# Che versione ho, e fino a quando è supportata
+grep -E '^(PRETTY_NAME|SUPPORT_END)' /etc/os-release
+# La CPU regge x86-64-v3?
+/lib64/ld-linux-x86-64.so.2 --help | grep 'supported'
+```
+
+## Come si fa un backup remoto su storage S3 compatibile (Backblaze B2, Wasabi, R2, MinIO)?
+https://chat.fabriziosalmi.com/q/backup-remoto-su-storage-s3-compatibile/
+
+Per file, volumi e dump di database lo strumento più diretto è restic: cifra sul client, deduplica e parla S3 nativamente con qualunque provider compatibile. Cambia solo l'endpoint.
+
+```bash
+# Le credenziali in un file con permessi 600, non nella history
+export AWS_ACCESS_KEY_ID="la-tua-key"
+export AWS_SECRET_ACCESS_KEY="il-tuo-secret"
+export RESTIC_REPOSITORY="s3:https://s3.example.com/mio-bucket"
+export RESTIC_PASSWORD_FILE=/root/.restic-pass
+
+restic init                      # solo la prima volta
+restic backup /srv /etc --exclude-caches
+restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+restic check --read-data-subset=5%
+```
+
+Quattro cose da decidere prima:
+
+1. La password del repository sta anche fuori dal server: senza, il backup è illeggibile.
+2. Una chiave limitata al solo bucket, mai quella dell'account.
+3. Object Lock o versioning sul bucket: chi prende il server ha anche le credenziali, e può cancellare ([S3 contro il ransomware](q/s3-object-lock-worm-lifecycle-anti-ransomware/)). Con Object Lock il prune va coordinato con la retention.
+4. Il costo di uscita: il prezzo al GB non dice quanto paghi per ripristinare tutto.
+
+VM e container Proxmox: da PBS 4.0 esiste il datastore su S3, nato come technology preview e con una cache locale obbligatoria. Verifica lo stato nella tua versione. L'alternativa collaudata è un secondo PBS remoto con un sync job.
+
+Per copiare file senza storico c'è [rclone](q/rsync-rclone-o-restic-quale-usare/): una sincronizzazione replica anche le cancellazioni, quindi da sola non è un backup.
+
+## rsync, rclone o restic: quale usare per copie e backup?
+https://chat.fabriziosalmi.com/q/rsync-rclone-o-restic-quale-usare/
+
+Fanno tre mestieri diversi:
+
+- rsync: copia e allinea directory tra due macchine, via SSH, mandando solo le differenze. Nessuno storico.
+- rclone: come rsync ma verso storage a oggetti e cloud (S3, B2, Drive, WebDAV e decine di altri). Può cifrare con il remote crypt. Nessuno storico, salvo --backup-dir.
+- restic: un programma di backup: snapshot con data, deduplica, cifratura sempre attiva, retention e verifica. Scrive su disco, SFTP, S3 e, attraverso rclone, su tutto il resto.
+
+La domanda che decide: devo poter tornare a martedì scorso? Se sì, restic (o [Borg](q/backup-cifrati-restic-borg/)). Se devo solo avere la stessa cartella in due posti, rsync verso un server e rclone verso un cloud.
+
+La trappola: rsync --delete e rclone sync propagano le cancellazioni. Un file cancellato per errore sparisce anche dalla copia al giro successivo. Prova sempre prima con --dry-run.
+
+## ext4, XFS, Btrfs o ZFS: quale filesystem scegliere su Linux?
+https://chat.fabriziosalmi.com/q/ext4-xfs-btrfs-o-zfs-quale-filesystem/
+
+- ext4: il default prudente. Si allarga e si riduce, si ripara bene, lo conosce chiunque. Disco singolo, VM, partizione di sistema.
+- XFS: ottimo con file grandi e scritture parallele, default della famiglia RHEL. Si allarga anche montato, ma non si riduce.
+- Btrfs: snapshot, checksum e compressione nel kernel, senza moduli esterni. Bene per disco singolo e mirror. Il RAID 5/6 di Btrfs non va usato per dati che contano: lo sconsiglia la sua stessa documentazione.
+- ZFS: checksum, snapshot, RAIDZ, replica con send/receive. Il più completo per un NAS o un host Proxmox. Costa RAM per la cache e un po' di studio; è un modulo fuori dal kernel.
+
+Regola pratica: dentro una VM: ext4 (o XFS), perché gli snapshot li fa già lo storage sotto. Host Proxmox o NAS con più dischi: ZFS. Disco singolo con snapshot, portatile: Btrfs. Dati grossi su RHEL: XFS.
+
+Due sistemi copy-on-write uno dentro l'altro (Btrfs in una VM su ZFS) funzionano, ma amplificano le scritture.
+
+## HAProxy o Nginx: quale usare come load balancer?
+https://chat.fabriziosalmi.com/q/haproxy-o-nginx-quale-load-balancer/
+
+- HAProxy fa solo il bilanciatore, TCP e HTTP, e lo fa a fondo: controlli attivi sui backend, statistiche dettagliate, stick table, gestione a caldo dei server dal socket. Non serve file.
+- Nginx è un web server che sa anche bilanciare: serve statici, fa cache, proxy e terminazione TLS. Nella versione open source i controlli sui backend sono passivi (max_fails, fail_timeout): se ne accorge dopo che una richiesta è fallita.
+
+Regola pratica: un sito con statici, cache e due backend: Nginx. Molti backend, database o servizi TCP, controlli attivi: HAProxy. Insieme funzionano bene: HAProxy davanti a bilanciare, Nginx dietro a servire.
+
+Nessuno dei due è alta disponibilità da solo: se il bilanciatore è uno, è lui il punto di rottura. Servono due nodi con un IP condiviso (keepalived) o un bilanciatore del provider.
+
+## SQLite o PostgreSQL: quando basta SQLite?
+https://chat.fabriziosalmi.com/q/sqlite-o-postgresql-quando-basta/
+
+SQLite è una libreria e un file: nessun servizio, nessuna rete. Letture velocissime e, in modalità WAL, lettori che non si bloccano mentre qualcuno scrive. Il limite è uno: un solo scrittore alla volta.
+
+PostgreSQL è un server: scritture concorrenti, utenti e permessi, replica, backup a un istante preciso, estensioni.
+
+Basta SQLite se l'applicazione gira su una sola macchina, scrive poco e il database sta su disco locale. Serve PostgreSQL se scrivono più processi insieme, se ci sono più server applicativi, se servono replica o permessi per utente.
+
+Due errori comuni: mettere il file SQLite su NFS o SMB (i lock non sono affidabili e il database si corrompe) e copiarlo con cp mentre è in uso.
+
+```bash
+# Attiva WAL, e backup consistente a caldo
+sqlite3 app.db 'PRAGMA journal_mode=WAL;'
+sqlite3 app.db ".backup '/backup/app.db'"
+```
+
+## Serve davvero Kubernetes o basta Docker Compose?
+https://chat.fabriziosalmi.com/q/serve-kubernetes-o-basta-docker-compose/
+
+Su una macchina sola basta Docker Compose, quasi sempre. Un file leggibile, docker compose up -d, restart policy e healthcheck coprono la grande maggioranza dei servizi self-hosted.
+
+Kubernetes ripaga quando hai almeno due di questi bisogni: più nodi con spostamento automatico dei carichi, rilasci senza interruzione, scalabilità automatica, molti team sullo stesso cluster, configurazione dichiarativa con GitOps. In cambio chiede storage di rete, ingress, certificati, aggiornamenti frequenti e qualcuno che lo conosca.
+
+- 1 nodo: Compose.
+- 2-3 nodi, esigenze semplici: Compose su VM con HA di Proxmox. Docker Swarm funziona ancora, ma evolve poco.
+- 3 o più nodi e bisogni reali di cui sopra: [k3s](q/cos-e-k3s/).
+- Vuoi imparare Kubernetes: k3s in una VM, e i servizi che ti servono davvero restano su Compose.
+
+Kubernetes non rende disponibile un'applicazione con un solo database su un solo disco: sposta il container, non i dati.
+
+## Uptime Kuma, Zabbix o Prometheus: quale monitoraggio scegliere?
+https://chat.fabriziosalmi.com/q/uptime-kuma-zabbix-o-prometheus-quale-monitoraggio/
+
+Rispondono a tre domande diverse:
+
+- Uptime Kuma: è su o è giù? Controlla siti, porte, certificati e manda la notifica. Un container, dieci minuti.
+- Prometheus con Grafana: quanto, e da quando? Serie temporali, query, dashboard, allarmi su tendenze. Ideale per container e applicazioni che espongono metriche. Va composto: exporter, Alertmanager, Grafana.
+- Zabbix: che cosa ho, e come sta? Inventario, agent, SNMP, template pronti per server e apparati di rete, tutto in un prodotto con il suo database. Adatto a parchi misti e apparati.
+
+Regola pratica: homelab: Uptime Kuma subito, poi Prometheus quando vuoi i grafici. Rete con switch, UPS, Windows: Zabbix. Container e Kubernetes: Prometheus.
+
+In ogni caso il controllo "è raggiungibile" deve girare fuori dalla macchina controllata: un monitor sullo stesso host muore in silenzio insieme a lui.
+
+## Ansible o Terraform (OpenTofu): che differenza c'è e quando usarli insieme?
+https://chat.fabriziosalmi.com/q/ansible-o-terraform-differenza-e-quando-usarli/
+
+Terraform / OpenTofu crea l'infrastruttura, Ansible configura quello che c'è dentro.
+
+- Terraform e OpenTofu: descrivi lo stato finale (VM, reti, DNS, bucket) e lo strumento calcola la differenza rispetto allo state, il file in cui ricorda che cosa ha creato. Forte nel creare, modificare e distruggere risorse.
+- Ansible: si collega via SSH ed esegue passi idempotenti (pacchetti, file, servizi, utenti). Niente agent, niente state: ogni volta guarda la macchina vera.
+
+Insieme: Terraform crea la VM e ne restituisce l'IP, Ansible la configura. Per una VM su Proxmox il confine naturale è cloud-init: utente, chiave e rete in Terraform, il resto in Ansible.
+
+Se hai server che esistono già e vuoi smettere di configurarli a mano, comincia da Ansible. Se crei e distruggi ambienti su cloud o Proxmox, comincia da Terraform o OpenTofu. Lo state contiene segreti in chiaro: backend remoto con lock, mai in git.
+
+## Serve ancora la swap se ho tanta RAM?
+https://chat.fabriziosalmi.com/q/serve-la-swap-con-tanta-ram/
+
+Sì, poca. La swap non serve solo quando la RAM finisce: lascia al kernel un posto dove mettere le pagine anonime mai usate, così la RAM va alla cache dei file. E dà qualche secondo di margine prima che intervenga l'OOM killer.
+
+- Server generico: 2-4 GB bastano anche con 64 GB di RAM.
+- Portatile con ibernazione: almeno quanto la RAM.
+- Nodo Kubernetes: segui la distribuzione; storicamente il kubelet la voleva spenta.
+- Host Proxmox su ZFS: niente swap su zvol, può bloccarsi sotto pressione di memoria. Usa una partizione o zram.
+
+Se la macchina usa la swap di continuo il problema è un altro: manca RAM o qualcosa perde memoria. Guarda si e so: se restano sopra zero, stai scambiando adesso.
+
+```bash
+free -h
+swapon --show
+vmstat 1 5
+```
+
+## Come si aggiorna Debian a una nuova versione maggiore (da 12 a 13)?
+https://chat.fabriziosalmi.com/q/aggiornare-debian-a-una-nuova-versione/
+
+Una versione alla volta, con un backup o uno snapshot da cui tornare indietro, e con la console a portata di mano se la macchina è remota.
+
+```bash
+# 1. Parti da un sistema aggiornato e pulito
+sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove -y
+apt-mark showhold
+
+# 2. Cambia il nome della versione (anche nei file .sources)
+sudo cp -a /etc/apt /root/apt.bak
+sudo find /etc/apt -type f \( -name '*.list' -o -name '*.sources' \) -exec sed -i 's/bookworm/trixie/g' {} +
+
+# 3. Aggiorna in due tempi, dentro tmux
+sudo apt update
+sudo apt upgrade --without-new-pkgs -y
+sudo apt full-upgrade -y
+
+# 4. Riavvia e verifica
+sudo reboot
+```
+
+Dopo il riavvio: cat /etc/debian_version, systemctl --failed, apt list '~o' per i pacchetti orfani.
+
+Tre avvertenze: i repository di terzi (Docker, PostgreSQL) vanno controllati uno per uno, perché la nuova versione potrebbe non esserci; alle domande sui file di configurazione tieni il tuo e confronta dopo; su Proxmox VE o PBS non usare questa procedura, ma la guida ufficiale e lo script di controllo (pve8to9, pbs3to4).
+
+Le note di rilascio elencano i problemi noti: leggile prima, non dopo.
 
 # Musica e creatività
 

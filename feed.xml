@@ -8,6 +8,114 @@
   <language>it-IT</language>
   <lastBuildDate>Sat, 28 Nov 2026 12:00:00 +0000</lastBuildDate>
   <item>
+    <title>Come si aggiorna Debian a una nuova versione maggiore (da 12 a 13)?</title>
+    <link>https://chat.fabriziosalmi.com/q/aggiornare-debian-a-una-nuova-versione/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/aggiornare-debian-a-una-nuova-versione/</guid>
+    <description>Una versione alla volta, con un backup o uno snapshot da cui tornare indietro, e con la console a portata di mano se la macchina è remota. # 1. Parti da un sistema aggiornato e pulito sudo apt update &amp;&amp; sudo apt full-upgrade -y &amp;&amp; sudo apt autoremove -y apt-mark showhold # 2. Cambia il nome della versione (anche nei fi</description>
+  </item>
+  <item>
+    <title>Serve un dominio per avere HTTPS valido in casa?</title>
+    <link>https://chat.fabriziosalmi.com/q/serve-un-dominio-per-avere-https-in-casa/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/serve-un-dominio-per-avere-https-in-casa/</guid>
+    <description>Per un certificato che i browser accettano senza avvisi e senza toccare i dispositivi, sì. Un nome inventato come nas.local o server.lan non può ottenerlo da una CA pubblica. La strada comoda: un dominio vero (pochi euro l&#x27;anno) e la challenge DNS-01. Non serve aprire porte né avere un IP pubblico: si dimostra il contr</description>
+  </item>
+  <item>
+    <title>Serve un antivirus su un server Linux?</title>
+    <link>https://chat.fabriziosalmi.com/q/serve-un-antivirus-su-linux/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/serve-un-antivirus-su-linux/</guid>
+    <description>Di solito non è la prima cosa che ti serve. I server Linux vengono compromessi soprattutto da servizi esposti non aggiornati, password deboli, chiavi rubate e applicazioni web bucate: un antivirus a firme se ne accorge tardi o mai. Prima, in ordine: aggiornamenti di sicurezza automatici, SSH solo con chiave, porte espo</description>
+  </item>
+  <item>
+    <title>Serve ancora la swap se ho tanta RAM?</title>
+    <link>https://chat.fabriziosalmi.com/q/serve-la-swap-con-tanta-ram/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/serve-la-swap-con-tanta-ram/</guid>
+    <description>Sì, poca. La swap non serve solo quando la RAM finisce: lascia al kernel un posto dove mettere le pagine anonime mai usate, così la RAM va alla cache dei file. E dà qualche secondo di margine prima che intervenga l&#x27;OOM killer. Server generico: 2-4 GB bastano anche con 64 GB di RAM. Portatile con ibernazione: almeno qua</description>
+  </item>
+  <item>
+    <title>Ansible o Terraform (OpenTofu): che differenza c&#x27;è e quando usarli insieme?</title>
+    <link>https://chat.fabriziosalmi.com/q/ansible-o-terraform-differenza-e-quando-usarli/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ansible-o-terraform-differenza-e-quando-usarli/</guid>
+    <description>Terraform / OpenTofu crea l&#x27;infrastruttura, Ansible configura quello che c&#x27;è dentro. Terraform e OpenTofu: descrivi lo stato finale (VM, reti, DNS, bucket) e lo strumento calcola la differenza rispetto allo state, il file in cui ricorda che cosa ha creato. Forte nel creare, modificare e distruggere risorse. Ansible: si</description>
+  </item>
+  <item>
+    <title>Uptime Kuma, Zabbix o Prometheus: quale monitoraggio scegliere?</title>
+    <link>https://chat.fabriziosalmi.com/q/uptime-kuma-zabbix-o-prometheus-quale-monitoraggio/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/uptime-kuma-zabbix-o-prometheus-quale-monitoraggio/</guid>
+    <description>Rispondono a tre domande diverse: Uptime Kuma: è su o è giù? Controlla siti, porte, certificati e manda la notifica. Un container, dieci minuti. Prometheus con Grafana: quanto, e da quando? Serie temporali, query, dashboard, allarmi su tendenze. Ideale per container e applicazioni che espongono metriche. Va composto: e</description>
+  </item>
+  <item>
+    <title>Serve davvero Kubernetes o basta Docker Compose?</title>
+    <link>https://chat.fabriziosalmi.com/q/serve-kubernetes-o-basta-docker-compose/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/serve-kubernetes-o-basta-docker-compose/</guid>
+    <description>Su una macchina sola basta Docker Compose, quasi sempre. Un file leggibile, docker compose up -d, restart policy e healthcheck coprono la grande maggioranza dei servizi self-hosted. Kubernetes ripaga quando hai almeno due di questi bisogni: più nodi con spostamento automatico dei carichi, rilasci senza interruzione, sc</description>
+  </item>
+  <item>
+    <title>SQLite o PostgreSQL: quando basta SQLite?</title>
+    <link>https://chat.fabriziosalmi.com/q/sqlite-o-postgresql-quando-basta/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/sqlite-o-postgresql-quando-basta/</guid>
+    <description>SQLite è una libreria e un file: nessun servizio, nessuna rete. Letture velocissime e, in modalità WAL, lettori che non si bloccano mentre qualcuno scrive. Il limite è uno: un solo scrittore alla volta. PostgreSQL è un server: scritture concorrenti, utenti e permessi, replica, backup a un istante preciso, estensioni. B</description>
+  </item>
+  <item>
+    <title>HAProxy o Nginx: quale usare come load balancer?</title>
+    <link>https://chat.fabriziosalmi.com/q/haproxy-o-nginx-quale-load-balancer/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/haproxy-o-nginx-quale-load-balancer/</guid>
+    <description>HAProxy fa solo il bilanciatore, TCP e HTTP, e lo fa a fondo: controlli attivi sui backend, statistiche dettagliate, stick table, gestione a caldo dei server dal socket. Non serve file. Nginx è un web server che sa anche bilanciare: serve statici, fa cache, proxy e terminazione TLS. Nella versione open source i control</description>
+  </item>
+  <item>
+    <title>ufw, firewalld o nftables: quale firewall usare su Linux?</title>
+    <link>https://chat.fabriziosalmi.com/q/ufw-firewalld-o-nftables-quale-firewall-linux/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ufw-firewalld-o-nftables-quale-firewall-linux/</guid>
+    <description>Sotto c&#x27;è sempre lo stesso motore, netfilter nel kernel: cambia l&#x27;interfaccia. ufw: pochi comandi leggibili. Giusto per un server Debian o Ubuntu con qualche porta da aprire. firewalld: zone, servizi e modifiche a caldo. È il default su RHEL, Rocky, Alma e Fedora: lì tieni quello. nftables: il linguaggio diretto delle </description>
+  </item>
+  <item>
+    <title>Proxmox VE, VMware ESXi, Hyper-V o XCP-ng: quale hypervisor scegliere?</title>
+    <link>https://chat.fabriziosalmi.com/q/proxmox-vmware-esxi-hyper-v-o-xcp-ng/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/proxmox-vmware-esxi-hyper-v-o-xcp-ng/</guid>
+    <description>Proxmox VE: KVM per le VM e LXC per i container, su Debian. Open source e completo senza licenza: cluster, HA, ZFS, Ceph, backup. L&#x27;abbonamento compra il repository stabile e il supporto, non funzioni. VMware ESXi / vSphere: il più diffuso in azienda e il più certificato. Dopo l&#x27;acquisizione da parte di Broadcom le lic</description>
+  </item>
+  <item>
+    <title>ext4, XFS, Btrfs o ZFS: quale filesystem scegliere su Linux?</title>
+    <link>https://chat.fabriziosalmi.com/q/ext4-xfs-btrfs-o-zfs-quale-filesystem/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ext4-xfs-btrfs-o-zfs-quale-filesystem/</guid>
+    <description>ext4: il default prudente. Si allarga e si riduce, si ripara bene, lo conosce chiunque. Disco singolo, VM, partizione di sistema. XFS: ottimo con file grandi e scritture parallele, default della famiglia RHEL. Si allarga anche montato, ma non si riduce. Btrfs: snapshot, checksum e compressione nel kernel, senza moduli </description>
+  </item>
+  <item>
+    <title>Come capisco se un LLM gira su questo computer?</title>
+    <link>https://chat.fabriziosalmi.com/q/un-llm-gira-sul-mio-computer/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/un-llm-gira-sul-mio-computer/</guid>
+    <description>Non posso vedere il tuo hardware: questo sito non legge RAM e GPU. Bastano però due numeri, la memoria disponibile e il peso del file del modello. # Linux con GPU NVIDIA: VRAM totale e libera nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv # Linux senza GPU: guarda la colonna available free -h # macOS</description>
+  </item>
+  <item>
+    <title>rsync, rclone o restic: quale usare per copie e backup?</title>
+    <link>https://chat.fabriziosalmi.com/q/rsync-rclone-o-restic-quale-usare/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/rsync-rclone-o-restic-quale-usare/</guid>
+    <description>Fanno tre mestieri diversi: rsync: copia e allinea directory tra due macchine, via SSH, mandando solo le differenze. Nessuno storico. rclone: come rsync ma verso storage a oggetti e cloud (S3, B2, Drive, WebDAV e decine di altri). Può cifrare con il remote crypt. Nessuno storico, salvo --backup-dir. restic: un programm</description>
+  </item>
+  <item>
+    <title>Come si fa un backup remoto su storage S3 compatibile (Backblaze B2, Wasabi, R2, MinIO)?</title>
+    <link>https://chat.fabriziosalmi.com/q/backup-remoto-su-storage-s3-compatibile/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/backup-remoto-su-storage-s3-compatibile/</guid>
+    <description>Per file, volumi e dump di database lo strumento più diretto è restic: cifra sul client, deduplica e parla S3 nativamente con qualunque provider compatibile. Cambia solo l&#x27;endpoint. # Le credenziali in un file con permessi 600, non nella history export AWS_ACCESS_KEY_ID=&quot;la-tua-key&quot; export AWS_SECRET_ACCESS_KEY=&quot;il-tuo</description>
+  </item>
+  <item>
+    <title>Serve davvero PBS se Proxmox VE fa già i backup da solo?</title>
+    <link>https://chat.fabriziosalmi.com/q/serve-proxmox-backup-server-se-proxmox-fa-gia-backup/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/serve-proxmox-backup-server-se-proxmox-fa-gia-backup/</guid>
+    <description>No, non è obbligatorio. Proxmox VE fa backup da solo con vzdump: scegli uno storage (disco locale, NFS, SMB), pianifichi il job da Datacenter → Backup e ottieni un archivio completo per ogni VM o container. Per poche macchine e un NAS può bastare. Cosa aggiunge [PBS](q/cos-e-proxmox-backup-server/): Incrementali veri: </description>
+  </item>
+  <item>
+    <title>Rocky Linux o AlmaLinux: quale scegliere al posto di CentOS o RHEL?</title>
+    <link>https://chat.fabriziosalmi.com/q/rocky-linux-o-almalinux/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/rocky-linux-o-almalinux/</guid>
+    <description>Entrambe nascono dopo la fine di CentOS Linux annunciata nel 2020, sono gratuite e seguono le versioni maggiori di RHEL con lo stesso orizzonte di 10 anni. La differenza è l&#x27;obiettivo dichiarato: Rocky Linux: compatibilità bug per bug con RHEL. Progetto avviato da Gregory Kurtzer, cofondatore di CentOS. AlmaLinux: comp</description>
+  </item>
+  <item>
+    <title>Debian, Ubuntu Server o Rocky Linux: quale distribuzione scegliere per un server?</title>
+    <link>https://chat.fabriziosalmi.com/q/debian-ubuntu-server-o-rocky-linux-quale-scegliere/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/debian-ubuntu-server-o-rocky-linux-quale-scegliere/</guid>
+    <description>Per un server le tre scelte sensate si distinguono per ciclo di vita e famiglia di pacchetti, non per prestazioni: Debian stable: apt, pochi servizi attivi di base, nessuna azienda dietro. Circa 3 anni di supporto pieno più 2 di LTS. È la base di Proxmox VE e PBS: se vivi lì, è la scelta naturale. Ubuntu Server LTS: ap</description>
+  </item>
+  <item>
     <title>Come configurare i CertMate deploy hooks dopo emissione, rinnovo o revoca?</title>
     <link>https://chat.fabriziosalmi.com/q/certmate-deploy-hooks-rinnovo-certificati/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-deploy-hooks-rinnovo-certificati/</guid>
@@ -138,114 +246,6 @@
     <link>https://chat.fabriziosalmi.com/q/lmget-download-modelli-verificati-content-checks-lockfile/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/lmget-download-modelli-verificati-content-checks-lockfile/</guid>
     <description>lmget (lmget.org, Go, disponibile via script POSIX/PowerShell, uv tool install lmget, Scoop, Docker distroless e GitHub Action con build provenance) scarica modelli aperti da Hugging Face, ModelScope, Ollama registry, OCI (ghcr.io, Docker Hub ai/) e URL HTTPS con plan preventivo, download paralleli resumable (--conns 8</description>
-  </item>
-  <item>
-    <title>Come è organizzato il repository llm-benchmarks (math/benchmark.py, test.csv) e quali licenze separa tra codice e dati?</title>
-    <link>https://chat.fabriziosalmi.com/q/llm-benchmarks-math-mit-cc-by-4/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/llm-benchmarks-math-mit-cc-by-4/</guid>
-    <description>llm-benchmarks raccoglie benchmark replicabili focalizzati sulle capacità matematiche di base degli LLM (dall&#x27;aritmetica semplice alle equazioni) per confrontare accuratezza, velocità ed efficienza tra modelli senza affidarsi a stime qualitative. Gli script operativi vivono nella cartella math/ (math/generate_test.py, </description>
-  </item>
-  <item>
-    <title>Quali fonti ridistribuibili usa caddy-feeds per ip_blacklist.txt, dns_blacklist.txt e rules.json e come separa le licenze?</title>
-    <link>https://chat.fabriziosalmi.com/q/caddy-feeds-blacklist-quotidiane-licenze-fonti/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/caddy-feeds-blacklist-quotidiane-licenze-fonti/</guid>
-    <description>caddy-feeds aggiorna e pubblica ogni giorno tramite GitHub Actions gli artefatti per caddy-waf, aggregando solo fonti i cui termini consentono esplicitamente la ridistribuzione (fonti non ridistribuibili come FireHOL Level 1, Spamhaus DROP, BlockList.de, AlienVault OTX sono state rimosse): ip_blacklist.txt (IPsum Unlic</description>
-  </item>
-  <item>
-    <title>Qual è l&#x27;architettura statica di Audiolibri.org (build_index.py, generate_pages.py, schema.org) e come si rigenera senza dipendenze?</title>
-    <link>https://chat.fabriziosalmi.com/q/audiolibri-architettura-statica-index-min-json-github-pages/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/audiolibri-architettura-statica-index-min-json-github-pages/</guid>
-    <description>Audiolibri.org (~2.800 audiolibri gratuiti in italiano, streaming diretto senza login né pubblicità) è un sito statico su GitHub Pages in vanilla HTML/CSS/JS compilato da un dataset JSON usando solo la standard library Python 3 (zero dipendenze di build): build_index.py genera l&#x27;indice leggero index.min.json per la hom</description>
-  </item>
-  <item>
-    <title>Come funziona AudioGen per classificare campioni audio con RandomForest e sintetizzare percussioni da CLI o Python?</title>
-    <link>https://chat.fabriziosalmi.com/q/audiogen-sintesi-classificazione-randomforest-cli/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/audiogen-sintesi-classificazione-randomforest-cli/</guid>
-    <description>AudioGen (Python 3.8+, MIT) unisce estrazione feature audio (chroma_stft, rmse, spectral_centroid, spectral_bandwidth, rolloff, zero_crossing_rate, MFCC), classificazione con RandomForestClassifier (joblib) e sintesi procedurale di 11 classi percussive (bass_drum, snare_drum, hi_hat, clap, open_hat, crash, ride, rim_sh</description>
-  </item>
-  <item>
-    <title>Come calcola il risk score ASN (0-100) asn-api con 22 regole additive, ClickHouse, RIPE RIS e feed EDL?</title>
-    <link>https://chat.fabriziosalmi.com/q/asn-api-risk-scoring-22-regole-bgp-clickhouse/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/asn-api-risk-scoring-22-regole-bgp-clickhouse/</guid>
-    <description>ASN Risk Intelligence Platform (asn-api) (MIT, FastAPI + Celery + PostgreSQL 15 + ClickHouse + Redis 7 + Grafana in Docker Compose) calcola un punteggio di affidabilità 0-100 per gli Autonomous System combinando stream BGP live RIPE RIS e feed threat intelligence (Spamhaus, CINS, URLhaus). Ogni ASN parte da 100 e appli</description>
-  </item>
-  <item>
-    <title>Come funziona ACE-Step MLX su macOS Apple Silicon 16 GB e quali tempi, RAM e preset laptop/mini sono stati misurati?</title>
-    <link>https://chat.fabriziosalmi.com/q/acestep-mlx-macos-apple-silicon-16gb-misure/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/acestep-mlx-macos-apple-silicon-16gb-misure/</guid>
-    <description>ACE-Step MLX (acestep-mlx, prototipo v0.4.0 MIT, app SwiftUI + engine Python MLX firmata Developer ID e notarizzata per macOS 14+ su Apple Silicon 16 GB) genera brani WAV (32-bit float) o MP3 320 kbps da una frase in italiano/inglese e testi opzionali. La pipeline combina acestep-5Hz-lm-0.6B (caption/lyrics/metadata), </description>
-  </item>
-  <item>
-    <title>Come è organizzato il repository WebTeK tra radio partner, lista artisti indipendenti e archivi flyer/audio dal 2010?</title>
-    <link>https://chat.fabriziosalmi.com/q/webtek-streaming-teknival-radio-archivi/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/webtek-streaming-teknival-radio-archivi/</guid>
-    <description>WebTeK (Worldwide Streaming Teknival) (webtek.live, repository fabriziosalmi/webtek) coordina lo streaming teknival gratuito e aperto ad artisti, collettivi e sound system indipendenti da tutto il mondo, distribuendo i link live durante gli eventi tramite sito, Telegram (t.me/streamingteknival), Reddit (r/WebTek) e soc</description>
-  </item>
-  <item>
-    <title>Come funziona MADKICK (web-kick) con kick 170 BPM in Web Audio, shader WebGL2 e controlli VJ da tastiera?</title>
-    <link>https://chat.fabriziosalmi.com/q/web-kick-madkick-170-bpm-webgl2-vj/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/web-kick-madkick-170-bpm-webgl2-vj/</guid>
-    <description>MADKICK (web-kick) (MIT, vanilla JS modulare, zero build step e zero dipendenze) è un motore audiovisivo procedurale nel browser: un loop kick a 170 BPM continuamente rimodulato via Web Audio API (low-pass dinamico, waveshaper distortion, low-shelf EQ con LFO, feedback delay, compressore) viene analizzato in tempo real</description>
-  </item>
-  <item>
-    <title>Come compila plugin VST3/AU txt2vst con 16 archetipi DSP, 8 FX, 23 temi JUCE e Occam Guardrails?</title>
-    <link>https://chat.fabriziosalmi.com/q/txt2vst-16-archetipi-occam-guardrails-juce/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/txt2vst-16-archetipi-occam-guardrails-juce/</guid>
-    <description>txt2vst (MIT, Python 3.10+ -&gt; C++17 / CMake 3.22+ / JUCE 8 via FetchContent) converte un prompt in linguaggio naturale in un progetto VST3/AU compilabile in due passaggi: prompt2spec.py genera il JSON di specifica e forge.py emette il sorgente C++ JUCE instradando 16 archetipi DSP (6 percussivi: kick, snare, hats, tom,</description>
-  </item>
-  <item>
-    <title>Come funziona open-video-watermark con embedding DCT, Socket.IO, endpoint /extract e profili Docker?</title>
-    <link>https://chat.fabriziosalmi.com/q/open-video-watermark-dct-websocket-docker/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/open-video-watermark-dct-websocket-docker/</guid>
-    <description>Open Video Watermark (Flask + Python 3.12 + OpenCV, MIT) inserisce watermark invisibili nei video (MP4, AVI, MOV, MKV, WMV, FLV, WebM; max 500 MB, testo fino a 50 caratteri) nel dominio delle frequenze tramite DCT (Discrete Cosine Transform, blocchi BLOCK_SIZE=8), con forza configurabile da 0.05 a 0.3 (default 0.1: bil</description>
-  </item>
-  <item>
-    <title>Come funziona il protocollo DVS open-source MIXI-CUT (3 kHz quadratura, Barker-13, CRC-16/RS) e i suoi 4 decoder?</title>
-    <link>https://chat.fabriziosalmi.com/q/mixi-cut-timecode-dvs-3khz-quadratura-decoder/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/mixi-cut-timecode-dvs-3khz-quadratura-decoder/</guid>
-    <description>MIXI-CUT (v0.3, MIT) è un protocollo DVS open-source per generare, verificare e decodificare file WAV timecode da incidere su vinile (lathe cut, ~8 EUR contro ~35-40 EUR dei vinili proprietari). Usa una portante 3.0 kHz in quadratura stereo (L = sin, R = cos, risoluzione scratch ~0.33 ms), sync Barker-13, CRC-16 + Reed</description>
-  </item>
-  <item>
-    <title>Come funziona il grafo identity di Fabrizio Salmi per sincronizzare contesto locale degli agenti e API JSON statica?</title>
-    <link>https://chat.fabriziosalmi.com/q/identity-graph-locale-api-statica-agenti/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/identity-graph-locale-api-statica-agenti/</guid>
-    <description>identity (Python 3.9+ stdlib-only, fabriziosalmi.github.io/identity) è un grafo unico che separa graph.json (nodi e archi pubblici versionati) da graph.local.json (nodi locali su clienti, macchine e preferenze, git-ignored e mai pubblicati). build.py valida il grafo e genera due output: la API statica in docs/ (/llms.t</description>
-  </item>
-  <item>
-    <title>Come valuta gli LLM ethical-ai con multi-sampling a temperatura variabile, mediana e report Markdown/HTML/PDF?</title>
-    <link>https://chat.fabriziosalmi.com/q/ethical-ai-multi-sampling-mediana-report/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ethical-ai-multi-sampling-mediana-report/</guid>
-    <description>Ethical AI Assessment Tool (ethical-ai, Python + Docker) automatizza la valutazione di modelli LLM su LM Studio, OpenAI, Google Gemini, Anthropic o endpoint OpenAI-compatible usando un set di 100 domande (questions.txt) mappate in 6 categorie (transparency, fairness, safety, reliability, ethics, social_impact in config</description>
-  </item>
-  <item>
-    <title>Come tipizza le colonne csv-anonymizer (whole-word, IBAN ISO 13616) e quali preset Mild, Moderate e Aggressive offre?</title>
-    <link>https://chat.fabriziosalmi.com/q/csv-anonymizer-tipizzazione-colonne-iban-preset/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/csv-anonymizer-tipizzazione-colonne-iban-preset/</guid>
-    <description>CSV Anonymizer (app web statica 100% client-side, AGPL-3.0, usabile anche offline aprendo index.html) tipizza ogni colonna dal nome dell&#x27;intestazione usando match su parole intere (mai substring, così provider o width non matchano id, candidate non matcha date e plate_number non matcha lat) in inglese, italiano, spagno</description>
-  </item>
-  <item>
-    <title>Come struttura ai-security le 4 macro-categorie di minacce LLM, i 5 livelli defense-in-depth e il whitepaper Identity Gap?</title>
-    <link>https://chat.fabriziosalmi.com/q/ai-security-quattro-macro-categorie-defense-in-depth/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ai-security-quattro-macro-categorie-defense-in-depth/</guid>
-    <description>ai-security (Markdown + PDF, sito Jekyll, licenza CC BY 4.0) è la guida in italiano alla sicurezza AI mappata su OWASP Top 10 for LLM Applications 2025, MITRE ATLAS, NIST AI RMF e ISO/IEC 42001. Organizza le vulnerabilità in 4 macro-categorie lungo tutto il ciclo di vita: (1) Training (data poisoning, backdoor, supply-</description>
-  </item>
-  <item>
-    <title>Quale tassonomia e dataset usa ai-hallucination-research sul Phantom Dependency Squatting nei manifest di produzione?</title>
-    <link>https://chat.fabriziosalmi.com/q/ai-hallucination-research-tassonomia-1000-istanze/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/ai-hallucination-research-tassonomia-1000-istanze/</guid>
-    <description>ai-hallucination-research (MIT, pubblicato in Astro su fabriziosalmi.github.io/ai-hallucination-research/) ospita lo studio empirico sul Phantom Dependency Squatting: la vulnerabilità supply-chain in cui un LLM inventa nomi di pacchetti inesistenti che finiscono committati in requirements.txt o package.json reali, espo</description>
-  </item>
-  <item>
-    <title>Quali 8 controlli esegue tanstack-compromise-checker e come si ferma il dead-man&#x27;s switch prima di revocare i token?</title>
-    <link>https://chat.fabriziosalmi.com/q/tanstack-compromise-checker-dead-mans-switch-remediation-ci/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/tanstack-compromise-checker-dead-mans-switch-remediation-ci/</guid>
-    <description>tanstack-compromise-checker rileva gli indicatori dell&#x27;attacco supply-chain npm su @tanstack/ (CVE-2026-45321 / GHSA-g7cv-rxg3-hmpx, 84 versioni malevole su 42 pacchetti) tramite lo stesso motore in tre formati: script Bash (check.sh), immagine Docker multi-arch (ghcr.io/fabriziosalmi/tanstack-compromise-checker:1) con</description>
-  </item>
-  <item>
-    <title>Come impone security-audit-cli (sec-audit) gate deterministici, separazione dei ruoli e verifiche su disco negli audit AI?</title>
-    <link>https://chat.fabriziosalmi.com/q/security-audit-cli-macchina-stati-hard-gate-mcp/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/security-audit-cli-macchina-stati-hard-gate-mcp/</guid>
-    <description>security-audit-cli (sec-audit) è un singolo binario Go 1.24+ (solo standard library, zero dipendenze esterne) che trasforma un audit di sicurezza eseguito da agenti AI in una macchina a stati a 6 fasi con hard gate su disco: gli agenti propongono, il binario decide. Ogni citazione file:line viene aperta con os.OpenRoot</description>
   </item>
 </channel>
 </rss>
