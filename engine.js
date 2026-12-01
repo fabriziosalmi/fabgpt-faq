@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:57bf11c48f43a60e */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:cb9b68ec3de0ab06 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -15,6 +15,7 @@
   const SURE_SCORE = 1.1;       // a lone single-keyword hit scores 1.0: not enough by itself
   const SURE_COVERAGE = 0.5;    // ...unless the entry explains at least this share of the question
   const SERVE_COVERAGE = 0.35;  // below this share of the question a match is only proposed
+  const SERVE_COVERAGE_EN = 0.2; // English words reach the corpus through the bridge, so their weights say less
   const FIT_MIN = 0.6;          // an entry must score this to compete with the best one on specificity
   const FIT_CAP = 2;            // score counted at most once as a full phrase: stacked keywords buy nothing
   const FIT_COVERAGE = 2;       // weight of the share of the question the entry's words explain
@@ -629,7 +630,7 @@
     // entry and a match decided by the conversation are always served.
     function isConfident(entry, text) {
       if (!entry || entry.kind === 'guard' || entry.id === 'st-emotivo' || viaCtx) return true;
-      if (scoreEntry(entry, norm(text), expandEnTokens(tokens(text))) >= SURE_SCORE) return isEnglish(text) || coverage(entry, text) >= SERVE_COVERAGE;
+      if (scoreEntry(entry, norm(text), expandEnTokens(tokens(text))) >= SURE_SCORE) return coverage(entry, text) >= (isEnglish(text) ? SERVE_COVERAGE_EN : SERVE_COVERAGE);
       return coverage(entry, text) >= SURE_COVERAGE;
     }
 
@@ -699,4 +700,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:57bf11c48f43a60e | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:cb9b68ec3de0ab06 | https://chat.fabriziosalmi.com/ */
