@@ -227,6 +227,28 @@ def main():
     s5_bad_files = len({x.split(":")[0] for x in s5_bad})
     all_ok &= gate("S5 en-i18n", s5_total - min(s5_bad_files, s5_total), s5_total)
 
+    # ---- S6: question index by topic ----
+    # /q/ lists every question and repeats no answer (it was 1.4 MB when it did);
+    # each topic page lists all its entries and nothing else.
+    s6_bad, s6_total = [], 0
+    hub = (ROOT / "q" / "index.html").read_text(encoding="utf-8")
+    s6_total += 1
+    if "FAQPage" in hub or len(hub.encode("utf-8")) > 250_000:
+        s6_bad.append(f"q/index.html: {len(hub.encode('utf-8'))} bytes, FAQPage {'FAQPage' in hub}")
+    for vid in {e["vertical"] for e in entries}:
+        want = {e["slug"] for e in entries if e["vertical"] == vid}
+        page = ROOT / "q" / "argomenti" / vid / "index.html"
+        got = set(re.findall(r'<li><a href="\.\./\.\./([a-z0-9-]+)/">', page.read_text(encoding="utf-8"))) if page.exists() else set()
+        s6_total += 1
+        if got != want:
+            s6_bad.append(f"q/argomenti/{vid}/: {len(want - got)} missing, {len(got - want)} extra")
+        s6_total += 1
+        if f'href="argomenti/{vid}/"' not in hub:
+            s6_bad.append(f"q/index.html: no link to argomenti/{vid}/")
+    for err in s6_bad[:10]:
+        print(f"  S6: {err}")
+    all_ok &= gate("S6 topics", s6_total - len(s6_bad), s6_total)
+
     print(f"SEOCHECK: {'PASS' if all_ok else 'FAIL'}")
     sys.exit(0 if all_ok else 1)
 

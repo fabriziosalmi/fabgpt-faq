@@ -506,18 +506,18 @@ PAGE = """<!DOCTYPE html>
 """
 
 INDEX = """<!DOCTYPE html>
-<html lang="it" data-base="../">
+<html lang="it" data-base="{base}">
 <head>
 <meta charset="UTF-8">
 {theme_head}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<title>Tutte le domande | FabGPT-FAQ</title>
+<title>{title} | FabGPT-FAQ</title>
 <meta name="description" content="{description}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="{canonical}">
 {extra_head}<meta property="og:type" content="website">
-<meta property="og:title" content="Tutte le domande | FabGPT-FAQ">
+<meta property="og:title" content="{title} | FabGPT-FAQ">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{canonical}">
 <meta property="og:image" content="{site}/og/default.png">
@@ -528,8 +528,8 @@ INDEX = """<!DOCTYPE html>
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{site}/og/default.png">
-<link rel="stylesheet" href="../style.css">
-<link rel="icon" href="../brand/fs-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{base}style.css">
+<link rel="icon" href="{base}brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
 <script type="application/ld+json">{jsonld}</script>
@@ -540,6 +540,9 @@ INDEX = """<!DOCTYPE html>
   .page a {{ color: var(--link); text-decoration: none; }}
   .page a:hover {{ text-decoration: underline; }}
   .page li {{ margin: 7px 0; }}
+  .page .crumbs {{ font-size: 13px; color: var(--text-dim); margin-bottom: 6px; }}
+  .page li p {{ margin: 2px 0 0; font-size: 13px; color: var(--text-dim); }}
+  .page .all {{ font-size: 13px; }}
   .page .intro {{ color: var(--text-dim); margin-bottom: 12px; }}
   .page h2 {{ display: flex; align-items: center; gap: 8px; }}
   .page h2 .glyph {{ flex: 0 0 auto; }}
@@ -557,7 +560,7 @@ INDEX = """<!DOCTYPE html>
 <body>
 <header class="topbar topbar-unified">
   <div class="brand-wrap">
-    <a class="brand" href="../">
+    <a class="brand" href="{base}">
       <span class="brand-dot"><svg width="16" height="13" viewBox="0 0 240 200" fill="currentColor" aria-hidden="true"><path d="M 24 134 L 24 74 C 24 42 46 20 80 20 L 132 20 C 110 26 98 40 96 58 L 80 58 C 66 58 58 66 58 78 L 58 88 C 38 96 28 112 24 134 Z"/><path d="M 24 180 L 24 134 C 28 112 38 96 58 88 C 64 85 72 84 82 84 L 100 84 C 104 98 112 108 124 116 L 82 116 C 66 116 58 124 58 138 L 58 144 C 58 164 44 180 24 180 Z"/><path d="M 132 20 L 216 20 C 214 44 196 58 170 58 L 146 58 C 136 58 130 63 130 71 C 130 79 136 84 148 84 L 164 84 C 198 84 216 104 216 132 C 216 162 194 180 158 180 L 88 180 C 90 156 108 142 134 142 L 158 142 C 172 142 180 136 180 128 C 180 120 172 116 156 116 L 124 116 C 112 108 104 98 100 84 C 97 76 96 67 96 58 C 98 40 110 26 132 20 Z"/></svg></span>
       <span class="brand-name">FabGPT</span>
     </a>
@@ -573,8 +576,8 @@ INDEX = """<!DOCTYPE html>
   <nav class="topnav" aria-label="Azioni rapide">{top_controls}</nav>
 </header>
 <main class="page">
-  <h1>Tutte le domande</h1>
-  <p class="intro">La knowledge base completa di FabGPT-FAQ: cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi. Cerca in tempo reale o <a href="../">chiedi in chat</a>.</p>
+  {crumbs}<h1>{title}</h1>
+  <p class="intro">{intro} Cerca in tempo reale o <a href="{base}">chiedi in chat</a>.</p>
   {percorsi}
   <div class="filter-wrap">
     <div class="search-box">
@@ -583,7 +586,6 @@ INDEX = """<!DOCTYPE html>
       <span id="filter-count" class="filter-count"></span>
     </div>
     <div class="filter-chips" id="v-chips" role="tablist">
-      <button type="button" class="filter-chip active" data-v="all">Tutti ({total})</button>
       {chips}
     </div>
   </div>
@@ -645,7 +647,7 @@ INDEX = """<!DOCTYPE html>
   }});
 }})();
 </script>
-<script src="../palette.js" defer></script>
+<script src="{base}palette.js" defer></script>
 </body>
 </html>
 """
@@ -3201,6 +3203,13 @@ document.addEventListener('click', function (e) {{
     return urls
 
 
+# The tools that contact a third party, with the origins they declare in their CSP.
+CONNECTED_TOOLS = {
+    "dns-lookup": " https://cloudflare-dns.com https://dns.google",
+    "password-compromessa": " https://api.pwnedpasswords.com",
+}
+
+
 def inject_csp() -> None:
     """Per-page Content-Security-Policy via meta tag (AGSSH Tier B: GitHub
     Pages cannot set response headers). default-src 'none'; each inline
@@ -3214,12 +3223,7 @@ def inject_csp() -> None:
     import hashlib
     script_re = re.compile(r"<script>([\s\S]*?)</script>")
     meta_re = re.compile(r'\n?<meta http-equiv="Content-Security-Policy"[^>]*>')
-    extra_connect = {
-        (ROOT / "tools" / "dns-lookup" / "index.html"):
-            " https://cloudflare-dns.com https://dns.google",
-        (ROOT / "tools" / "password-compromessa" / "index.html"):
-            " https://api.pwnedpasswords.com",
-    }
+    extra_connect = {ROOT / "tools" / slug / "index.html": origins for slug, origins in CONNECTED_TOOLS.items()}
     targets = [ROOT / "index.html", ROOT / "404.html"]
     for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget", "embed", "en"):
         targets += sorted((ROOT / sub).rglob("index.html"))
@@ -3612,6 +3616,32 @@ def build_en_q(entries, en_map, site, verticals) -> list:
     return urls
 
 
+def stamp_readme(numbers: dict) -> None:
+    """Write the counts README.md states between an opening comment "n:key" and
+    a closing comment "/n".
+
+    Counts the build can compute are written here, so the build freshness
+    check catches a stale one. Counts only a gate knows (how many checks it ran)
+    are compared by that gate with the README: see MEASURED."""
+    mark = re.compile(r"(<!-{2}n:(\w+)-{2}>)[^<]*(<!-{2}/n-{2}>)")
+    path = ROOT / "README.md"
+    text = path.read_text(encoding="utf-8")
+    keys = {m.group(2) for m in mark.finditer(text)}
+    unknown = keys - set(numbers) - MEASURED
+    assert not unknown, f"README.md uses counts nobody provides: {sorted(unknown)}"
+    unused = (set(numbers) | MEASURED) - keys
+    assert not unused, f"counts provided but not in README.md: {sorted(unused)}"
+
+    def stamp(m):
+        return m.group(0) if m.group(2) in MEASURED else f"{m.group(1)}{numbers[m.group(2)]:,}{m.group(3)}"
+
+    path.write_text(mark.sub(stamp, text), encoding="utf-8")
+
+
+# Compared with the README by tools_test.mjs, dialogcheck.py and uicheck.mjs.
+MEASURED = {"unit", "parity", "ui"}
+
+
 def build() -> None:
     assemble_tools_js()
     db = json.loads((ROOT / "faq.json").read_text(encoding="utf-8"))
@@ -3824,28 +3854,27 @@ def build() -> None:
     # --- index page with full FAQPage JSON-LD, instant search & vertical chips ---
 
 
-    chips_html = ""
-    for vid, label in verticals.items():
-        vcount = sum(1 for e in entries if e["vertical"] == vid)
-        if vcount:
-            chips_html += f'<button type="button" class="filter-chip" data-v="{vid}">{html.escape(label)} ({vcount})</button>'
-
+    total = len(entries)
+    by_vertical = {vid: [e for e in entries if e["vertical"] == vid] for vid in verticals}
+    by_vertical = {vid: es for vid, es in by_vertical.items() if es}
+    chips_html = f'<button type="button" class="filter-chip active" data-v="all">Tutti ({total})</button>'
     sections = ""
-    for vid, label in verticals.items():
-        ventries = [e for e in entries if e["vertical"] == vid]
-        if not ventries:
-            continue
-        items = "".join(
-            f'<li><a href="{e["slug"]}/">{html.escape(e["question"])}</a></li>'
-            for e in ventries
-        )
+    for vid, es in by_vertical.items():
+        label = html.escape(verticals[vid])
+        chips_html += f'<button type="button" class="filter-chip" data-v="{vid}">{label} ({len(es)})</button>'
+        items = "".join(f'<li><a href="{e["slug"]}/">{html.escape(e["question"])}</a></li>' for e in es)
         sections += (
             f'<div class="v-sec" data-v="{vid}">\n'
-            f'<h2>{glyph(vid)}<span>{html.escape(label)}</span></h2>\n'
+            f'<h2>{glyph(vid)}<span><a href="argomenti/{vid}/">{label}</a></span></h2>\n'
             f"<ul>{items}</ul>\n"
             f"</div>\n"
         )
 
+    def topic_url(vid):
+        return f"{site}/q/argomenti/{vid}/"
+
+    # The answers live in their own pages, each with its FAQPage block: the
+    # index only says what is there. It used to repeat all of them.
     index_jsonld = [
         {
             "@context": "https://schema.org",
@@ -3868,17 +3897,71 @@ def build() -> None:
         },
         {
             "@context": "https://schema.org",
-            "@type": "FAQPage",
-            "mainEntity": [
-                {
-                    "@type": "Question",
-                    "name": e["question"],
-                    "acceptedAnswer": {"@type": "Answer", "text": md_to_plain(e["answers"][0])},
-                }
-                for e in entries
+            "@type": "CollectionPage",
+            "name": "Tutte le domande",
+            "url": f"{site}/q/",
+            "inLanguage": "it",
+            "hasPart": [
+                {"@type": "CollectionPage", "name": verticals[vid], "url": topic_url(vid)} for vid in by_vertical
             ],
         },
     ]
+
+    topics_root = OUT / "argomenti"
+    assert "argomenti" not in by_slug, "an entry slug collides with /q/argomenti/"
+    write_redirect(topics_root, "../", f"{site}/q/", "Tutte le domande")
+    for vid, es in by_vertical.items():
+        label = verticals[vid]
+        items = "".join(
+            f'<li><a href="../../{e["slug"]}/">{html.escape(e["question"])}</a>'
+            f"<p>{html.escape(meta_description(md_to_plain(e['answers'][0])))}</p></li>"
+            for e in es
+        )
+        d = topics_root / vid
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(
+            INDEX.format(
+                base="../../../",
+                title=html.escape(f"Domande su {label}"),
+                description=html.escape(f"{len(es)} domande e risposte su {label}: elenco completo con una riga di sintesi per ciascuna."),
+                canonical=topic_url(vid),
+                extra_head="",
+                site=site,
+                total=len(es),
+                theme_head=THEME_HEAD,
+                top_controls=TOPBAR_CONTROLS,
+                sbar=section_bar("../../../", "q/"),
+                foot=footer("../../../"),
+                crumbs='<p class="crumbs"><a href="../../">Tutte le domande</a></p>\n  ',
+                intro=f"{len(es)} risposte curate, una pagina per domanda.",
+                percorsi="",
+                chips=f'<button type="button" class="filter-chip active" data-v="all">Tutti ({len(es)})</button>',
+                jsonld=json.dumps(
+                    [
+                        {
+                            "@context": "https://schema.org",
+                            "@type": "CollectionPage",
+                            "name": f"Domande su {label}",
+                            "url": topic_url(vid),
+                            "inLanguage": "it",
+                            "isPartOf": {"@type": "CollectionPage", "name": "Tutte le domande", "url": f"{site}/q/"},
+                        },
+                        {
+                            "@context": "https://schema.org",
+                            "@type": "BreadcrumbList",
+                            "itemListElement": [
+                                {"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": f"{site}/"},
+                                {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": f"{site}/q/"},
+                                {"@type": "ListItem", "position": 3, "name": label, "item": topic_url(vid)},
+                            ],
+                        },
+                    ],
+                    ensure_ascii=False,
+                ),
+                sections=f'<div class="v-sec" data-v="{vid}">\n<ul>{items}</ul>\n</div>\n',
+            ),
+            encoding="utf-8",
+        )
     # --- percorsi (guided paths), tools, porte ---
     path_urls = build_paths(db, entries, site)
     path_urls += build_tools(db, entries, site)
@@ -3912,6 +3995,10 @@ def build() -> None:
     (OUT / "index.html").write_text(
         INDEX.format(
             description="Tutte le domande e risposte di FabGPT-FAQ: cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi.",
+            base="../",
+            title="Tutte le domande",
+            crumbs="",
+            intro="La knowledge base completa di FabGPT-FAQ: cybersecurity, AI, Proxmox, Cloudflare e i progetti open source di Fabrizio Salmi.",
             canonical=f"{site}/q/",
             extra_head=hub_q_hreflang,
             site=site,
@@ -4092,6 +4179,8 @@ def build() -> None:
         {"k": "path", "t": f"Percorsi guidati ({len(paths_meta)} runbook)", "g": "Percorsi", "u": "percorsi/"},
         {"k": "port", "t": "Porte TCP/UDP well-known", "g": "Porte", "u": "porta/"},
     ]
+    for vid, es in by_vertical.items():
+        sidx.append({"k": "q", "t": f"Domande su {verticals[vid]} ({len(es)})", "g": "Indice", "u": f"q/argomenti/{vid}/"})
     for t in TOOLS:
         sidx.append({"k": "tool", "t": t["title"], "g": "Tool", "u": f"tools/{t['slug']}/"})
         en_t_title, _ = TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))
@@ -4116,7 +4205,7 @@ def build() -> None:
 
     # --- sitemap.xml + robots.txt ---
     # Omit global commit-date <lastmod> (Google ignores identical bulk lastmod churn).
-    urls = [f"{site}/", f"{site}/q/"] + path_urls + [f"{site}/q/{e['slug']}/" for e in entries]
+    urls = [f"{site}/", f"{site}/q/"] + [topic_url(v) for v in by_vertical] + path_urls + [f"{site}/q/{e['slug']}/" for e in entries]
     sitemap = (
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     )
@@ -4493,6 +4582,26 @@ self.addEventListener('fetch', (e) => {{
         if _d.is_dir():
             for _hf in sorted(_d.rglob("*.html")):
                 _stamp_html_file(_hf)
+    def read(name):
+        return json.loads((ROOT / name).read_text(encoding="utf-8"))
+
+    convos = read("convos.json")
+    stamp_readme({
+        "entries": len(entries),
+        "en": len(en_map),
+        "paths": len(paths_meta),
+        "tools": len(TOOLS),
+        "offline": len(TOOLS) - len(CONNECTED_TOOLS),
+        "ports": len(read("ports.json")["ports"]),
+        "sitemap": len(urls),
+        "cmdk": len(sidx),
+        "topics": len(by_vertical),
+        "tests": len(read("tests.json")),
+        "tests_en": len(read("tests_en.json")),
+        "turns": max(len(c["turns"]) for c in (convos["convos"] if isinstance(convos, dict) else convos)),
+        "known": len(read("tests.json")) + len(read("tests_en.json")) + len(entries) + len(read("tests_commands.json")),
+        "blind": sum(len(v) for v in read("blind.json")["sets"].values()),
+    })
     print(f"Built {len(entries)} pages + {len(paths_meta)} percorsi + index + search-index ({len(sidx)} items) + sitemap ({len(urls)} URLs) + llms.txt + llms-full.txt + 404 + CSP + sw.js ({sw_ver}) + provenance. Assets v: {stamped}")
 
 

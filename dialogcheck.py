@@ -182,6 +182,10 @@ def main():
             print(f"  D5 {k} {x!r}: js={str(g)[:60]!r} py={str(w)[:60]!r}")
         n = len(probes) + 2 * len(answers)
         all_ok &= gate("D5 parita JS", n - len(diffs), n)
+        stated = re.search(r"<!--n:parity-->([\d,]+)", open(f"{ROOT}/README.md", encoding="utf-8").read())
+        if not stated or int(stated.group(1).replace(",", "")) != n:
+            print(f"  README.md states {stated.group(1) if stated else None} parity checks, {n} ran")
+            all_ok = False
     except (OSError, subprocess.CalledProcessError) as err:
         print(f"  D5: node non eseguibile: {getattr(err, 'stderr', err)}")
         all_ok &= gate("D5 parita JS", 0, 1)
