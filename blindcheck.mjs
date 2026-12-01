@@ -47,7 +47,7 @@ for (const [name, list] of Object.entries(sets)) {
     if (ok.length) answerable++;
     if (r.kind === 'served') {
       if (ok.includes(r.id)) correct++;
-      else if (!(name === 'out' && DEFLECT.has(r.id))) wrong++;
+      else if (!(name.startsWith('out') && DEFLECT.has(r.id))) wrong++;
     } else if (r.kind === 'proposed' && r.ids.some(i => ok.includes(i))) helped++;
     if (V) console.log(name, '|', q, '|', r.kind, r.id || (r.ids || []).join(','), '| ok:', ok.join(','));
   }
@@ -61,6 +61,12 @@ const rows = [
   ['out_wrong', m.out.wrong, '<=', `off-domain answered (of ${m.out.n})`],
   ['en_correct', m.en.correct, '>=', `EN served correct (of ${m.en.answerable} answerable)`],
   ['en_wrong', m.en.wrong, '<=', `EN served wrong (of ${m.en.n})`],
+  ['in2_correct', m.in2.correct, '>=', `second set, IT served correct (of ${m.in2.answerable} answerable)`],
+  ['in2_helped', m.in2.helped, '>=', 'second set, IT proposed, right entry among the candidates'],
+  ['in2_wrong', m.in2.wrong, '<=', `second set, IT served wrong (of ${m.in2.n})`],
+  ['out2_wrong', m.out2.wrong, '<=', `second set, off-domain answered (of ${m.out2.n})`],
+  ['en2_correct', m.en2.correct, '>=', `second set, EN served correct (of ${m.en2.answerable} answerable)`],
+  ['en2_wrong', m.en2.wrong, '<=', `second set, EN served wrong (of ${m.en2.n})`],
 ];
 let ok = true;
 for (const [key, val, op, label] of rows) {
