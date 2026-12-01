@@ -1941,7 +1941,7 @@
         "scratch digitale"
       ],
       "answers": [
-        "Il **DVS** (Digital Vinyl System) permette di controllare musica digitale con veri giradischi: sul piatto gira un **vinile timecode** che non contiene musica ma un segnale di posizione; il software lo legge e applica al file digitale esattamente ciò che le tue mani fanno sul piatto: velocità, direzione, scratch. Il tatto del vinile, la libreria infinita del digitale.\n\nCatena tipica: giradischi → interfaccia audio multicanale → software DVS (Serato, Traktor, Mixxx per l'open source). La latenza va tenuta a bada, ma il feeling è quello vero.\n\nChicca dal portfolio: [mixi-cut](https://github.com/fabriziosalmi/mixi-cut) genera il **segnale timecode da incidere**: per chi si taglia i control vinyl in proprio al tornio (protocollo MIXI-CUT, open source), da usare poi con [MIXI](https://github.com/fabriziosalmi/mixi) o qualsiasi DVS."
+        "Il **DVS** (Digital Vinyl System) permette di controllare musica digitale con veri giradischi: sul piatto gira un **vinile timecode** che non contiene musica ma un segnale di posizione; il software lo legge e applica al file digitale esattamente ciò che le tue mani fanno sul piatto: velocità, direzione, scratch. Il tatto del vinile, la libreria infinita del digitale.\n\nCatena tipica: giradischi → interfaccia audio multicanale → software DVS (Serato, Traktor, Mixxx per l'open source). La latenza va tenuta a bada, ma il feeling è quello vero.\n\nChicca dal portfolio: [mixi-cut](https://github.com/fabriziosalmi/mixi-cut) genera il **segnale timecode da incidere**: per chi si taglia i control vinyl in proprio al tornio (protocollo MIXI-CUT, open source), da usare poi con [MIXI](https://github.com/fabriziosalmi/mixi) o con un software che integra uno dei suoi decoder. Serato, Traktor e rekordbox non lo leggono."
       ],
       "suggest": [
         "cosa-sono-i-plugin-vst",
@@ -27071,8 +27071,8 @@
         "mixi-cut dual-pll snr -24 db"
       ],
       "answers": [
-        "**MIXI-CUT** (v0.3, MIT) è un protocollo DVS open-source per generare, verificare e decodificare file WAV timecode da incidere su vinile (lathe cut, ~8 EUR contro ~35-40 EUR dei vinili proprietari). Usa una portante **3.0 kHz in quadratura stereo** (`L = sin`, `R = cos`, risoluzione scratch `~0.33 ms`), sync **Barker-13** (<500 ms), **CRC-16 + Reed-Solomon**, sottoportante di velocità a 500 Hz, pre-enfasi RIAA opzionale e modalità `locked-groove`.\n\n```bash\ngit clone https://github.com/fabriziosalmi/mixi-cut.git && cd mixi-cut\npip install -e \".[all]\"\nmixi-cut generate --preset dj-12inch --output side_a.wav\nmixi-cut verify side_a.wav --strict && mixi-cut decode side_a.wav\n```",
-        "Include **4 decoder di riferimento open-source** con 155 test complessivi: **Python** (133 test), **C99 zero-alloc** (~200 byte per istanza per STM32/ESP32/RPi, 13 test), **Rust** (`mixi-decoder` con target `--features wasm`, 9 test) e **JavaScript** (demo browser Web Audio). La suite di stress test a 14 categorie (1.000+ simulazioni Monte Carlo, `mixi-cut bench`) verifica tenuta fino a **SNR -24 dB**, quantizzazione **4-bit**, range velocità `0.02x-3.0x`, brake settle `<100 ms` e `1.000` graffi/sec."
+        "**MIXI-CUT** (v0.3, MIT) è un protocollo DVS open-source per generare, verificare e decodificare file WAV timecode da incidere su vinile (lathe cut, ~8 EUR contro ~35-40 EUR dei vinili proprietari). Usa una portante **3.0 kHz in quadratura stereo** (`L = sin`, `R = cos`, risoluzione scratch `~0.33 ms`), sync **Barker-13**, **CRC-16 + Reed-Solomon**, sottoportante di velocità a 500 Hz, pre-enfasi RIAA opzionale e modalità `locked-groove`.\n\n```bash\npip install mixi-cut\nmixi-cut generate --preset dj-12inch --output side_a.wav\nmixi-cut verify side_a.wav --strict && mixi-cut decode side_a.wav\n```",
+        "Include **4 decoder di riferimento open-source**: **Python**, **C99 zero-alloc** (~200 byte per istanza per STM32/ESP32/RPi), **Rust** (`mixi-decoder` con target `--features wasm`) e **JavaScript** (demo browser Web Audio). Limite dichiarato dal progetto: nessuno di questi legge ancora la posizione assoluta dall'audio, la posizione che danno è un contatore ricavato dalla velocità. Serato, Traktor e rekordbox non possono usare il segnale. La suite di stress test a 14 categorie (1.000+ simulazioni Monte Carlo, `mixi-cut bench`) verifica tenuta fino a **SNR -24 dB**, quantizzazione **4-bit**, range velocità `0.02x-3.0x`, brake settle `<100 ms` e `1.000` graffi/sec."
       ],
       "suggest": [
         "identity-graph-locale-api-statica-agenti",
@@ -27835,7 +27835,7 @@
         "come vanno le cose"
       ],
       "answers": [
-        "Benissimo: nessun testo generato, zero GPU surriscaldate, risposte già pronte. Tu piuttosto: che problema tecnico ti porta qui?",
+        "Benissimo: nessun testo generato mentre leggi, zero GPU surriscaldate, risposte già pronte. Tu piuttosto: che problema tecnico ti porta qui?",
         "Sempre identico a me stesso, letteralmente: sono contenuti statici. Ma parliamo di te: cosa cerchi?"
       ]
     },
