@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:voice.js | fp:ff60c2af46537330 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:voice.js | fp:cd668d0027950fdc */
 /* FabGPT-FAQ - Deterministic Voice Input Adapter (voice.js / FabVoice).
  * Audio -> browser ASR (SpeechRecognition) -> sampei-derived filters -> technical normalization -> text input.
  * Zero external dependencies, zero TTS, zero audio sent to FabGPT servers.
@@ -119,7 +119,7 @@
       var isEn = getLang() === 'en';
       btn.setAttribute('title', on
         ? (isEn ? 'Listening... click or press Esc to cancel' : 'In ascolto... clicca o premi Esc per annullare')
-        : (isEn ? 'Voice input (uses browser/OS speech engine; zero audio sent to FabGPT servers)' : 'Dettatura vocale (motore vocale del browser/OS; zero audio verso server FabGPT)'));
+        : (isEn ? 'Voice input: transcribed by your browser, which may send the audio to its vendor. FabGPT-FAQ receives nothing.' : 'Dettatura vocale: trascrive il browser, che in alcuni casi invia l\'audio al produttore. FabGPT-FAQ non riceve nulla.'));
     }
 
     function stop(cancel) {
@@ -201,4 +201,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:voice.js | fp:ff60c2af46537330 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:voice.js | fp:cd668d0027950fdc | https://chat.fabriziosalmi.com/ */
