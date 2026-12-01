@@ -81,7 +81,8 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | Snippet syntax (T14) | `python3 snippetcheck.py` | Syntax validation of fenced `bash`, `python`, `json` and `yaml` code blocks |
 | Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | 148 headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
 | References (T15) | `python3 factcheck.py` | Every checkable claim is recorded in `facts.json` and exists at the source (`--refresh` looks them up again; weekly job) |
-| Blind routing (T16) | `node blindcheck.mjs` | 200 held-out questions on the data the browser loads, floors may only be raised |
+| Blind routing (T16) | `node blindcheck.mjs` | 200 held-out questions on the data the browser loads, floors may only be raised (the one exception is recorded in `blind.json`) |
+| Shipped routing (T18) | `node shipcheck.mjs` | 2,801 known questions on `engine.js` and `faq-index.json`, the files the browser loads |
 | MCP server (T17) | `node mcp/check.mjs` | Protocol behaviour, and no answer text when the engine is unsure |
 | Build freshness | `TZ=UTC python3 build.py && git diff --exit-code --stat` | Verifies zero drift between JSON sources and committed HTML/sitemap |
 
