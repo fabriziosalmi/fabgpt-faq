@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:ff13a84401cf5b73 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:57bf11c48f43a60e */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -14,6 +14,11 @@
   const CTX_CONFIDENT = 2;      // pass-1 score at/above which context is never consulted
   const SURE_SCORE = 1.1;       // a lone single-keyword hit scores 1.0: not enough by itself
   const SURE_COVERAGE = 0.5;    // ...unless the entry explains at least this share of the question
+  const SERVE_COVERAGE = 0.35;  // below this share of the question a match is only proposed
+  const FIT_MIN = 0.6;          // an entry must score this to compete with the best one on specificity
+  const FIT_CAP = 2;            // score counted at most once as a full phrase: stacked keywords buy nothing
+  const FIT_COVERAGE = 2;       // weight of the share of the question the entry's words explain
+  const FIT_TITLE = 1;          // weight of the share its title alone explains
   const CTX_MIN = 2;            // a contextual candidate must reach this combined score
   const CTX_CAP = 24;           // max context tokens carried from the previous entry
   const CTX_MAX_TOKENS = 4;     // context applies to follow-up inputs (<= this many content words)
@@ -23,6 +28,12 @@
     'sono sei e siamo siete ho hai ha abbiamo avete hanno posso puoi puo vorrei voglio sapere dimmi parlami spiegami raccontami esiste esistono ' +
     'c è ce cos cose cioe questo questa questi queste quello quella mio mia tuo tua suo sua piu meno molto poco anche ancora gia solo cose roba ' +
     'the a an of to is are was were be been what who how why when where and or me my your tell about does do can could would please').split(/\s+/));
+
+  const EN_WORDS = new Set('the of to is are was were how what why when where who which does do did can should my your and or vs versus with without for from not'.split(' '));
+
+  // Words that say nothing about the subject: they do not count as part of the
+  // question when measuring how much of it an entry explains. Mirrored in qa.py.
+  const FILLERS = new Set(('serve servono servire funziona funzionano significa significano usare uso usa protocollo quanta quanti quante').split(' '));
 
   // Deterministic EN->IT technical token bridge (mirrored 1:1 in qa.py).
   const EN_TO_IT = {
@@ -158,7 +169,9 @@
     };
   }
 
+  const KW_CACHE = new Map();
   let IDF_MAP = null;
+  let IDF_MAX = 0;
   let AVGDL = 6.0;
 
   function buildCorpusIdf(sources) {
@@ -175,8 +188,11 @@
     }
     AVGDL = docs ? (totalLen / docs) : 6.0;
     IDF_MAP = new Map();
+    IDF_MAX = 0;
     for (const [w, c] of df.entries()) {
-      IDF_MAP.set(w, Math.log(1 + (docs - c + 0.5) / (c + 0.5)));
+      const idf = Math.log(1 + (docs - c + 0.5) / (c + 0.5));
+      IDF_MAP.set(w, idf);
+      if (idf > IDF_MAX) IDF_MAX = idf;
     }
   }
 
@@ -205,7 +221,8 @@
     const inputNoSp = (allowSpaceless && inputNorm) ? inputNorm.replace(/ /g, '') : '';
     const kws = entry.keywords || [];
     for (let i = 0; i < kws.length; i++) {
-      const kw = norm(kws[i]);
+      let kw = KW_CACHE.get(kws[i]);
+      if (kw === undefined) { kw = norm(kws[i]); KW_CACHE.set(kws[i], kw); }
       if (!kw) continue;
       if (kw.includes(' ')) {
         // Multi-word keyword: exact substring wins (phrases >= 5 chars);
@@ -244,6 +261,7 @@
     let ctxEntry = null;
     let viaCtx = false;   // the last match() was decided by the conversation, not by the text alone
     const threadStack = [];
+    const VOCABS = new Map();
 
     function buildVocab() {
       VOCAB.clear();
@@ -429,8 +447,10 @@
 
       const pool = (DB.entries || []).concat(DB.smalltalk || []);
       let best = null, bestScore = 0;
+      const near = [], cards = [];
       for (const entry of pool) {
         const s = scoreEntry(entry, inputNorm, inputTokens, false);
+        if (s >= FIT_MIN && entry.slug) near.push({ e: entry, s: s });
         if (s > bestScore) { bestScore = s; best = entry; }
       }
       if (!best) {
@@ -444,6 +464,7 @@
       if (COMMANDS.length) {
         for (const card of COMMANDS) {
           const s = scoreEntry(card, inputNorm, inputTokens);
+          if (s >= CMD_MIN) cards.push({ e: card, s: s });
           if (s > sc) { sc = s; bc = card; }
         }
       }
@@ -489,6 +510,7 @@
         if ((sg >= GROUND_MIN && (!kb || sg > bestScore || deflector)) ||
             (sg >= 1 && !kb)) return bg;
       }
+      if (kb && kb.slug) return mostSpecific(kb, bestScore, near, cards, inputNorm, text);
       if (kb) return kb;
       if (SEM_MAP.size) {
         const rrfHits = rankRRF(text, 3);
@@ -501,6 +523,34 @@
         }
       }
       return null;
+    }
+
+    // The best score is often the most generic entry, because its keywords nest
+    // ("docker", "compose", "docker compose"). Among the entries that match, the
+    // one whose words explain most of the question wins; a command card has to
+    // beat it strictly. A keyword equal to the whole question is a curator's
+    // decision and settles it. Mirrored in qa.py (_most_specific).
+    function mostSpecific(kb, kbScore, near, cards, inputNorm, text) {
+      const toks = subject(text), exps = toks.map(t => expandEnTokens([t]));
+      if (toks.length < 2) return kb;
+      const fit = (e, s) => {
+        const v = vocabOf(e);
+        return Math.min(s, FIT_CAP) + FIT_COVERAGE * share(v.all, toks, exps) + FIT_TITLE * share(v.title, toks, exps);
+      };
+      const pinned = e => (e.keywords || []).some(k => norm(k) === inputNorm);
+      if (pinned(kb)) return kb;
+      for (const c of near) if (pinned(c.e)) return c.e;
+      let out = kb, top = fit(kb, kbScore), card = null;
+      for (const c of near) {
+        if (c.e === kb) continue;
+        const f = fit(c.e, c.s);
+        if (f > top) { top = f; out = c.e; }
+      }
+      for (const c of cards) {
+        const f = fit(c.e, c.s);
+        if (f > top) { top = f; card = c.e; }
+      }
+      return card ? cardEntry(card) : out;
     }
 
     function detectAct(text) {
@@ -531,30 +581,55 @@
       return scored.slice(0, cap).map(x => x.entry);
     }
 
+    // The words of an entry: its title, and title plus keywords.
+    function vocabOf(entry) {
+      let v = VOCABS.get(entry.id);
+      if (!v || v.entry !== entry) {
+        const title = [...new Set(norm(entry.question || entry.q || '').split(' '))];
+        const all = new Set(title);
+        for (const kw of (entry.keywords || [])) for (const w of norm(kw).split(' ')) all.add(w);
+        v = { entry: entry, title: title, all: [...all] };
+        VOCABS.set(entry.id, v);
+      }
+      return v;
+    }
+
     // Share of the question (idf-weighted, so "funziona" weighs little and an
-    // unknown word weighs most) that the entry's keywords and title account for.
-    function coverage(entry, text) {
-      const toks = tokens(text);
+    // unknown word weighs most) that a list of words accounts for.
+    function share(words, toks, exps) {
       if (!toks.length) return 1;
-      const vocab = new Set(norm(entry.question || entry.q || '').split(' '));
-      for (const kw of (entry.keywords || [])) for (const w of norm(kw).split(' ')) vocab.add(w);
-      const list = [...vocab];
-      let max = 0;
-      if (IDF_MAP) for (const v of IDF_MAP.values()) if (v > max) max = v;
+      const set = new Set(words);
       let hit = 0, all = 0;
-      for (const t of toks) {
-        const w = IDF_MAP && IDF_MAP.has(t) ? IDF_MAP.get(t) : (max || 1);
+      for (let i = 0; i < toks.length; i++) {
+        const w = IDF_MAP && IDF_MAP.has(toks[i]) ? IDF_MAP.get(toks[i]) : (IDF_MAX || 1);
         all += w;
-        if (expandEnTokens([t]).some(x => vocab.has(x) || list.some(y => wordBest(y, [x]) >= 0.8))) hit += w;
+        if (exps[i].some(x => set.has(x) || words.some(y => wordBest(y, [x]) >= 0.8))) hit += w;
       }
       return hit / all;
+    }
+
+    // The words of the question that carry its subject.
+    function subject(text) {
+      const toks = tokens(text), own = toks.filter(t => !FILLERS.has(t));
+      return own.length ? own : toks;
+    }
+
+    function coverage(entry, text) {
+      const toks = subject(text);
+      return share(vocabOf(entry).all, toks, toks.map(t => expandEnTokens([t])));
+    }
+
+    // English is recognized by its function words: the corpus is Italian, so the
+    // idf weights of English words say nothing about how rare they are.
+    function isEnglish(text) {
+      return norm(text).split(' ').some(w => EN_WORDS.has(w));
     }
 
     // Whether an answer should be served, or only proposed. A refusal, the help
     // entry and a match decided by the conversation are always served.
     function isConfident(entry, text) {
       if (!entry || entry.kind === 'guard' || entry.id === 'st-emotivo' || viaCtx) return true;
-      if (scoreEntry(entry, norm(text), expandEnTokens(tokens(text))) >= SURE_SCORE) return true;
+      if (scoreEntry(entry, norm(text), expandEnTokens(tokens(text))) >= SURE_SCORE) return isEnglish(text) || coverage(entry, text) >= SERVE_COVERAGE;
       return coverage(entry, text) >= SURE_COVERAGE;
     }
 
@@ -624,4 +699,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:ff13a84401cf5b73 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:57bf11c48f43a60e | https://chat.fabriziosalmi.com/ */

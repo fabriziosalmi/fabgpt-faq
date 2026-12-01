@@ -46,6 +46,9 @@ def tokens(s):
     return [t for t in norm(s).split(" ") if len(t) > 1 and t not in STOPWORDS]
 
 
+# Words that say nothing about the subject (mirrored 1:1 in engine.js FILLERS).
+FILLERS = set(("serve servono servire funziona funzionano significa significano usare uso usa protocollo quanta quanti quante").split())
+
 # Deterministic EN->IT technical token bridge (mirrored 1:1 in app.js).
 # Keys are unambiguous English-only tokens (never Italian words); values are
 # appended alongside the original token only on user query tokens.
@@ -680,6 +683,74 @@ def guard_hit(text, guard=False):
     return guard if any(" " + p + " " in padded for p in guard["keywords"]) else None
 
 
+FIT_MIN = 0.6         # an entry must score this to compete with the best one on specificity
+FIT_CAP = 2.0         # score counted at most once as a full phrase: stacked keywords buy nothing
+FIT_COVERAGE = 2.0    # weight of the share of the question the entry's words explain
+FIT_TITLE = 1.0       # weight of the share its title alone explains
+
+
+@lru_cache(maxsize=16384)
+def _vocab(question, keywords):
+    """(title words, title plus keyword words) of an entry, normalized."""
+    title = tuple(dict.fromkeys(norm(question).split(" ")))
+    allw = dict.fromkeys(title)
+    for k in keywords:
+        allw.update(dict.fromkeys(norm(k).split(" ")))
+    return title, tuple(allw)
+
+
+def _share(words, toks, exps):
+    """Idf-weighted share of the question that a list of words accounts for."""
+    if not toks:
+        return 1.0
+    idf, _ = _corpus_idf(str(Path(__file__).parent))
+    top = max(idf.values()) if idf else 1.0
+    wset = set(words)
+    hit = tot = 0.0
+    for t, exp in zip(toks, exps):
+        w = idf.get(t, top)
+        tot += w
+        if any(x in wset or any(_word_best_t(y, (x,)) >= 0.8 for y in words) for x in exp):
+            hit += w
+    return hit / tot
+
+
+def _most_specific(kb, kb_score, near, cards, input_norm, text):
+    """Mirror of engine.js mostSpecific(): the entry whose words explain most of
+    the question wins over the one with more nested keywords."""
+    toks = tokens(text)
+    toks = [t for t in toks if t not in FILLERS] or toks
+    if len(toks) < 2:
+        return kb, kb_score
+    exps = [expand_en_tokens([t]) for t in toks]
+
+    def fit(e, sc):
+        title, allw = _vocab(e.get("question") or e.get("q") or "", tuple(e.get("keywords") or ()))
+        return (min(sc, FIT_CAP) + FIT_COVERAGE * _share(allw, toks, exps)
+                + FIT_TITLE * _share(title, toks, exps))
+
+    def pinned(e):
+        return any(norm(k) == input_norm for k in e["keywords"])
+
+    if pinned(kb):
+        return kb, kb_score
+    for e, sc in near:
+        if pinned(e):
+            return e, sc
+    out, out_s, top, card = kb, kb_score, fit(kb, kb_score), None
+    for e, sc in near:
+        if e is kb:
+            continue
+        f = fit(e, sc)
+        if f > top:
+            top, out, out_s = f, e, sc
+    for c, sc in cards:
+        f = fit(c, sc)
+        if f > top:
+            top, card = f, (command_entry(c), sc)
+    return card if card else (out, out_s)
+
+
 def match(db, text, ctx=None, commands=None, ground=None, guard=False):
     """ctx = the previously matched KB entry (or None). Mirrors app.js:
     a weak direct match is retried with the previous entry's tokens added,
@@ -695,8 +766,11 @@ def match(db, text, ctx=None, commands=None, ground=None, guard=False):
     input_norm = norm(text)
     input_tokens = expand_en_tokens(tokens(text))
     best, best_score = None, 0.0
+    near, cards = [], []
     for entry in pool(db):
         s = score_entry(entry, input_norm, input_tokens, allow_spaceless=False)
+        if s >= FIT_MIN and entry.get("slug"):
+            near.append((entry, s))
         if s > best_score:
             best_score, best = s, entry
     if best is None:
@@ -710,6 +784,8 @@ def match(db, text, ctx=None, commands=None, ground=None, guard=False):
     if commands:
         for card in commands:
             s = score_entry(card, input_norm, input_tokens)
+            if s >= CMD_MIN:
+                cards.append((card, s))
             if s > sc:
                 sc, bc = s, card
     if (ctx is not None and best_score < CTX_CONFIDENT and sc < CMD_MIN
@@ -770,6 +846,8 @@ def match(db, text, ctx=None, commands=None, ground=None, guard=False):
                 (sg >= 1.0 and kb is None):
             return bg, sg
     if kb is not None:
+        if kb.get("slug"):
+            return _most_specific(kb, best_score, near, cards, input_norm, text)
         return kb, best_score
     # Semantic RRF Rescue (Phase 2): only when lexical/BM25F/ctx/cmd/ground found nothing >= threshold
     rrf_hits = rank_rrf(db, text, commands=commands, ground=ground, limit=3)

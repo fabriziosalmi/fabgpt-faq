@@ -3648,7 +3648,8 @@
         "plex media server",
         "server plex",
         "libreria film e serie",
-        "plex su nas"
+        "plex su nas",
+        "a cosa serve plex media server"
       ],
       "answers": [
         "Plex è un media server con app su ogni schermo: indicizza la tua libreria di film, serie e musica con locandine e trame, e la guardi da TV, telefono o browser dentro e fuori casa. Il server ascolta sulla 32400; al primo avvio si lega all'account con un claim token (da plex.tv/claim, valido solo al setup), poi `IP:32400/web` per configurarlo. Installazione da pacchetto, NAS o Docker con l'immagine ufficiale `plexinc/pms-docker` (volumi `/config`, `/transcode`, `/data`). Vale per la tua libreria e fonti legittime, come [l'arr stack](q/arr-stack-sonarr-radarr-prowlarr/). Alternativa open: [Jellyfin](q/media-server-self-hosted-jellyfin/).",
@@ -4967,7 +4968,8 @@
         "data privacy framework",
         "scc",
         "clausole contrattuali",
-        "dati negli usa"
+        "dati negli usa",
+        "mandare dati personali negli usa"
       ],
       "answers": [
         "**Schrems II** (Corte di Giustizia UE, 2020) ha invalidato il Privacy Shield: trasferire dati personali negli USA non era più coperto, perché la sorveglianza americana (FISA 702, [CLOUD Act](q/cos-e-la-sovranita-digitale/)) confligge con i diritti UE. Da lì anni di limbo: le **SCC** (clausole contrattuali standard) restavano valide ma con obbligo di *valutazione caso per caso* (TIA) e misure supplementari: cifratura con chiavi in mano europea in testa.\n\nOggi c'è il **Data Privacy Framework** (2023): l'adeguatezza è tornata per i fornitori USA certificati. Ma la storia insegna: è il **terzo** accordo della serie, i primi due sono caduti in tribunale, e il primo ricorso (Latombe) è già stato respinto dal Tribunale UE nel 2025; chi costruisce oggi architetture dipendenti dall'adeguatezza USA accetta un rischio regolatorio ricorrente.\n\nLa risposta strutturale è ridurre i trasferimenti alla radice: fornitori UE, [self-hosting](q/self-hosting-pro-e-contro/), dati che restano dove nasce la legge che li protegge: [flareover](https://github.com/fabriziosalmi/flareover) e [RainLogs](https://github.com/fabriziosalmi/rainlogs) esistono esattamente per questo."
@@ -5042,7 +5044,8 @@
         "dipendenza da cloudflare",
         "pro e contro cloudflare",
         "cloudflare o self hosted",
-        "confronto"
+        "confronto",
+        "mettere il sito dietro cloudflare"
       ],
       "answers": [
         "Il confronto senza tifoserie:\n\n- **Cloudflare dà** tanto, spesso gratis: [DDoS](q/cos-e-un-attacco-ddos/) assorbiti da una rete che non potrai mai replicare, CDN, WAF gestito, certificati, DNS veloce. Per un sito che può finire sotto attacco volumetrico, è difficile dire di no.\n- **il prezzo non è in euro**: tutto il tuo traffico passa (e viene decifrato) da un'infrastruttura terza americana ([sovranità](q/cos-e-la-sovranita-digitale/) e [Schrems](q/trasferimento-dati-extra-ue-schrems/) permettendo), il lock-in cresce silenzioso ([Workers](q/cosa-sono-i-cloudflare-workers/), regole, DNS), e quando l'edge globale ha un problema, ce l'ha anche il tuo sito.\n- **il self-hosted restituisce** controllo e riservatezza: [reverse proxy con WAF](q/cos-e-un-reverse-proxy/) tuoi ([zion](https://github.com/fabriziosalmi/zion), Caddy + [caddy-waf](https://github.com/fabriziosalmi/caddy-waf)), [regole aggiornate](https://github.com/fabriziosalmi/patterns): al costo della manutenzione e senza lo scudo anti-DDoS planetario.\n\nVia di mezzo legittima: Cloudflare solo dove serve davvero, resto in casa. E se decidi di uscire, [flareover](https://github.com/fabriziosalmi/flareover) rende la migrazione deterministica invece che eroica."
@@ -5716,7 +5719,8 @@
         "riduco",
         "ridurre",
         "allucinazioni",
-        "riducono allucinazioni"
+        "riducono allucinazioni",
+        "how to reduce llm hallucinations"
       ],
       "answers": [
         "Le [allucinazioni](q/allucinazioni-llm-dipendenze-inventate/) non si eliminano; sono nel design, ma si riducono di molto, per strati:\n\n- **[grounding](q/cos-e-il-grounding/)**: dai al modello i documenti giusti ([RAG](q/cos-e-rag-retrieval-augmented-generation/)) e istruiscilo a rispondere *solo da quelli*, citando; e a dire \"non lo so\" quando il contesto non basta: il permesso di ignorare è l'anti-allucinogeno più economico che esista\n- **[temperatura](q/temperatura-di-un-llm/) bassa** sui compiti fattuali\n- **verifica deterministica dove possibile**: i fatti critici si controllano col codice, non con la fiducia; date, numeri, [nomi di pacchetti](https://github.com/fabriziosalmi/ai-dependency-guard), link\n- **structured output**: costringere a uno schema riduce lo spazio per divagare\n- per i casi che contano: una seconda passata di **verifica** (stesso modello con cappello da revisore, o [un giudice](q/come-valutare-le-risposte-di-un-llm/))\n\nE la regola d'oro di prodotto: mostra le fonti. Un utente che può verificare perdona; uno che non può, no."
@@ -11766,7 +11770,9 @@
         "wildcard",
         "inventario certificati",
         "certificati interni",
-        "cos'è certmate"
+        "cos'è certmate",
+        "certmate ca privata",
+        "rinnovare certificato letsencrypt con certbot"
       ],
       "answers": [
         "**CertMate** ([github.com/fabriziosalmi/certmate](https://github.com/fabriziosalmi/certmate)) è la piattaforma self-hosted per la gestione completa del ciclo di vita dei certificati TLS/SSL: emissione automatica, rinnovo, discovery di certificati non censiti, Private CA interna e deploy automatico verso reverse proxy e server.\n\nCaratteristiche & Installazione:\n- Supporta **decine di provider DNS** (Cloudflare, Hetzner, Route53, OVH, DigitalOcean, ecc.) per challenge DNS-01 e certificati Wildcard.\n- Server MCP nativo per il controllo tramite assistenti AI (`mcp/index.js` con 16 tool).\n- **CLI da terminale**:\n```bash\npip install certmate-cli\ncertmate cert create app.example.com --dns cloudflare --wait\n```\n- **Docker Quick Start**:\n```bash\ndocker run -d -p 8080:8080 -v certmate-data:/app/data ghcr.io/fabriziosalmi/certmate:latest\n```\nAudit trail crittografico immutabile conforme agli standard di sicurezza enterprise."
@@ -11938,7 +11944,8 @@
         "ublock",
         "unbound",
         "rpz",
-        "lista domini"
+        "lista domini",
+        "blacklist per pihole"
       ],
       "answers": [
         "Due approcci complementari, entrambi open source:\n\n- [blacklists](https://github.com/fabriziosalmi/blacklists): una **blacklist di oltre 5,2 milioni di domini, rigenerata ogni giorno** da 46 fonti curate, con attribuzione per fonte, licenze verificate e cross-check pubblico dei falsi positivi. Scaricabile nei formati per **Pi-hole, AdGuard, uBlock Origin, Squid, Unbound e RPZ** (Bind/PowerDNS). Nota di trasparenza: oltre a pubblicità, tracking, malware e phishing blocca anche gambling, pirateria e contenuti per adulti; è una lista unica, non un menù.\n- [fqdn-model](https://github.com/fabriziosalmi/fqdn-model): un **classificatore machine learning piccolo e veloce** che valuta se un FQDN è malevolo dal nome stesso: utile per i domini appena registrati che nessuna blacklist conosce ancora.\n\nLa combinazione lista statica + classificatore copre sia le minacce note che quelle nuove."
@@ -12278,7 +12285,8 @@
         "gitops",
         "zone cloudflare",
         "cloudflare github actions",
-        "automatizza configurazione"
+        "automatizza configurazione",
+        "zone cloudflare github actions"
       ],
       "answers": [
         "Approccio GitOps: la configurazione vive in un repository e GitHub Actions la applica. I tool:\n\n- [zonecontrol](https://github.com/fabriziosalmi/zonecontrol): automatizza le **impostazioni delle zone** Cloudflare\n- [wafcontrol](https://github.com/fabriziosalmi/wafcontrol): automatizza le **impostazioni WAF** Cloudflare\n- [cf-box](https://github.com/fabriziosalmi/cf-box): toolkit Python per lavorare con le API su **più account Cloudflare**\n- [dnscontrol-actions](https://github.com/fabriziosalmi/dnscontrol-actions): aggiornamenti e **rollback DNS multi-provider** con DNSControl\n\nVantaggi: ogni modifica è una pull request, con review, storia e rollback."
@@ -12892,7 +12900,8 @@
         "storage glitch",
         "dentro un video",
         "salvare file",
-        "nascondere file"
+        "nascondere file",
+        "how does b2v encode binary files into video"
       ],
       "answers": [
         "[b2v (Eternal-Stream)](https://github.com/fabriziosalmi/b2v) è uno strumento sperimentale di archiviazione che codifica **qualsiasi file binario o archivio compresso all'interno di un flusso video** come matrice di pattern cromatici ad alta densità; riscritto da zero in Rust, erede dichiarato di Infinite Storage Glitch.\n\nUtilizzo da terminale:\n```bash\n# Codifica: da file binario a video (1920×1080, codec ffv1)\nb2v encode --input backup-critico.tar.zst --output archivio.mkv\n\n# Decodifica: dal video al file binario originale\nb2v decode --input archivio.mkv --output backup-ripristinato.tar.zst\n```\n\nConsente di conservare snapshot crittografati su piattaforme di hosting video gratuite come storage di cold backup virtualmente illimitato."
