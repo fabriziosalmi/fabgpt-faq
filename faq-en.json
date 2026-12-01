@@ -420,6 +420,94 @@
       "question": "SQLite: when is it more than enough, and when is it the wrong choice?",
       "keywords": ["when is sqlite enough", "sqlite production wal", "sqlite vs postgresql"],
       "answer": "**SQLite in WAL mode (`PRAGMA journal_mode=WAL`)** handles tens of thousands of reads/sec and modest concurrent writes with **zero database server overhead**, single-file backups, and sub-millisecond local latency.\n\n**Choose SQLite when:** single-node app, CLI/MCP tool (like `l0-memory`), embedded analytics, or read-heavy web services.\n**Move to PostgreSQL when:** you need multi-node concurrent writers, strict row-level locking under heavy write contention, network-accessible HA clustering, or extensions like TimescaleDB/PostGIS."
+    },
+    "repo-certmate-quick-start-docker": {
+      "slug": "install-certmate-docker-compose",
+      "question": "How do you install CertMate with Docker Compose and issue the first certificate?",
+      "keywords": [
+        "install certmate",
+        "certmate docker",
+        "certmate docker compose",
+        "certmate setup",
+        "certmate first run",
+        "run certmate",
+        "certmate requirements",
+        "certmate systemd install",
+        "certmate helm",
+        "certmate env file"
+      ],
+      "answer": "You need Docker with Compose v2 and a domain whose DNS is at a supported provider.\n\n**1. Download the compose file and create the secrets:**\n\n```bash\nmkdir certmate && cd certmate\ncurl -fsSLO https://raw.githubusercontent.com/fabriziosalmi/certmate/main/deploy/docker-compose.yml\nprintf 'API_BEARER_TOKEN=%s\\nSECRET_KEY=%s\\nCERTMATE_BACKUP_PASSPHRASE=%s\\n' \\\n  \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" > .env\nchmod 600 .env\n```\n\nKeep the backup passphrase: without it the automatic backups cannot restore the instance.\n\n**2. Start it:**\n\n```bash\ndocker compose up -d\ndocker compose logs -f certmate\n```\n\nCertMate listens on `127.0.0.1:8000`. For remote access put a reverse proxy in front and set `BEHIND_PROXY=true` in `.env`, only when a proxy really is there.\n\n**3. First certificate:** open `http://localhost:8000`, create the administrator (the first-run screen asks once for the API token), add your DNS provider in Settings, then create a certificate.\n\n**Other ways:** on a Linux server with systemd and apt or dnf, `curl -fsSL https://raw.githubusercontent.com/fabriziosalmi/certmate/main/deploy/install.sh | sudo sh` installs it with its own Python 3.12 and starts the service. On Kubernetes use the Helm chart `oci://ghcr.io/fabriziosalmi/charts/certmate`, with one replica by design; create its Secret first.\n\nRepository: [fabriziosalmi/certmate](https://github.com/fabriziosalmi/certmate)."
+    },
+    "repo-caddy-waf-installazione-xcaddy-docker": {
+      "slug": "install-caddy-waf-xcaddy-docker",
+      "question": "How do you install caddy-waf with xcaddy, Docker or add-package?",
+      "keywords": [
+        "install caddy-waf",
+        "build caddy-waf",
+        "caddy-waf xcaddy",
+        "caddy-waf docker",
+        "caddy-waf docker image",
+        "caddy add-package waf",
+        "caddy-waf requirements",
+        "caddy-waf go version",
+        "caddy-waf setup",
+        "minimal caddyfile waf"
+      ],
+      "answer": "**Requirements for a build:** Go 1.26.0 or newer, Caddy v2.11.x or newer, and `xcaddy`.\n\n**Build with xcaddy (recommended):**\n\n```bash\ngo install github.com/caddyserver/xcaddy/cmd/xcaddy@latest\nxcaddy build --with github.com/fabriziosalmi/caddy-waf\n./caddy list-modules | grep waf   # expect: http.handlers.waf\n```\n\n**Docker** (linux/amd64 and linux/arm64; tags have no `v` prefix, pin an exact version in anything you deploy):\n\n```bash\ndocker pull ghcr.io/fabriziosalmi/caddy-waf:0.4.19\ndocker run --rm -p 8080:8080 ghcr.io/fabriziosalmi/caddy-waf:0.4.19\n```\n\n**Without a Go toolchain**, on an existing Caddy v2.7+ binary:\n\n```bash\ncaddy add-package github.com/fabriziosalmi/caddy-waf\n```\n\n`add-package` relies on Caddy's shared build server: use `xcaddy` or Docker for anything you deploy or automate. From v0.4.18 the releases also attach a prebuilt Caddy binary with the module compiled in, with `SHA256SUMS` and a build provenance attestation.\n\n`xcaddy` is installed in `$(go env GOPATH)/bin`, and neither build gives you `rules.json`, the blacklists or a Caddyfile: take them from the repository. The Docker image starts a demo site until you mount your own configuration.\n\n**Minimal site:** put the `waf` directive first inside a `route` block and point it at `rule_file`, `ip_blacklist_file` and `dns_blacklist_file`.\n\nRepository: [fabriziosalmi/caddy-waf](https://github.com/fabriziosalmi/caddy-waf)."
+    },
+    "repo-patterns-deploy-rapido": {
+      "slug": "install-patterns-waf-rules-nginx",
+      "question": "How do you install the Patterns WAF rules on Nginx, and where are the other servers?",
+      "keywords": [
+        "install patterns",
+        "patterns waf rules",
+        "patterns nginx",
+        "patterns haproxy",
+        "patterns traefik",
+        "patterns apache",
+        "patterns install",
+        "patterns update rules",
+        "patterns build from source",
+        "owasp crs rules nginx",
+        "download waf rules nginx"
+      ],
+      "answer": "**Download a pre-built release** and pick the archive for your stack (`nginx_waf.zip`, `apache_waf.zip`, `traefik_waf.zip`, `haproxy_waf.zip`, `envoy_waf.zip`):\n\n```bash\ncurl -LO https://github.com/fabriziosalmi/patterns/releases/latest/download/nginx_waf.zip\nunzip nginx_waf.zip -d /etc/nginx/waf_patterns/nginx\n```\n\nReleases are dated, signed and never replaced: verify one before you deploy it, or pin to it with `releases/download/<tag>/`.\n\n**Nginx:** include the maps and the bot list in `http`, the rules in each `server`:\n\n```nginx\nhttp {\n    include /etc/nginx/waf_patterns/nginx/waf_maps.conf;\n    include /etc/nginx/waf_patterns/nginx/bots.conf;\n}\nserver {\n    include /etc/nginx/waf_patterns/nginx/waf_rules.conf;\n    if ($bad_bot) { return 403; }\n}\n```\n\nThen `nginx -t` and reload. The bad-bot list also refuses curl, Wget and Python clients on purpose: add your own exceptions. Treat the rules as a first filter, not as a WAF.\n\nApache needs ModSecurity and Traefik the middleware plugin: the [integration guides](https://fabriziosalmi.github.io/patterns/) cover Apache, Traefik, HAProxy and Envoy.\n\n**Build from source** (Python 3.11+, `pip`, `git`): `owasp2json.py` fetches the latest OWASP CRS, then the build compiles it for every target or for one.\n\n```bash\ngit clone https://github.com/fabriziosalmi/patterns.git && cd patterns\npip install -r requirements.txt\npython owasp2json.py\npython3 -m patterns build --target nginx\npython badbots.py\n```\n\nGenerated files land in `waf_patterns/<platform>/`.\n\nRepository: [fabriziosalmi/patterns](https://github.com/fabriziosalmi/patterns), guides at [fabriziosalmi.github.io/patterns](https://fabriziosalmi.github.io/patterns/)."
+    },
+    "guida-lxc-autoscale": {
+      "slug": "install-lxc-autoscale-proxmox",
+      "question": "How do you install LXC AutoScale on a Proxmox host and check that it runs?",
+      "keywords": [
+        "install lxc autoscale",
+        "lxc autoscale install",
+        "lxc autoscale config",
+        "lxc autoscale yaml",
+        "lxc autoscale requirements",
+        "lxc autoscale uninstall",
+        "lxc autoscale remote",
+        "lxc autoscale service",
+        "lxc autoscale not working",
+        "autoscale lxc containers"
+      ],
+      "answer": "**Prerequisites:** Proxmox VE 8.x or 9.x, Python 3.10 or newer (the daemon does not start on 3.9), root access to the host and LXC containers already created.\n\n**Install and check the service:**\n\n```bash\ncurl -sSL https://raw.githubusercontent.com/fabriziosalmi/proxmox-lxc-autoscale/main/install.sh | bash\nsystemctl status lxc_autoscale.service\n```\n\nRunning it again replaces the YAML file, keeping a copy named `_backup_<timestamp>`.\n\n**Configure** `/etc/lxc_autoscale/lxc_autoscale.yaml`. The service starts right after the installation with a sample configuration, and every running container not in `ignore_lxc` can be resized: stop the service, fill that list, then start it again. The default polling interval is 300 seconds (`poll_interval`).\n\n**Remote host:** set `use_remote_proxmox: true`, `proxmox_host` and SSH credentials; the host key must already be known. There is no REST API backend: `backend: api` is refused at startup.\n\n**Before production:** the daemon rewrites the configuration of running containers as root and there is no rollback. Test elsewhere, and use `ignore_lxc` to limit it to containers you accept to have resized.\n\n**Remove it** (the configuration is kept in `/var/backups/lxc_autoscale/`):\n\n```bash\ncurl -sSL https://raw.githubusercontent.com/fabriziosalmi/proxmox-lxc-autoscale/main/uninstall.sh | bash\n```\n\nRepository: [fabriziosalmi/proxmox-lxc-autoscale](https://github.com/fabriziosalmi/proxmox-lxc-autoscale)."
+    },
+    "guida-proxxx": {
+      "slug": "install-proxxx-proxmox-cli",
+      "question": "How do you install proxxx and connect it to Proxmox VE for the first time?",
+      "keywords": [
+        "install proxxx",
+        "proxxx install",
+        "proxxx setup",
+        "proxxx first run",
+        "proxxx config",
+        "proxxx init",
+        "proxxx token",
+        "proxxx deb",
+        "proxxx homebrew",
+        "proxxx connect",
+        "proxxx requirements",
+        "proxxx upgrade"
+      ],
+      "answer": "**Install** on macOS (Apple Silicon) or Linux:\n\n```bash\nbrew install fabriziosalmi/proxxx/proxxx\n```\n\nOn a Proxmox VE node (Debian) use the `.deb` attached to each release for amd64 and arm64: it has no runtime dependencies. The commands need `gh` (signed in) and `sudo`; without `gh`, download the file from the releases page.\n\n```bash\nVERSION=$(gh release view --repo fabriziosalmi/proxxx --json tagName -q .tagName | sed 's/^v//')\ngh release download v${VERSION} --repo fabriziosalmi/proxxx --pattern \"proxxx_${VERSION}-1_amd64.deb\"\nsudo apt install ./proxxx_${VERSION}-1_amd64.deb\n```\n\n**Connect it:** the wizard asks for URL, TLS, token and optional SSH and Telegram, and checks them live; an SSH or Telegram failure is only a warning.\n\n```bash\nproxxx init --interactive\nproxxx ls nodes   # the connection works\nproxxx            # the TUI; ? shows the keymap\n```\n\n**Token over root SSH:** `proxxx token bootstrap --yes` creates the API token, stores the secret without printing it and prints the lines to add to `config.toml`. It needs `url`, `user`, `token_id` and `[ssh]` in `config.toml`, and the role is `PVEAuditor` unless you pass `--role PVEAdmin`.\n\n**Without Homebrew:** tarballs for macOS Apple Silicon, Linux x86_64 and Linux aarch64 (the Linux ones static) are attached to each release with a checksum and a sigstore bundle. Verify them before production use.\n\nRepository: [fabriziosalmi/proxxx](https://github.com/fabriziosalmi/proxxx)."
     }
   }
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/guida-usare-proxxx/index.html | fp:b0803a8370a2134b -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/guida-usare-proxxx/index.html | fp:1c69dcb817b653f5 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -9,11 +9,14 @@
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<meta name="fab-index-v" content="0dc5a8f6">
+<meta name="fab-index-v" content="621ab479">
 <title>Come si usa proxxx: installazione e primi comandi | FabGPT-FAQ</title>
 <meta name="description" content="Partire con proxxx richiede minuti, non pomeriggi: installa: Homebrew (brew install fabriziosalmi/proxxx/proxxx) su macOS e Linux, o i binari statici…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/guida-usare-proxxx/">
+<link rel="alternate" hreflang="it" href="https://chat.fabriziosalmi.com/q/guida-usare-proxxx/">
+<link rel="alternate" hreflang="en" href="https://chat.fabriziosalmi.com/en/q/install-proxxx-proxmox-cli/">
+<link rel="alternate" hreflang="x-default" href="https://chat.fabriziosalmi.com/q/guida-usare-proxxx/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Come si usa proxxx: installazione e primi comandi">
 <meta property="og:description" content="Partire con proxxx richiede minuti, non pomeriggi: installa: Homebrew (brew install fabriziosalmi/proxxx/proxxx) su macOS e Linux, o i binari statici…">
@@ -60,7 +63,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='5' width='16' height='4' rx='1'/><rect x='4' y='11' width='16' height='4' rx='1'/><path d='M8 7h.01M8 13h.01'/></svg> <span>Proxmox e self-hosting</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge" title="Link, pacchetti e comandi dei progetti citati"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Riferimenti controllati il 2026-11-30</span>
+      <span class="page-meta-badge" title="Link, pacchetti e comandi dei progetti citati"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Riferimenti controllati il 2026-12-01</span>
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Partire con <a href="https://github.com/fabriziosalmi/proxxx" target="_blank" rel="noopener">proxxx</a> richiede minuti, non pomeriggi:</p><ul><li><strong>installa</strong>: Homebrew (<code>brew install fabriziosalmi/proxxx/proxxx</code>) su macOS e Linux, o i <strong>binari statici</strong> dalle release: musl, senza dipendenze, girano da Alpine a RHEL fino al Raspberry. Nessun agente da mettere sul cluster: parla REST con PVE/PBS e SSH per il resto</li><li><strong>collega</strong>: il wizard iniziale chiede endpoint e token API (<a href="../principio-del-minimo-privilegio/">permessi minimi</a>, non root); con più cluster, i <strong>profili</strong> (<code>--profile lab</code>, <code>--profile prod</code>) tengono le identità separate</li><li><strong>primi comandi</strong>: <code>proxxx describe</code> stampa l&#x27;intero cluster in una schermata: nodi, guest, storage, ed è già metà del valore; la <strong>TUI</strong> per l&#x27;uso interattivo, <code>--format json</code> quando <a href="../cos-e-gitops/">lo script sei tu</a>: output deterministico ed exit code tipizzati fatti per le pipeline</li><li><strong>quando fa sul serio</strong>: il <strong>risk gate</strong> pre-flight classifica le operazioni pericolose e il <a href="../come-si-limita-un-agente-ai/">gate HITL via Telegram</a> chiede conferma umana prima di toccare la produzione; ogni azione finisce nell&#x27;<strong>audit log</strong> con catena HMAC (<code>proxxx audit verify</code> per dimostrarne l&#x27;integrità)</li><li>bonus AI: il <strong>server MCP</strong> integrato (25 tool a registro fisso) collega <a href="../cos-e-mcp-model-context-protocol/">Claude o Cursor al cluster</a> con gli stessi guardrail</li></ul><p><a href="https://fabriziosalmi.github.io/proxxx/" target="_blank" rel="noopener">Documentazione completa</a>, quickstart homelab incluso.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span></span><span class="code-lang">BASH</span></span><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-bash has-lines"><span class="cl">brew install fabriziosalmi/proxxx/proxxx</span>
@@ -115,4 +118,4 @@
 <script src="../../palette.js?v=ff7b58c8" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/guida-usare-proxxx/index.html | fp:b0803a8370a2134b | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/guida-usare-proxxx/index.html | fp:1c69dcb817b653f5 | https://chat.fabriziosalmi.com/ -->
