@@ -169,7 +169,7 @@ def build_widget_builder(site: str, path_head, close_page) -> list:
     out_dir.mkdir(exist_ok=True)
     title = "Embed Widget Builder (Shadow DOM)"
     desc = (
-        "Integra una FAQ deterministica senza testo generato in qualsiasi sito o SaaS "
+        "Integra una FAQ deterministica, che non genera testo mentre leggi, in qualsiasi sito o SaaS "
         "con un singolo tag script isolato in Shadow DOM. Zero dipendenze, open source."
     )
     jsonld = [

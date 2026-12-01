@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:4efa4f45df0df809 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:4cdb41bcf9ed6cff */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1339,7 +1339,7 @@
       activeRunbook = null;
       const plugs = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins().length : 0;
       streamAnswer(
-        'Hi! I am **FabGPT-FAQ**, a deterministic technical engine with no generated text (**{n} curated runbooks** + **' + plugs + ' air-gapped plugins**, 100% local in your browser).\n\n' +
+        'Hi! I am **FabGPT-FAQ**, a deterministic technical engine that generates no text while you read (**{n} curated runbooks** + **' + plugs + ' air-gapped plugins**, 100% local in your browser).\n\n' +
         'Ask a technical question (Proxmox, ZFS, Cloudflare, TLS/PKI, Docker, Linux, Security) or paste a CIDR, cron, PEM cert, `curl -sI` headers, `docker-compose.yml`, systemd `.service`, or JSON directly here:',
         null,
         [
@@ -2211,4 +2211,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:4efa4f45df0df809 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:4cdb41bcf9ed6cff | https://chat.fabriziosalmi.com/ */

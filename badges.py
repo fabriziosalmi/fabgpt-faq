@@ -139,7 +139,16 @@ def main():
     for name in ("index.html", "404.html", "llms.txt", "trasparenza/index.html", "widget/index.html", "q/index.html"):
         if old.search((ROOT / name).read_text(encoding="utf-8")):
             bad.append(f"{name} has the old slogan")
-    ok &= gate("T19 disclosure", bad, 10)
+    # "No generated text", with nothing about when, reads as "no model wrote this".
+    bare = re.compile(r"senza testo generato|nessun testo generato(?! mentre leggi|, zero GPU)|no generated text(?! while you read)", re.I)
+    for name in ("index.html", "palette.js", "app.js", "en/index.html", "widget/index.html", "llms.txt", "trasparenza/index.html"):
+        if bare.search((ROOT / name).read_text(encoding="utf-8")):
+            bad.append(f"{name} says that no text is generated, and not when")
+    motto = "Chiedere è lecito, <em>rispondere è cortesia.</em>"
+    for name in ("index.html", "palette.js"):
+        if motto not in (ROOT / name).read_text(encoding="utf-8"):
+            bad.append(f"{name} does not show the motto")
+    ok &= gate("T19 disclosure", bad, 19)
 
     print(f"      {len(deep)} of {len(entries)} answers are in depth, {len(rev)} read again by a person")
     print("BADGES:", "PASS" if ok else "FAIL")

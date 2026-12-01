@@ -649,7 +649,7 @@ try {
     const h1 = document.querySelector('#hero-card h1')?.textContent || '';
     const navs = Array.from(document.querySelectorAll('.topbar-links a')).map(a => a.textContent.trim());
     btn.click(); // restore IT
-    return { wDrift: Math.abs(wBefore - wAfter), enH1: /no generated text/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions') };
+    return { wDrift: Math.abs(wBefore - wAfter), enH1: /answering is courtesy/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions') };
   })()`);
   check(rEn2.wDrift <= 1 && rEn2.enH1 && rEn2.enNav, 'EN-2 Switcher: 0ms chrome translation (H1 + Nav) with 0px width drift', JSON.stringify(rEn2));
 

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:4629f0c5fc2e7843 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:b66f4b7725b13201 */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -99,7 +99,7 @@
   };
   const I18N_HOME = {
     it: {
-      h1: 'Il motore tecnico <em>senza testo generato.</em>',
+      h1: 'Chiedere è lecito, <em>rispondere è cortesia.</em>',
       sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare e infrastruttura.',
       placeholder: 'Cerca tra le risposte curate o incolla CIDR, cron, PEM, JSON, curl -sI…',
       hint: 'Invio invia · Shift+Invio a capo · ↑ modifica ultimo · ⌘K cerca tutto',
@@ -108,7 +108,7 @@
       pve: 'Proxmox LXC'
     },
     en: {
-      h1: 'The technical engine <em>with no generated text.</em>',
+      h1: 'Asking is fair, <em>answering is courtesy.</em>',
       sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare, and infrastructure.',
       placeholder: 'Ask a technical question or paste CIDR, cron, PEM, JSON, curl -sI…',
       hint: 'Enter sends · Shift+Enter newline · ↑ edit last · ⌘K search all',
@@ -249,7 +249,7 @@
     gatePop.innerHTML =
       '<div class="gate-pop-head"><span>13/13 Quality Gate verificati</span><span class="gate-meter" aria-hidden="true">' + '<i></i>'.repeat(13) + '</span></div>' +
       '<ul class="gate-pop-list">' + GATES_LIST.map(g => '<li>' + g + '</li>').join('') + '</ul>' +
-      '<div class="gate-pop-foot"><span>Nessun testo generato · CI attiva</span><a href="' + BASE + 'trasparenza/">Report completo →</a></div>';
+      '<div class="gate-pop-foot"><span>Nessun testo generato mentre leggi · CI attiva</span><a href="' + BASE + 'trasparenza/">Report completo →</a></div>';
     document.body.appendChild(gatePop);
     const pw = gatePop.offsetWidth;
     const left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left));
@@ -585,4 +585,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:4629f0c5fc2e7843 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:b66f4b7725b13201 | https://chat.fabriziosalmi.com/ */
