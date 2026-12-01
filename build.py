@@ -3617,11 +3617,11 @@ def build_en_q(entries, en_map, site, verticals) -> list:
         "name": "FabGPT-FAQ (English)",
         "url": f"{site}/en/",
         "inLanguage": "en",
-        "description": "Deterministic technical assistant by Fabrizio Salmi: curated English runbooks, offline diagnostic tools, and no generated text.",
+        "description": "Deterministic technical assistant by Fabrizio Salmi: curated English runbooks, offline diagnostic tools, and no generated text while you read.",
     }]
     en_home = path_head(
         title="FabGPT-FAQ (English)",
-        description="Deterministic technical assistant by Fabrizio Salmi: curated English runbooks, offline diagnostic tools, and no generated text.",
+        description="Deterministic technical assistant by Fabrizio Salmi: curated English runbooks, offline diagnostic tools, and no generated text while you read.",
         canonical=f"{site}/en/",
         base="../",
         site=site,
@@ -3632,7 +3632,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
     )
     en_home += f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="../?lang=en">FabGPT</a> / <span>English</span></nav>
   <h1>FabGPT-FAQ (English)</h1>
-  <p class="lead">Deterministic technical assistant by Fabrizio Salmi: curated runbooks, offline browser tools, and no generated text. <a href="../">Italian edition →</a></p>
+  <p class="lead">Deterministic technical assistant by Fabrizio Salmi: curated runbooks, offline browser tools, and no generated text while you read. <a href="../">Italian edition →</a></p>
   <section class="idx-sec">
     <h2>Entry Points</h2>
     <ul>

@@ -116,7 +116,7 @@ def draw_brand_header(draw, site_host: str, badge_text: str, accent=ACCENT):
     f_foot = load_font(22, mono=True)
     draw.line([72, H - 96, W - 72, H - 96], fill=BORDER, width=1)
     draw.text((72, H - 64), site_host, fill=MUTED, font=f_foot, anchor="lm")
-    draw.text((W - 72, H - 64), "Risposte curate · Nessun testo generato", fill=ACCENT_SOFT, font=f_foot, anchor="rm")
+    draw.text((W - 72, H - 64), "Risposte già scritte, niente generato mentre leggi", fill=ACCENT_SOFT, font=f_foot, anchor="rm")
 
 
 def make_default_card(n_entries: int, site_host: str, out_path: Path):
@@ -125,8 +125,8 @@ def make_default_card(n_entries: int, site_host: str, out_path: Path):
     f_h1 = load_font(62, bold=True)
     f_sub = load_font(30)
     f_pill = load_font(22, mono=True)
-    draw.text((72, 185), "Il motore di risposte tecniche", fill=INK, font=f_h1)
-    draw.text((72, 260), "senza testo generato.", fill=ACCENT_SOFT, font=f_h1)
+    draw.text((72, 185), "Chiedere è lecito,", fill=INK, font=f_h1)
+    draw.text((72, 260), "rispondere è cortesia.", fill=ACCENT_SOFT, font=f_h1)
     draw.text(
         (72, 355),
         "Cybersecurity, AI & LLM, Proxmox, Cloudflare e infrastruttura.",
@@ -158,7 +158,7 @@ def make_vertical_card(vid: str, label: str, count: int, site_host: str, out_pat
         y += 78
     draw.text(
         (72, y + 18),
-        "Runbook curati, comandi pronti e nessun testo generato.",
+        "Risposte già scritte e comandi pronti.",
         fill=MUTED,
         font=f_sub,
     )
