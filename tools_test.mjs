@@ -600,5 +600,7 @@ ok(T.resolveInstall('installa ffmpeg')?.name === 'FFmpeg', 'install: resolveInst
 const instLmget = T.detect('installa lmget');
 ok(instLmget && instLmget.kind === 'install_recipe' && /uv tool install lmget/.test(instLmget.answer), 'install: lmget uv tool install');
 
+const stated = Number((readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/<!--n:unit-->([\d,]+)/) || [])[1]?.replace(/,/g, ''));
+if (stated !== pass + fail) { fail++; console.log(`  README.md states ${stated} unit tests, ${pass + fail - 1} ran`); }
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

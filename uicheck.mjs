@@ -453,6 +453,18 @@ try {
   };
   check(drift.brand <= 1 && drift.nav <= 1 && drift.cmdk <= 1 && drift.skin <= 1, 'Topbar 3-col grid: 0px horizontal drift between / and /q/', JSON.stringify({ tbHome, tbPage, drift }));
 
+  // Question index by topic: same width as /q/, live filter works, no horizontal overflow
+  await go('/q/argomenti/security/', 'paper', 390);
+  const topic = await ev(`(() => {
+    const i = document.getElementById('q-filter');
+    const vis = () => [...document.querySelectorAll('#q-list li')].filter(x => x.offsetParent !== null).length;
+    const all = vis(); i.value = 'waf'; i.dispatchEvent(new Event('input', { bubbles: true }));
+    return { all, waf: vis(), overflow: document.documentElement.scrollWidth - innerWidth,
+      h1: document.querySelector('h1').textContent, back: document.querySelector('.crumbs a').getAttribute('href') };
+  })()`);
+  check(topic && topic.all > 100 && topic.waf > 0 && topic.waf < topic.all, 'Topic index: lists its entries and the filter narrows them', JSON.stringify(topic));
+  check(topic && topic.overflow <= 1 && topic.back === '../../' && /Domande su/.test(topic.h1), 'Topic index: titled, linked back, no horizontal overflow', JSON.stringify(topic));
+
   // Interactive regression test 16: First user bubble never clipped by topbar or ctxcrumb on 1-turn chat
   await go('/?q=subnetting-cidr', 'paper', 1280);
   const rClip = await ev(`(async () => {
@@ -1237,5 +1249,7 @@ try {
   try { rmSync(profile, { recursive: true, force: true }); } catch (_) {}
 }
 
+const stated = Number((readFileSync(join(ROOT, 'README.md'), 'utf8').match(/<!--n:ui-->([\d,]+)/) || [])[1]?.replace(/,/g, ''));
+if (stated !== pass + fail) { console.log(`  README.md states ${stated} UI checks, ${pass + fail} ran`); fail++; }
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  UI CDP audit: ${pass}/${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);
