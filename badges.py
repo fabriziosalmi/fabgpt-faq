@@ -140,7 +140,8 @@ def main():
         if old.search((ROOT / name).read_text(encoding="utf-8")):
             bad.append(f"{name} has the old slogan")
     # "No generated text", with nothing about when, reads as "no model wrote this".
-    bare = re.compile(r"senza testo generato|nessun testo generato(?! mentre leggi|, zero GPU)|no generated text(?! while you read)", re.I)
+    bare = re.compile(r"senza testo generato|nessun testo generato(?! mentre leggi)|non genera(?:no)? (?:nessun )?testo(?! mentre leggi)"
+                      r"|no generated text(?! while you read)|generates? no text(?! while you read)", re.I)
     for name in ("index.html", "palette.js", "app.js", "en/index.html", "widget/index.html", "llms.txt", "trasparenza/index.html"):
         if bare.search((ROOT / name).read_text(encoding="utf-8")):
             bad.append(f"{name} says that no text is generated, and not when")
