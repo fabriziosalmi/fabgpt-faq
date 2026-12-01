@@ -13310,7 +13310,7 @@ Il DVS (Digital Vinyl System) permette di controllare musica digitale con veri g
 
 Catena tipica: giradischi → interfaccia audio multicanale → software DVS (Serato, Traktor, Mixxx per l'open source). La latenza va tenuta a bada, ma il feeling è quello vero.
 
-Chicca dal portfolio: mixi-cut genera il segnale timecode da incidere: per chi si taglia i control vinyl in proprio al tornio (protocollo MIXI-CUT, open source), da usare poi con MIXI o qualsiasi DVS.
+Chicca dal portfolio: mixi-cut genera il segnale timecode da incidere: per chi si taglia i control vinyl in proprio al tornio (protocollo MIXI-CUT, open source), da usare poi con MIXI o con un software che integra uno dei suoi decoder. Serato, Traktor e rekordbox non lo leggono.
 
 ## Navidrome, Komga o Lychee oltre Plex e Jellyfin?
 https://chat.fabriziosalmi.com/q/musica-libri-foto-navidrome-komga/
@@ -13504,11 +13504,10 @@ open-bpm (puro Rust, MIT, libreria dipendente solo da rustfft, binario CLI ~2,4 
 ## Come funziona il protocollo DVS open-source MIXI-CUT (3 kHz quadratura, Barker-13, CRC-16/RS) e i suoi 4 decoder?
 https://chat.fabriziosalmi.com/q/mixi-cut-timecode-dvs-3khz-quadratura-decoder/
 
-MIXI-CUT (v0.3, MIT) è un protocollo DVS open-source per generare, verificare e decodificare file WAV timecode da incidere su vinile (lathe cut, ~8 EUR contro ~35-40 EUR dei vinili proprietari). Usa una portante 3.0 kHz in quadratura stereo (L = sin, R = cos, risoluzione scratch ~0.33 ms), sync Barker-13 (<500 ms), CRC-16 + Reed-Solomon, sottoportante di velocità a 500 Hz, pre-enfasi RIAA opzionale e modalità locked-groove.
+MIXI-CUT (v0.3, MIT) è un protocollo DVS open-source per generare, verificare e decodificare file WAV timecode da incidere su vinile (lathe cut, ~8 EUR contro ~35-40 EUR dei vinili proprietari). Usa una portante 3.0 kHz in quadratura stereo (L = sin, R = cos, risoluzione scratch ~0.33 ms), sync Barker-13, CRC-16 + Reed-Solomon, sottoportante di velocità a 500 Hz, pre-enfasi RIAA opzionale e modalità locked-groove.
 
 ```bash
-git clone https://github.com/fabriziosalmi/mixi-cut.git && cd mixi-cut
-pip install -e ".[all]"
+pip install mixi-cut
 mixi-cut generate --preset dj-12inch --output side_a.wav
 mixi-cut verify side_a.wav --strict && mixi-cut decode side_a.wav
 ```
