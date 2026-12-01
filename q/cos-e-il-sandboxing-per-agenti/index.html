@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-il-sandboxing-per-agenti/index.html | fp:b8f4e3b5d788035e -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-il-sandboxing-per-agenti/index.html | fp:91db27c1d29bd180 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Cos&#x27;è il sandboxing per agenti AI?">
 <meta name="twitter:description" content="Un [agente](q/cos-e-un-agente-ai/) che esegue codice e comandi è, tecnicamente, esecuzione di codice non fidato; perché tra [prompt…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-ai.png">
-<link rel="stylesheet" href="../../style.css?v=e94d6006">
+<link rel="stylesheet" href="../../style.css?v=0f3d8a90">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2'/></svg> <span>AI e LLM</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge" title="Link, pacchetti e comandi dei progetti citati"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Riferimenti controllati il 2026-12-01</span>
+      
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Un <a href="../cos-e-un-agente-ai/">agente</a> che esegue codice e comandi è, tecnicamente, <strong>esecuzione di codice non fidato</strong>; perché tra <a href="../cos-e-la-prompt-injection/">prompt injection</a> e <a href="../allucinazioni-llm-dipendenze-inventate/">allucinazioni</a>, non controlli davvero cosa deciderà di fare. Il <strong>sandboxing</strong> applica la risposta classica: un recinto dove anche l&#x27;azione sbagliata non fa danni.</p><p>Gli strati pratici:</p><ul><li><strong>filesystem</strong>: l&#x27;agente lavora in una directory dedicata o in un container; mai con il tuo home a portata di <code>rm</code></li><li><strong>rete</strong>: <a href="../secure-web-gateway-self-hosted/">egress</a> chiuso o su allowlist: un agente iniettato che non può chiamare fuori non può esfiltrare</li><li><strong>credenziali</strong>: <a href="../principio-del-minimo-privilegio/">minime e a scadenza</a>, mai i segreti veri nel suo ambiente (<a href="https://github.com/fabriziosalmi/aidlp" target="_blank" rel="noopener">aidlp</a> sorveglia cosa finisce nei prompt)</li><li><strong>risorse e tempo</strong>: limiti che spengono il loop impazzito</li></ul><p>Le versioni robuste usano container o microVM usa-e-getta per sessione; per il codice del progetto, un worktree isolato che si può buttare. Poi, sopra il recinto, <a href="../come-si-limita-un-agente-ai/">i permessi sulle azioni</a>: il sandbox limita i danni, i permessi le intenzioni.</p></div>
@@ -87,6 +87,7 @@
       <a class="ask qa-cta" href="../../?q=sandboxing-agenti"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Apri in chat</span></a>
     </div>
     <aside class="sol-box"><span class="sol-kicker">La soluzione pronta</span><strong>aidlp</strong><p>Cos&#x27;è aidlp e come funziona il Data Loss Prevention per LLM?</p><div class="sol-links"><a href="../cos-e-aidlp-data-loss-prevention-llm/">La scheda completa →</a><a href="https://github.com/fabriziosalmi/aidlp" target="_blank" rel="noopener">GitHub ↗</a></div></aside>
+    <p class="page-refs">Link e comandi citati controllati il 2026-12-01.</p>
     <nav class="page-nav" aria-label="Navigazione tra domande"><a class="page-nav-card prev" href="../memoria-a-breve-e-lungo-termine-negli-agenti/"><span class="nav-dir">← Precedente</span><span class="nav-title">Memoria a breve e lungo termine negli agenti AI</span></a><a class="page-nav-card next" href="../come-si-limita-un-agente-ai/"><span class="nav-dir">Successiva →</span><span class="nav-title">Come si limita cosa può fare un agente AI (permessi e HITL)?</span></a></nav>
     <section class="ask-box">
       <div class="ask-box-header">
@@ -107,10 +108,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Privacy e trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte già scritte, nessun testo generato mentre leggi</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Privacy e trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
 <script src="../../palette.js?v=ff7b58c8" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cos-e-il-sandboxing-per-agenti/index.html | fp:b8f4e3b5d788035e | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cos-e-il-sandboxing-per-agenti/index.html | fp:91db27c1d29bd180 | https://chat.fabriziosalmi.com/ -->

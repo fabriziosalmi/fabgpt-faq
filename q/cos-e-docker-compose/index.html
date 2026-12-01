@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-docker-compose/index.html | fp:8023ad63c12ef303 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cos-e-docker-compose/index.html | fp:10ec82cc9548d2d6 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -31,7 +31,7 @@
 <meta name="twitter:title" content="Cos&#x27;è Docker Compose?">
 <meta name="twitter:description" content="Docker Compose descrive un&#x27;applicazione multi-container in un file YAML: i servizi (app, database, proxy), le loro immagini, porte, volumi e reti; e…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
-<link rel="stylesheet" href="../../style.css?v=e94d6006">
+<link rel="stylesheet" href="../../style.css?v=0f3d8a90">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -63,7 +63,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M14 6a3 3 0 00-4 4l-6 6 2 2 6-6a3 3 0 004-4l-2 2-2-.5L11.5 8z'/></svg> <span>Strumenti e app</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      <span class="page-meta-badge" title="Link, pacchetti e comandi dei progetti citati"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><polyline points="20 6 9 17 4 12"/></svg> Riferimenti controllati il 2026-12-01</span>
+      <span class="page-meta-badge" data-class="deep" title="Ricca, non per questo esatta: vedi Trasparenza">Approfondita</span>
     </div>
     <a class="tool-pill-soft" href="../../tools/linter-docker-compose/"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <span>Controlla la sicurezza del tuo docker-compose.yml</span></a>
     <div class="answer" id="page-answer" itemprop="articleBody"><p><strong>Docker Compose</strong> descrive un&#x27;applicazione multi-container in <strong>un file YAML</strong>: i servizi (app, database, proxy), le loro immagini, porte, volumi e reti; e <code>docker compose up -d</code> tira su tutto, nell&#x27;ordine giusto. È il formato in cui il mondo self-hosted <strong>distribuisce il software</strong>: metà dei progetti seri si installa incollando un compose (<a href="https://github.com/fabriziosalmi/naso" target="_blank" rel="noopener">NASO</a>, <a href="https://github.com/fabriziosalmi/secure-proxy-manager" target="_blank" rel="noopener">secure-proxy-manager</a>, <a href="https://github.com/fabriziosalmi/pdf-ocr" target="_blank" rel="noopener">pdf-ocr</a> inclusi).</p><p>Le pratiche che distinguono lo stack sano:</p><ul><li><strong>volumi nominati</strong> per i dati (i container sono usa-e-getta, <a href="../backup-3-2-1/">i dati no</a>), reti separate per isolare ciò che non deve parlarsi</li><li>versioni <strong>pinnate</strong> delle immagini (<code>:1.2.3</code>, mai <code>:latest</code> in produzione: <a href="../cos-e-la-supply-chain-security/">supply chain</a> docet), segreti via env file <a href="../come-gestire-i-secrets/">fuori da git</a></li><li><code>docker compose logs -f servizio</code> e <code>docker compose pull &amp;&amp; up -d</code> per aggiornare: il ciclo di vita completo in tre comandi</li></ul><p>Nel mondo <a href="../cos-e-proxmox-ve/">Proxmox</a>, il pattern classico: una VM o <a href="../differenza-container-lxc-e-vm/">un LXC</a> &quot;docker host&quot; con gli stack compose dentro: <a href="https://github.com/fabriziosalmi/lws" target="_blank" rel="noopener">gestibile anche via lws</a>, che parla Proxmox e Docker con la stessa sintassi.</p></div>
@@ -90,6 +90,7 @@
       <a class="ask qa-cta" href="../../?q=docker-compose"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Apri in chat</span></a>
     </div>
     <aside class="sol-box"><span class="sol-kicker">La soluzione pronta</span><strong>naso</strong><p>Come si scopre se i propri dati sono finiti in un data breach?</p><div class="sol-links"><a href="../scoprire-dati-in-un-data-breach/">La scheda completa →</a><a href="https://github.com/fabriziosalmi/naso" target="_blank" rel="noopener">GitHub ↗</a></div></aside>
+    <p class="page-refs">Link e comandi citati controllati il 2026-12-01.</p>
     <nav class="page-nav" aria-label="Navigazione tra domande"><a class="page-nav-card prev" href="../git-i-comandi-che-usi-davvero/"><span class="nav-dir">← Precedente</span><span class="nav-title">Git: i comandi che usi davvero</span></a><a class="page-nav-card next" href="../cron-la-sintassi-spiegata/"><span class="nav-dir">Successiva →</span><span class="nav-title">Cron: la sintassi spiegata (finalmente)</span></a></nav>
     <section class="ask-box">
       <div class="ask-box-header">
@@ -110,10 +111,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Privacy e trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte già scritte, nessun testo generato mentre leggi</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Privacy e trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
 <script src="../../palette.js?v=ff7b58c8" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cos-e-docker-compose/index.html | fp:8023ad63c12ef303 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cos-e-docker-compose/index.html | fp:10ec82cc9548d2d6 | https://chat.fabriziosalmi.com/ -->

@@ -345,7 +345,7 @@ Sitemap: {site}/sitemap.xml
     # 5. Generate llms.txt & llms-full.txt (Answer Engine Optimization)
     llms_txt = [
         f"# {bot_name}",
-        f"> {cfg.get('description', 'Domande e risposte curate, nessun testo generato.')}",
+        f"> {cfg.get('description', 'Domande e risposte già scritte, nessun testo generato mentre leggi.')}",
         f"> Live: {site}",
         "",
         "## Domande frequenti",

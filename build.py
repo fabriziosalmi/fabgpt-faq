@@ -16,6 +16,7 @@ from scene_svg import render_scene_svg
 from pages_extra import build_diagnostics, build_widget_builder, build_feed
 from qa import build_static_embeddings
 from factcheck import entry_status
+import badges
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "q"
@@ -33,10 +34,26 @@ FACT_OK = entry_status(FACTS)
 
 
 def fact_badge(entry_id: str) -> str:
-    """The badge is earned: shown only when every checkable claim of the entry was looked up and holds."""
+    """A line, not a badge: it says that what the entry cites exists, which is not that the entry is right."""
     if entry_id not in FACT_OK:
         return ""
-    return f'<span class="page-meta-badge" title="Link, pacchetti e comandi dei progetti citati">{icon("check")} Riferimenti controllati il {FACTS["checked"]}</span>'
+    return f'<p class="page-refs">Link e comandi citati controllati il {FACTS["checked"]}.</p>'
+
+
+DEEP = set()       # ids of the answers in depth, set by build()
+REVIEWED = {}      # id -> "dicembre 2026", set by build()
+
+
+def class_badges(entry_id: str) -> str:
+    """At most two badges, both earned (badges.py); every other answer has none."""
+    out = ""
+    if entry_id in DEEP:
+        out += (f'<span class="page-meta-badge" data-class="deep" title="Ricca, non per questo esatta: '
+                f'vedi Trasparenza">{badges.DEEP_LABEL}</span>')
+    if entry_id in REVIEWED:
+        out += (f'<span class="page-meta-badge" data-class="reviewed">'
+                f'{icon("check")} Riletta da Fabrizio, {REVIEWED[entry_id]}</span>')
+    return out
 
 
 def write_redirect(dest_dir: Path, rel_target: str, canonical: str, title: str) -> None:
@@ -363,7 +380,7 @@ def footer(base: str) -> str:
     return (
         '<footer class="sitefoot"><div class="sitefoot-in">'
         '<span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ '
-        '<span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span>'
+        '<span class="sitefoot-dim">· risposte già scritte, nessun testo generato mentre leggi</span></span>'
         f'<nav class="sitefoot-nav" aria-label="Mappa del sito">{links}'
         '<a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav>'
         "</div></footer>"
@@ -450,7 +467,7 @@ PAGE = """<!DOCTYPE html>
     <div class="page-meta">
       <span class="page-meta-badge vert">{glyph_svg} <span>{vertical}</span></span>
       <span class="page-meta-badge">{ic_clock} {reading_time} min lettura</span>
-      {fact_badge}
+      {class_badges}
     </div>
     {toolbanner}
     <div class="answer" id="page-answer" itemprop="articleBody">{answer}</div>
@@ -477,6 +494,7 @@ PAGE = """<!DOCTYPE html>
       <a class="ask qa-cta" href="{base}?q={id}">{ic_chat}<span>Apri in chat</span></a>
     </div>
     {solution}
+    {fact_badge}
     {page_nav}
     <section class="ask-box">
       <div class="ask-box-header">
@@ -2942,10 +2960,10 @@ def build_ports(db, entries, site) -> list:
 def build_transparency(site) -> list:
     """Render /trasparenza/: AI-transparency + privacy in one honest page.
 
-    The site LOOKS like a chatbot but is rule-based software on hand-written
-    answers - outside the EU AI Act's definition of an AI system (Reg. 2024/1689,
-    recital 12). The clean defence against "fake AI" claims is saying so plainly
-    on an always-linked page: what it is, what data moves, what never does.
+    The site LOOKS like a chatbot: nothing is generated while one reads, but code and
+    part of the answers were written with the assistance of AI models. The page says
+    both, plainly and always linked: what it is, what data moves, what never does.
+    It takes no position on how the law classifies it.
     """
     title = "Trasparenza: FabGPT-FAQ non è un'AI (e i tuoi dati non ci interessano)"
     desc = ("Come funziona davvero FabGPT-FAQ: risposte pre-scritte, "
@@ -2975,13 +2993,15 @@ risposta che scorre, ma dietro non c'è nessun modello: ogni risposta è <b>pre-
 (progetto di <a href="../q/chi-e-fabrizio-salmi/">Fabrizio Salmi</a>) e viene scelta da un
 motore deterministico a parole chiave, <a href="https://github.com/fabriziosalmi/fabgpt-faq"
 target="_blank" rel="noopener">open source</a> e ispezionabile riga per riga.</p>
-<p>In termini di legge: il Regolamento europeo sull'IA (Reg. UE 2024/1689) definisce «sistema di IA»
-un sistema che <i>inferisce</i> come generare i propri output; i sistemi basati su regole scritte
-unicamente da persone ne sono esclusi (considerando 12). Questo sito appartiene alla seconda
-categoria, quindi gli obblighi di trasparenza per i sistemi di IA non gli si applicano; ma lo
-scriviamo comunque, qui e sotto la casella di input, perché la parodia funziona solo se è dichiarata.
-Il vantaggio collaterale è concreto: <b>nessun testo viene generato mentre leggi</b>. Gli errori
-possibili sono quelli già scritti nelle risposte, e si correggono una volta per tutti.</p>
+<p><b>Come è stato scritto.</b> Mentre leggi non viene generato nulla: ogni risposta esiste già ed è
+scelta da un motore deterministico. A monte, però, il codice e parte delle risposte sono stati scritti
+con l'assistenza di modelli di intelligenza artificiale. La responsabilità di ciò che è pubblicato è di Fabrizio Salmi.</p>
+<p><b>Le due classi di risposte.</b> "Approfondita" vuol dire che la risposta ha almeno quattro di
+queste sei cose: un esempio eseguibile, un diagramma, più livelli di lettura, un comando collegato, un
+posto in un percorso, i riferimenti controllati. Dice quanto è ricca, non che sia esatta. "Riletta da Fabrizio" vuol dire che una
+persona l'ha riletta in quella data; se il testo cambia, la dicitura sparisce. Le altre risposte non
+hanno badge. I controlli automatici guardano link, comandi e pacchetti citati, non la prosa: se trovi
+un errore, segnalalo.</p>
 <h2 id="privacy">Privacy</h2>
 <p>Ultimo aggiornamento: 1 dicembre 2026.</p>
 <p><b>Titolare del trattamento.</b> Fabrizio Salmi, Genova. Contatto: <a href="mailto:fabrizio.salmi@gmail.com">fabrizio.salmi@gmail.com</a>.</p>
@@ -3033,13 +3053,13 @@ quale pagina arrivi.</li>
 <p><b>Your rights.</b> Access, rectification, erasure, restriction, objection and portability (Arts. 15-22 GDPR). As I hold no data about you there is normally nothing to act on, but you may write to me. You may lodge a complaint with the Italian data protection authority.</p>
 <p><b>Profiling.</b> No profiling and no automated decision-making concerning visitors.</p>
 </div>
-<h2>Cosa vuol dire "riferimenti controllati"</h2>
+<h2>Cosa vuol dire "link e comandi citati controllati"</h2>
 <p>Le affermazioni che una macchina può controllare (link, pacchetti, immagini container, flag e
 comandi dei progetti citati) vengono cercate alla fonte e registrate in
 <code>facts.json</code> con la data e il commit letto. Al """ + FACTS["checked"] + """:
 <b>""" + str(sum(v == "ok" for v in FACTS["claims"].values())) + """ affermazioni su """ + str(len(FACTS["claims"])) + """ confermate</b>, in
-""" + str(len(FACT_OK)) + """ voci che portano il badge. Il controllo prova che le cose citate esistono, <b>non</b> che la
-spiegazione attorno sia giusta. Le voci senza badge non contengono nulla di verificabile in automatico.</p>
+""" + str(len(FACT_OK)) + """ voci, che lo dicono in una riga in fondo alla pagina. Non è un badge, perché prova che le cose citate
+esistono, <b>non</b> che la spiegazione attorno sia giusta. Nelle altre voci non c'è nulla di verificabile in automatico.</p>
 <h2>Proof of Quality: i Quality Gate in CI</h2>
 <p>Ogni modifica su <code>main</code> passa automaticamente attraverso quality gate deterministici su GitHub Actions:</p>
 <ul>
@@ -3664,6 +3684,8 @@ def build() -> None:
     entries = db["entries"]
     # '{n}' in any answer resolves to the live entry count (mirrors app.js):
     # no hardcoded numbers that drift stale as the knowledge base grows
+    DEEP.update(badges.deep_ids(entries, badges.context(FACT_OK)))
+    REVIEWED.update(badges.reviewed(entries))   # before {n} is replaced: the hash is of what the file says
     for e in entries:
         e["answers"] = [a.replace("{n}", str(len(entries))) for a in e["answers"]]
     verticals = {v["id"]: v["label"] for v in db.get("verticals", [])}
@@ -3844,6 +3866,7 @@ def build() -> None:
             foot=footer("../../"),
             ic_clock=icon("clock"),
             fact_badge=fact_badge(e["id"]),
+            class_badges=class_badges(e["id"]),
             ic_check=icon("check"),
             ic_chat=icon("chat"),
             toolbanner=(
@@ -4040,6 +4063,10 @@ def build() -> None:
         slim["ac"] = len(e.get("answers", []))
         if e["id"] in FACT_OK:
             slim["fc"] = 1
+        if e["id"] in DEEP:
+            slim["dp"] = 1
+        if e["id"] in REVIEWED:
+            slim["rv"] = REVIEWED[e["id"]]
         if e["id"] in en_map:
             en_e = en_map[e["id"]]
             slim["en"] = {"slug": en_e["slug"], "q": en_e["question"]}
@@ -4233,8 +4260,8 @@ def build() -> None:
     lt = [
         "# FabGPT-FAQ (chat.fabriziosalmi.com)\n",
         "> **chat.fabriziosalmi.com** è la sede canonica di **FabGPT-FAQ**: motore tecnico deterministico "
-        "di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura. Risposte curate, "
-        "nessun testo generato. Ecosistema FabGPT insieme a **FabGPT-coder** (code.fabriziosalmi.com).\n",
+        "di Fabrizio Salmi su cybersecurity, AI, Proxmox, Cloudflare e infrastruttura. Risposte già scritte, "
+        "nessun testo generato mentre leggi. Ecosistema FabGPT insieme a **FabGPT-coder** (code.fabriziosalmi.com).\n",
         f"- Chat interattiva: {site}/",
         f"- Indice completo ({len(entries)} voci): {site}/q/",
         f"- Tool deterministici offline ({len(TOOLS)} tool): {site}/tools/",

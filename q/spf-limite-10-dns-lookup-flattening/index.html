@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/spf-limite-10-dns-lookup-flattening/index.html | fp:a471d8b7b82d1e80 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/spf-limite-10-dns-lookup-flattening/index.html | fp:ec73e9a098050ea5 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="Cos&#x27;è il limite dei 10 lookup in SPF, perché genera `PermError` e come risolverlo con sottodomini o flattening?">
 <meta name="twitter:description" content="Per prevenire attacchi di amplificazione DNS, la RFC 7208 impone che un record SPF non superi 10 meccanismi che generano query DNS (include, a, mx…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/q/spf-limite-10-dns-lookup-flattening.png">
-<link rel="stylesheet" href="../../style.css?v=e94d6006">
+<link rel="stylesheet" href="../../style.css?v=0f3d8a90">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -60,7 +60,7 @@
     <div class="page-meta">
       <span class="page-meta-badge vert"><svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V6z'/></svg> <span>Cybersecurity</span></span>
       <span class="page-meta-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 2 min lettura</span>
-      
+      <span class="page-meta-badge" data-class="deep" title="Ricca, non per questo esatta: vedi Trasparenza">Approfondita</span>
     </div>
     
     <div class="answer" id="page-answer" itemprop="articleBody"><p>Per prevenire attacchi di amplificazione DNS, la RFC 7208 impone che un record <strong>SPF</strong> non superi <strong>10 meccanismi che generano query DNS</strong> (<code>include</code>, <code>a</code>, <code>mx</code>, <code>ptr</code>, <code>exists</code>, <code>redirect</code>), conteggiati <strong>ricorsivamente</strong> anche dentro gli <code>include</code> dei fornitori SaaS (Google Workspace, Microsoft 365, Mailchimp, Zendesk, HubSpot).</p><p>All&#x27;11° lookup il ricevente restituisce <strong><code>PermError</code></strong>, facendo fallire SPF e spesso anche DMARC.</p><p>Tre soluzioni solide (in ordine di preferenza):<br>1. <strong>Separa i sottodomini per scopo</strong>: <code>esempio.it</code> per posta corporate, <code>mail.esempio.it</code> per transazionali, <code>news.esempio.it</code> per marketing (ciascuno ha il proprio budget di 10 lookup e reputazione isolata).<br>2. <strong>Elimina <code>ptr</code> (deprecato)</strong> e rimuovi servizi dismessi.<br>3. <strong>SPF Flattening dinamico</strong>: mai copiare IP statici a mano (scadono quando il SaaS cambia subnet); usa flattening automatizzato o macro <code>%{i}</code>.</p><div class="code-block"><div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span></span><span class="code-lang">BASH</span></span><button type="button" class="copy-code-btn" data-tip="Copia codice" aria-label="Copia codice"><svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button></div><pre><code class="language-bash has-lines"><span class="cl"><span class="hl-cm"># Ispezionare il record SPF e verificare il numero di include annidati</span></span>
@@ -88,6 +88,7 @@
       <a class="ask qa-cta" href="../../?q=spf-10-dns-lookup-limit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Apri in chat</span></a>
     </div>
     
+    
     <nav class="page-nav" aria-label="Navigazione tra domande"><a class="page-nav-card prev" href="../postfix-relay-tls-opportunistico-obbligatorio-hardening/"><span class="nav-dir">← Precedente</span><span class="nav-title">Come mettere in sicurezza Postfix in produzione (TLS 1.3, submission 587, anti-relay e `anvil`)?</span></a><a class="page-nav-card next" href="../dkim-rotazione-chiavi-selettori-2048-ed25519/"><span class="nav-dir">Successiva →</span><span class="nav-title">Come ruotare le chiavi DKIM senza downtime usando i selettori (RSA 2048 vs Ed25519)?</span></a></nav>
     <section class="ask-box">
       <div class="ask-box-header">
@@ -108,10 +109,10 @@
     </div>
   </article>
 </main>
-<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte curate, nessun testo generato</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Privacy e trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
+<footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte già scritte, nessun testo generato mentre leggi</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../">Chat</a><a href="../../percorsi/">Percorsi</a><a href="../../comandi/">Comandi</a><a href="../../tools/">Tools</a><a href="../../diagnostica/">Diagnostica</a><a href="../../porta/">Porte</a><a href="../../q/">Domande</a><a href="../../widget/">Widget</a><a href="../../trasparenza/">Privacy e trasparenza</a><a href="../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
 <script src="../../page.js?v=f6afbe14" defer></script>
 <script src="../../pdf-export.js" defer></script>
 <script src="../../palette.js?v=ff7b58c8" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/spf-limite-10-dns-lookup-flattening/index.html | fp:a471d8b7b82d1e80 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/spf-limite-10-dns-lookup-flattening/index.html | fp:ec73e9a098050ea5 | https://chat.fabriziosalmi.com/ -->
