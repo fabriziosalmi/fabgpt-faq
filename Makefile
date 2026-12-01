@@ -22,6 +22,7 @@ check-fast:
 	python3 seocheck.py
 	python3 dedupcheck.py
 	python3 factcheck.py
+	python3 badges.py
 	node shipcheck.mjs
 	node blindcheck.mjs
 	node mcp/check.mjs

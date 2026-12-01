@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:b9b614e94fb46f1f */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:4efa4f45df0df809 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1047,7 +1047,7 @@
     if (entry.kind === 'ground') return 'Ground Truth';
     if (entry.slug) {
       const v = ((DB.verticals || []).find(x => x.id === entry.vertical) || {}).label;
-      const label = entry.fc ? 'Runbook · riferimenti controllati' : 'Runbook';
+      const label = ['Runbook', entry.dp && 'approfondita', entry.rv && 'riletta da Fabrizio, ' + entry.rv].filter(Boolean).join(' · ');
       return v ? label + ' · ' + v : label;
     }
     return '';
@@ -2211,4 +2211,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:b9b614e94fb46f1f | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:4efa4f45df0df809 | https://chat.fabriziosalmi.com/ */

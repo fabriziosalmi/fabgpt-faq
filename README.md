@@ -13,7 +13,7 @@ Part of Fabrizio Salmi's **FabGPT** projects (unrelated to the academic semicond
 
 ## Overview
 
-The root page presents a chat-style interface with free-text input, search-as-you-type suggestions and streamed output, backed by a client-side matcher rather than a language model. Every answer is stored in versioned JSON files and no text is generated at runtime. What an answer states that a machine can check (links, packages, images, flags and commands of the author's own projects) is looked up at the source and recorded in `facts.json`; the prose around it is not machine-checked.
+The root page presents a chat-style interface with free-text input, search-as-you-type suggestions and streamed output, backed by a client-side matcher rather than a language model. Every answer is stored in versioned JSON files and no text is generated at runtime. Code and part of the answers were written with the assistance of AI models. What an answer states that a machine can check (links, packages, images, flags and commands of the author's own projects) is looked up at the source and recorded in `facts.json`; the prose around it is not machine-checked.
 
 The same source datasets are compiled by `build.py` into static HTML pages (one URL per question with `FAQPage` JSON-LD, canonical tags, sitemap and `llms.txt` / `llms-full.txt`). There is no backend, no database and no runtime package dependency.
 
@@ -84,6 +84,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | References (T15) | `python3 factcheck.py` | Every checkable claim is recorded in `facts.json` and exists at the source (`--refresh` looks them up again; weekly job) |
 | Blind routing (T16) | `node blindcheck.mjs` | <!--n:blind-->644<!--/n--> held-out questions on the data the browser loads, floors may only be raised (the one exception is recorded in `blind.json`) |
 | Shipped routing (T18) | `node shipcheck.mjs` | <!--n:known-->2,801<!--/n--> known questions on `engine.js` and `faq-index.json`, the files the browser loads |
+| Answer classes (T19) | `python3 badges.py` | A page shows "Approfondita" or "Riletta" only if the answer earned it, checked references are not a badge, and the site says how it was written |
 | MCP server (T17) | `node mcp/check.mjs` | Protocol behaviour, and no answer text when the engine is unsure |
 | Build freshness | `TZ=UTC python3 build.py && git diff --exit-code --stat` | Verifies zero drift between JSON sources and committed HTML/sitemap |
 

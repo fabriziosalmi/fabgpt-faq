@@ -53,7 +53,7 @@ jobs:
           set -u
           tmpdir=$(mktemp -d)
           # Run heaviest gates first with max 4 concurrent processes (matches 4 vCPUs, avoids OOM)
-          gates=(cmdcheck.py dialogcheck.py guardcheck.py qa.py traj.py convcheck.py groundcheck.py dashcheck.py scenecheck.py snippetcheck.py seocheck.py dedupcheck.py factcheck.py)
+          gates=(cmdcheck.py dialogcheck.py guardcheck.py qa.py traj.py convcheck.py groundcheck.py dashcheck.py scenecheck.py snippetcheck.py seocheck.py dedupcheck.py factcheck.py badges.py)
           printf '%s\n' "${gates[@]}" | xargs -P 4 -I {} bash -c '
             g="$1"; tmp="$2"
             if python3 "$g" > "$tmp/$g.log" 2>&1; then
