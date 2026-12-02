@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:9eadca46fada9783 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:006c03d40dd691a9 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -33,7 +33,7 @@
     'the a an of to is are was were be been what who how why when where and or me my your tell about does do can could would please').split(/\s+/));
 
   // Stems of the verbs people use to ask how to do one thing.
-  const ACTIONS = ('riavvi ricaric ferm spegn avvi accend spost copi mett impost cambi reindirizz ripristin recuper allarg ingrand aggiung ' +
+  const ACTIONS = ('riavvi ricaric ferm spegn avvi accend spost copi mett impost configur cambi reindirizz ripristin recuper allarg ingrand aggiung ' +
     'togli rimuov cancell elimin mont collega espon passare passo trasform diventi rinnov schedul pulire pulisco svuot liber').split(' ');
 
   const EN_WORDS = new Set('the of to is are was were how what why when where who which does do did can should my your and or vs versus with without for from not on'.split(' '));
@@ -888,4 +888,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:9eadca46fada9783 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:006c03d40dd691a9 | https://chat.fabriziosalmi.com/ */
