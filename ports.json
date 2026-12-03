@@ -554,5 +554,199 @@
         "backup-consistenti-di-database"
       ]
     }
-  }
+  },
+  "defaults": [
+    {
+      "name": "pfSense",
+      "cat": "net",
+      "ports": "443/tcp, 80/tcp",
+      "creds": "admin / pfsense",
+      "note": "LAN default 192.168.1.1; cambiare password e limitare WebGUI alla VLAN di management.",
+      "guide": "differenza-firewall-e-waf"
+    },
+    {
+      "name": "OPNsense",
+      "cat": "net",
+      "ports": "443/tcp",
+      "creds": "root / opnsense",
+      "note": "LAN default 192.168.1.1; creare utente admin dedicato e disabilitare login root da WAN.",
+      "guide": "differenza-firewall-e-waf"
+    },
+    {
+      "name": "OpenWrt (LuCI)",
+      "cat": "net",
+      "ports": "80/tcp, 443/tcp, 22/tcp",
+      "creds": "root / (vuota al primo avvio)",
+      "note": "LAN default 192.168.1.1; impostare password subito via LuCI o comando passwd via SSH.",
+      "guide": "cos-e-openwrt"
+    },
+    {
+      "name": "MikroTik RouterOS",
+      "cat": "net",
+      "ports": "8291/tcp (WinBox), 80/tcp, 22/tcp",
+      "creds": "admin / (etichetta dal 2021+, prima vuota)",
+      "note": "LAN default 192.168.88.1; disattivare telnet/ftp/www non usati e limitare WinBox a subnet fidate.",
+      "guide": "segmentare-la-rete-con-vlan"
+    },
+    {
+      "name": "UniFi Network",
+      "cat": "net",
+      "ports": "8443/tcp (UI), 8080/tcp (inform)",
+      "creds": "wizard al primo avvio (device SSH: ubnt / ubnt)",
+      "note": "Dopo l'adozione le credenziali SSH dei device cambiano in quelle configurate nel controller.",
+      "guide": "segmentare-la-rete-con-vlan"
+    },
+    {
+      "name": "FRITZ!Box",
+      "cat": "net",
+      "ports": "80/tcp, 443/tcp",
+      "creds": "password univoca su etichetta",
+      "note": "Accesso su 192.168.178.1 o fritz.box; tenere disattivato l'accesso HTTPS da internet salvo VPN.",
+      "guide": "cos-e-il-subnetting-e-il-cidr"
+    },
+    {
+      "name": "Proxmox VE",
+      "cat": "infra",
+      "ports": "8006/tcp (HTTPS)",
+      "creds": "root@pam / (scelta in installazione)",
+      "note": "Abilitare 2FA TOTP su root@pam, usare utenti dedicati con RBAC e isolare la 8006 su VLAN mgmt.",
+      "guide": "cos-e-proxmox-ve"
+    },
+    {
+      "name": "Proxmox Backup Server",
+      "cat": "infra",
+      "ports": "8007/tcp (HTTPS)",
+      "creds": "root@pam / (scelta in installazione)",
+      "note": "Separare le credenziali di backup dai permessi di pruning/delete con API token dedicati.",
+      "guide": "cos-e-proxmox-backup-server"
+    },
+    {
+      "name": "Dell iDRAC (7/8/9)",
+      "cat": "infra",
+      "ports": "443/tcp (HTTPS), 623/udp (IPMI)",
+      "creds": "root / calvin (iDRAC 9+: tag fisico)",
+      "note": "Tenere iDRAC solo su rete OOB/management isolata; disabilitare IPMI over LAN se non richiesto.",
+      "guide": "segmentare-la-rete-con-vlan"
+    },
+    {
+      "name": "HPE iLO (4/5/6)",
+      "cat": "infra",
+      "ports": "443/tcp (HTTPS), 623/udp (IPMI)",
+      "creds": "Administrator / (password 8 char su etichetta)",
+      "note": "Mai esporre iLO su reti pubbliche; aggiornare il firmware BMC e isolare su VLAN OOB.",
+      "guide": "segmentare-la-rete-con-vlan"
+    },
+    {
+      "name": "Supermicro IPMI / BMC",
+      "cat": "infra",
+      "ports": "443/tcp (HTTPS), 623/udp (IPMI)",
+      "creds": "ADMIN / ADMIN (dal 2019+: etichetta mobo)",
+      "note": "Cambiare subito ADMIN/ADMIN sui server pre-2019 e bloccare la 623/udp fuori dalla rete OOB.",
+      "guide": "segmentare-la-rete-con-vlan"
+    },
+    {
+      "name": "OpenMediaVault",
+      "cat": "infra",
+      "ports": "80/tcp (Web UI), 22/tcp (SSH)",
+      "creds": "admin / openmediavault",
+      "note": "Cambiare password immediatamente al primo accesso e forzare HTTPS sulla console web.",
+      "guide": "cos-e-openmediavault"
+    },
+    {
+      "name": "Nginx Proxy Manager",
+      "cat": "ops",
+      "ports": "81/tcp (Admin), 80/443/tcp",
+      "creds": "admin@example.com / changeme",
+      "note": "Non pubblicare mai la porta 81/tcp su internet: esporre solo 80/443 e accedere alla 81 via VPN.",
+      "guide": "cos-e-nginx-proxy-manager"
+    },
+    {
+      "name": "Traefik Dashboard",
+      "cat": "ops",
+      "ports": "8080/tcp (API/Dashboard)",
+      "creds": "nessuna se --api.insecure=true",
+      "note": "In produzione disattivare insecure e proteggere la dashboard con BasicAuth/OIDC via middleware.",
+      "guide": "cos-e-traefik"
+    },
+    {
+      "name": "Grafana",
+      "cat": "ops",
+      "ports": "3000/tcp (HTTP)",
+      "creds": "admin / admin",
+      "note": "Forza il cambio password al primo login; mettere dietro reverse proxy HTTPS con auth esterna.",
+      "guide": "uptime-kuma-zabbix-o-prometheus-quale-monitoraggio"
+    },
+    {
+      "name": "Prometheus",
+      "cat": "ops",
+      "ports": "9090/tcp (HTTP)",
+      "creds": "nessuna di default",
+      "note": "Legare a 127.0.0.1 o rete interna; usare web.config.yml (TLS + BasicAuth) o reverse proxy.",
+      "guide": "uptime-kuma-zabbix-o-prometheus-quale-monitoraggio"
+    },
+    {
+      "name": "Zabbix Web",
+      "cat": "ops",
+      "ports": "80/443/tcp (Web), 10051/tcp (Server)",
+      "creds": "Admin / zabbix",
+      "note": "Cambiare password di Admin al primo accesso e cifrare il traffico agent/server con PSK o TLS.",
+      "guide": "uptime-kuma-zabbix-o-prometheus-quale-monitoraggio"
+    },
+    {
+      "name": "Uptime Kuma",
+      "cat": "ops",
+      "ports": "3001/tcp (HTTP)",
+      "creds": "creazione admin al primo avvio",
+      "note": "Completare il setup subito dopo il deploy prima di esporre la porta dietro reverse proxy.",
+      "guide": "uptime-kuma-zabbix-o-prometheus-quale-monitoraggio"
+    },
+    {
+      "name": "Portainer CE",
+      "cat": "self",
+      "ports": "9443/tcp (HTTPS), 9000/tcp (legacy)",
+      "creds": "creazione admin entro 5 min (poi auto-lock)",
+      "note": "Esporre solo via VPN o rete interna: chi controlla Portainer ha accesso root sull'host Docker.",
+      "guide": "configurare-firewall-host-default-deny-nftables-ufw"
+    },
+    {
+      "name": "Pi-hole",
+      "cat": "self",
+      "ports": "80/tcp (Web UI), 53/tcp+udp (DNS)",
+      "creds": "generata in installazione / env Docker",
+      "note": "Mai esporre la 53/udp su WAN (open resolver DDoS); usare VPN per DNS remoto.",
+      "guide": "cos-e-pi-hole"
+    },
+    {
+      "name": "AdGuard Home",
+      "cat": "self",
+      "ports": "3000/tcp (setup), 80/tcp (UI), 53/udp",
+      "creds": "wizard iniziale sulla porta 3000",
+      "note": "Completare subito il wizard sulla 3000 e limitare la 53 alla sola LAN o VPN.",
+      "guide": "cos-e-pi-hole"
+    },
+    {
+      "name": "Home Assistant",
+      "cat": "self",
+      "ports": "8123/tcp (HTTP)",
+      "creds": "onboarding al primo avvio",
+      "note": "Dietro reverse proxy configurare use_x_forwarded_for e trusted_proxies in configuration.yaml.",
+      "guide": "home-assistant-dietro-reverse-proxy-richieste-bloccate"
+    },
+    {
+      "name": "Jellyfin",
+      "cat": "self",
+      "ports": "8096/tcp (HTTP), 8920/tcp (HTTPS)",
+      "creds": "wizard iniziale al primo avvio",
+      "note": "Preferire terminazione TLS su reverse proxy (Caddy/Nginx) invece di esporre direttamente 8096.",
+      "guide": "plex-vs-jellyfin-quale-media-server"
+    },
+    {
+      "name": "MinIO",
+      "cat": "self",
+      "ports": "9000/tcp (S3 API), 9001/tcp (Console)",
+      "creds": "minioadmin / minioadmin",
+      "note": "Impostare sempre MINIO_ROOT_USER e MINIO_ROOT_PASSWORD prima del primo avvio.",
+      "guide": "alternative-a-minio-seaweedfs-rustfs"
+    }
+  ]
 }

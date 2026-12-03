@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:cc0aa36ce285b9d7 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:7941ec2d286db2fd */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -738,21 +738,72 @@
     } else {
       target.innerHTML = renderMd(text);
     }
+    const makeLensIcon = (kind) => {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', 'lens-ico');
+      svg.setAttribute('width', '13');
+      svg.setAttribute('height', '13');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      const add = (tag, attrs) => {
+        const el = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        svg.appendChild(el);
+      };
+      if (kind === 'tool') {
+        add('path', { d: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z' });
+      } else if (kind === 'cmd') {
+        add('polyline', { points: '4 17 10 11 4 5' });
+        add('line', { x1: '12', y1: '19', x2: '20', y2: '19' });
+      } else if (kind === 'diag') {
+        add('polyline', { points: '22 12 18 12 15 21 9 3 6 12 2 12' });
+      } else if (kind === 'repo') {
+        add('line', { x1: '6', y1: '3', x2: '6', y2: '15' });
+        add('circle', { cx: '18', cy: '6', r: '3' });
+        add('circle', { cx: '6', cy: '18', r: '3' });
+        add('path', { d: 'M18 9a9 9 0 0 1-9 9' });
+      } else {
+        add('circle', { cx: '12', cy: '12', r: '2' });
+        add('path', { d: 'M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49' });
+        add('path', { d: 'M19.07 4.93a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14' });
+      }
+      return svg;
+    };
+    const fillLensPill = (el, kind, labelText, arrowChar, titleText, isHtml) => {
+      el.appendChild(makeLensIcon(kind));
+      const txt = document.createElement('span');
+      txt.className = 'lens-txt';
+      if (isHtml) txt.innerHTML = labelText;
+      else txt.textContent = labelText;
+      el.appendChild(txt);
+      const arr = document.createElement('span');
+      arr.className = 'lens-arrow';
+      arr.setAttribute('aria-hidden', 'true');
+      arr.textContent = arrowChar;
+      el.appendChild(arr);
+      if (titleText) el.title = titleText;
+    };
+    const isEnLens = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en'
+      || /· EN|\(EN mediated\)/i.test(layerLabel || '');
     const gNode = diagramId && DB && DB.graph && DB.graph[diagramId];
     if (gNode && (gNode.tool || gNode.cmd || gNode.diag || gNode.repo)) {
       const lenses = document.createElement('div');
       lenses.className = 'entity-lenses';
       const meta = (DB && DB.graph_meta) || {};
-      const isEn = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en'
-        || /· EN|\(EN mediated\)/i.test(layerLabel || '');
-      const tPrefix = BASE + (isEn ? 'en/tools/' : 'tools/');
+      const tPrefix = BASE + (isEnLens ? 'en/tools/' : 'tools/');
       const pills = [];
       for (const ts of (gNode.tool || []).slice(0, 2)) {
         const lbl = (meta.tools && meta.tools[ts]) || ts;
         const a = document.createElement('a');
         a.className = 'lens-pill lens-tool';
         a.href = tPrefix + ts + '/';
-        a.textContent = 'Tool: ' + lbl + ' ↗';
+        fillLensPill(a, 'tool', lbl, '↗', (isEnLens ? 'Offline tool: ' : 'Tool offline: ') + lbl, false);
         pills.push(a);
       }
       if (gNode.cmd && gNode.cmd.length) {
@@ -760,16 +811,16 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'lens-pill lens-cmd';
-        b.innerHTML = (isEn ? 'Command: ' : 'Comando: ') + formatChipLabel(c0.q);
+        fillLensPill(b, 'cmd', formatChipLabel(c0.q), '→', (isEnLens ? 'Command: ' : 'Comando: ') + c0.q, true);
         b.addEventListener('click', () => ask('comando ' + c0.q));
         pills.push(b);
       }
       if (gNode.diag) {
-        const dlbl = (meta.diag && meta.diag[gNode.diag]) || (isEn ? 'Guided diagnostics' : 'Diagnostica guidata');
+        const dlbl = (meta.diag && meta.diag[gNode.diag]) || (isEnLens ? 'Guided diagnostics' : 'Diagnostica guidata');
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'lens-pill lens-diag';
-        b.textContent = (isEn ? 'Diagnostics: ' : '') + dlbl + ' →';
+        fillLensPill(b, 'diag', dlbl, '→', (isEnLens ? 'Diagnostics: ' : 'Diagnostica: ') + dlbl, false);
         b.addEventListener('click', () => ask('diagnostica guidata'));
         pills.push(b);
       }
@@ -779,7 +830,7 @@
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'lens-pill lens-repo';
-          b.textContent = (isEn ? 'OSS Repo: ' : 'Repo OSS: ') + gNode.repo;
+          fillLensPill(b, 'repo', gNode.repo, '→', (isEnLens ? 'OSS Repository: ' : 'Repo OSS: ') + gNode.repo, false);
           b.addEventListener('click', () => ask(re.question));
           pills.push(b);
         }
@@ -787,9 +838,12 @@
       if (pills.length) {
         const k = document.createElement('span');
         k.className = 'lens-kicker';
-        k.textContent = isEn ? 'Operational lenses' : 'Lenti operative';
+        k.textContent = isEnLens ? 'Operational lenses' : 'Lenti operative';
         lenses.appendChild(k);
-        for (const p of pills.slice(0, 4)) lenses.appendChild(p);
+        const grid = document.createElement('div');
+        grid.className = 'lens-grid';
+        for (const p of pills.slice(0, 4)) grid.appendChild(p);
+        lenses.appendChild(grid);
         contentEl.appendChild(lenses);
       }
     }
@@ -797,29 +851,37 @@
     if (diagramId && typeof FabTools !== 'undefined' && FabTools.connectors) {
       const idLow = String(diagramId).toLowerCase();
       let liveAction = null;
-      if (/spf|dmarc|dkim|dnssec|dns/.test(idLow)) liveAction = { lbl: 'Live: DNS Audit', q: 'dns audit cloudflare.com' };
-      else if (/certmate|acme|tls|certificat/.test(idLow)) liveAction = { lbl: 'Live: CT Log (crt.sh)', q: 'crt fabriziosalmi.com' };
-      else if (/hsts|header|csp/.test(idLow)) liveAction = { lbl: 'Live: HSTS Preload', q: 'hsts fabriziosalmi.com' };
-      else if (/cloudflare|522|525/.test(idLow)) liveAction = { lbl: 'Live: Status Cloudflare', q: 'status cloudflare' };
-      else if (/supply-chain|cve|dipendenze|lockfile/.test(idLow)) liveAction = { lbl: 'Live: Check OSV', q: 'osv npm next 14.2.0' };
-      else if (/proxmox|debian|ubuntu|eol/.test(idLow)) liveAction = { lbl: 'Live: EOL Debian', q: 'eol live debian' };
+      if (/spf|dmarc|dkim|dnssec|dns/.test(idLow)) liveAction = { lbl: 'DNS Audit live', q: 'dns audit cloudflare.com' };
+      else if (/certmate|acme|tls|certificat/.test(idLow)) liveAction = { lbl: 'CT Log live (crt.sh)', q: 'crt fabriziosalmi.com' };
+      else if (/hsts|header|csp/.test(idLow)) liveAction = { lbl: 'HSTS Preload live', q: 'hsts fabriziosalmi.com' };
+      else if (/cloudflare|522|525/.test(idLow)) liveAction = { lbl: 'Status Cloudflare', q: 'status cloudflare' };
+      else if (/supply-chain|cve|dipendenze|lockfile/.test(idLow)) liveAction = { lbl: 'Check OSV live', q: 'osv npm next 14.2.0' };
+      else if (/proxmox|debian|ubuntu|eol/.test(idLow)) liveAction = { lbl: 'EOL Debian live', q: 'eol live debian' };
       if (liveAction) {
         let hostLenses = contentEl.querySelector('.entity-lenses');
+        let hostGrid = hostLenses && hostLenses.querySelector('.lens-grid');
         if (!hostLenses) {
           hostLenses = document.createElement('div');
           hostLenses.className = 'entity-lenses';
           const lk = document.createElement('span');
           lk.className = 'lens-kicker';
-          lk.textContent = 'Lenti operative';
+          lk.textContent = isEnLens ? 'Operational lenses' : 'Lenti operative';
           hostLenses.appendChild(lk);
+          hostGrid = document.createElement('div');
+          hostGrid.className = 'lens-grid';
+          hostLenses.appendChild(hostGrid);
           contentEl.appendChild(hostLenses);
+        } else if (!hostGrid) {
+          hostGrid = document.createElement('div');
+          hostGrid.className = 'lens-grid';
+          hostLenses.appendChild(hostGrid);
         }
         const lb = document.createElement('button');
         lb.type = 'button';
-        lb.className = 'lens-pill lens-diag';
-        lb.textContent = liveAction.lbl + ' →';
+        lb.className = 'lens-pill lens-live';
+        fillLensPill(lb, 'live', liveAction.lbl, '→', (isEnLens ? 'Live connector: ' : 'Connettore live: ') + liveAction.lbl, false);
         lb.addEventListener('click', () => ask(liveAction.q));
-        hostLenses.appendChild(lb);
+        hostGrid.appendChild(lb);
       }
     }
     window.dispatchEvent(new CustomEvent('fabgpt:turn', {
@@ -2701,4 +2763,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:cc0aa36ce285b9d7 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:7941ec2d286db2fd | https://chat.fabriziosalmi.com/ */

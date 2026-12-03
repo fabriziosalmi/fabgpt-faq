@@ -1474,71 +1474,335 @@ def build_tools(db, entries, site) -> list:
         (ed / "index.html").write_text(en_page, encoding="utf-8")
         urls.append(en_url)
 
-    # tools index (IT + EN)
+    # tools index (IT + EN): searchable landing page with category tabs and execution mode badges
+    TOOL_CAT_MAP = {
+        "calcolatore-subnet": ("net", "cidr ipv4 mask broadcast subnetting"),
+        "calcolatore-ipv6": ("net", "ipv6 rfc5952 compress expand address"),
+        "dns-lookup": ("net", "doh dns a aaaa mx txt ns cname cloudflare google"),
+        "verifica-spf-dmarc": ("net", "email spf dmarc dkim txt record deliverability"),
+        "verifica-caa-mta-sts": ("net", "dns caa mta-sts smtp tls mail"),
+        "codici-stato-http": ("net", "http status 404 502 503 522 525 cloudflare"),
+        "calcolatore-trasferimento": ("net", "bandwidth transfer speed mbps gbps backup"),
+        "decoder-certificato-pem": ("pki", "x509 tls ssl certificate pem san expiry"),
+        "calcolatore-rinnovo-47-giorni": ("pki", "tls sc-081v3 ari renewal 47 days letsencrypt"),
+        "validatore-hostname-san": ("pki", "wildcard san rfc6125 hostname certificate"),
+        "acme-dns-01": ("pki", "acme dns-01 challenge txt letsencrypt rfc8555"),
+        "verifica-csp": ("sec", "content-security-policy owasp agssh xss nonce"),
+        "verifica-header-http": ("sec", "hsts x-frame-options referrer-policy security headers"),
+        "password-compromessa": ("sec", "hibp pwned k-anonymity sha1 breach password"),
+        "audit-bash": ("sec", "shell bash script curl pipe lint safety"),
+        "linter-docker-compose": ("sec", "docker compose yaml privileged root container"),
+        "verifica-systemd": ("sec", "systemd service unit hardening sandbox"),
+        "prompt-injection-guard": ("sec", "llm owasp prompt injection ai jailbreak"),
+        "decodifica-jwt": ("sec", "jwt token header payload base64 oauth"),
+        "calcolatore-chmod": ("sec", "linux permissions chmod octal rwx umask"),
+        "spiega-cron": ("sys", "crontab schedule timer unix job"),
+        "timestamp-unix": ("sys", "epoch unix time iso8601 utc date"),
+        "calcolatore-zfs": ("sys", "zfs raidz pool arc ram proxmox storage"),
+        "calcolatore-vram-llm": ("sys", "vram ram gpu gguf mlx quantization llm"),
+        "tester-regex": ("sys", "regexp pattern match redos javascript"),
+        "validatore-json": ("sys", "json lint format minify syntax"),
+        "verifica-eol-lts": ("sys", "eol lts debian ubuntu python node lifecycle"),
+    }
+    TOOL_LIVE_SLUGS = {"dns-lookup", "password-compromessa"}
+    TOOL_CATS_IT = [
+        ("all", "Tutti"),
+        ("net", "Rete & DNS"),
+        ("pki", "TLS & PKI"),
+        ("sec", "Sicurezza & Audit"),
+        ("sys", "Sistema & Calc"),
+    ]
+    TOOL_CATS_EN = [
+        ("all", "All"),
+        ("net", "Network & DNS"),
+        ("pki", "TLS & PKI"),
+        ("sec", "Security & Audit"),
+        ("sys", "System & Calc"),
+    ]
+    n_total = len(TOOLS)
+    n_live = sum(1 for t in TOOLS if t["slug"] in TOOL_LIVE_SLUGS)
+    n_offline = n_total - n_live
+
+    def _render_tools_index(lang_code: str) -> str:
+        is_en = lang_code == "en"
+        cats = TOOL_CATS_EN if is_en else TOOL_CATS_IT
+        cat_labels = dict(cats)
+        cat_counts = {"all": n_total}
+        for t in TOOLS:
+            c = TOOL_CAT_MAP.get(t["slug"], ("sys", ""))[0]
+            cat_counts[c] = cat_counts.get(c, 0) + 1
+
+        tabs_html = "".join(
+            f'<button type="button" class="tl-tab{" is-active" if cid == "all" else ""}" '
+            f'role="tab" aria-selected="{"true" if cid == "all" else "false"}" data-cat="{cid}">'
+            f'{html.escape(clbl)} <span class="tl-cnt">{cat_counts.get(cid, 0)}</span></button>'
+            for cid, clbl in cats
+        )
+
+        card_items = []
+        for t in TOOLS:
+            slug = t["slug"]
+            cat_id, extra_kw = TOOL_CAT_MAP.get(slug, ("sys", ""))
+            is_live = slug in TOOL_LIVE_SLUGS
+            mode_id = "live" if is_live else "offline"
+            mode_lbl = "Live CORS" if is_live else ("100% Offline" if is_en else "100% Offline")
+            title_txt = TOOLS_EN.get(slug, (t["title"], t["tagline"]))[0] if is_en else t["title"]
+            tag_txt = TOOLS_EN.get(slug, (t["title"], t["tagline"]))[1] if is_en else t["tagline"]
+            search_blob = f"{title_txt} {tag_txt} {slug.replace('-', ' ')} {extra_kw} {cat_labels.get(cat_id, '')} {mode_lbl}".lower()
+            card_items.append(
+                f'<a class="path-card tl-card" href="{slug}/" '
+                f'data-cat="{cat_id}" data-mode="{mode_id}" data-search="{html.escape(search_blob)}">'
+                f'<div class="tl-card-top">'
+                f'<span class="tl-card-title">{icon(t["icon"])} <b>{html.escape(title_txt)}</b></span>'
+                f'<span class="tl-badge tl-badge-{mode_id}">{mode_lbl}</span>'
+                f'</div>'
+                f'<p class="tl-card-desc">{html.escape(tag_txt)}</p>'
+                f'<div class="tl-card-foot">'
+                f'<span class="tl-card-cat">{html.escape(cat_labels.get(cat_id, ""))}</span>'
+                f'<span class="tl-card-go" aria-hidden="true">{"Open →" if is_en else "Apri →"}</span>'
+                f'</div>'
+                f'</a>\n'
+            )
+
+        placeholder = (
+            "Search tools (CIDR, PEM, SPF, ZFS, cron, JWT, regex...)"
+            if is_en else
+            "Cerca strumento (CIDR, PEM, SPF, ZFS, cron, JWT, regex...)"
+        )
+        count_init = f"{n_total} of {n_total} tools" if is_en else f"{n_total} di {n_total} strumenti"
+        empty_txt = (
+            "No tool matches this filter."
+            if is_en else
+            "Nessuno strumento corrisponde a questo filtro."
+        )
+        reset_lbl = "Reset filter" if is_en else "Azzera filtro"
+        live_pill = f"{n_live} Live CORS"
+        off_pill = f"{n_offline} 100% Offline"
+        zero_pill = "Zero tracking · Zero AI" if is_en else "0 tracciamento · 0 AI"
+
+        return f"""<div class="tl-trust" aria-label="{"Execution guarantees" if is_en else "Garanzie di esecuzione"}">
+  <span class="tl-stat tl-stat-off">{off_pill}</span>
+  <span class="tl-stat tl-stat-live">{live_pill}</span>
+  <span class="tl-stat">{zero_pill}</span>
+</div>
+<div class="tl-controls">
+  <div class="tl-search-wrap">
+    <svg class="tl-search-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input id="tools-search" class="tl-search" type="search" placeholder="{html.escape(placeholder)}" autocomplete="off" spellcheck="false" aria-label="{html.escape(placeholder)}">
+    <kbd class="tl-kbd" aria-hidden="true">/</kbd>
+  </div>
+  <div class="tl-tabs" role="tablist" aria-label="{"Categories" if is_en else "Categorie"}">{tabs_html}</div>
+  <div class="tl-meta-row">
+    <span id="tools-count" class="tl-count" aria-live="polite">{count_init}</span>
+  </div>
+</div>
+<div id="tools-grid" class="tl-grid">
+{"".join(card_items)}</div>
+<div id="tools-empty" class="tl-empty" hidden>
+  <p>{empty_txt}</p>
+  <button type="button" id="tools-reset" class="tl-reset">{reset_lbl}</button>
+</div>
+<style>
+  .tl-trust {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }}
+  .tl-stat {{ font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--text-dim); }}
+  .tl-stat-off {{ color: var(--link); border-color: color-mix(in srgb, var(--link) 35%, var(--border)); }}
+  .tl-stat-live {{ color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }}
+  .tl-controls {{ position: sticky; top: 54px; z-index: 5; background: var(--bg); padding: 10px 0 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }}
+  .tl-search-wrap {{ position: relative; display: flex; align-items: center; }}
+  .tl-search-ico {{ position: absolute; left: 12px; color: var(--text-dim); pointer-events: none; }}
+  .tl-search {{ width: 100%; box-sizing: border-box; font: 400 15px/1.3 var(--font-sans); padding: 10px 36px 10px 36px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); color: var(--text); transition: border-color var(--t), box-shadow var(--t); }}
+  .tl-search:focus {{ outline: none; border-color: var(--accent); box-shadow: var(--ring); }}
+  .tl-kbd {{ position: absolute; right: 10px; font: 600 11px/1 ui-monospace, Menlo, monospace; padding: 3px 6px; border: 1px solid var(--border); border-radius: 5px; color: var(--text-dim); background: var(--bg-soft); pointer-events: none; }}
+  .tl-tabs {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }}
+  .tl-tab {{ display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-raised); color: var(--text-dim); font: 500 12.5px/1.2 var(--font-sans); cursor: pointer; transition: border-color var(--t), color var(--t), background var(--t); }}
+  .tl-tab:hover {{ border-color: var(--accent); color: var(--text); }}
+  .tl-tab.is-active {{ background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }}
+  .tl-tab .tl-cnt {{ font-size: 11px; opacity: .78; font-variant-numeric: tabular-nums; }}
+  .tl-meta-row {{ display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }}
+  .tl-count {{ font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }}
+  .tl-grid {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }}
+  @media (max-width: 640px) {{ .tl-grid {{ grid-template-columns: 1fr; }} }}
+  .tl-card.path-card {{ display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 13px 14px; text-decoration: none; }}
+  .tl-card.path-card[hidden] {{ display: none; }}
+  .tl-card-top {{ display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }}
+  .tl-card-title {{ display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; line-height: 1.3; color: var(--text); }}
+  .tl-card-title b {{ font-weight: 650; }}
+  .tl-badge {{ flex-shrink: 0; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; letter-spacing: .02em; white-space: nowrap; }}
+  .tl-badge-offline {{ background: var(--bg-soft); border: 1px solid var(--border); color: var(--text-dim); }}
+  .tl-badge-live {{ background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); color: var(--accent); }}
+  .tl-card-desc {{ margin: 0; font-size: 13px; line-height: 1.48; color: var(--text-dim); flex: 1; }}
+  .tl-card-foot {{ display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 11.5px; color: var(--text-dim); }}
+  .tl-card-go {{ color: var(--link); font-weight: 600; }}
+  .tl-card:hover .tl-card-go {{ text-decoration: underline; }}
+  .tl-empty {{ text-align: center; padding: 28px 16px; border: 1px dashed var(--border); border-radius: var(--r-md); margin-top: 12px; color: var(--text-dim); }}
+  .tl-reset {{ margin-top: 8px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-raised); color: var(--text); font: 600 13px/1 var(--font-sans); cursor: pointer; }}
+  .tl-reset:hover {{ border-color: var(--accent); }}
+</style>
+<script>(function () {{
+  var inp = document.getElementById('tools-search');
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tl-tab'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.tl-card'));
+  var cnt = document.getElementById('tools-count');
+  var empty = document.getElementById('tools-empty');
+  var resetBtn = document.getElementById('tools-reset');
+  var isEn = {str(is_en).lower()};
+  var total = cards.length;
+  var activeCat = 'all';
+  function apply() {{
+    var q = (inp.value || '').trim().toLowerCase();
+    var terms = q ? q.split(/\\s+/) : [];
+    var shown = 0;
+    for (var i = 0; i < cards.length; i++) {{
+      var c = cards[i];
+      var catOk = activeCat === 'all' || c.getAttribute('data-cat') === activeCat;
+      var hay = c.getAttribute('data-search') || '';
+      var qOk = true;
+      for (var j = 0; j < terms.length; j++) {{
+        if (hay.indexOf(terms[j]) === -1) {{ qOk = false; break; }}
+      }}
+      var ok = catOk && qOk;
+      c.hidden = !ok;
+      if (ok) shown++;
+    }}
+    cnt.textContent = isEn ? (shown + ' of ' + total + ' tools') : (shown + ' di ' + total + ' strumenti');
+    empty.hidden = shown > 0;
+  }}
+  inp.addEventListener('input', apply);
+  tabs.forEach(function (t) {{
+    t.addEventListener('click', function () {{
+      activeCat = t.getAttribute('data-cat') || 'all';
+      tabs.forEach(function (x) {{
+        var on = x === t;
+        x.classList.toggle('is-active', on);
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+      }});
+      apply();
+    }});
+  }});
+  resetBtn.addEventListener('click', function () {{
+    inp.value = '';
+    activeCat = 'all';
+    tabs.forEach(function (x) {{
+      var on = x.getAttribute('data-cat') === 'all';
+      x.classList.toggle('is-active', on);
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+    }});
+    apply();
+    inp.focus();
+  }});
+  document.addEventListener('keydown', function (e) {{
+    if (e.key === '/' && document.activeElement !== inp && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {{}}).tagName || '')) {{
+      e.preventDefault();
+      inp.focus();
+    }} else if (e.key === 'Escape' && document.activeElement === inp && inp.value) {{
+      inp.value = '';
+      apply();
+    }}
+  }});
+}})();</script>
+"""
+
     idx_hreflang = (
         f'<link rel="alternate" hreflang="it" href="{site}/tools/">\n'
         f'<link rel="alternate" hreflang="en" href="{site}/en/tools/">\n'
         f'<link rel="alternate" hreflang="x-default" href="{site}/tools/">\n'
     )
-    cards = "".join(
-        f'<a class="path-card" href="{t["slug"]}/"><b>{icon(t["icon"])} {html.escape(t["title"])}</b>'
-        f"<p>{html.escape(t['tagline'])}</p></a>\n"
-        for t in TOOLS
-    )
     page = path_head(
-        title="Tools deterministici",
-        description="Micro-strumenti che calcolano nel browser, senza server e senza AI: subnet, cron, chmod, JWT, timestamp.",
+        title=f"Tools deterministici ({n_total} strumenti nel browser)",
+        description=f"{n_total} strumenti deterministici per sysadmin e sicurezza nel browser: subnet CIDR, IPv6, PEM/X.509, SPF/DMARC, CSP, cron, ZFS, Docker Compose, JWT.",
         canonical=f"{site}/tools/",
         site=site,
         base="../",
         extra_head=idx_hreflang,
-        jsonld=json.dumps({
-            "@context": "https://schema.org", "@type": "ItemList",
-            "name": "Tools FabGPT-FAQ",
-            "itemListElement": [
-                {"@type": "ListItem", "position": i + 1, "name": t["title"], "url": f"{site}/tools/{t['slug']}/"}
-                for i, t in enumerate(TOOLS)
-            ],
-        }, ensure_ascii=False),
+        jsonld=json.dumps([
+            {
+                "@context": "https://schema.org",
+                "@type": "CollectionPage",
+                "name": "Tools deterministici FabGPT-FAQ",
+                "url": f"{site}/tools/",
+                "inLanguage": "it",
+                "description": f"{n_total} strumenti deterministici per sysadmin e sicurezza che calcolano localmente nel browser.",
+                "mainEntity": {
+                    "@type": "ItemList",
+                    "numberOfItems": n_total,
+                    "itemListElement": [
+                        {
+                            "@type": "ListItem",
+                            "position": i + 1,
+                            "name": t["title"],
+                            "description": t["tagline"],
+                            "url": f"{site}/tools/{t['slug']}/",
+                        }
+                        for i, t in enumerate(TOOLS)
+                    ],
+                },
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": f"{site}/"},
+                    {"@type": "ListItem", "position": 2, "name": "Tools", "item": f"{site}/tools/"},
+                ],
+            },
+        ], ensure_ascii=False),
     )
     page += (
         '<nav class="crumbs" aria-label="Percorso"><a href="../">FabGPT-FAQ</a> › <span>Tools</span></nav>\n'
-        "<h1>Tools deterministici</h1>\n"
-        '<p class="intro">Strumenti che <b>calcolano</b>, non generano: il risultato è esatto per costruzione, gira nel tuo browser e non tocca nessun server. Gli stessi motori rispondono anche in <a href="../">chat</a>: incolla una CIDR, un cron o un JWT e vedi.</p>\n'
-        + cards
+        f"<h1>Tools deterministici ({n_total})</h1>\n"
+        '<p class="intro">Strumenti che <b>calcolano</b>, non generano: risultato esatto per costruzione nel browser, senza backend. Gli stessi motori rispondono anche in <a href="../">chat</a>.</p>\n'
+        + _render_tools_index("it")
     )
     page += close_page("../")
     (ROOT / "tools").mkdir(parents=True, exist_ok=True)
     (ROOT / "tools" / "index.html").write_text(page, encoding="utf-8")
 
-    en_cards = "".join(
-        f'<a class="path-card" href="{t["slug"]}/"><b>{icon(t["icon"])} {html.escape(TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))[0])}</b>'
-        f"<p>{html.escape(TOOLS_EN.get(t['slug'], (t['title'], t['tagline']))[1])}</p></a>\n"
-        for t in TOOLS
-    )
     en_idx = path_head(
-        title="Deterministic Air-Gapped Tools",
-        description="16 offline deterministic tools running 100% in your browser: PEM/X.509, SC-081v3 47-day TLS, RFC 6125, ZFS, CIDR, Cron, SPF/DMARC, CSP.",
+        title=f"Deterministic Browser Tools ({n_total} utilities)",
+        description=f"{n_total} deterministic sysadmin and security tools running in your browser: CIDR, IPv6, PEM/X.509, SC-081v3, SPF/DMARC, CSP, ZFS, Docker Compose, JWT.",
         canonical=f"{site}/en/tools/",
         site=site,
         base="../../",
         lang="en",
         extra_head=idx_hreflang,
-        jsonld=json.dumps({
-            "@context": "https://schema.org", "@type": "ItemList",
-            "name": "FabGPT-FAQ Deterministic Tools",
-            "inLanguage": "en",
-            "itemListElement": [
-                {"@type": "ListItem", "position": i + 1, "name": TOOLS_EN.get(t["slug"], (t["title"],))[0], "url": f"{site}/en/tools/{t['slug']}/"}
-                for i, t in enumerate(TOOLS)
-            ],
-        }, ensure_ascii=False),
+        jsonld=json.dumps([
+            {
+                "@context": "https://schema.org",
+                "@type": "CollectionPage",
+                "name": "FabGPT-FAQ Deterministic Tools",
+                "url": f"{site}/en/tools/",
+                "inLanguage": "en",
+                "description": f"{n_total} deterministic sysadmin and security tools running locally in your browser.",
+                "mainEntity": {
+                    "@type": "ItemList",
+                    "numberOfItems": n_total,
+                    "itemListElement": [
+                        {
+                            "@type": "ListItem",
+                            "position": i + 1,
+                            "name": TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))[0],
+                            "description": TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))[1],
+                            "url": f"{site}/en/tools/{t['slug']}/",
+                        }
+                        for i, t in enumerate(TOOLS)
+                    ],
+                },
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": f"{site}/?lang=en"},
+                    {"@type": "ListItem", "position": 2, "name": "Tools", "item": f"{site}/en/tools/"},
+                ],
+            },
+        ], ensure_ascii=False),
     )
     en_idx += (
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../../?lang=en">FabGPT-FAQ</a> › <span>Tools</span></nav>\n'
-        "<h1>Deterministic Air-Gapped Tools</h1>\n"
-        '<p class="intro">Tools that <b>compute</b>, never guess: every answer is exact by construction, runs locally in your browser, and sends zero data over the network. The same engines also work directly inside the <a href="../../?lang=en">chat</a>.</p>\n'
-        + en_cards
+        f"<h1>Deterministic Browser Tools ({n_total})</h1>\n"
+        '<p class="intro">Tools that <b>compute</b>, never guess: exact answers by construction in your browser with no backend. The same engines also work directly inside the <a href="../../?lang=en">chat</a>.</p>\n'
+        + _render_tools_index("en")
     )
     en_idx += close_page("../../")
     (ROOT / "en" / "tools").mkdir(parents=True, exist_ok=True)
@@ -1551,12 +1815,16 @@ def build_ports(db, entries, site) -> list:
     pfile = ROOT / "ports.json"
     if not pfile.exists():
         return []
-    ports = json.loads(pfile.read_text(encoding="utf-8"))["ports"]
+    pdata = json.loads(pfile.read_text(encoding="utf-8"))
+    ports = pdata["ports"]
+    defaults = pdata.get("defaults", [])
     by_slug = {e["slug"]: e for e in entries}
     by_id_entry = {e["id"]: e for e in entries}
     for p in ports.values():
         for s in p["suggest"]:
             assert s in by_slug, f"ports.json: unknown slug {s}"
+    for d in defaults:
+        assert d["guide"] in by_slug, f"ports.json defaults: unknown guide slug {d['guide']}"
     ordered = sorted(ports.values(), key=lambda p: p["port"])
     urls = [f"{site}/porta/"]
     for p in ordered:
@@ -1641,15 +1909,100 @@ def build_ports(db, entries, site) -> list:
         f'<td class="pt-d">{html.escape(meta_description(p["desc"], 90))}</td></tr>'
         for p in ordered
     )
+    def_cats = [
+        ("all", "Tutti"),
+        ("net", "Router & Firewall"),
+        ("infra", "Hypervisor & BMC"),
+        ("ops", "Proxy & Monitor"),
+        ("self", "Self-hosted"),
+    ]
+    def_cat_labels = dict(def_cats)
+    def_counts = {"all": len(defaults)}
+    for d in defaults:
+        def_counts[d["cat"]] = def_counts.get(d["cat"], 0) + 1
+    def_tabs = "".join(
+        f'<button type="button" class="pd-tab{" is-active" if cid == "all" else ""}" '
+        f'role="tab" aria-selected="{"true" if cid == "all" else "false"}" data-cat="{cid}">'
+        f'{html.escape(clbl)} <span class="pd-cnt">{def_counts.get(cid, 0)}</span></button>'
+        for cid, clbl in def_cats
+    )
+    def_rows = "".join(
+        f'<tr data-cat="{html.escape(d["cat"])}" data-search="{html.escape((d["name"] + " " + d["ports"] + " " + d["creds"] + " " + d["note"] + " " + def_cat_labels.get(d["cat"], "")).lower())}">'
+        f'<td class="pd-name"><b>{html.escape(d["name"])}</b><span class="pd-cat-tag">{html.escape(def_cat_labels.get(d["cat"], ""))}</span></td>'
+        f'<td class="pd-port"><code>{html.escape(d["ports"])}</code></td>'
+        f'<td class="pd-cred"><code>{html.escape(d["creds"])}</code></td>'
+        f'<td class="pd-note">{html.escape(d["note"])} <a class="pd-guide" href="../q/{d["guide"]}/">Guida →</a></td>'
+        f'</tr>'
+        for d in defaults
+    )
+    defaults_section = ""
+    if defaults:
+        defaults_section = f"""
+<section id="default-credenziali" class="pd-sec" aria-labelledby="pd-h2">
+  <h2 id="pd-h2">Porte e credenziali di default (self-hosted, router, firewall, BMC)</h2>
+  <p class="intro">Riferimento rapido dei valori ufficialmente documentati al primo avvio per {len(defaults)} sistemi comuni. Ogni riga punta alla guida di hardening nel grafo chiuso: cambiare sempre le credenziali di fabbrica prima di esporre il servizio.</p>
+  <div class="pd-controls">
+    <input id="pd-search" class="pd-search" type="search" placeholder="Filtra per sistema, porta o credenziale (es. pfSense, 8006, iDRAC, MikroTik, Grafana...)" autocomplete="off" spellcheck="false" aria-label="Filtra porte e credenziali di default">
+    <div class="pd-tabs" role="tablist" aria-label="Categorie sistemi">{def_tabs}</div>
+    <span id="pd-count" class="pd-count" aria-live="polite">{len(defaults)} di {len(defaults)} sistemi</span>
+  </div>
+  <div class="pt-wrap"><table class="pt-def"><thead><tr>
+    <th>Sistema</th><th>Porte default</th><th>Credenziali fabbrica</th><th class="pd-note-h">Hardening e guida</th>
+  </tr></thead><tbody id="pd-tbody">{def_rows}</tbody></table></div>
+  <p id="pd-empty" class="pd-empty" hidden>Nessun sistema trovato per questo filtro.</p>
+</section>
+<script>(function () {{
+  var inp = document.getElementById('pd-search');
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.pd-tab'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#pd-tbody tr'));
+  var cnt = document.getElementById('pd-count');
+  var empty = document.getElementById('pd-empty');
+  if (!inp || !rows.length) return;
+  var total = rows.length;
+  var cat = 'all';
+  function apply() {{
+    var q = (inp.value || '').trim().toLowerCase();
+    var terms = q ? q.split(/\\s+/) : [];
+    var shown = 0;
+    for (var i = 0; i < rows.length; i++) {{
+      var r = rows[i];
+      var cOk = cat === 'all' || r.getAttribute('data-cat') === cat;
+      var hay = r.getAttribute('data-search') || '';
+      var qOk = true;
+      for (var j = 0; j < terms.length; j++) {{
+        if (hay.indexOf(terms[j]) === -1) {{ qOk = false; break; }}
+      }}
+      var ok = cOk && qOk;
+      r.hidden = !ok;
+      if (ok) shown++;
+    }}
+    cnt.textContent = shown + ' di ' + total + ' sistemi';
+    empty.hidden = shown > 0;
+  }}
+  inp.addEventListener('input', apply);
+  tabs.forEach(function (t) {{
+    t.addEventListener('click', function () {{
+      cat = t.getAttribute('data-cat') || 'all';
+      tabs.forEach(function (x) {{
+        var on = x === t;
+        x.classList.toggle('is-active', on);
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+      }});
+      apply();
+    }});
+  }});
+}})();</script>
+"""
+
     page = path_head(
-        title="Porte well-known",
-        description=f"Le {len(ordered)} porte che un sysadmin incontra davvero: a cosa servono, i rischi e i comandi per verificarle.",
+        title="Porte well-known e credenziali di default",
+        description=f"Le {len(ordered)} porte well-known che un sysadmin incontra davvero, piu {len(defaults)} porte e credenziali di default di router, firewall, hypervisor, BMC e self-hosted.",
         canonical=f"{site}/porta/",
         site=site,
         base="../",
         jsonld=json.dumps({
             "@context": "https://schema.org", "@type": "ItemList",
-            "name": "Porte well-known",
+            "name": "Porte well-known e default di sistema",
             "itemListElement": [
                 {"@type": "ListItem", "position": i + 1, "name": f"Porta {p['port']}: {p['service']}", "url": f"{site}/porta/{p['port']}/"}
                 for i, p in enumerate(ordered)
@@ -1660,7 +2013,9 @@ def build_ports(db, entries, site) -> list:
         '<nav class="crumbs" aria-label="Percorso"><a href="../">FabGPT-FAQ</a> › <span>Porte</span></nav>\n'
         "<h1>Porte well-known, una per una</h1>\n"
         f'<p class="intro">Le {len(ordered)} porte che si incontrano davvero: servizio, rischi e comandi di verifica. '
-        'La <a href="../q/porte-tcp-e-udp-quali-conoscere/">guida generale alle porte</a> spiega il quadro.</p>\n'
+        'La <a href="../q/porte-tcp-e-udp-quali-conoscere/">guida generale alle porte</a> spiega il quadro'
+        + (f'; sotto trovi anche <a href="#default-credenziali">{len(defaults)} porte e credenziali di default</a> (router, firewall, hypervisor, BMC, self-hosted).' if defaults else '.')
+        + '</p>\n'
         '<div class="qa-actions" style="margin:0 0 14px">'
         '<button type="button" class="qa-pdf-btn" id="export-ports-pdf" title="Esporta scheda porte in PDF A4 offline">'
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>'
@@ -1670,22 +2025,43 @@ def build_ports(db, entries, site) -> list:
         f'<div class="pt-wrap"><table class="pt"><thead><tr>'
         '<th>Porta</th><th>Proto</th><th>Servizio</th><th class="pt-d">A cosa serve</th>'
         f'</tr></thead><tbody>{rows}</tbody></table></div>\n'
-        """<style>
+        + defaults_section
+        + """<style>
   .pt-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); }
-  .pt { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .pt th { text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-dim); padding: 9px 10px; border-bottom: 1px solid var(--border); }
-  .pt td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  .pt tbody tr:last-child td { border-bottom: 0; }
-  .pt tbody tr:hover td { background: var(--bg-soft); }
-  .pt a { color: var(--link); text-decoration: none; }
-  .pt a:hover { text-decoration: underline; }
+  .pt, .pt-def { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pt th, .pt-def th { text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-dim); padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  .pt td, .pt-def td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .pt tbody tr:last-child td, .pt-def tbody tr:last-child td { border-bottom: 0; }
+  .pt tbody tr:hover td, .pt-def tbody tr:hover td { background: var(--bg-soft); }
+  .pt a, .pt-def a { color: var(--link); text-decoration: none; }
+  .pt a:hover, .pt-def a:hover { text-decoration: underline; }
   .pt .pt-n { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .pt .pt-p { color: var(--text-dim); font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: nowrap; }
   .pt .pt-s { white-space: nowrap; }
   .pt .pt-d { color: var(--text-dim); min-width: 200px; }
+  .pd-sec { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .pd-sec h2 { font-size: 20px; margin: 0 0 8px; }
+  .pd-controls { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+  .pd-search { width: 100%; box-sizing: border-box; font: 400 14.5px/1.3 var(--font-sans); padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-raised); color: var(--text); }
+  .pd-search:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+  .pd-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pd-tab { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-raised); color: var(--text-dim); font: 500 12px/1.2 var(--font-sans); cursor: pointer; }
+  .pd-tab:hover { border-color: var(--accent); color: var(--text); }
+  .pd-tab.is-active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .pd-cnt { font-size: 11px; opacity: .78; font-variant-numeric: tabular-nums; }
+  .pd-count { font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .pt-def tr[hidden] { display: none; }
+  .pt-def code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+  .pd-name { white-space: nowrap; }
+  .pd-cat-tag { display: block; font-size: 11px; color: var(--text-dim); font-weight: 400; margin-top: 2px; }
+  .pd-port { white-space: nowrap; }
+  .pd-cred { min-width: 150px; }
+  .pd-note { color: var(--text-dim); font-size: 13px; line-height: 1.45; min-width: 200px; }
+  .pd-guide { white-space: nowrap; font-weight: 600; margin-left: 4px; }
+  .pd-empty { text-align: center; padding: 18px; color: var(--text-dim); font-size: 13.5px; }
   /* on narrow screens the description column would clip into broken-looking
      slivers: drop it (each port page carries the full description anyway) */
-  @media (max-width: 640px) { .pt .pt-d { display: none; } }
+  @media (max-width: 640px) { .pt .pt-d, .pt-def .pd-note, .pt-def .pd-note-h { display: none; } }
 </style>
 <script src="../pdf-export.js" defer></script>
 """

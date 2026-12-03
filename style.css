@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:3ab0c030218e4aeb */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:f1c64dc3f8d017f0 */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -662,7 +662,7 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
 
 
 /* Always-visible editorial underline on answer links (critical in E-Ink where --link == --text) */
-.msg-bot .content a:not(.chip):not(.sol-ask-btn),
+.msg-bot .content a:not(.chip):not(.sol-ask-btn):not(.lens-pill),
 .page .answer a {
   color: var(--link);
   text-decoration: underline;
@@ -671,7 +671,7 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
   transition: text-decoration-color var(--t), color var(--t);
 }
-.msg-bot .content a:not(.chip):not(.sol-ask-btn):hover,
+.msg-bot .content a:not(.chip):not(.sol-ask-btn):not(.lens-pill):hover,
 .page .answer a:hover {
   text-decoration-color: currentColor;
 }
@@ -2999,34 +2999,79 @@ body:not(.is-empty) .composer-note {
 .disambig-btn:hover { border-color: var(--accent); color: var(--text); }
 .entity-lenses {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 12px 0 6px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  flex-direction: column;
+  gap: 7px;
+  margin: 14px 0 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
   background: var(--bg-soft);
   border: 1px solid var(--border);
   font-size: 12.5px;
 }
 .lens-kicker {
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
   color: var(--text-dim);
-  margin-right: 4px;
+  line-height: 1;
 }
-.lens-pill {
-  display: inline-flex;
+.lens-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 540px) {
+  .lens-grid { grid-template-columns: 1fr; }
+}
+.lens-pill,
+a.lens-pill,
+a.lens-pill:visited,
+.msg-bot .content a.lens-pill,
+.msg-bot .content a.lens-pill:visited {
+  display: flex;
   align-items: center;
-  padding: 3px 9px;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--bg-raised);
-  color: var(--link);
+  color: var(--text);
   font: 500 12.5px/1.3 var(--font-sans);
   text-decoration: none;
+  text-align: left;
   cursor: pointer;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
 }
-.lens-pill:hover { border-color: var(--accent); color: var(--text); }
+.lens-pill:hover,
+a.lens-pill:hover,
+.msg-bot .content a.lens-pill:hover {
+  border-color: var(--accent);
+  color: var(--link);
+  text-decoration: none;
+}
+.lens-pill .lens-ico {
+  flex-shrink: 0;
+  color: var(--link);
+  opacity: .85;
+}
+.lens-pill.lens-live .lens-ico { color: var(--accent); opacity: 1; }
+.lens-pill .lens-txt {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lens-pill .lens-arrow {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.lens-pill:hover .lens-arrow { color: var(--link); }
 .wm-bar {
   display: flex;
   flex-wrap: wrap;
@@ -3651,4 +3696,4 @@ body.is-empty #export-chat-pdf {
 .mc-fb-sum { margin: 0 0 6px; }
 .mc-fb-steps { margin: 0; padding-left: 18px; line-height: 1.5; }
 
-/* @fabgpt-provenance-end | file:style.css | fp:3ab0c030218e4aeb | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:style.css | fp:f1c64dc3f8d017f0 | https://chat.fabriziosalmi.com/ */
