@@ -76,21 +76,51 @@ def reviewed(entries, reviews=None):
     return out
 
 
+def verify_reviews_signature():
+    """Verify the latest commit touching reviews.json carries a valid git signature (G/U)."""
+    import subprocess
+    res = subprocess.run(
+        ["git", "log", "-n", "1", "--format=%G?", "--", "reviews.json"],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    status = (res.stdout or "").strip()
+    return status in ("G", "U"), status
+
+
+def _git_signing_configured():
+    """Require git commit signing key configuration before recording a human review."""
+    import subprocess
+    gpgsign = subprocess.run(["git", "config", "--get", "commit.gpgsign"], cwd=ROOT, capture_output=True, text=True, check=False)
+    key = subprocess.run(["git", "config", "--get", "user.signingkey"], cwd=ROOT, capture_output=True, text=True, check=False)
+    return (gpgsign.stdout or "").strip().lower() == "true" and bool((key.stdout or "").strip())
+
+
 def review(entry_id):
-    """Only a person at a terminal can record a review."""
+    """Only the reviewer holding the configured git signing key can record a review."""
     entry = next((e for e in load("faq.json")["entries"] if e["id"] == entry_id), None)
     if entry is None:
         sys.exit(f"unknown entry {entry_id!r}")
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        sys.exit("a review is recorded by the person who read the answer, at a terminal")
+    if not _git_signing_configured():
+        sys.exit("commit.gpgsign=true and user.signingkey must be configured so the reviews.json commit is signed by the reviewer")
+    try:
+        tty = open("/dev/tty", "r", encoding="utf-8")
+    except OSError:
+        sys.exit("a review requires an interactive controlling terminal (/dev/tty) and a signed commit")
     print(entry["question"], *entry["answers"], sep="\n\n")
-    if input('\nScrivi "riletta" se l\'hai letta tutta ed e giusta: ').strip() != "riletta":
+    sys.stdout.write('\nScrivi "riletta" se l\'hai letta tutta ed e giusta: ')
+    sys.stdout.flush()
+    with tty:
+        ans = tty.readline().strip()
+    if ans != "riletta":
         sys.exit("not recorded")
     data = load("reviews.json")
     data["reviews"][entry_id] = {"date": datetime.date.today().isoformat(), "sha": fingerprint(entry)}
     data["reviews"] = dict(sorted(data["reviews"].items()))
-    (ROOT / "reviews.json").write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print("recorded: run the build")
+    import os
+    tmp_rev = ROOT / "reviews.json.tmp"
+    tmp_rev.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp_rev, ROOT / "reviews.json")
+    print("recorded: run the build and commit reviews.json with a signed commit (git commit -S)")
 
 
 def gate(name, bad, total):
@@ -159,5 +189,9 @@ def main():
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--review":
         review(sys.argv[2])
+    elif len(sys.argv) == 2 and sys.argv[1] == "--verify-sig":
+        ok_sig, sig_code = verify_reviews_signature()
+        print(f"{'PASS' if ok_sig else 'FAIL'}  reviews.json git signature: {sig_code or 'unsigned'}")
+        sys.exit(0 if ok_sig else 1)
     else:
         sys.exit(main())

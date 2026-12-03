@@ -419,8 +419,9 @@ const stsGen = T.detect('mta-sts example.com');
 ok(stsGen && stsGen.kind === 'caa_mtasts' && /STSv1/.test(stsGen.answer) && /_mta-sts\.example\.com/.test(stsGen.answer), 'Wave 4 MTA-STS: generates RFC 8461 policy + TXT');
 const rxOk = T.detect('regex /\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b/g host 10.0.0.1 and 192.168.1.5');
 ok(rxOk && rxOk.kind === 'regex_test' && /2 match/.test(rxOk.answer) && /10\.0\.0\.1/.test(rxOk.answer), 'Wave 4 Regex Tester: matches IPv4 addresses');
-const rxRedos = T.detect('regex /(a+)+$/ ' + 'a'.repeat(150) + '!');
-ok(rxRedos && rxRedos.kind === 'regex_test' && /ReDoS/i.test(rxRedos.answer), 'Wave 4 Regex Tester: blocks catastrophic ReDoS on long input');
+const t0Rx = Date.now();
+const rxRedos = T.detect('regex /(a+)+$/ ' + 'a'.repeat(28) + '!');
+ok(rxRedos && rxRedos.kind === 'regex_test' && /ReDoS/i.test(rxRedos.answer) && (Date.now() - t0Rx) < 50, 'Wave 4 Regex Tester: blocks catastrophic ReDoS on short 28-char input (<50ms)');
 
 /* Bilingual plugin EN localization + per-vertical packs */
 const subEn = T.detect('10.0.0.0/22', { lang: 'en' });

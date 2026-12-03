@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:e125455a9ffbcf24 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:11725475f4bdb15a */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -20,8 +20,8 @@
   let DIALOG = null;                         // dialogue acts (dialog.json)
   let GUARD = null;                          // refusal layer (guard.json) as a pseudo-entry
   let guardFailed = false;                   // fail-closed flag if guard.json failed to load
-  const CMD_MIN = 2.0;                       // a card must reach this AND strictly beat the KB
-  const GROUND_MIN = 2.0;                    // same contract for the ground-truth layer
+  const CMD_MIN = FabEngine.CMD_MIN;
+  const GROUND_MIN = FabEngine.GROUND_MIN;
   let streaming = false;
   const answerCursor = Object.create(null); // entry id -> next variant index
   let lastEntryId = null;
@@ -67,7 +67,8 @@
     if (!entry || entry.answers) return Promise.resolve();
     const v = entry.vertical || 'other';
     if (!chunkPromises[v]) {
-      chunkPromises[v] = fetchJson('chunks/faq-' + v + '.json', false, 'faq-' + v).then(map => {
+      const chunkFile = 'chunks/faq-' + v + '.json';
+      chunkPromises[v] = fetchJson(chunkFile, false, 'faq-' + v).then(map => {
         if (map && DB && DB.entries) {
           for (const e of DB.entries) {
             if ((e.vertical || 'other') === v && map[e.id]) e.answers = map[e.id];
@@ -82,6 +83,10 @@
             }
           });
         }
+      }).catch(err => {
+        delete chunkPromises[v];
+        console.error('[fabgpt] failed to load answers for vertical ' + v + ':', err);
+        throw err;
       });
     }
     return chunkPromises[v];
@@ -282,8 +287,8 @@
     s = s
       .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
       .replace(/\[([^\]]+)\]\((mailto:[^)\s]+)\)/g, '<a href="$2">$1</a>')
-      // internal links: scheme-less relative paths (convention: "q/<slug>/")
-      .replace(/\[([^\]]+)\]\(([^):\s]+)\)/g, '<a href="$2">$1</a>')
+      // internal links: scheme-less relative paths (convention: "q/<slug>/"), never protocol-relative //host
+      .replace(/\[([^\]]+)\]\(((?!\/\/)[^):\s]+)\)/g, '<a href="$2">$1</a>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
     return s.replace(/@@@CODESPAN_(\d+)@@@/g, (_, i) => '<code>' + codes[+i] + '</code>');
@@ -1618,32 +1623,36 @@
   async function ask(text) {
     enterChatMode();
     addUserMessage(text);
-    return reply(text, '');
+    return dispatchReply(text, '');
   }
 
-  async function reply(text, readNote) {
-    if (await tryGuidedFlow(text)) return;
+  async function handleFastPathReply(text, readNote) {
     const fp = tryFastPath(text);
-    if (fp) {
-      if (fp.kind === 'ai_guard') injAttempts += 1;
-      const pn = fp.kind === 'port' && fp.label.match(/\d+/);
-      const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
-      const tp = TOOL_PAGES[fp.kind];
-      const tpHref = tp ? (BASE + (isEnUi ? 'en/' + tp : tp)) : null;
-      updateCrumb(fp.kind === 'port' ? 'port' : 'tool', fp.label,
-        fp.kind === 'port' ? (pn ? BASE + 'porta/' + pn[0] + '/' : null) : tpHref);
-      const fpLabel = fp.kind === 'ai_guard'
-        ? 'Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01') + ' · <1ms'
-        : 'Calcolo deterministico · <1ms';
-      streamAnswer(readNote + fp.answer, null, fp.suggest, null, text, fpLabel, null, fp.card || null);
-      return;
-    }
-    if (guardFailed) {
-      streamAnswer('**Sicurezza (fail-closed):** la guardia di rifiuto (`guard.json`) non è caricata. Ricarica la pagina per ripristinare le risposte.', null, [], null, text, 'Guard · Fail-closed');
-      return;
-    }
+    if (!fp) return false;
+    if (fp.kind === 'ai_guard') injAttempts += 1;
+    const pn = fp.kind === 'port' && fp.label.match(/\d+/);
+    const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
+    const tp = TOOL_PAGES[fp.kind];
+    const tpHref = tp ? (BASE + (isEnUi ? 'en/' + tp : tp)) : null;
+    updateCrumb(fp.kind === 'port' ? 'port' : 'tool', fp.label,
+      fp.kind === 'port' ? (pn ? BASE + 'porta/' + pn[0] + '/' : null) : tpHref);
+    const fpLabel = fp.kind === 'ai_guard'
+      ? 'Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01') + ' · <1ms'
+      : 'Calcolo deterministico · <1ms';
+    streamAnswer(readNote + fp.answer, null, fp.suggest, null, text, fpLabel, null, fp.card || null);
+    return true;
+  }
+
+  async function handleGuardReply(text) {
+    if (!guardFailed) return false;
+    streamAnswer('**Sicurezza (fail-closed):** la guardia di rifiuto (`guard.json`) non è caricata. Ricarica la pagina per ripristinare le risposte.', null, [], null, text, 'Guard · Fail-closed');
+    return true;
+  }
+
+  async function handleConnectorReply(text, readNote) {
     // 3-mode Live Connectors & Airlock 1-shot sync (browser-pure, fail-closed)
-    if (typeof FabTools !== 'undefined' && FabTools.connectors) {
+    if (typeof FabTools === 'undefined' || !FabTools.connectors) return false;
+    if (true) {
       const C = FabTools.connectors;
       const trimT = text.trim();
       const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
@@ -1652,7 +1661,7 @@
         streamAnswer(isEnUi
           ? '**Embed locked in AIRGAP:** network mode changes and live egress commands are disabled inside `/embed/`.'
           : '**Embed bloccato in AIRGAP:** i comandi di rete (`/online`, `/once`, `/airlock sync`) sono disabilitati in `/embed/`.', null, [], null, text, 'Embed · AIRGAP locked');
-        return;
+        return true;
       }
       if (/^\/(?:online|connected)(?:\s+(on|off|status))?\s*$/i.test(trimT)) {
         const arg = (trimT.match(/^\/(?:online|connected)(?:\s+(on|off|status))?\s*$/i)[1] || 'status').toLowerCase();
@@ -1663,7 +1672,7 @@
           const resumeQ = pendingLiveQuery;
           pendingLiveQuery = '';
           ask(resumeQ);
-          return;
+          return true;
         }
         const mode = C.getMode().toUpperCase();
         const cs = C.list();
@@ -1684,7 +1693,7 @@
           ? [{ label: 'Torna in AIRGAP (/online off)', q: '/online off', accent: true }, { label: 'Meteo Genova', q: 'meteo Genova' }, { label: 'DoH cloudflare.com', q: 'dig cloudflare.com A' }]
           : [{ label: 'Attiva Online (sessione)', q: '/online on', accent: true }, { label: 'Sync Airlock 1-shot', q: '/airlock sync' }, { label: 'Stato Airlock', q: '/airlock' }];
         streamAnswer(md, null, modeChips, null, text, '3-Mode Contract · ' + mode);
-        return;
+        return true;
       }
       if (/^\/airlock\s+sync\s*$/i.test(trimT)) {
         const res = await C.syncAirlock();
@@ -1700,7 +1709,7 @@
         } else {
           streamAnswer('**Airlock 1-Shot Sync fallito (fail-closed):** ' + res.error + '\n\nLo snapshot locale verificato resta invariato in modalita `AIRGAP`.', null, [{ label: 'Stato Airlock', q: '/airlock' }], null, text, 'Airlock 1-Shot · Fail-closed');
         }
-        return;
+        return true;
       }
       if (/^\/mock(?:\s+(all|weather|advisories|status|dns|fx|wiki))?\s*$/i.test(trimT) && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         const which = ((trimT.match(/^\/mock(?:\s+(all|weather|advisories|status|dns|fx|wiki))?\s*$/i) || [])[1] || 'all').toLowerCase();
@@ -1760,7 +1769,7 @@
         } catch (err) {
           streamAnswer('Endpoint mock `/__mock/airlock-daily.json` non raggiungibile: avvia il server mock locale su porta 8123.', null, [], null, text, 'Mock Preview · offline');
         }
-        return;
+        return true;
       }
       const onceMatch = trimT.match(/^\/once\s+(.+)$/i);
       const isOnce = !!onceMatch;
@@ -1789,7 +1798,7 @@
           if (pendRow) pendRow.remove();
           if (ctrl && activeLiveCtrl === ctrl) activeLiveCtrl = null;
         }
-        if (ctrl && ctrl.signal.aborted) return;
+        if (ctrl && ctrl.signal.aborted) return true;
         if (out) {
           if (out.consentRequired) {
             pendingLiveQuery = connQuery;
@@ -1799,7 +1808,7 @@
               { label: 'Airlock 1-shot sync', q: '/airlock sync' },
             ];
             streamAnswer(readNote + out.answer, null, consentChips, null, text, 'AIRGAP · Consenso richiesto');
-            return;
+            return true;
           }
           const meta = out.meta || {};
           const origList = Array.isArray(meta.origins)
@@ -1812,7 +1821,7 @@
             ? 'Live · ' + srcLabel + ' · cache'
             : ('Live · ' + srcLabel + (typeof meta.latencyMs === 'number' ? ' · ' + meta.latencyMs + 'ms' : '') + (meta.oneShot ? ' · 1-shot' : ''));
           streamAnswer(readNote + out.answer, null, out.suggest || [], null, text, out.kind === 'connector_error' ? out.label : badge, null, out.card || null);
-          return;
+          return true;
         }
       }
       // Entity-First routing: bare domain, GitHub URL, CVE, or 13-digit EAN -> 1-click live actions
@@ -1821,9 +1830,13 @@
         const modeTxt = C.getMode() === 'connected' ? 'Online attivo' : 'Modalità Airgap (consenso 1-shot al clic)';
         const entMd = '**' + entHit.label + '** rilevata (`' + entHit.value + '`):\n\nScegli un\'azione operativa live qui sotto (' + modeTxt + ').';
         streamAnswer(readNote + entMd, null, entHit.actions, null, text, 'Entity-First · ' + entHit.kind.replace('entity_', '').toUpperCase());
-        return;
+        return true;
       }
     }
+    return false;
+  }
+
+  async function handleKbReply(text, readNote) {
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
     const EN_ACT_MAP = {
       'summary': 'breve', 'summarize': 'breve', 'in short': 'breve', 'short version': 'breve', 'brief': 'breve',
@@ -1891,7 +1904,7 @@
       const again = secondReading(text, !!(entry && (entry.slug || entry.kind === 'command') && engine.candidates(entry, text, 3).length));
       if (again) {
         const enUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
-        return reply(again, (enUi ? '*I read it as: ' : '*Ho letto: ') + again + '*\n\n');
+        return dispatchReply(again, (enUi ? '*I read it as: ' : '*Ho letto: ') + again + '*\n\n');
       }
       entry = match(text);   // the second reading may have moved the engine's state: take the first one again
     }
@@ -1994,6 +2007,21 @@
       ? 'Runbook · EN'
       : (mediatedIt ? 'Runbook · IT (EN mediated)' : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry)));
     streamAnswer(answer, null, chips, entry && entry.id, qLabel, ansLayer, disambig);
+    return true;
+  }
+
+  const REPLY_HANDLERS = [
+    async function handleGuidedReply(text) { return !!(await tryGuidedFlow(text)); },
+    handleFastPathReply,
+    handleGuardReply,
+    handleConnectorReply,
+    handleKbReply,
+  ];
+
+  async function dispatchReply(text, readNote) {
+    for (const handler of REPLY_HANDLERS) {
+      if (await handler(text, readNote)) return;
+    }
   }
 
   /* ---------- composer ---------- */
@@ -2437,7 +2465,7 @@
         fetchJson('ports.json', false),
         fetchJson('commands.json', false),
         fetchJson('dialog.json', false),
-        fetchJson('guard.json', false),
+        fetchJson('guard.json', true),
       ]);
       DB = faqIdx;
       PORTS = (ports && ports.ports) || {};
@@ -2465,9 +2493,14 @@
         s.src = BASE + 'tools.js?v=' + Date.now();
         document.head.appendChild(s);
       }
-    } catch (err) {
-      const { body: target } = addBotRow();
-      target.innerHTML = '<p>Non riesco a caricare <code>faq.json</code>. Se hai aperto il file in locale, servilo con un web server: <code>python3 -m http.server</code></p>';
+    } catch (bootErr) {
+      console.error('[fabgpt] boot failed:', bootErr);
+      const bootRow = addBotRow('Errore avvio');
+      const detail = bootErr && bootErr.message ? escapeHtml(bootErr.message) : 'errore di rete o inizializzazione';
+      const hint = location.protocol === 'file:'
+        ? ' In locale avvia un server HTTP (<code>python3 -m http.server</code>).'
+        : ' Ricarica la pagina o verifica la connessione.';
+      bootRow.body.innerHTML = '<p>Impossibile inizializzare i dati della chat (<code>' + detail + '</code>).' + hint + '</p>';
       return;
     }
     document.title = DB.config.botName;
@@ -2572,13 +2605,22 @@
       }
       const phParam = params.get('placeholder');
       if (phParam) inputEl.placeholder = phParam.slice(0, 120);
+      let allowedParentOrigin = location.origin;
+      if (document.referrer) {
+        try {
+          const refOrigin = new URL(document.referrer).origin;
+          if (refOrigin && refOrigin !== 'null') allowedParentOrigin = refOrigin;
+        } catch (_) {}
+      }
       window.addEventListener('message', (ev) => {
-        if (window.parent && window.parent !== window && ev.source !== window.parent) return;
-        const msg = ev && ev.data;
+        const expectedSource = (window.parent && window.parent !== window) ? window.parent : window;
+        if (!ev || ev.source !== expectedSource) return;
+        if (!ev.origin || ev.origin === 'null' || ev.origin !== allowedParentOrigin) return;
+        const msg = ev.data;
         if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'fabgpt:ask' && typeof msg.q === 'string' && msg.q.trim()) {
+        if (msg.type === 'fabgpt:ask' && typeof msg.q === 'string') {
           const cleanQ = msg.q.trim().slice(0, 500);
-          if (/^\/(?:online|connected|once)\b/i.test(cleanQ) || /^\/airlock\s+sync\b/i.test(cleanQ)) return;
+          if (!cleanQ || cleanQ.startsWith('/')) return;
           if (streaming && finishStream) finishStream();
           ask(cleanQ);
         } else if (msg.type === 'fabgpt:skin' && ['paper', 'obsidian', 'eink'].includes(msg.skin)) {
@@ -2587,14 +2629,16 @@
       });
     }
     const q = params.get('q');
-    const deepEntry = q && DB.entries.find(e => e.id === q || e.slug === q);
+    const qTrim = q ? q.trim() : '';
+    const isEmbedPage = document.body.classList.contains('is-embed');
+    const deepEntry = qTrim && DB.entries.find(e => e.id === qTrim || e.slug === qTrim);
     if (deepEntry) {
       if (heroCard) heroCard.classList.add('dismissed');
       ask(deepEntry.question);
-    } else if (q && (tryFastPath(q) || /^\/tools?$/i.test(q.trim()) || document.body.classList.contains('is-embed'))) {
+    } else if (qTrim && (tryFastPath(qTrim) || (!isEmbedPage && /^\/tools?$/i.test(qTrim)) || (isEmbedPage && !qTrim.startsWith('/')))) {
       if (heroCard) heroCard.classList.add('dismissed');
-      ask(q);
-    } else if (!q && !document.body.classList.contains('is-embed')) {
+      ask(qTrim);
+    } else if (!qTrim && !isEmbedPage) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '[]');
         if (Array.isArray(saved) && saved.length) {
@@ -2676,4 +2720,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:e125455a9ffbcf24 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:11725475f4bdb15a | https://chat.fabriziosalmi.com/ */

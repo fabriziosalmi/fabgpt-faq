@@ -109,7 +109,11 @@ for e in entries:
 for s in db["config"]["suggest"]:
     assert s in slugs, f"config.suggest dangling {s}"
 
-json.dump(db, open(FAQ, "w"), ensure_ascii=False, indent=2)
-open(FAQ, "a").write("\n")
+import os
+tmp_faq = FAQ.with_suffix(".json.tmp")
+with open(tmp_faq, "w", encoding="utf-8") as fh:
+    json.dump(db, fh, ensure_ascii=False, indent=2)
+    fh.write("\n")
+os.replace(tmp_faq, FAQ)
 n_padded = sum(1 for e in entries if len(e["suggest"]) < MIN)
 print(f"suggest added to {len(entries)} entries (avg {sum(len(e['suggest']) for e in entries)/len(entries):.1f} each, {n_padded} under {MIN})")

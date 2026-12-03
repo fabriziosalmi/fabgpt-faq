@@ -83,13 +83,12 @@ EN_TO_IT = {
 
 def _load_lexicon():
     p = Path(__file__).parent / "lexicon.json"
-    if p.exists():
-        try:
-            data = json.loads(p.read_text(encoding="utf-8"))
-            return data.get("en_to_it", EN_TO_IT), data.get("synonyms", {})
-        except Exception:
-            pass
-    return EN_TO_IT, {}
+    if not p.exists():
+        raise FileNotFoundError(f"Required lexicon file missing: {p}")
+    data = json.loads(p.read_text(encoding="utf-8"))
+    if not isinstance(data.get("en_to_it"), dict):
+        raise ValueError("lexicon.json must define an 'en_to_it' object")
+    return data["en_to_it"], data.get("synonyms", {})
 
 
 _LEX_EN_TO_IT, _LEX_SYNONYMS = _load_lexicon()
@@ -260,6 +259,65 @@ def _title_bm25(entry, it, explain=None):
         if explain is not None:
             explain.append(f"  +{g:.2f} title-bm25 '{w}'")
     return bonus
+
+
+# Serving decision constants mirrored from engine.js
+SURE_SCORE = 1.1
+SERVE_COVERAGE = 0.35
+
+
+def is_confident(entry, q, entries=None):
+    """Mirror of engine.js isConfident(): verify minimum score and token coverage."""
+    if not entry:
+        return False
+    if entry.get("kind") == "guard":
+        return True
+    q_toks = tokens(q)
+    if not q_toks:
+        return False
+    sc = score_entry(entry, norm(q), q_toks)
+    if sc < SURE_SCORE:
+        return False
+    hay = set(tokens(entry.get("question", "") + " " + " ".join(entry.get("keywords", []))))
+    cov = sum(1 for t in q_toks if t in hay) / max(1, len(q_toks))
+    return cov >= SERVE_COVERAGE
+
+
+def respell(q, vocab=None):
+    """Mirror of engine.js respell(): split fused words when two known vocab tokens join."""
+    if not vocab:
+        return None
+    parts = norm(q).split()
+    changed = False
+    out = []
+    for w in parts:
+        if len(w) >= 6 and w not in vocab:
+            split_hit = None
+            for i in range(3, len(w) - 2):
+                if w[:i] in vocab and w[i:] in vocab:
+                    split_hit = (w[:i], w[i:])
+                    break
+            if split_hit:
+                out.extend(split_hit)
+                changed = True
+                continue
+        out.append(w)
+    return " ".join(out) if changed else None
+
+
+def candidates(entry, q, entries, limit=3):
+    """Mirror of engine.js candidates(): top close entries when abstaining."""
+    q_norm = norm(q)
+    q_toks = tokens(q)
+    scored = []
+    for e in entries:
+        if not e.get("slug"):
+            continue
+        s = score_entry(e, q_norm, q_toks)
+        if s > 0:
+            scored.append((s, e))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [e for _, e in scored[:limit]]
 
 
 def build_static_embeddings(entries, commands=None, ground=None, dim=32):

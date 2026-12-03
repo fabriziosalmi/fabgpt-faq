@@ -169,7 +169,18 @@ def claims(text, repos):
 
 # ---------------------------------------------------------------- lookups
 
+def _resolver_healthy():
+    """Confirm local DNS resolution works on a known-good host before treating NXDOMAIN as false."""
+    import socket
+    try:
+        socket.getaddrinfo("example.com", 443)
+        return True
+    except OSError:
+        return False
+
+
 def http(url, method="GET", headers=None, timeout=25):
+    import socket
     req = urllib.request.Request(url, method=method, headers={"User-Agent": UA, **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -177,7 +188,9 @@ def http(url, method="GET", headers=None, timeout=25):
     except urllib.error.HTTPError as e:
         return e.code, b""
     except urllib.error.URLError as e:
-        return (-1 if "nodename" in str(e.reason) or "Name or service" in str(e.reason) else 0), b""
+        if isinstance(e.reason, socket.gaierror) and _resolver_healthy():
+            return -1, b""
+        return 0, b""
     except Exception:  # noqa: BLE001  timeouts, resets: undecided, never ok
         return 0, b""
 
