@@ -1183,14 +1183,70 @@ try {
     const bots = [...document.querySelectorAll('.msg-bot .body')];
     const last = bots[bots.length - 1]?.innerText || '';
     const enTools = [...document.querySelectorAll('.entity-lenses a.lens-pill')].map(a => a.getAttribute('href') || '');
+    const firstA = document.querySelector('.entity-lenses a.lens-pill');
+    const deco = firstA ? getComputedStyle(firstA).textDecorationLine : '';
+    const hasGrid = !!document.querySelector('.entity-lenses .lens-grid');
+    const icoCount = document.querySelectorAll('.entity-lenses .lens-pill svg.lens-ico').length;
     return {
       hasNote: /English note:/i.test(last),
       enToolLinks: enTools.filter(h => h.startsWith('en/tools/')).length,
+      hasGrid,
+      icoCount,
+      noUnderline: deco === 'none',
     };
   })()`);
-  check(rEnMed.hasNote && rEnMed.enToolLinks >= 1,
-    'Phase 5 EN mediation & EN lenses: EN query on IT-only entry shows English note + en/tools/ pills',
+  check(rEnMed.hasNote && rEnMed.enToolLinks >= 1 && rEnMed.hasGrid && rEnMed.icoCount >= 1 && rEnMed.noUnderline,
+    'Phase 5 EN mediation & restyled lenses: EN note + 2-col .lens-grid + SVG icons + no underline on a.lens-pill',
     JSON.stringify(rEnMed));
+
+  // v1.18.2 UX: /tools/ & /en/tools/ instant search + category filter + /porta/ default ports & creds
+  await go('/tools/', 'paper', 1280);
+  const rToolsUx = await ev(`(() => {
+    const inp = document.getElementById('tools-search');
+    const total = document.querySelectorAll('.tl-card').length;
+    inp.value = 'x509';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    const visX509 = [...document.querySelectorAll('.tl-card')].filter(c => !c.hidden).length;
+    inp.value = '';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    const pkiTab = document.querySelector('.tl-tab[data-cat="pki"]');
+    pkiTab?.click();
+    const visPki = [...document.querySelectorAll('.tl-card')].filter(c => !c.hidden).length;
+    return { total, visX509, visPki };
+  })()`);
+  check(rToolsUx.total === 27 && rToolsUx.visX509 === 1 && rToolsUx.visPki === 4,
+    'v1.18.2 /tools/ landing: 27 cards, instant search (x509 -> 1) and category tab (pki -> 4)',
+    JSON.stringify(rToolsUx));
+
+  await go('/en/tools/', 'paper', 1280);
+  const rEnToolsUx = await ev(`(() => ({
+    lang: document.documentElement.lang,
+    total: document.querySelectorAll('.tl-card').length,
+    hasSearch: !!document.getElementById('tools-search'),
+  }))()`);
+  check(rEnToolsUx.lang === 'en' && rEnToolsUx.total === 27 && rEnToolsUx.hasSearch,
+    'v1.18.2 /en/tools/ landing: lang=en, 27 cards and instant search',
+    JSON.stringify(rEnToolsUx));
+
+  await go('/porta/', 'paper', 1280);
+  const rPortaDef = await ev(`(() => {
+    const ptRows = document.querySelectorAll('table.pt tbody tr').length;
+    const defRows = document.querySelectorAll('#pd-tbody tr').length;
+    const inp = document.getElementById('pd-search');
+    inp.value = 'pfsense';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    const visPf = [...document.querySelectorAll('#pd-tbody tr')].filter(r => !r.hidden).length;
+    return { ptRows, defRows, visPf };
+  })()`);
+  check(rPortaDef.ptRows === 47 && rPortaDef.defRows === 24 && rPortaDef.visPf === 1,
+    'v1.18.2 /porta/ defaults: 47 well-known rows intact + 24 default creds rows + instant filter (pfsense -> 1)',
+    JSON.stringify(rPortaDef));
+
+  await go('/', 'paper', 1280);
+  await ev(`(() => {
+    document.getElementById('lang-toggle')?.click();
+  })()`);
+  await sleep(150);
 
   await ev(`(() => {
     const form = document.getElementById('composer-form');
