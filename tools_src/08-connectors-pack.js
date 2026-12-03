@@ -39,7 +39,7 @@
         '&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,grass_pollen,birch_pollen,olive_pollen&timezone=auto';
       var aq = await rt.getJson(aUrl);
       if (!aq.data || !aq.data.current) return null;
-      return { loc: loc, cur: aq.data.current, origin: aq.origin, cached: aq.cached, latencyMs: geo.latencyMs + aq.latencyMs, fetchedAt: aq.fetchedAt };
+      return { loc: loc, cur: aq.data.current, origin: aq.origin, origins: [geo.origin, aq.origin], cached: aq.cached, latencyMs: geo.latencyMs + aq.latencyMs, fetchedAt: aq.fetchedAt };
     },
     render: function (res, params, lang) {
       var c = res.cur, loc = res.loc, en = lang === 'en';
@@ -63,7 +63,11 @@
           place: place, aqi: c.european_aqi, level: lvl, updatedAt: (c.time || '').slice(11, 16),
           pm25: c.pm2_5, pm10: c.pm10, no2: c.nitrogen_dioxide, pollen: pollen,
         },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo ' + loc.name, q: 'meteo ' + loc.name, accent: true },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
@@ -100,7 +104,11 @@
         label: 'OSM: ' + title,
         answer: md,
         card: { type: 'geo_card', kicker: 'MAPPA · OPENSTREETMAP', title: title, subtitle: sub, coords: lat + ', ' + lon, url: osmUrl },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo ' + title, q: 'meteo ' + title, accent: true },
+          { label: 'Percorso Genova -> Milano', q: 'distanza Genova -> Milano' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
@@ -130,7 +138,7 @@
         fromName: g1.data.features[0].properties.name || params.from,
         toName: g2.data.features[0].properties.name || params.to,
         route: r.data.routes[0],
-        origin: r.origin, cached: r.cached, latencyMs: g1.latencyMs + g2.latencyMs + r.latencyMs, fetchedAt: r.fetchedAt,
+        origin: r.origin, origins: [g1.origin, r.origin], cached: r.cached, latencyMs: g1.latencyMs + g2.latencyMs + r.latencyMs, fetchedAt: r.fetchedAt,
       };
     },
     render: function (res) {
@@ -143,7 +151,11 @@
         label: km + ' km · ' + dur,
         answer: md,
         card: { type: 'geo_card', kicker: 'PERCORSO AUTO · OSRM', title: res.fromName + ' -> ' + res.toName, subtitle: 'Stima stradale OpenStreetMap (senza traffico live)', distanceKm: km, durationMin: dur },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo ' + res.toName, q: 'meteo ' + res.toName, accent: true },
+          { label: 'Mappa ' + res.toName, q: 'mappa ' + res.toName },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
@@ -192,7 +204,11 @@
             { k: 'Allergeni', v: allg },
           ],
         },
-        suggest: [],
+        suggest: [
+          { label: 'Stato rete (/online)', q: '/online' },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          'cos-e-un-air-gap',
+        ],
       };
     },
   });
@@ -229,7 +245,11 @@
             title: params.pkg + (params.version ? ' ' + params.version : ''), subtitle: 'Ecosistema ' + params.eco,
             rows: [{ k: 'Esito', v: 'Nessuna vulnerabilita nota in OSV.dev', accent: true }],
           },
-          suggest: [],
+          suggest: [
+            { label: 'Deps & Licenze (' + params.pkg + ')', q: 'deps ' + params.eco.toLowerCase().replace('.io', '') + ' ' + params.pkg },
+            'cos-e-la-supply-chain-security',
+            'supply-chain-npm-pip-lockfile-hash-pinning',
+          ],
         };
       }
       var items = vs.slice(0, 5).map(function (v) {
@@ -243,12 +263,20 @@
       });
       var md = '**OSV.dev (`' + params.eco + ':' + params.pkg + (params.version ? '@' + params.version : '') + '`):** `' + vs.length + '` vulnerabilita trovate:\n\n' +
         items.map(function (x) { return '- **' + x.id + '**: ' + x.summary; }).join('\n');
+      var dynChips = [];
+      for (var vi = 0; vi < vs.length && dynChips.length < 2; vi++) {
+        var cveId = /^CVE-\d{4}-\d{4,7}$/i.test(vs[vi].id)
+          ? vs[vi].id.toUpperCase()
+          : (Array.isArray(vs[vi].aliases) ? (vs[vi].aliases.find(function (a) { return /^CVE-\d{4}-\d{4,7}$/i.test(a); }) || '').toUpperCase() : '');
+        if (cveId) dynChips.push({ label: 'EPSS ' + cveId, q: 'epss ' + cveId, accent: dynChips.length === 0 });
+      }
+      dynChips.push('supply-chain-npm-pip-lockfile-hash-pinning');
       return {
         kind: 'live_osv',
         label: 'OSV: ' + vs.length + ' vulnerabilita',
         answer: md,
         card: { type: 'advisory_card', kicker: 'OSV.DEV · ' + vs.length + ' VULNERABILITA', date: new Date().toISOString().slice(0, 10), source: params.eco, items: items },
-        suggest: [],
+        suggest: dynChips,
       };
     },
   });
@@ -288,7 +316,7 @@
             { k: 'Data modello', v: r.date || 'n/d' },
           ],
         },
-        suggest: [],
+        suggest: ['cos-e-una-cve-e-il-cvss', 'gestione-delle-vulnerabilita-piattaforme'],
       };
     },
   });
@@ -335,7 +363,9 @@
       return {
         kind: 'live_rdap', label: 'RDAP ' + params.target, answer: md,
         card: { type: 'kv_card', kicker: 'RDAP · RFC 9083', badge: params.isIp ? 'IP' : 'DOMAIN', icon: 'globe', title: params.target, subtitle: d.handle || 'Registro autoritativo', rows: rows },
-        suggest: [],
+        suggest: params.isIp
+          ? [{ label: 'BGP & RPKI ' + params.target, q: 'bgp ' + params.target, accent: true }, 'bgp-hijacking-e-rpki', 'proteggere-origine-dietro-cloudflare']
+          : [{ label: 'DNS Audit ' + params.target, q: 'dns audit ' + params.target, accent: true }, { label: 'CT Log crt.sh', q: 'crt ' + params.target }, 'tipi-di-record-dns', 'cos-e-dnssec'],
       };
     },
   });
@@ -367,7 +397,11 @@
       return {
         kind: 'live_crt', label: 'crt.sh ' + params.domain + ' (' + res.total + ')', answer: md,
         card: { type: 'kv_card', kicker: 'CERTIFICATE TRANSPARENCY · CRT.SH', badge: res.total + ' cert', icon: 'shieldOk', title: params.domain, subtitle: 'Ultimi certificati registrati nei CT log', rows: rows },
-        suggest: ['cos-e-certmate'],
+        suggest: [
+          { label: 'HSTS Preload ' + params.domain, q: 'hsts ' + params.domain, accent: true },
+          'cos-e-certmate-gestione-certificati-tls',
+          'come-funziona-lets-encrypt-acme',
+        ],
       };
     },
   });
@@ -376,7 +410,7 @@
   C.register({
     id: 'pkg_latest',
     category: 'dev',
-    origins: ['https://api.github.com', 'https://registry.npmjs.org', 'https://pypi.org', 'https://formulae.brew.sh', 'https://crates.io'],
+    origins: ['https://api.github.com', 'https://registry.npmjs.org', 'https://pypi.org', 'https://formulae.brew.sh', 'https://crates.io', 'https://proxy.golang.org'],
     dataSent: 'nome pacchetto o repository',
     ttlMs: 1800000,
     priority: 76,
@@ -391,18 +425,26 @@
       if (mBrew) return { params: { kind: 'brew', target: mBrew[1].toLowerCase() }, label: 'Homebrew ' + mBrew[1].toLowerCase() };
       var mCr = text.match(/^(?:crate|crates|cargo)\s+([a-zA-Z0-9_-]+)\s*[?!.]*$/i);
       if (mCr) return { params: { kind: 'crates', target: mCr[1].toLowerCase() }, label: 'crates.io ' + mCr[1].toLowerCase() };
+      var mGo = text.match(/^go\s+([a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+)+)\s*[?!.]*$/i);
+      if (mGo) return { params: { kind: 'go', target: mGo[1] }, label: 'Go module ' + mGo[1] };
       return null;
     },
     run: async function (params, rt) {
-      var url = params.kind === 'gh'
-        ? 'https://api.github.com/repos/' + params.target + '/releases/latest'
-        : (params.kind === 'npm'
-          ? 'https://registry.npmjs.org/' + encodeURIComponent(params.target) + '/latest'
-          : (params.kind === 'brew'
-            ? 'https://formulae.brew.sh/api/formula/' + encodeURIComponent(params.target) + '.json'
-            : (params.kind === 'crates'
-              ? 'https://crates.io/api/v1/crates/' + encodeURIComponent(params.target)
-              : 'https://pypi.org/pypi/' + encodeURIComponent(params.target) + '/json')));
+      var url;
+      if (params.kind === 'gh') {
+        url = 'https://api.github.com/repos/' + params.target + '/releases/latest';
+      } else if (params.kind === 'npm') {
+        url = 'https://registry.npmjs.org/' + encodeURIComponent(params.target) + '/latest';
+      } else if (params.kind === 'brew') {
+        url = 'https://formulae.brew.sh/api/formula/' + encodeURIComponent(params.target) + '.json';
+      } else if (params.kind === 'crates') {
+        url = 'https://crates.io/api/v1/crates/' + encodeURIComponent(params.target);
+      } else if (params.kind === 'go') {
+        var encGo = params.target.replace(/[A-Z]/g, function (c) { return '!' + c.toLowerCase(); });
+        url = 'https://proxy.golang.org/' + encGo + '/@latest';
+      } else {
+        url = 'https://pypi.org/pypi/' + encodeURIComponent(params.target) + '/json';
+      }
       var res = await rt.getJson(url);
       return { data: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
     },
@@ -442,6 +484,14 @@
           { k: 'Download totali', v: cr.downloads != null ? cr.downloads.toLocaleString('it-IT') : 'n/d' },
           { k: 'Repository', v: cr.repository || 'n/d' },
         ];
+      } else if (params.kind === 'go') {
+        ver = d.Version || 'n/d';
+        sub = 'Go Module Proxy (proxy.golang.org)';
+        rows = [
+          { k: 'Ultima versione', v: ver, accent: true },
+          { k: 'Pubblicata', v: (d.Time || '').slice(0, 10) || 'n/d' },
+          { k: 'Origin VCS', v: (d.Origin && d.Origin.URL) ? d.Origin.URL : 'https://pkg.go.dev/' + params.target },
+        ];
       } else {
         var inf = d.info || {};
         ver = inf.version || 'n/d';
@@ -453,10 +503,15 @@
         ];
       }
       var md = '**' + params.target + '** (`' + ver + '`):\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n');
+      var pkgChips = params.kind === 'gh'
+        ? [{ label: 'Repo Health ' + params.target, q: 'repo ' + params.target, accent: true }, 'progetti-open-source-fabrizio-salmi']
+        : (params.kind === 'npm' || params.kind === 'pypi' || params.kind === 'crates' || params.kind === 'go'
+          ? [{ label: 'Deps & Licenze', q: 'deps ' + (params.kind === 'crates' ? 'cargo' : params.kind) + ' ' + params.target, accent: true }, 'cos-e-la-supply-chain-security']
+          : ['cos-e-la-supply-chain-security', 'aggiornamenti-meglio-subito-o-aspettare']);
       return {
         kind: 'live_pkg', label: params.target + ' ' + ver, answer: md,
         card: { type: 'kv_card', kicker: 'PACKAGE · ' + params.kind.toUpperCase(), badge: ver, icon: 'pkg', title: params.target, subtitle: sub, rows: rows },
-        suggest: [],
+        suggest: pkgChips,
       };
     },
   });
@@ -487,7 +542,11 @@
       return {
         kind: 'live_eol', label: 'EOL live ' + params.product, answer: md,
         card: { type: 'kv_card', kicker: 'ENDOFLIFE.DATE · LIVE', badge: res.cycles.length + ' cicli', icon: 'calendar', title: params.product, subtitle: 'Cicli di rilascio e date EOL ufficiali', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'EOL Airlock offline', q: 'eol ' + params.product, accent: true },
+          'aggiornamenti-meglio-subito-o-aspettare',
+          'cos-e-proxmox-ve',
+        ],
       };
     },
   });
@@ -518,7 +577,10 @@
       return {
         kind: 'live_rfc', label: 'RFC ' + params.num, answer: md,
         card: { type: 'reference_card', kicker: 'IETF DATATRACKER · RFC ' + params.num, host: 'datatracker.ietf.org', title: d.title, description: desc, extract: d.abstract || '', url: url },
-        suggest: [],
+        suggest: [
+          'differenza-http-https-tls',
+          'cos-e-doh-dns-over-https',
+        ],
       };
     },
   });
@@ -579,7 +641,15 @@
             return { name: t.name, status: 'outage', note: 'Non raggiungibile', origin: t.url, cached: false };
           }
         }));
-        return { multi: true, services: settled, origin: 'https://www.cloudflarestatus.com', cached: settled.every(function (x) { return x.cached; }), latencyMs: Math.max.apply(null, settled.map(function (x) { return x.latency_ms || 0; })), fetchedAt: new Date().toISOString() };
+        return {
+          multi: true,
+          services: settled,
+          origin: 'multi',
+          origins: settled.map(function (x) { return x.origin; }),
+          cached: settled.every(function (x) { return x.cached; }),
+          latencyMs: Math.max.apply(null, settled.map(function (x) { return x.latency_ms || 0; })),
+          fetchedAt: new Date().toISOString(),
+        };
       }
       var target = STATUS_URLS[params.provider];
       var res = await rt.getJson(target.url);
@@ -589,12 +659,20 @@
     render: function (res) {
       if (res.multi) {
         var okN = res.services.filter(function (s) { return s.status === 'operational'; }).length;
+        var cfDeg = res.services.some(function (s) { return s.name === 'Cloudflare' && s.status !== 'operational'; });
         var mdAll = '**Stato Infrastruttura Core (' + okN + '/' + res.services.length + ' operativi):**\n\n' +
-          res.services.map(function (s) { return '- **' + s.name + ':** ' + s.note + (s.latency_ms != null ? ' (`' + s.latency_ms + 'ms`)' : ''); }).join('\n');
+          res.services.map(function (s) {
+            var host = String(s.origin || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+            return '- **' + s.name + ':** ' + s.note + (s.latency_ms != null ? ' (`' + s.latency_ms + 'ms` · `' + host + '`)' : '');
+          }).join('\n');
+        var stChips = [];
+        if (cfDeg) stChips.push({ label: 'DNS Audit cloudflare.com', q: 'dns audit cloudflare.com', accent: true });
+        else stChips.push({ label: 'Stato Vercel', q: 'status vercel', accent: true });
+        stChips.push('errore-525-cloudflare-ssl-handshake-failed-risoluzione', 'cos-e-una-cdn', { label: 'Tool offline (/tools)', q: '/tools' });
         return {
           kind: 'live_status', label: 'Status infra: ' + okN + '/' + res.services.length + ' OK', answer: mdAll,
           card: { type: 'status_card', kicker: 'STATO INFRASTRUTTURA · LIVE', checkedAt: new Date().toISOString().slice(11, 16) + ' UTC', services: res.services },
-          suggest: [],
+          suggest: stChips,
         };
       }
       var st = res.payload.status;
@@ -604,7 +682,11 @@
       return {
         kind: 'live_status', label: res.target.name + ': ' + st.description, answer: md,
         card: { type: 'status_card', kicker: 'STATUSPAGE · LIVE', checkedAt: new Date().toISOString().slice(11, 16) + ' UTC', services: svcs },
-        suggest: [],
+        suggest: [
+          { label: 'Stato 6 infra core (status all)', q: 'status all', accent: true },
+          'errore-525-cloudflare-ssl-handshake-failed-risoluzione',
+          'cos-e-una-cdn',
+        ],
       };
     },
   });

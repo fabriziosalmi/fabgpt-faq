@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:b66f4b7725b13201 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:e380014290d7caf8 */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -429,10 +429,31 @@
     return html.replace(new RegExp('(' + pat.join('|') + ')', 'gi'), '<mark>$1</mark>');
   }
 
+  function liveConnectorItems() {
+    if (typeof window.FabTools === 'undefined' || !window.FabTools.connectors || typeof window.FabTools.connectors.catalog !== 'function') return [];
+    const isConn = window.FabTools.connectors.getMode() === 'connected';
+    return window.FabTools.connectors.catalog().map(c => ({
+      k: 'tool',
+      t: c.title + ' · ' + c.example,
+      g: 'Live · ' + c.group + (isConn ? ' (attivo)' : ' (Airgap)'),
+      act: () => {
+        const inp = document.getElementById('input');
+        const form = document.getElementById('composer-form');
+        if (inp && form) {
+          inp.value = c.example;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        } else {
+          window.location.href = (BASE || './') + '?q=' + encodeURIComponent(c.example);
+        }
+      },
+    }));
+  }
+
   function renderResults(raw) {
     const q = norm(raw.trim());
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
-    const pool = CMDK_ACTIONS.concat(INDEX || []);
+    const pool = CMDK_ACTIONS.concat(liveConnectorItems(), INDEX || []);
     let matched = [];
     let totalCount = 0;
     if (!terms.length) {
@@ -585,4 +606,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:b66f4b7725b13201 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:e380014290d7caf8 | https://chat.fabriziosalmi.com/ */

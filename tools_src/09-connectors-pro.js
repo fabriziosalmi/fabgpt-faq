@@ -60,7 +60,7 @@
           kind: 'live_bgp', label: 'AS' + params.target + ' · ' + (d.holder || ''),
           answer: '**RIPEstat `AS' + params.target + '`:**\n\n' + rowsA.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
           card: { type: 'kv_card', kicker: 'RIPESTAT NCC · ASN', badge: d.announced ? 'BGP ATTIVO' : 'INATTIVO', icon: 'globe', title: 'AS' + params.target, subtitle: d.holder || 'Autonomous System', rows: rowsA },
-          suggest: [],
+          suggest: ['bgp-hijacking-e-rpki', 'proteggere-origine-dietro-cloudflare'],
         };
       }
       var n = res.net;
@@ -74,7 +74,11 @@
         kind: 'live_bgp', label: 'BGP ' + params.target + ' (AS' + res.asn + ')',
         answer: '**RIPEstat BGP/RPKI `' + params.target + '`:**\n\n' + rows.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
         card: { type: 'kv_card', kicker: 'RIPESTAT NCC · BGP & RPKI', badge: 'RPKI ' + rpkiLbl, icon: rpkiLbl === 'VALID' ? 'shieldOk' : 'globe', title: params.target, subtitle: 'Routing globale osservato da RIPE RIS', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'RDAP ' + params.target, q: 'rdap ' + params.target, accent: true },
+          'bgp-hijacking-e-rpki',
+          'proteggere-origine-dietro-cloudflare',
+        ],
       };
     },
   });
@@ -123,7 +127,11 @@
         kind: 'live_deps', label: 'deps.dev ' + params.pkg + '@' + res.ver,
         answer: '**Google Open Source Insights (`' + params.sys + ':' + params.pkg + '`):**\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
         card: { type: 'kv_card', kicker: 'DEPS.DEV · SUPPLY CHAIN', badge: advs === 0 ? '0 ADV' : (advs + ' ADV'), icon: advs === 0 ? 'shieldOk' : 'shield', title: params.pkg, subtitle: params.sys + ' · versione ' + res.ver, rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'OSV CVE ' + params.pkg, q: 'osv ' + params.sys + ' ' + params.pkg + (res.ver ? ' ' + res.ver : ''), accent: true },
+          'cos-e-la-supply-chain-security',
+          'supply-chain-npm-pip-lockfile-hash-pinning',
+        ],
       };
     },
   });
@@ -157,7 +165,11 @@
         kind: 'live_hsts', label: 'HSTS ' + params.domain + ': ' + st,
         answer: '**HSTS Preload `' + params.domain + '`:** `' + st + '`',
         card: { type: 'kv_card', kicker: 'HSTS PRELOAD · CHROMIUM LIST', badge: st.toUpperCase(), icon: isPre ? 'shieldOk' : 'shield', title: params.domain, subtitle: 'Verifica lista HSTS Preload dei browser', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'DNS Audit ' + params.domain, q: 'dns audit ' + params.domain, accent: true },
+          'quali-security-header-servono',
+          'differenza-http-https-tls',
+        ],
       };
     },
   });
@@ -201,7 +213,11 @@
       return {
         kind: 'live_ingv', label: 'INGV (' + items.length + ' eventi)', answer: md,
         card: { type: 'advisory_card', kicker: 'INGV · TERREMOTI ITALIA', date: new Date().toISOString().slice(0, 10), source: 'webservices.ingv.it', items: items },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo Genova', q: 'meteo Genova', accent: true },
+          { label: 'Stato rete (/online)', q: '/online' },
+          'cos-e-un-air-gap',
+        ],
       };
     },
   });
@@ -237,7 +253,11 @@
       return {
         kind: 'live_cap', label: 'CAP ' + params.code + ': ' + place, answer: md,
         card: { type: 'geo_card', kicker: 'CAP / CODICE POSTALE', title: params.code + ' · ' + place, subtitle: sub, coords: lat && lon ? (lat + ', ' + lon) : '', url: osmUrl },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo ' + place, q: 'meteo ' + place, accent: true },
+          { label: 'Mappa ' + place, q: 'mappa ' + place },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+        ],
       };
     },
   });
@@ -271,7 +291,11 @@
       return {
         kind: 'live_holidays', label: 'Festivi ' + params.cc + ' ' + params.year, answer: md,
         card: { type: 'kv_card', kicker: 'NAGER.DATE · FESTIVITA ' + params.cc, badge: res.list.length + ' giorni', icon: 'calendar', title: 'Festività ' + params.cc + ' ' + params.year, subtitle: 'Calendario festività pubbliche ufficiali', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'Festività Italia ' + params.year + ' (offline)', q: 'festivi ' + params.year, accent: true },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
@@ -307,7 +331,11 @@
         kind: 'live_gh_repo', label: r.full_name + ' (' + r.stargazers_count + ' stars)',
         answer: '**GitHub `' + r.full_name + '`:** ' + (r.description || '') + '\n\n' + rows.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
         card: { type: 'kv_card', kicker: 'GITHUB · REPO HEALTH', badge: r.archived ? 'ARCHIVED' : lic, icon: 'pkg', title: r.full_name, subtitle: r.description || 'Repository GitHub', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'Ultima Release', q: 'release ' + r.full_name, accent: true },
+          'progetti-open-source-fabrizio-salmi',
+          'modello-open-weights-vs-open-source',
+        ],
       };
     },
   });

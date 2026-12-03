@@ -772,6 +772,85 @@ const dnsAudRes = await C.execute('dns audit example.com', {
 });
 ok(dnsAudRes && dnsAudRes.kind === 'live_dns_audit' && /DNSSEC/.test(dnsAudRes.answer) && dnsAudRes.card?.type === 'kv_card', 'connectors vertical: dns audit runs parallel DoH + offline SPF/DMARC linters');
 
+/* 21. UX Integration: Entity-First, Catalog, and OSV -> EPSS Chaining */
+ok(C.catalog && C.catalog().length >= 23, 'ux: connector catalog exposes >=23 discoverable entries for Cmd+K');
+ok(C.detectEntity('CVE-2024-3094')?.kind === 'entity_cve', 'ux entity-first: bare CVE detected');
+ok(C.detectEntity('https://github.com/fabriziosalmi/certmate')?.kind === 'entity_github', 'ux entity-first: GitHub URL detected');
+ok(C.detectEntity('cloudflare.com')?.kind === 'entity_domain' && C.detectEntity('cloudflare.com').actions.length === 4, 'ux entity-first: bare domain surfaces 4 operational actions');
+ok(C.detectEntity('https://chat.fabriziosalmi.com/q/test/')?.value === 'chat.fabriziosalmi.com', 'ux entity-first: URL stripped to clean hostname');
+ok(C.detectEntity('docker-compose.yml') === null && C.detectEntity('app.js') === null, 'ux entity-first guard: filenames are NOT treated as domains');
+ok(C.detectEntity('8076800195057')?.kind === 'entity_ean' && C.detectEntity('1700000000000') === null, 'ux entity-first: 13-digit EAN detected while Unix ms epoch is excluded');
+const osvChain = await C.execute('osv npm lodash 4.17.20', {
+  oneShot: true,
+  fetch: async () => ({ ok: true, json: async () => ({ vulns: [{ id: 'GHSA-xxxx', aliases: ['CVE-2021-23337'], summary: 'Mock prototype pollution' }] }) }),
+});
+ok(osvChain && Array.isArray(osvChain.suggest) && osvChain.suggest.some(s => s && s.q === 'epss CVE-2021-23337'), 'ux chaining: OSV vulnerability automatically chains 1-click EPSS chip');
+
+// Gate: every FAQ slug referenced in connector files must exist in faq-index.json (zero dead chips)
+const faqSlugs = new Set(JSON.parse(readFileSync('./faq-index.json', 'utf8')).entries.map(e => e.slug));
+const connSources = ['./tools_src/06-connectors.js', './tools_src/08-connectors-pack.js', './tools_src/09-connectors-pro.js', './tools_src/10-connectors-wave2.js']
+  .map(p => readFileSync(p, 'utf8')).join('\n');
+const refSlugs = [...connSources.matchAll(/['"]([a-z0-9]+-[a-z0-9-]+)['"]/g)]
+  .map(m => m[1])
+  .filter(s => faqSlugs.has(s) || /^(?:cos-e-|errore-|spf-|tipi-|come-|quali-|differenza-|bgp-|proteggere-|supply-|gestione-|aggiornamenti-|progetti-|modello-|quanto-)/.test(s));
+const missingSlugs = [...new Set(refSlugs)].filter(s => !faqSlugs.has(s));
+ok(missingSlugs.length === 0, 'ux gate: all connector FAQ bridge slugs exist in faq-index.json', missingSlugs.join(', '));
+
+// Multi-origin provenance test on status all
+const stAllRes = await C.execute('status all', {
+  oneShot: true,
+  fetch: async () => ({ ok: true, json: async () => ({ status: { indicator: 'none', description: 'All Systems Operational' } }) }),
+});
+ok(stAllRes && Array.isArray(stAllRes.meta?.origins) && stAllRes.meta.origins.length === 6 && Array.isArray(stAllRes.suggest) && stAllRes.suggest.length >= 3, 'ux multi-origin: status all reports 6 distinct origins and >=3 follow-up chips');
+
+/* 22. Wave 2 Verified Connectors (tools_src/10-connectors-wave2.js + Go Module Proxy) */
+ok(C.list().length >= 31, 'wave2: >=31 verified CORS-native connectors registered');
+ok(C.catalog().length >= 31, 'wave2: catalog exposes >=31 entries for Cmd+K');
+ok(C.match('allerta Genova')?.id === 'dpc_allerta', 'wave2: match dpc_allerta');
+ok(C.match('euribor 3 mesi')?.id === 'ecb_rates', 'wave2: match ecb_rates (euribor)');
+ok(C.match('mare Genova')?.id === 'marine_flood' && C.match('fiume Piacenza')?.id === 'marine_flood', 'wave2: match marine_flood (mare + fiume)');
+ok(C.match('kev CVE-2024-3094')?.id === 'cisa_kev', 'wave2: match cisa_kev');
+ok(C.match('shodan 1.1.1.1')?.id === 'shodan_idb', 'wave2: match shodan_idb');
+ok(C.match('peering 13335')?.id === 'peeringdb', 'wave2: match peeringdb');
+ok(C.match('lei Enel')?.id === 'gleif_lei', 'wave2: match gleif_lei');
+ok(C.match('doi 10.1038/nature12373')?.id === 'doi_paper' && C.match('10.1038/nature12373')?.id === 'doi_paper', 'wave2: match doi_paper (prefixed & bare DOI)');
+ok(C.match('go github.com/gin-gonic/gin')?.params?.kind === 'go', 'wave2: pkg_latest supports Go Module Proxy');
+
+// Break-test: Shodan InternetDB blocks RFC 1918 private IPs with 0 fetch calls
+let shodanFetches = 0;
+const shodanPriv = await C.execute('shodan 192.168.1.1', {
+  oneShot: true,
+  fetch: async () => { shodanFetches++; return { ok: true, json: async () => ({}) }; },
+});
+ok(shodanPriv && shodanPriv.kind === 'live_shodan' && /RFC 1918|privato/i.test(shodanPriv.answer) && shodanFetches === 0, 'wave2 break-test: shodan_idb blocks RFC 1918 private IP with 0 network egress');
+
+// Fixture test: DOI retracted paper surfaces RITRATTATO warning
+const doiRet = await C.execute('doi 10.1038/nature12373', {
+  oneShot: true,
+  fetch: async (url) => {
+    if (url.includes('api.crossref.org')) {
+      return { ok: true, json: async () => ({ message: { title: ['Mock Retracted Study'], author: [{ family: 'Rossi', given: 'M.' }], 'container-title': ['Nature'], 'is-referenced-by-count': 42, URL: 'https://doi.org/10.1038/nature12373' } }) };
+    }
+    return { ok: true, json: async () => ({ is_retracted: true, open_access: { is_oa: true, oa_status: 'gold' }, cited_by_count: 42 }) };
+  },
+});
+ok(doiRet && doiRet.kind === 'live_doi' && /RITRATTATO/.test(doiRet.answer) && /RITRATTATO/.test(doiRet.card?.description || ''), 'wave2: doi_paper surfaces OpenAlex is_retracted warning');
+
+// Fixture test: Go Module Proxy encodes uppercase letters as !lower per spec
+let goReqUrl = '';
+const goRes = await C.execute('go github.com/Azure/azure-sdk-for-go', {
+  oneShot: true,
+  fetch: async (url) => { goReqUrl = url; return { ok: true, json: async () => ({ Version: 'v1.2.3', Time: '2026-11-01T00:00:00Z' }) }; },
+});
+ok(goRes && goRes.kind === 'live_pkg' && goReqUrl.includes('github.com/!azure/azure-sdk-for-go/@latest') && /v1\.2\.3/.test(goRes.answer), 'wave2: Go proxy encodes uppercase module path as !lower');
+
+// Fixture test: CISA KEV matches a CVE in mock catalog
+const kevHit = await C.execute('kev CVE-2024-3094', {
+  oneShot: true,
+  fetch: async () => ({ ok: true, json: async () => ({ dateReleased: '2026-12-03', vulnerabilities: [{ cveID: 'CVE-2024-3094', vendorProject: 'Tukaani', product: 'XZ Utils', vulnerabilityName: 'Backdoor', dateAdded: '2024-03-29', dueDate: '2024-04-19', knownRansomwareCampaignUse: 'Known', requiredAction: 'Downgrade or patch immediately.' }] }) }),
+});
+ok(kevHit && kevHit.kind === 'live_kev' && kevHit.card?.type === 'advisory_card' && /RANSOMWARE/.test(kevHit.answer) && kevHit.card.items[0].severity === 'critical', 'wave2: cisa_kev matches CVE and renders advisory_card');
+
 const stated = Number((readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/<!--n:unit-->([\d,]+)/) || [])[1]?.replace(/,/g, ''));
 if (stated !== pass + fail) { fail++; console.log(`  README.md states ${stated} unit tests, ${pass + fail - 1} ran`); }
 console.log(`${fail === 0 ? 'PASS' : 'FAIL'}  T6 tools: ${pass}/${pass + fail}`);

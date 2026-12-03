@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:eb4a3b61c58c2b6a */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:2e5ceb258aab29c1 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -558,7 +558,7 @@
 
   function saveSession() {
     try {
-      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a }));
+      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a, card: t.card || null }));
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(compact));
     } catch (_) {}
   }
@@ -788,6 +788,35 @@
         contentEl.appendChild(lenses);
       }
     }
+    // Contextual KB -> Live Lenses (bridges static runbooks to operational live connectors)
+    if (diagramId && typeof FabTools !== 'undefined' && FabTools.connectors) {
+      const idLow = String(diagramId).toLowerCase();
+      let liveAction = null;
+      if (/spf|dmarc|dkim|dnssec|dns/.test(idLow)) liveAction = { lbl: 'Live: DNS Audit', q: 'dns audit cloudflare.com' };
+      else if (/certmate|acme|tls|certificat/.test(idLow)) liveAction = { lbl: 'Live: CT Log (crt.sh)', q: 'crt fabriziosalmi.com' };
+      else if (/hsts|header|csp/.test(idLow)) liveAction = { lbl: 'Live: HSTS Preload', q: 'hsts fabriziosalmi.com' };
+      else if (/cloudflare|522|525/.test(idLow)) liveAction = { lbl: 'Live: Status Cloudflare', q: 'status cloudflare' };
+      else if (/supply-chain|cve|dipendenze|lockfile/.test(idLow)) liveAction = { lbl: 'Live: Check OSV', q: 'osv npm next 14.2.0' };
+      else if (/proxmox|debian|ubuntu|eol/.test(idLow)) liveAction = { lbl: 'Live: EOL Debian', q: 'eol live debian' };
+      if (liveAction) {
+        let hostLenses = contentEl.querySelector('.entity-lenses');
+        if (!hostLenses) {
+          hostLenses = document.createElement('div');
+          hostLenses.className = 'entity-lenses';
+          const lk = document.createElement('span');
+          lk.className = 'lens-kicker';
+          lk.textContent = 'Lenti operative';
+          hostLenses.appendChild(lk);
+          contentEl.appendChild(hostLenses);
+        }
+        const lb = document.createElement('button');
+        lb.type = 'button';
+        lb.className = 'lens-pill lens-diag';
+        lb.textContent = liveAction.lbl + ' →';
+        lb.addEventListener('click', () => ask(liveAction.q));
+        hostLenses.appendChild(lb);
+      }
+    }
     window.dispatchEvent(new CustomEvent('fabgpt:turn', {
       detail: { vertical: document.documentElement.dataset.vert || 'default', layer: layerLabel || '' }
     }));
@@ -874,7 +903,7 @@
       contentEl.appendChild(r3);
     }
     if (questionText) {
-      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
+      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null, card: cardSpec || null });
       saveSession();
       const snapshot = sessionTurns.slice();
       const bar = copyQaAction(questionText, text, snapshot);
@@ -1149,6 +1178,34 @@
         '<span class="omnibar-go">↵ Apri</span>';
       omniEl.hidden = false;
       return;
+    }
+    // 2. Synchronous 0ms Live Connector & Entity-First preview (zero network egress)
+    if (typeof FabTools !== 'undefined' && FabTools.connectors) {
+      const C = FabTools.connectors;
+      const isConn = C.getMode() === 'connected';
+      const cHit = C.match(raw);
+      if (cHit) {
+        hideSuggest();
+        const host = (cHit.origins[0] || '').replace(/^https:\/\//, '');
+        omniQuery = raw;
+        omniEl.innerHTML =
+          '<span class="omnibar-left"><span class="omnibar-tag">' + (isConn ? '✦ online' : '✦ airgap') + '</span>' +
+          '<span class="omnibar-val">' + escapeHtml(cHit.label + ' → ' + host + (isConn ? '' : ' (consenso richiesto)')) + '</span></span>' +
+          '<span class="omnibar-go">↵ Esegui</span>';
+        omniEl.hidden = false;
+        return;
+      }
+      const ent = C.detectEntity ? C.detectEntity(raw) : null;
+      if (ent) {
+        hideSuggest();
+        omniQuery = raw;
+        omniEl.innerHTML =
+          '<span class="omnibar-left"><span class="omnibar-tag">✦ entità</span>' +
+          '<span class="omnibar-val">' + escapeHtml(ent.label + ' → ' + ent.actions.map(a => a.label).slice(0, 3).join(' · ')) + '</span></span>' +
+          '<span class="omnibar-go">↵ Azioni</span>';
+        omniEl.hidden = false;
+        return;
+      }
     }
     hideOmnibar();
   }
@@ -1671,7 +1728,27 @@
       if (cHit) {
         const reqLangC = (typeof FabTools.detectLang === 'function') ? FabTools.detectLang(connQuery) : 'it';
         const cLang = isEnUi ? 'en' : reqLangC;
-        const out = await C.execute(cHit, { oneShot: isOnce, lang: cLang });
+        const willFetch = isOnce || C.getMode() === 'connected';
+        let pendRow = null;
+        let ctrl = null;
+        if (willFetch) {
+          if (activeLiveCtrl) { try { activeLiveCtrl.abort(); } catch (_) {} }
+          ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          activeLiveCtrl = ctrl;
+          const pHost = (cHit.origins[0] || '').replace(/^https?:\/\//, '');
+          const pr = addBotRow(isEnUi ? 'Live · fetching' : 'Live · interrogazione');
+          pr.body.innerHTML = '<div class="live-pending"><span class="live-pending-dot" aria-hidden="true"></span><span>' + escapeHtml((isEnUi ? 'Querying ' : 'Connessione a ') + (cHit.origins.length > 1 ? (cHit.origins.length + ' fonti') : pHost) + '...') + '</span></div>';
+          pendRow = pr.body.closest('.msg');
+          requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
+        }
+        let out;
+        try {
+          out = await C.execute(cHit, { oneShot: isOnce, lang: cLang, signal: ctrl ? ctrl.signal : undefined });
+        } finally {
+          if (pendRow) pendRow.remove();
+          if (ctrl && activeLiveCtrl === ctrl) activeLiveCtrl = null;
+        }
+        if (ctrl && ctrl.signal.aborted) return;
         if (out) {
           if (out.consentRequired) {
             const consentChips = [
@@ -1683,13 +1760,26 @@
             return;
           }
           const meta = out.meta || {};
-          const host = (meta.origin || '').replace(/^https:\/\//, '');
+          const origList = Array.isArray(meta.origins)
+            ? [...new Set(meta.origins.map(o => String(o || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean))]
+            : [];
+          const srcLabel = origList.length > 1
+            ? (origList.length + ' fonti')
+            : (origList[0] || (meta.origin || '').replace(/^https?:\/\//, ''));
           const badge = meta.cached
-            ? 'Live · ' + host + ' · cache'
-            : ('Live · ' + host + (typeof meta.latencyMs === 'number' ? ' · ' + meta.latencyMs + 'ms' : '') + (meta.oneShot ? ' · 1-shot' : ''));
+            ? 'Live · ' + srcLabel + ' · cache'
+            : ('Live · ' + srcLabel + (typeof meta.latencyMs === 'number' ? ' · ' + meta.latencyMs + 'ms' : '') + (meta.oneShot ? ' · 1-shot' : ''));
           streamAnswer(readNote + out.answer, null, out.suggest || [], null, text, out.kind === 'connector_error' ? out.label : badge, null, out.card || null);
           return;
         }
+      }
+      // Entity-First routing: bare domain, GitHub URL, CVE, or 13-digit EAN -> 1-click live actions
+      const entHit = !isOnce && C.detectEntity ? C.detectEntity(trimT) : null;
+      if (entHit) {
+        const modeTxt = C.getMode() === 'connected' ? 'Online attivo' : 'Modalità Airgap (consenso 1-shot al clic)';
+        const entMd = '**' + entHit.label + '** rilevata (`' + entHit.value + '`):\n\nScegli un\'azione operativa live qui sotto (' + modeTxt + ').';
+        streamAnswer(readNote + entMd, null, entHit.actions, null, text, 'Entity-First · ' + entHit.kind.replace('entity_', '').toUpperCase());
+        return;
       }
     }
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
@@ -1770,10 +1860,14 @@
       if (cands.length) {
         const en = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
         const items = cands.map(c => '- [' + c.question + '](q/' + c.slug + '/)').join('\n');
+        const candChips = cands.map(c => c.slug);
+        if (typeof FabTools !== 'undefined' && FabTools.connectors && FabTools.connectors.getMode() === 'connected' && text.trim().length <= 80) {
+          candChips.push({ label: en ? 'Search Wikipedia context' : 'Cerca contesto su Wikipedia', q: 'wiki ' + text.trim() });
+        }
         streamAnswer(readNote + (en
           ? "I don't have an answer I can stand behind for this question. Closest entries:\n\n"
           : 'Non ho una risposta sicura per questa domanda. Le voci più vicine:\n\n') + items + reportLink(text, en),
-          null, cands.map(c => c.slug), null, text, en ? 'Not sure · no answer served' : 'Non sicuro · nessuna risposta servita');
+          null, candChips, null, text, en ? 'Not sure · no answer served' : 'Non sicuro · nessuna risposta servita');
         return;
       }
       entry = null;
@@ -1871,20 +1965,62 @@
   const netModeBtn = document.getElementById('net-mode-btn');
   const netModeIc = document.getElementById('net-mode-ic');
   const netModeMenu = document.getElementById('net-mode-menu');
+  let activeLiveCtrl = null;
+  let airgapPlaceholder = '';
+  const starterGridEl = document.getElementById('starter-grid');
+  const airgapStarterHtml = starterGridEl ? starterGridEl.innerHTML : '';
+  const ONLINE_STARTER_HTML =
+    '<button type="button" class="starter-pill" data-q="dns audit cloudflare.com" title="Audit live DNSSEC, SPF, DMARC, CAA">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>' +
+      '<code>dns audit</code></button>' +
+    '<button type="button" class="starter-pill" data-q="status all" title="Stato live 6 provider infrastruttura core">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>' +
+      '<span>Status infra</span></button>' +
+    '<button type="button" class="starter-pill" data-q="meteo Genova" title="Meteo live, UV e sparkline oraria (Open-Meteo)">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>' +
+      '<span>Meteo Genova</span></button>' +
+    '<button type="button" class="starter-pill" data-q="osv npm next 14.2.0" title="Verifica vulnerabilita CVE su OSV.dev">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' +
+      '<code>osv npm</code></button>';
 
   function syncNetModeUi() {
     if (!netModeBtn || typeof FabTools === 'undefined' || !FabTools.connectors) return;
     const isConn = FabTools.connectors.getMode() === 'connected';
+    const isEn = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en';
     netModeBtn.classList.toggle('is-connected', isConn);
     netModeBtn.classList.toggle('is-airgap', !isConn);
     if (netModeIc) netModeIc.innerHTML = isConn ? ONLINE_IC : AIRGAP_IC;
-    netModeBtn.setAttribute('aria-label', isConn ? 'Modalità rete: Online (sessione)' : 'Modalità rete: Airgap (0 byte egress)');
-    netModeBtn.title = isConn ? 'Modalità rete: Online (connector CORS attivi)' : 'Modalità rete: Airgap (0 byte egress)';
+    if (starterGridEl && airgapStarterHtml) {
+      const targetHtml = isConn ? ONLINE_STARTER_HTML : airgapStarterHtml;
+      if (starterGridEl.innerHTML !== targetHtml) starterGridEl.innerHTML = targetHtml;
+    }
+    if (inputEl) {
+      if (!airgapPlaceholder && inputEl.placeholder) airgapPlaceholder = inputEl.placeholder;
+      if (isConn) {
+        inputEl.placeholder = isEn
+          ? 'Online mode · try weather, dns audit, status all, osv, bgp...'
+          : 'Modalità Online · prova meteo, dns audit, status all, osv, bgp...';
+      } else if (airgapPlaceholder) {
+        inputEl.placeholder = airgapPlaceholder;
+      }
+    }
+    netModeBtn.setAttribute('aria-label', isEn
+      ? (isConn ? 'Network mode: Online (session)' : 'Network mode: Airgap (0 bytes egress)')
+      : (isConn ? 'Modalità rete: Online (sessione)' : 'Modalità rete: Airgap (0 byte egress)'));
+    netModeBtn.title = isEn
+      ? (isConn ? 'Network mode: Online (CORS enabled)' : 'Network mode: Airgap (0 bytes egress)')
+      : (isConn ? 'Modalità rete: Online (CORS attivo)' : 'Modalità rete: Airgap (0 byte egress)');
     if (netModeMenu) {
+      const copy = isEn
+        ? { airgap: '0 bytes egress (default)', airlock: 'Sync snapshot, back to Airgap', connected: 'Enable CORS for session' }
+        : { airgap: '0 byte in rete (default)', airlock: 'Sync snapshot e torna Airgap', connected: 'Abilita CORS in sessione' };
       netModeMenu.querySelectorAll('.nm-opt').forEach(opt => {
-        const active = (opt.dataset.mode === 'connected' && isConn) || (opt.dataset.mode === 'airgap' && !isConn);
+        const m = opt.dataset.mode;
+        const active = (m === 'connected' && isConn) || (m === 'airgap' && !isConn);
         opt.classList.toggle('is-active', active);
         opt.setAttribute('aria-checked', active ? 'true' : 'false');
+        const sm = opt.querySelector('small');
+        if (sm && copy[m]) sm.textContent = copy[m];
       });
     }
   }
@@ -1897,6 +2033,7 @@
     netModeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const willOpen = netModeMenu.hidden;
+      if (willOpen) syncNetModeUi();
       netModeMenu.hidden = !willOpen;
       netModeBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     });
@@ -2415,8 +2552,28 @@
             if (!turn || !turn.q || !turn.a) continue;
             addUserMessage(turn.q);
             const { wrap, body } = addBotRow('Sessione ripristinata');
-            body.innerHTML = renderMd(turn.a);
-            sessionTurns.push({ q: turn.q, a: turn.a, diagramId: null, svg: null });
+            const rCards = turn.card && typeof FabTools !== 'undefined' && FabTools.cards
+              ? (Array.isArray(turn.card) ? turn.card : [turn.card]).map(c => FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(c) : FabTools.cards.renderSvg(c)).filter(Boolean)
+              : [];
+            if (rCards.length) {
+              const stack = document.createElement('div');
+              stack.className = 'live-svg-stack';
+              for (const s of rCards) {
+                const fig = document.createElement('figure');
+                fig.className = 'live-svg-card';
+                fig.innerHTML = s;
+                stack.appendChild(fig);
+              }
+              wrap.insertBefore(stack, body);
+              const det = document.createElement('details');
+              det.className = 'live-card-md';
+              det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(turn.a) + '</div>';
+              body.innerHTML = '';
+              body.appendChild(det);
+            } else {
+              body.innerHTML = renderMd(turn.a);
+            }
+            sessionTurns.push({ q: turn.q, a: turn.a, diagramId: null, svg: null, card: turn.card || null });
             wrap.appendChild(copyQaAction(turn.q, turn.a, sessionTurns.slice()));
           }
           requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
@@ -2457,4 +2614,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:eb4a3b61c58c2b6a | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:2e5ceb258aab29c1 | https://chat.fabriziosalmi.com/ */

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:11a51164c88af152 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:715f4c1ad155fb59 */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -1975,6 +1975,7 @@
       out.connectorId = c.id;
       out.meta = Object.assign({
         origin: res.origin || c.origins[0],
+        origins: Array.isArray(res.origins) && res.origins.length ? res.origins : [res.origin || c.origins[0]],
         cached: !!res.cached,
         latencyMs: typeof res.latencyMs === 'number' ? res.latencyMs : 0,
         fetchedAt: res.fetchedAt || new Date().toISOString(),
@@ -2104,6 +2105,7 @@
         daily: daily,
         timezone: fc.data && fc.data.timezone ? fc.data.timezone : '',
         origin: fc.origin,
+        origins: [geo.origin, fc.origin],
         cached: fc.cached,
         latencyMs: geo.latencyMs + fc.latencyMs,
         fetchedAt: fc.fetchedAt,
@@ -2149,7 +2151,11 @@
           hourly: res.hourly && res.hourly.length >= 2 ? res.hourly : undefined,
           en: en,
         },
-        suggest: [],
+        suggest: [
+          { label: 'Qualità aria e pollini (' + loc.name + ')', q: 'aria ' + loc.name, accent: true },
+          { label: 'Terremoti Italia (INGV)', q: 'terremoti italia' },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+        ],
       };
     },
   });
@@ -2240,7 +2246,12 @@
             badge: dnssec ? 'DNSSEC AD=1' : 'AD=0', icon: dnssec ? 'shieldOk' : 'shield',
             title: params.domain, subtitle: '5 query DoH parallele + verifica SPF/DMARC offline', rows: rows,
           },
-          suggest: ['spf-dkim-dmarc', 'cos-e-dnssec'],
+          suggest: [
+            { label: 'RDAP ' + params.domain, q: 'rdap ' + params.domain, accent: true },
+            { label: 'HSTS Preload', q: 'hsts ' + params.domain },
+            'spf-dkim-dmarc',
+            'cos-e-dnssec',
+          ],
         };
       }
       var d = res.payload || {};
@@ -2266,7 +2277,11 @@
           ad: !!d.AD,
           records: ans,
         },
-        suggest: ['cos-e-dnssec', 'spf-dkim-dmarc'],
+        suggest: [
+          { label: 'DNS Audit completo (' + params.domain + ')', q: 'dns audit ' + params.domain, accent: true },
+          'cos-e-doh-dns-over-https',
+          'cos-e-dnssec',
+        ],
       };
     },
   });
@@ -2318,7 +2333,11 @@
           extract: s.extract || '',
           url: link,
         },
-        suggest: [],
+        suggest: [
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          'cos-e-un-air-gap',
+          'quanto-costa-far-girare-fabgpt-faq',
+        ],
       };
     },
   });
@@ -2380,18 +2399,132 @@
           converted: val.toFixed(2),
           unitRate: unit,
         },
-        suggest: [],
+        suggest: [
+          { label: 'Scorporo IVA offline (1000 EUR)', q: 'scorporo iva 1000', accent: true },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
 
+  /* ---------- Entity-First Detection (0ms, 0 bytes network) & Connector Catalog ---------- */
+
+  var NON_DOMAIN_EXT = /\.(?:js|mjs|cjs|ts|tsx|jsx|py|rb|go|rs|sh|bash|zsh|yml|yaml|json|toml|xml|html|htm|css|scss|md|txt|log|conf|cfg|ini|env|service|socket|timer|sql|csv|pdf|png|jpg|jpeg|svg|webp|zip|tar|gz|deb|rpm|exe|dmg)$/i;
+
+  function detectEntity(text) {
+    var raw = String(text || '').trim();
+    if (!raw || /\s/.test(raw) || raw.length > 160) return null;
+
+    // 1. Bare CVE identifier
+    var mCve = raw.match(/^(CVE-\d{4}-\d{4,7})$/i);
+    if (mCve) {
+      var cve = mCve[1].toUpperCase();
+      return {
+        kind: 'entity_cve',
+        value: cve,
+        label: 'Entita ' + cve,
+        actions: [
+          { label: 'EPSS Exploit Score (' + cve + ')', q: 'epss ' + cve, accent: true },
+          { label: 'CISA KEV (' + cve + ')', q: 'kev ' + cve },
+        ],
+      };
+    }
+
+    // 2. GitHub repository URL
+    var mGh = raw.match(/^https?:\/\/(?:www\.)?github\.com\/([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+?)(?:\.git)?(?:\/.*)?$/i);
+    if (mGh) {
+      var repo = mGh[1];
+      return {
+        kind: 'entity_github',
+        value: repo,
+        label: 'GitHub ' + repo,
+        actions: [
+          { label: 'Repo Health (' + repo + ')', q: 'repo ' + repo, accent: true },
+          { label: 'Ultima Release', q: 'release ' + repo },
+        ],
+      };
+    }
+
+    // 3. Bare 13-digit EAN barcode (exclude Unix ms timestamps starting with 16/17/18/19)
+    if (/^\d{13}$/.test(raw) && !/^1[6-9]\d{11}$/.test(raw)) {
+      return {
+        kind: 'entity_ean',
+        value: raw,
+        label: 'Barcode EAN ' + raw,
+        actions: [
+          { label: 'Scheda OpenFoodFacts (' + raw + ')', q: 'ean ' + raw, accent: true },
+        ],
+      };
+    }
+
+    // 4. Bare domain or http(s) URL -> operational domain actions
+    var host = raw;
+    if (/^https?:\/\//i.test(raw)) {
+      try { host = new URL(raw).hostname.toLowerCase(); } catch (_) { return null; }
+    } else {
+      host = raw.toLowerCase().replace(/\.$/, '');
+    }
+    if (host && host.indexOf('.') > 0 && !NON_DOMAIN_EXT.test(host) &&
+        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,12}$/.test(host)) {
+      return {
+        kind: 'entity_domain',
+        value: host,
+        label: 'Dominio ' + host,
+        actions: [
+          { label: 'DNS Audit (SPF/DMARC/DNSSEC)', q: 'dns audit ' + host, accent: true },
+          { label: 'RDAP / WHOIS', q: 'rdap ' + host },
+          { label: 'CT Log (crt.sh)', q: 'crt ' + host },
+          { label: 'HSTS Preload', q: 'hsts ' + host },
+        ],
+      };
+    }
+    return null;
+  }
+
+  var CATALOG = [
+    { id: 'dns_live', title: 'DNS Security Audit (SPF, DMARC, DNSSEC, CAA)', example: 'dns audit cloudflare.com', group: 'Sicurezza' },
+    { id: 'status_live', title: 'Stato Infrastruttura Core (6 provider live)', example: 'status all', group: 'Infrastruttura' },
+    { id: 'cisa_kev', title: 'CISA KEV: vulnerabilita sfruttate in natura', example: 'kev CVE-2024-3094', group: 'Sicurezza' },
+    { id: 'shodan_idb', title: 'Shodan InternetDB: porte, CVE e CPE IP pubblico', example: 'shodan 1.1.1.1', group: 'Sicurezza' },
+    { id: 'osv_cve', title: 'Verifica CVE pacchetto (OSV.dev)', example: 'osv npm next 14.2.0', group: 'Sicurezza' },
+    { id: 'epss_score', title: 'Probabilita exploit CVE a 30gg (EPSS)', example: 'epss CVE-2024-3094', group: 'Sicurezza' },
+    { id: 'bgp_asn', title: 'BGP, ASN e validazione RPKI (RIPEstat)', example: 'bgp 1.1.1.1', group: 'Infrastruttura' },
+    { id: 'peeringdb', title: 'PeeringDB: IXP, policy peering e NOC per ASN', example: 'peering 13335', group: 'Infrastruttura' },
+    { id: 'deps_scorecard', title: 'Supply Chain & Licenze (Google deps.dev)', example: 'deps npm react', group: 'Sicurezza' },
+    { id: 'hsts_preload', title: 'Verifica HSTS Preload browser', example: 'hsts fabriziosalmi.com', group: 'Sicurezza' },
+    { id: 'crt_sh', title: 'Certificate Transparency log (crt.sh)', example: 'crt fabriziosalmi.com', group: 'Sicurezza' },
+    { id: 'rdap_lookup', title: 'RDAP / WHOIS moderno (RFC 9083)', example: 'rdap cloudflare.com', group: 'Infrastruttura' },
+    { id: 'pkg_latest', title: 'Ultima release GitHub / npm / PyPI / Brew / Cargo / Go', example: 'release fabriziosalmi/certmate', group: 'Sviluppo' },
+    { id: 'gh_repo', title: 'GitHub Repo Health (stelle, licenza, push)', example: 'repo fabriziosalmi/certmate', group: 'Sviluppo' },
+    { id: 'eol_live', title: 'Cicli EOL live (endoflife.date)', example: 'eol live debian', group: 'Infrastruttura' },
+    { id: 'rfc_lookup', title: 'Scheda tecnica IETF RFC', example: 'rfc 9110', group: 'Sviluppo' },
+    { id: 'gleif_lei', title: 'Anagrafica societaria LEI (GLEIF ufficiale)', example: 'lei Enel', group: 'Ricerca' },
+    { id: 'doi_paper', title: 'Verifica paper DOI, citazioni e ritrattazioni', example: 'doi 10.1038/nature12373', group: 'Ricerca' },
+    { id: 'dpc_allerta', title: 'Allerta Protezione Civile Italia (DPC)', example: 'allerta Genova', group: 'Quotidiano' },
+    { id: 'ecb_rates', title: 'Tassi BCE: Euribor 3M e €STR (mutui)', example: 'euribor 3 mesi', group: 'Quotidiano' },
+    { id: 'marine_flood', title: 'Onde marine e portata fiumi GloFAS (Open-Meteo)', example: 'mare Genova', group: 'Quotidiano' },
+    { id: 'weather', title: 'Meteo live, UV e sparkline (Open-Meteo)', example: 'meteo Genova', group: 'Quotidiano' },
+    { id: 'air_quality', title: 'Qualita aria EAQI e pollini (Open-Meteo)', example: 'aria Genova', group: 'Quotidiano' },
+    { id: 'ingv_quake', title: 'Ultimi terremoti Italia (INGV ufficiale)', example: 'terremoti italia', group: 'Quotidiano' },
+    { id: 'osm_geo', title: 'Mappa e coordinate OpenStreetMap', example: 'mappa Piazza De Ferrari Genova', group: 'Quotidiano' },
+    { id: 'osm_route', title: 'Distanza e tempi percorso auto (OSRM)', example: 'distanza Genova -> Milano', group: 'Quotidiano' },
+    { id: 'cap_lookup', title: 'Lookup CAP / Codice Postale', example: 'cap 16121', group: 'Quotidiano' },
+    { id: 'fx_rate', title: 'Cambio valute ufficiale BCE', example: 'cambio 100 EUR in USD', group: 'Quotidiano' },
+    { id: 'food_ean', title: 'Prodotto alimentare EAN (OpenFoodFacts)', example: 'ean 8076800195057', group: 'Quotidiano' },
+    { id: 'holidays_world', title: 'Festivita pubbliche mondiali (Nager.Date)', example: 'festivi 2026 US', group: 'Quotidiano' },
+    { id: 'wiki_context', title: 'Contesto enciclopedico verificato (Wikipedia)', example: 'wiki Proxmox', group: 'Quotidiano' },
+  ];
+
   FT.connectors = {
     register: register,
     list: list,
+    catalog: function () { return CATALOG.slice(); },
     declaredOrigins: declaredOrigins,
     getMode: getMode,
     setConnected: setConnected,
     match: match,
+    detectEntity: detectEntity,
     execute: execute,
     syncAirlock: syncAirlock,
     isAirlockStale: isAirlockStale,
@@ -2848,8 +2981,11 @@
     }
     if (d.url) {
       var uy = y0 + lines.length * lh + 14;
-      body += icon('extLink', L.PAD + 15, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)');
-      body += '<text x="' + (L.PAD + 15 + L.icSm + 6) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      var uInner = icon('extLink', L.PAD + 15, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)') +
+        '<text x="' + (L.PAD + 15 + L.icSm + 6) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      body += /^https:\/\//i.test(d.url)
+        ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + uInner + '</a>'
+        : uInner;
     }
 
     return svgShell(L, H, 'Riferimento: ' + (d.title || ''), body);
@@ -2939,8 +3075,11 @@
       body += '<text x="' + (midX + 16 + L.icBody + 10) + '" y="' + (ry + 30) + '" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 15 : 17) + '" font-weight="600" fill="var(--text)">' + esc(d.durationMin) + '</text>';
     } else if (d.url) {
       var uy = L.mobile ? 132 : 142;
-      body += icon('extLink', L.PAD, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)');
-      body += '<text x="' + (L.PAD + L.icSm + 8) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      var gInner = icon('extLink', L.PAD, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)') +
+        '<text x="' + (L.PAD + L.icSm + 8) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      body += /^https:\/\//i.test(d.url)
+        ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + gInner + '</a>'
+        : gInner;
     }
 
     return svgShell(L, H, d.title || 'Mappa OSM', body);
@@ -3054,7 +3193,7 @@
         '&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,grass_pollen,birch_pollen,olive_pollen&timezone=auto';
       var aq = await rt.getJson(aUrl);
       if (!aq.data || !aq.data.current) return null;
-      return { loc: loc, cur: aq.data.current, origin: aq.origin, cached: aq.cached, latencyMs: geo.latencyMs + aq.latencyMs, fetchedAt: aq.fetchedAt };
+      return { loc: loc, cur: aq.data.current, origin: aq.origin, origins: [geo.origin, aq.origin], cached: aq.cached, latencyMs: geo.latencyMs + aq.latencyMs, fetchedAt: aq.fetchedAt };
     },
     render: function (res, params, lang) {
       var c = res.cur, loc = res.loc, en = lang === 'en';
@@ -3078,7 +3217,11 @@
           place: place, aqi: c.european_aqi, level: lvl, updatedAt: (c.time || '').slice(11, 16),
           pm25: c.pm2_5, pm10: c.pm10, no2: c.nitrogen_dioxide, pollen: pollen,
         },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo ' + loc.name, q: 'meteo ' + loc.name, accent: true },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
@@ -3115,7 +3258,11 @@
         label: 'OSM: ' + title,
         answer: md,
         card: { type: 'geo_card', kicker: 'MAPPA · OPENSTREETMAP', title: title, subtitle: sub, coords: lat + ', ' + lon, url: osmUrl },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo ' + title, q: 'meteo ' + title, accent: true },
+          { label: 'Percorso Genova -> Milano', q: 'distanza Genova -> Milano' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
@@ -3145,7 +3292,7 @@
         fromName: g1.data.features[0].properties.name || params.from,
         toName: g2.data.features[0].properties.name || params.to,
         route: r.data.routes[0],
-        origin: r.origin, cached: r.cached, latencyMs: g1.latencyMs + g2.latencyMs + r.latencyMs, fetchedAt: r.fetchedAt,
+        origin: r.origin, origins: [g1.origin, r.origin], cached: r.cached, latencyMs: g1.latencyMs + g2.latencyMs + r.latencyMs, fetchedAt: r.fetchedAt,
       };
     },
     render: function (res) {
@@ -3158,7 +3305,11 @@
         label: km + ' km · ' + dur,
         answer: md,
         card: { type: 'geo_card', kicker: 'PERCORSO AUTO · OSRM', title: res.fromName + ' -> ' + res.toName, subtitle: 'Stima stradale OpenStreetMap (senza traffico live)', distanceKm: km, durationMin: dur },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo ' + res.toName, q: 'meteo ' + res.toName, accent: true },
+          { label: 'Mappa ' + res.toName, q: 'mappa ' + res.toName },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
@@ -3207,7 +3358,11 @@
             { k: 'Allergeni', v: allg },
           ],
         },
-        suggest: [],
+        suggest: [
+          { label: 'Stato rete (/online)', q: '/online' },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          'cos-e-un-air-gap',
+        ],
       };
     },
   });
@@ -3244,7 +3399,11 @@
             title: params.pkg + (params.version ? ' ' + params.version : ''), subtitle: 'Ecosistema ' + params.eco,
             rows: [{ k: 'Esito', v: 'Nessuna vulnerabilita nota in OSV.dev', accent: true }],
           },
-          suggest: [],
+          suggest: [
+            { label: 'Deps & Licenze (' + params.pkg + ')', q: 'deps ' + params.eco.toLowerCase().replace('.io', '') + ' ' + params.pkg },
+            'cos-e-la-supply-chain-security',
+            'supply-chain-npm-pip-lockfile-hash-pinning',
+          ],
         };
       }
       var items = vs.slice(0, 5).map(function (v) {
@@ -3258,12 +3417,20 @@
       });
       var md = '**OSV.dev (`' + params.eco + ':' + params.pkg + (params.version ? '@' + params.version : '') + '`):** `' + vs.length + '` vulnerabilita trovate:\n\n' +
         items.map(function (x) { return '- **' + x.id + '**: ' + x.summary; }).join('\n');
+      var dynChips = [];
+      for (var vi = 0; vi < vs.length && dynChips.length < 2; vi++) {
+        var cveId = /^CVE-\d{4}-\d{4,7}$/i.test(vs[vi].id)
+          ? vs[vi].id.toUpperCase()
+          : (Array.isArray(vs[vi].aliases) ? (vs[vi].aliases.find(function (a) { return /^CVE-\d{4}-\d{4,7}$/i.test(a); }) || '').toUpperCase() : '');
+        if (cveId) dynChips.push({ label: 'EPSS ' + cveId, q: 'epss ' + cveId, accent: dynChips.length === 0 });
+      }
+      dynChips.push('supply-chain-npm-pip-lockfile-hash-pinning');
       return {
         kind: 'live_osv',
         label: 'OSV: ' + vs.length + ' vulnerabilita',
         answer: md,
         card: { type: 'advisory_card', kicker: 'OSV.DEV · ' + vs.length + ' VULNERABILITA', date: new Date().toISOString().slice(0, 10), source: params.eco, items: items },
-        suggest: [],
+        suggest: dynChips,
       };
     },
   });
@@ -3303,7 +3470,7 @@
             { k: 'Data modello', v: r.date || 'n/d' },
           ],
         },
-        suggest: [],
+        suggest: ['cos-e-una-cve-e-il-cvss', 'gestione-delle-vulnerabilita-piattaforme'],
       };
     },
   });
@@ -3350,7 +3517,9 @@
       return {
         kind: 'live_rdap', label: 'RDAP ' + params.target, answer: md,
         card: { type: 'kv_card', kicker: 'RDAP · RFC 9083', badge: params.isIp ? 'IP' : 'DOMAIN', icon: 'globe', title: params.target, subtitle: d.handle || 'Registro autoritativo', rows: rows },
-        suggest: [],
+        suggest: params.isIp
+          ? [{ label: 'BGP & RPKI ' + params.target, q: 'bgp ' + params.target, accent: true }, 'bgp-hijacking-e-rpki', 'proteggere-origine-dietro-cloudflare']
+          : [{ label: 'DNS Audit ' + params.target, q: 'dns audit ' + params.target, accent: true }, { label: 'CT Log crt.sh', q: 'crt ' + params.target }, 'tipi-di-record-dns', 'cos-e-dnssec'],
       };
     },
   });
@@ -3382,7 +3551,11 @@
       return {
         kind: 'live_crt', label: 'crt.sh ' + params.domain + ' (' + res.total + ')', answer: md,
         card: { type: 'kv_card', kicker: 'CERTIFICATE TRANSPARENCY · CRT.SH', badge: res.total + ' cert', icon: 'shieldOk', title: params.domain, subtitle: 'Ultimi certificati registrati nei CT log', rows: rows },
-        suggest: ['cos-e-certmate'],
+        suggest: [
+          { label: 'HSTS Preload ' + params.domain, q: 'hsts ' + params.domain, accent: true },
+          'cos-e-certmate-gestione-certificati-tls',
+          'come-funziona-lets-encrypt-acme',
+        ],
       };
     },
   });
@@ -3391,7 +3564,7 @@
   C.register({
     id: 'pkg_latest',
     category: 'dev',
-    origins: ['https://api.github.com', 'https://registry.npmjs.org', 'https://pypi.org', 'https://formulae.brew.sh', 'https://crates.io'],
+    origins: ['https://api.github.com', 'https://registry.npmjs.org', 'https://pypi.org', 'https://formulae.brew.sh', 'https://crates.io', 'https://proxy.golang.org'],
     dataSent: 'nome pacchetto o repository',
     ttlMs: 1800000,
     priority: 76,
@@ -3406,18 +3579,26 @@
       if (mBrew) return { params: { kind: 'brew', target: mBrew[1].toLowerCase() }, label: 'Homebrew ' + mBrew[1].toLowerCase() };
       var mCr = text.match(/^(?:crate|crates|cargo)\s+([a-zA-Z0-9_-]+)\s*[?!.]*$/i);
       if (mCr) return { params: { kind: 'crates', target: mCr[1].toLowerCase() }, label: 'crates.io ' + mCr[1].toLowerCase() };
+      var mGo = text.match(/^go\s+([a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+)+)\s*[?!.]*$/i);
+      if (mGo) return { params: { kind: 'go', target: mGo[1] }, label: 'Go module ' + mGo[1] };
       return null;
     },
     run: async function (params, rt) {
-      var url = params.kind === 'gh'
-        ? 'https://api.github.com/repos/' + params.target + '/releases/latest'
-        : (params.kind === 'npm'
-          ? 'https://registry.npmjs.org/' + encodeURIComponent(params.target) + '/latest'
-          : (params.kind === 'brew'
-            ? 'https://formulae.brew.sh/api/formula/' + encodeURIComponent(params.target) + '.json'
-            : (params.kind === 'crates'
-              ? 'https://crates.io/api/v1/crates/' + encodeURIComponent(params.target)
-              : 'https://pypi.org/pypi/' + encodeURIComponent(params.target) + '/json')));
+      var url;
+      if (params.kind === 'gh') {
+        url = 'https://api.github.com/repos/' + params.target + '/releases/latest';
+      } else if (params.kind === 'npm') {
+        url = 'https://registry.npmjs.org/' + encodeURIComponent(params.target) + '/latest';
+      } else if (params.kind === 'brew') {
+        url = 'https://formulae.brew.sh/api/formula/' + encodeURIComponent(params.target) + '.json';
+      } else if (params.kind === 'crates') {
+        url = 'https://crates.io/api/v1/crates/' + encodeURIComponent(params.target);
+      } else if (params.kind === 'go') {
+        var encGo = params.target.replace(/[A-Z]/g, function (c) { return '!' + c.toLowerCase(); });
+        url = 'https://proxy.golang.org/' + encGo + '/@latest';
+      } else {
+        url = 'https://pypi.org/pypi/' + encodeURIComponent(params.target) + '/json';
+      }
       var res = await rt.getJson(url);
       return { data: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
     },
@@ -3457,6 +3638,14 @@
           { k: 'Download totali', v: cr.downloads != null ? cr.downloads.toLocaleString('it-IT') : 'n/d' },
           { k: 'Repository', v: cr.repository || 'n/d' },
         ];
+      } else if (params.kind === 'go') {
+        ver = d.Version || 'n/d';
+        sub = 'Go Module Proxy (proxy.golang.org)';
+        rows = [
+          { k: 'Ultima versione', v: ver, accent: true },
+          { k: 'Pubblicata', v: (d.Time || '').slice(0, 10) || 'n/d' },
+          { k: 'Origin VCS', v: (d.Origin && d.Origin.URL) ? d.Origin.URL : 'https://pkg.go.dev/' + params.target },
+        ];
       } else {
         var inf = d.info || {};
         ver = inf.version || 'n/d';
@@ -3468,10 +3657,15 @@
         ];
       }
       var md = '**' + params.target + '** (`' + ver + '`):\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n');
+      var pkgChips = params.kind === 'gh'
+        ? [{ label: 'Repo Health ' + params.target, q: 'repo ' + params.target, accent: true }, 'progetti-open-source-fabrizio-salmi']
+        : (params.kind === 'npm' || params.kind === 'pypi' || params.kind === 'crates' || params.kind === 'go'
+          ? [{ label: 'Deps & Licenze', q: 'deps ' + (params.kind === 'crates' ? 'cargo' : params.kind) + ' ' + params.target, accent: true }, 'cos-e-la-supply-chain-security']
+          : ['cos-e-la-supply-chain-security', 'aggiornamenti-meglio-subito-o-aspettare']);
       return {
         kind: 'live_pkg', label: params.target + ' ' + ver, answer: md,
         card: { type: 'kv_card', kicker: 'PACKAGE · ' + params.kind.toUpperCase(), badge: ver, icon: 'pkg', title: params.target, subtitle: sub, rows: rows },
-        suggest: [],
+        suggest: pkgChips,
       };
     },
   });
@@ -3502,7 +3696,11 @@
       return {
         kind: 'live_eol', label: 'EOL live ' + params.product, answer: md,
         card: { type: 'kv_card', kicker: 'ENDOFLIFE.DATE · LIVE', badge: res.cycles.length + ' cicli', icon: 'calendar', title: params.product, subtitle: 'Cicli di rilascio e date EOL ufficiali', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'EOL Airlock offline', q: 'eol ' + params.product, accent: true },
+          'aggiornamenti-meglio-subito-o-aspettare',
+          'cos-e-proxmox-ve',
+        ],
       };
     },
   });
@@ -3533,7 +3731,10 @@
       return {
         kind: 'live_rfc', label: 'RFC ' + params.num, answer: md,
         card: { type: 'reference_card', kicker: 'IETF DATATRACKER · RFC ' + params.num, host: 'datatracker.ietf.org', title: d.title, description: desc, extract: d.abstract || '', url: url },
-        suggest: [],
+        suggest: [
+          'differenza-http-https-tls',
+          'cos-e-doh-dns-over-https',
+        ],
       };
     },
   });
@@ -3594,7 +3795,15 @@
             return { name: t.name, status: 'outage', note: 'Non raggiungibile', origin: t.url, cached: false };
           }
         }));
-        return { multi: true, services: settled, origin: 'https://www.cloudflarestatus.com', cached: settled.every(function (x) { return x.cached; }), latencyMs: Math.max.apply(null, settled.map(function (x) { return x.latency_ms || 0; })), fetchedAt: new Date().toISOString() };
+        return {
+          multi: true,
+          services: settled,
+          origin: 'multi',
+          origins: settled.map(function (x) { return x.origin; }),
+          cached: settled.every(function (x) { return x.cached; }),
+          latencyMs: Math.max.apply(null, settled.map(function (x) { return x.latency_ms || 0; })),
+          fetchedAt: new Date().toISOString(),
+        };
       }
       var target = STATUS_URLS[params.provider];
       var res = await rt.getJson(target.url);
@@ -3604,12 +3813,20 @@
     render: function (res) {
       if (res.multi) {
         var okN = res.services.filter(function (s) { return s.status === 'operational'; }).length;
+        var cfDeg = res.services.some(function (s) { return s.name === 'Cloudflare' && s.status !== 'operational'; });
         var mdAll = '**Stato Infrastruttura Core (' + okN + '/' + res.services.length + ' operativi):**\n\n' +
-          res.services.map(function (s) { return '- **' + s.name + ':** ' + s.note + (s.latency_ms != null ? ' (`' + s.latency_ms + 'ms`)' : ''); }).join('\n');
+          res.services.map(function (s) {
+            var host = String(s.origin || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+            return '- **' + s.name + ':** ' + s.note + (s.latency_ms != null ? ' (`' + s.latency_ms + 'ms` · `' + host + '`)' : '');
+          }).join('\n');
+        var stChips = [];
+        if (cfDeg) stChips.push({ label: 'DNS Audit cloudflare.com', q: 'dns audit cloudflare.com', accent: true });
+        else stChips.push({ label: 'Stato Vercel', q: 'status vercel', accent: true });
+        stChips.push('errore-525-cloudflare-ssl-handshake-failed-risoluzione', 'cos-e-una-cdn', { label: 'Tool offline (/tools)', q: '/tools' });
         return {
           kind: 'live_status', label: 'Status infra: ' + okN + '/' + res.services.length + ' OK', answer: mdAll,
           card: { type: 'status_card', kicker: 'STATO INFRASTRUTTURA · LIVE', checkedAt: new Date().toISOString().slice(11, 16) + ' UTC', services: res.services },
-          suggest: [],
+          suggest: stChips,
         };
       }
       var st = res.payload.status;
@@ -3619,7 +3836,11 @@
       return {
         kind: 'live_status', label: res.target.name + ': ' + st.description, answer: md,
         card: { type: 'status_card', kicker: 'STATUSPAGE · LIVE', checkedAt: new Date().toISOString().slice(11, 16) + ' UTC', services: svcs },
-        suggest: [],
+        suggest: [
+          { label: 'Stato 6 infra core (status all)', q: 'status all', accent: true },
+          'errore-525-cloudflare-ssl-handshake-failed-risoluzione',
+          'cos-e-una-cdn',
+        ],
       };
     },
   });
@@ -3687,7 +3908,7 @@
           kind: 'live_bgp', label: 'AS' + params.target + ' · ' + (d.holder || ''),
           answer: '**RIPEstat `AS' + params.target + '`:**\n\n' + rowsA.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
           card: { type: 'kv_card', kicker: 'RIPESTAT NCC · ASN', badge: d.announced ? 'BGP ATTIVO' : 'INATTIVO', icon: 'globe', title: 'AS' + params.target, subtitle: d.holder || 'Autonomous System', rows: rowsA },
-          suggest: [],
+          suggest: ['bgp-hijacking-e-rpki', 'proteggere-origine-dietro-cloudflare'],
         };
       }
       var n = res.net;
@@ -3701,7 +3922,11 @@
         kind: 'live_bgp', label: 'BGP ' + params.target + ' (AS' + res.asn + ')',
         answer: '**RIPEstat BGP/RPKI `' + params.target + '`:**\n\n' + rows.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
         card: { type: 'kv_card', kicker: 'RIPESTAT NCC · BGP & RPKI', badge: 'RPKI ' + rpkiLbl, icon: rpkiLbl === 'VALID' ? 'shieldOk' : 'globe', title: params.target, subtitle: 'Routing globale osservato da RIPE RIS', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'RDAP ' + params.target, q: 'rdap ' + params.target, accent: true },
+          'bgp-hijacking-e-rpki',
+          'proteggere-origine-dietro-cloudflare',
+        ],
       };
     },
   });
@@ -3750,7 +3975,11 @@
         kind: 'live_deps', label: 'deps.dev ' + params.pkg + '@' + res.ver,
         answer: '**Google Open Source Insights (`' + params.sys + ':' + params.pkg + '`):**\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
         card: { type: 'kv_card', kicker: 'DEPS.DEV · SUPPLY CHAIN', badge: advs === 0 ? '0 ADV' : (advs + ' ADV'), icon: advs === 0 ? 'shieldOk' : 'shield', title: params.pkg, subtitle: params.sys + ' · versione ' + res.ver, rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'OSV CVE ' + params.pkg, q: 'osv ' + params.sys + ' ' + params.pkg + (res.ver ? ' ' + res.ver : ''), accent: true },
+          'cos-e-la-supply-chain-security',
+          'supply-chain-npm-pip-lockfile-hash-pinning',
+        ],
       };
     },
   });
@@ -3784,7 +4013,11 @@
         kind: 'live_hsts', label: 'HSTS ' + params.domain + ': ' + st,
         answer: '**HSTS Preload `' + params.domain + '`:** `' + st + '`',
         card: { type: 'kv_card', kicker: 'HSTS PRELOAD · CHROMIUM LIST', badge: st.toUpperCase(), icon: isPre ? 'shieldOk' : 'shield', title: params.domain, subtitle: 'Verifica lista HSTS Preload dei browser', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'DNS Audit ' + params.domain, q: 'dns audit ' + params.domain, accent: true },
+          'quali-security-header-servono',
+          'differenza-http-https-tls',
+        ],
       };
     },
   });
@@ -3828,7 +4061,11 @@
       return {
         kind: 'live_ingv', label: 'INGV (' + items.length + ' eventi)', answer: md,
         card: { type: 'advisory_card', kicker: 'INGV · TERREMOTI ITALIA', date: new Date().toISOString().slice(0, 10), source: 'webservices.ingv.it', items: items },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo Genova', q: 'meteo Genova', accent: true },
+          { label: 'Stato rete (/online)', q: '/online' },
+          'cos-e-un-air-gap',
+        ],
       };
     },
   });
@@ -3864,7 +4101,11 @@
       return {
         kind: 'live_cap', label: 'CAP ' + params.code + ': ' + place, answer: md,
         card: { type: 'geo_card', kicker: 'CAP / CODICE POSTALE', title: params.code + ' · ' + place, subtitle: sub, coords: lat && lon ? (lat + ', ' + lon) : '', url: osmUrl },
-        suggest: [],
+        suggest: [
+          { label: 'Meteo ' + place, q: 'meteo ' + place, accent: true },
+          { label: 'Mappa ' + place, q: 'mappa ' + place },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+        ],
       };
     },
   });
@@ -3898,7 +4139,11 @@
       return {
         kind: 'live_holidays', label: 'Festivi ' + params.cc + ' ' + params.year, answer: md,
         card: { type: 'kv_card', kicker: 'NAGER.DATE · FESTIVITA ' + params.cc, badge: res.list.length + ' giorni', icon: 'calendar', title: 'Festività ' + params.cc + ' ' + params.year, subtitle: 'Calendario festività pubbliche ufficiali', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'Festività Italia ' + params.year + ' (offline)', q: 'festivi ' + params.year, accent: true },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
@@ -3934,7 +4179,481 @@
         kind: 'live_gh_repo', label: r.full_name + ' (' + r.stargazers_count + ' stars)',
         answer: '**GitHub `' + r.full_name + '`:** ' + (r.description || '') + '\n\n' + rows.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
         card: { type: 'kv_card', kicker: 'GITHUB · REPO HEALTH', badge: r.archived ? 'ARCHIVED' : lic, icon: 'pkg', title: r.full_name, subtitle: r.description || 'Repository GitHub', rows: rows },
-        suggest: [],
+        suggest: [
+          { label: 'Ultima Release', q: 'release ' + r.full_name, accent: true },
+          'progetti-open-source-fabrizio-salmi',
+          'modello-open-weights-vs-open-source',
+        ],
+      };
+    },
+  });
+})(typeof self !== 'undefined' ? self : this);
+
+/* FabGPT-FAQ: Wave 2 Verified Browser-Pure Connectors (tools_src/10-connectors-wave2.js).
+ * Every endpoint verified live with HTTP 200 + valid CORS ACAO for https://chat.fabriziosalmi.com:
+ *   A1. dpc_allerta  : Protezione Civile Italia (pcm-dpc GitHub GeoJSON)
+ *   A3. ecb_rates    : ECB Data Portal (Euribor 3M monthly, €STR, DFR)
+ *   A4. marine_flood : Open-Meteo Marine (waves/sea) & Flood (GloFAS river discharge)
+ *   B1. cisa_kev     : CISA Known Exploited Vulnerabilities (cisagov/kev-data mirror)
+ *   B2. shodan_idb   : Shodan InternetDB (public IP exposure, private RFC 1918 blocked locally)
+ *   B3. peeringdb    : PeeringDB (ASN peering policy, IRR AS-SET, traffic)
+ *   C1. gleif_lei    : GLEIF LEI ISO 17442 legal entity lookup
+ *   C2. doi_paper    : Crossref + OpenAlex DOI lookup (incl. Open Access & is_retracted check)
+ */
+(function (root) {
+  'use strict';
+  var FT = (typeof module === 'object' && module.exports) ? module.exports : root.FabTools;
+  if (!FT || !FT.connectors) return;
+  var C = FT.connectors;
+
+  /* ---------- A1. Protezione Civile Italia (Allerta Meteo / Idrogeologica) ---------- */
+  var RISK_RANK = { 'ordinaria': 1, 'gialla': 1, 'moderata': 2, 'arancione': 2, 'elevata': 3, 'rossa': 3 };
+  function riskScore(txt) {
+    var s = String(txt || '').toLowerCase();
+    for (var k in RISK_RANK) { if (s.indexOf(k) !== -1) return RISK_RANK[k]; }
+    return 0;
+  }
+
+  C.register({
+    id: 'dpc_allerta',
+    category: 'family',
+    origins: ['https://api.github.com', 'https://raw.githubusercontent.com'],
+    dataSent: 'nessun parametro utente (download bollettino pubblico DPC)',
+    ttlMs: 1800000,
+    priority: 81,
+    match: function (text) {
+      var m = text.match(/^(?:allerta(?:\s+meteo)?|criticita|protezione\s+civile)\s+(?:a|ad|in|per|su)?\s*([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
+      if (!m) return null;
+      return { params: { place: m[1].trim() }, label: 'Allerta DPC: ' + m[1].trim() };
+    },
+    run: async function (params, rt) {
+      var commits = await rt.getJson('https://api.github.com/repos/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica/commits?path=files/geojson&per_page=1', { cacheTtlMs: 1800000 });
+      if (!Array.isArray(commits.data) || !commits.data.length) return null;
+      var sha = commits.data[0].sha;
+      var det = await rt.getJson('https://api.github.com/repos/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica/commits/' + encodeURIComponent(sha), { cacheTtlMs: 1800000 });
+      var files = (det.data && Array.isArray(det.data.files)) ? det.data.files : [];
+      var todayFile = files.find(function (f) { return /_today\.json$/i.test(f.filename || ''); });
+      if (!todayFile) return null;
+      var geoUrl = 'https://raw.githubusercontent.com/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica/master/' + todayFile.filename;
+      var geo = await rt.getJson(geoUrl, { cacheTtlMs: 1800000, timeoutMs: 8000 });
+      if (!geo.data || !Array.isArray(geo.data.features)) return null;
+      var needle = params.place.toLowerCase();
+      var matches = geo.data.features.filter(function (f) {
+        var p = f.properties || {};
+        var zone = String(p['Nome zona'] || '').toLowerCase();
+        var coms = Array.isArray(p.Comuni) ? p.Comuni.join(' ').toLowerCase() : String(p.Comuni || '').toLowerCase();
+        return zone.indexOf(needle) !== -1 || coms.indexOf(needle) !== -1;
+      }).slice(0, 4);
+      return {
+        matches: matches,
+        bulletin: todayFile.filename.split('/').pop().replace(/_today\.json$/i, ''),
+        origin: geo.origin,
+        origins: [commits.origin, geo.origin],
+        cached: geo.cached,
+        latencyMs: commits.latencyMs + det.latencyMs + geo.latencyMs,
+        fetchedAt: geo.fetchedAt,
+      };
+    },
+    render: function (res, params) {
+      if (!res.matches.length) {
+        return {
+          kind: 'live_dpc', label: 'Allerta DPC: ' + params.place + ' (n/d)',
+          answer: '**Protezione Civile (`' + res.bulletin + '`):** nessuna zona di allerta trovata per `' + params.place + '`. Prova col nome esatto del comune o capoluogo.',
+          suggest: [{ label: 'Meteo ' + params.place, q: 'meteo ' + params.place, accent: true }, { label: 'Terremoti Italia', q: 'terremoti italia' }],
+        };
+      }
+      var items = res.matches.map(function (f) {
+        var p = f.properties || {};
+        var idro = p['Per rischio idrogeologico'] || 'Nessuna';
+        var idra = p['Per rischio idraulico'] || 'Nessuna';
+        var temp = p['Per rischio temporali'] || 'Nessuna';
+        var worst = Math.max(riskScore(idro), riskScore(idra), riskScore(temp));
+        var sev = worst >= 3 ? 'critical' : (worst === 2 ? 'high' : (worst === 1 ? 'medium' : 'info'));
+        return {
+          id: worst >= 3 ? 'ROSSA' : (worst === 2 ? 'ARANCIONE' : (worst === 1 ? 'GIALLA' : 'VERDE')),
+          severity: sev,
+          product: p['Nome zona'] || params.place,
+          summary: 'Idrogeol: ' + idro + ' · Idraulico: ' + idra + ' · Temporali: ' + temp,
+          action: 'Bollettino ufficiale DPC ' + res.bulletin + ' (CC-BY-4.0)',
+        };
+      });
+      var md = '**Allerta Protezione Civile (`' + params.place + '` · `' + res.bulletin + '`):**\n\n' +
+        items.map(function (x) { return '- **' + x.id + '** · ' + x.product + ': ' + x.summary; }).join('\n');
+      return {
+        kind: 'live_dpc', label: 'Allerta DPC ' + params.place + ': ' + items[0].id, answer: md,
+        card: { type: 'advisory_card', kicker: 'PROTEZIONE CIVILE · BOLLETTINO OGGI', date: res.bulletin.slice(0, 8), source: 'pcm-dpc', items: items },
+        suggest: [
+          { label: 'Meteo ' + params.place, q: 'meteo ' + params.place, accent: true },
+          { label: 'Fiumi ' + params.place, q: 'fiume ' + params.place },
+          { label: 'Terremoti Italia', q: 'terremoti italia' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- A3. ECB Interest Rates (€STR & Euribor 3M monthly) ---------- */
+  C.register({
+    id: 'ecb_rates',
+    category: 'family',
+    origins: ['https://data-api.ecb.europa.eu'],
+    dataSent: 'serie statistica BCE pubblica',
+    ttlMs: 3600000,
+    priority: 79,
+    match: function (text) {
+      if (/^(?:euribor(?:\s+3m|\s+3\s+mesi)?|mutuo\s+bce)\s*[?!.]*$/i.test(text)) {
+        return { params: { series: 'euribor3m' }, label: 'Euribor 3M (BCE)' };
+      }
+      if (/^(?:€?str|estr|tasso\s+bce|tassi\s+bce)\s*[?!.]*$/i.test(text)) {
+        return { params: { series: 'estr' }, label: 'Tasso €STR (BCE)' };
+      }
+      return null;
+    },
+    run: async function (params, rt) {
+      var url = params.series === 'euribor3m'
+        ? 'https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA?lastNObservations=13&format=jsondata'
+        : 'https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT?lastNObservations=10&format=jsondata';
+      var res = await rt.getJson(url);
+      var ds = res.data && res.data.dataSets && res.data.dataSets[0];
+      var sMap = ds && ds.series;
+      if (!sMap) return null;
+      var sKey = Object.keys(sMap)[0];
+      var obs = sKey && sMap[sKey] ? sMap[sKey].observations : null;
+      var periods = res.data.structure && res.data.structure.dimensions && res.data.structure.dimensions.observation && res.data.structure.dimensions.observation[0]
+        ? res.data.structure.dimensions.observation[0].values : [];
+      if (!obs || !periods.length) return null;
+      var idxs = Object.keys(obs).map(Number).sort(function (a, b) { return a - b; });
+      var pts = idxs.map(function (i) { return { period: periods[i] ? periods[i].id : String(i), val: obs[i][0] }; });
+      return { pts: pts, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var pts = res.pts;
+      var last = pts[pts.length - 1];
+      var prev = pts.length > 1 ? pts[pts.length - 2] : null;
+      var delta = prev ? (last.val - prev.val) : 0;
+      var deltaStr = (delta >= 0 ? '+' : '') + delta.toFixed(3) + ' pp';
+      var isEur = params.series === 'euribor3m';
+      var title = isEur ? 'Euribor 3 Mesi (media mensile BCE)' : '€STR (Euro Short-Term Rate)';
+      var rows = [
+        { k: 'Valore recente (' + last.period + ')', v: last.val.toFixed(3) + '%', accent: true },
+        { k: 'Variazione su periodo prec.', v: prev ? (deltaStr + ' (da ' + prev.val.toFixed(3) + '%)') : 'n/d' },
+        { k: 'Nota fonte', v: isEur ? 'Media mensile BCE (non fixing giornaliero EMMI)' : 'Tasso overnight ufficiale BCE' },
+      ];
+      var md = '**' + title + '** (`data-api.ecb.europa.eu`):\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n');
+      return {
+        kind: 'live_ecb', label: (isEur ? 'Euribor 3M: ' : '€STR: ') + last.val.toFixed(2) + '%', answer: md,
+        card: { type: 'kv_card', kicker: 'BANCA CENTRALE EUROPEA · SDMX', badge: last.val.toFixed(2) + '%', icon: 'exchange', title: title, subtitle: 'Periodo ' + last.period + ' · variazione ' + deltaStr, rows: rows },
+        suggest: [
+          { label: isEur ? 'Tasso €STR BCE' : 'Euribor 3 mesi BCE', q: isEur ? 'estr' : 'euribor 3 mesi', accent: true },
+          { label: 'Cambio 100 EUR in USD', q: 'cambio 100 EUR in USD' },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- A4. Open-Meteo Marine (Waves) & Flood (GloFAS River Discharge) ---------- */
+  C.register({
+    id: 'marine_flood',
+    category: 'family',
+    origins: ['https://geocoding-api.open-meteo.com', 'https://marine-api.open-meteo.com', 'https://flood-api.open-meteo.com'],
+    dataSent: 'nome localita',
+    ttlMs: 1800000,
+    priority: 79,
+    match: function (text) {
+      var mM = text.match(/^(?:mare|onde)\s+(?:a|ad|in|su|di)?\s*([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
+      if (mM) return { params: { kind: 'marine', city: mM[1].trim() }, label: 'Mare: ' + mM[1].trim() };
+      var mF = text.match(/^(?:fiume|piena|portata)\s+(?:a|ad|in|su|di)?\s*([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
+      if (mF) return { params: { kind: 'flood', city: mF[1].trim() }, label: 'Fiumi GloFAS: ' + mF[1].trim() };
+      return null;
+    },
+    run: async function (params, rt) {
+      var geo = await rt.getJson('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(params.city) + '&count=1&language=it&format=json', { cacheTtlMs: 3600000 });
+      if (!geo.data || !Array.isArray(geo.data.results) || !geo.data.results.length) return null;
+      var loc = geo.data.results[0];
+      if (params.kind === 'marine') {
+        var mRes = await rt.getJson('https://marine-api.open-meteo.com/v1/marine?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&current=wave_height,wave_direction,wave_period,sea_surface_temperature&timezone=auto');
+        if (!mRes.data || !mRes.data.current) return null;
+        return { kind: 'marine', loc: loc, cur: mRes.data.current, origin: mRes.origin, origins: [geo.origin, mRes.origin], cached: mRes.cached, latencyMs: geo.latencyMs + mRes.latencyMs, fetchedAt: mRes.fetchedAt };
+      }
+      var fRes = await rt.getJson('https://flood-api.open-meteo.com/v1/flood?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&daily=river_discharge,river_discharge_median,river_discharge_p75,river_discharge_max&forecast_days=5');
+      if (!fRes.data || !fRes.data.daily || !Array.isArray(fRes.data.daily.river_discharge)) return null;
+      return { kind: 'flood', loc: loc, daily: fRes.data.daily, origin: fRes.origin, origins: [geo.origin, fRes.origin], cached: fRes.cached, latencyMs: geo.latencyMs + fRes.latencyMs, fetchedAt: fRes.fetchedAt };
+    },
+    render: function (res) {
+      var place = res.loc.name + (res.loc.country ? ', ' + res.loc.country : '');
+      if (res.kind === 'marine') {
+        var c = res.cur;
+        var rowsM = [
+          { k: 'Altezza onda', v: (c.wave_height != null ? c.wave_height + ' m' : 'n/d'), accent: true },
+          { k: 'Periodo / Direzione', v: (c.wave_period != null ? c.wave_period + ' s' : 'n/d') + ' · ' + (c.wave_direction != null ? c.wave_direction + '°' : '-') },
+          { k: 'Temperatura mare', v: c.sea_surface_temperature != null ? (c.sea_surface_temperature + ' °C') : 'n/d' },
+        ];
+        return {
+          kind: 'live_marine', label: 'Mare ' + res.loc.name + ': ' + (c.wave_height != null ? c.wave_height + 'm' : 'n/d'),
+          answer: '**Condizioni mare `' + place + '`** (Open-Meteo Marine):\n\n' + rowsM.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
+          card: { type: 'kv_card', kicker: 'OPEN-METEO MARINE · ONDE', badge: (c.wave_height != null ? c.wave_height + ' m' : 'N/D'), icon: 'drop', title: place, subtitle: 'Modello marino ECMWF / MeteoFrance', rows: rowsM },
+          suggest: [{ label: 'Meteo ' + res.loc.name, q: 'meteo ' + res.loc.name, accent: true }, { label: 'Allerta DPC ' + res.loc.name, q: 'allerta ' + res.loc.name }],
+        };
+      }
+      var d = res.daily;
+      var q0 = d.river_discharge[0], med = d.river_discharge_median[0], p75 = d.river_discharge_p75[0], qmax = d.river_discharge_max[0];
+      var above = (q0 != null && p75 != null && q0 > p75);
+      var rowsF = [
+        { k: 'Portata oggi', v: (q0 != null ? q0.toFixed(1) + ' m3/s' : 'n/d'), accent: true },
+        { k: 'Mediana / 75° perc.', v: (med != null ? med.toFixed(1) : '-') + ' / ' + (p75 != null ? p75.toFixed(1) : '-') + ' m3/s' },
+        { k: 'Picco ensemble', v: qmax != null ? (qmax.toFixed(1) + ' m3/s') : 'n/d' },
+        { k: 'Nota modello', v: 'GloFAS ~5 km: non sostituisce idrometri regionali' },
+      ];
+      return {
+        kind: 'live_flood', label: 'GloFAS ' + res.loc.name + ': ' + (above ? '>p75' : 'normale'),
+        answer: '**Portata fluviale GloFAS `' + place + '`:**\n\n' + rowsF.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
+        card: { type: 'kv_card', kicker: 'COPERNICUS GLOFAS · FIUMI', badge: above ? 'SOPRA P75' : 'NELLA NORMA', icon: 'drop', accentColor: above ? 'var(--sem-gate)' : 'var(--accent)', title: place, subtitle: 'Stima portata idrologica (' + (d.time[0] || '') + ')', rows: rowsF },
+        suggest: [{ label: 'Allerta DPC ' + res.loc.name, q: 'allerta ' + res.loc.name, accent: true }, { label: 'Meteo ' + res.loc.name, q: 'meteo ' + res.loc.name }],
+      };
+    },
+  });
+
+  /* ---------- B1. CISA KEV (Known Exploited Vulnerabilities) ---------- */
+  C.register({
+    id: 'cisa_kev',
+    category: 'security',
+    origins: ['https://raw.githubusercontent.com'],
+    dataSent: 'nessun parametro utente (catalogo pubblico CISA KEV)',
+    ttlMs: 3600000,
+    priority: 82,
+    match: function (text) {
+      var m = text.match(/^kev(?:\s+(CVE-\d{4}-\d{4,7}|recenti|ultimi|[a-zA-Z0-9._-]{2,32}))?\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { query: (m[1] || 'recenti').trim() }, label: 'CISA KEV: ' + (m[1] || 'recenti') };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json', { cacheTtlMs: 3600000, timeoutMs: 9000 });
+      if (!res.data || !Array.isArray(res.data.vulnerabilities)) return null;
+      var q = params.query;
+      var vs = res.data.vulnerabilities;
+      var isCve = /^CVE-\d{4}-\d{4,7}$/i.test(q);
+      var hits;
+      if (isCve) {
+        hits = vs.filter(function (v) { return String(v.cveID).toUpperCase() === q.toUpperCase(); });
+      } else if (/^(?:recenti|ultimi)$/i.test(q)) {
+        hits = vs.slice().sort(function (a, b) { return String(b.dateAdded || '').localeCompare(String(a.dateAdded || '')); }).slice(0, 5);
+      } else {
+        var low = q.toLowerCase();
+        hits = vs.filter(function (v) {
+          return String(v.vendorProject || '').toLowerCase().indexOf(low) !== -1 ||
+            String(v.product || '').toLowerCase().indexOf(low) !== -1;
+        }).slice(0, 5);
+      }
+      return { isCve: isCve, hits: hits, total: res.data.count || vs.length, released: (res.data.dateReleased || '').slice(0, 10), origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      if (res.isCve && !res.hits.length) {
+        var cveUp = params.query.toUpperCase();
+        return {
+          kind: 'live_kev', label: cveUp + ': NON in CISA KEV',
+          answer: '**CISA KEV (`' + res.released + '`, ' + res.total + ' voci):** `' + cveUp + '` **NON risulta** nel catalogo delle vulnerabilità attivamente sfruttate.',
+          card: { type: 'kv_card', kicker: 'CISA KEV · EXPLOIT CHECK', badge: 'NON IN KEV', icon: 'shieldOk', title: cveUp, subtitle: 'Verificato su ' + res.total + ' CVE note sfruttate (' + res.released + ')', rows: [{ k: 'Sfruttata attivamente (CISA)', v: 'NO (non presente in KEV)', accent: true }] },
+          suggest: [{ label: 'EPSS ' + cveUp, q: 'epss ' + cveUp, accent: true }, 'cos-e-una-cve-e-il-cvss'],
+        };
+      }
+      var items = res.hits.map(function (v) {
+        return {
+          id: v.cveID,
+          severity: v.knownRansomwareCampaignUse === 'Known' ? 'critical' : 'high',
+          product: (v.vendorProject || '') + ' ' + (v.product || ''),
+          summary: (v.vulnerabilityName || '') + ' (scadenza: ' + (v.dueDate || 'n/d') + (v.knownRansomwareCampaignUse === 'Known' ? ' · RANSOMWARE' : '') + ')',
+          action: v.requiredAction || 'Applica patch del vendor',
+        };
+      });
+      var md = '**CISA KEV (`' + params.query + '` · ' + res.hits.length + ' risultati):**\n\n' +
+        items.map(function (x) { return '- **' + x.id + '** (' + x.product + '): ' + x.summary; }).join('\n');
+      var chips = items.length ? [{ label: 'EPSS ' + items[0].id, q: 'epss ' + items[0].id, accent: true }] : [];
+      chips.push('cos-e-una-cve-e-il-cvss', 'gestione-delle-vulnerabilita-piattaforme');
+      return {
+        kind: 'live_kev', label: 'CISA KEV: ' + res.hits.length + ' trovate', answer: md,
+        card: { type: 'advisory_card', kicker: 'CISA KEV · SFRUTTATE ATTIVAMENTE', date: res.released, source: 'cisagov/kev-data', items: items },
+        suggest: chips,
+      };
+    },
+  });
+
+  /* ---------- B2. Shodan InternetDB (Public IP Exposure, RFC 1918 blocked locally) ---------- */
+  C.register({
+    id: 'shodan_idb',
+    category: 'security',
+    origins: ['https://internetdb.shodan.io'],
+    dataSent: 'indirizzo IP pubblico IPv4',
+    ttlMs: 900000,
+    priority: 80,
+    match: function (text) {
+      var m = text.match(/^(?:shodan|porte\s+esposte|esposizione)\s+(\d{1,3}(?:\.\d{1,3}){3})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { ip: m[1] }, label: 'Shodan InternetDB ' + m[1] };
+    },
+    run: async function (params, rt) {
+      // Fail-closed: NEVER send RFC 1918 / loopback / private IPs to Shodan
+      if (typeof FT.subnetInfo === 'function') {
+        var s = FT.subnetInfo(params.ip, 32);
+        if (!s || s.isPrivate || /^127\.|^169\.254\.|^0\./.test(params.ip)) {
+          return { privateBlocked: true, origin: 'local-guard', cached: true, latencyMs: 0, fetchedAt: new Date().toISOString() };
+        }
+      }
+      var res = await rt.getJson('https://internetdb.shodan.io/' + encodeURIComponent(params.ip));
+      return { privateBlocked: false, data: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      if (res.privateBlocked) {
+        return {
+          kind: 'live_shodan', label: 'IP privato bloccato (0 byte)',
+          answer: '**Guardia locale (0 byte inviati):** `' + params.ip + '` è un indirizzo privato/riservato (RFC 1918/loopback) e non viene mai inviato a Shodan.',
+          suggest: ['proteggere-origine-dietro-cloudflare'],
+        };
+      }
+      var d = res.data || {};
+      var ports = Array.isArray(d.ports) ? d.ports : [];
+      var vulns = Array.isArray(d.vulns) ? d.vulns : [];
+      var risky = ports.filter(function (p) { return [22, 23, 445, 3389, 2375, 6379].indexOf(p) !== -1; });
+      var rows = [
+        { k: 'Porte esposte (' + ports.length + ')', v: ports.length ? ports.join(', ') : 'Nessuna', accent: risky.length > 0 },
+        { k: 'Hostname', v: Array.isArray(d.hostnames) && d.hostnames.length ? d.hostnames.slice(0, 3).join(', ') : 'n/d' },
+        { k: 'CVE associate', v: vulns.length ? (vulns.length + ' (' + vulns.slice(0, 3).join(', ') + ')') : '0 rilevate' },
+        { k: 'Tag / CPE', v: (Array.isArray(d.tags) && d.tags.length ? d.tags.join(', ') : 'nessuno') },
+      ];
+      var md = '**Shodan InternetDB `' + params.ip + '`:**\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n');
+      var chips = [{ label: 'BGP & RPKI ' + params.ip, q: 'bgp ' + params.ip, accent: true }];
+      if (vulns.length) chips.push({ label: 'KEV ' + vulns[0], q: 'kev ' + vulns[0] });
+      chips.push('proteggere-origine-dietro-cloudflare', 'cos-e-un-waf-web-application-firewall');
+      return {
+        kind: 'live_shodan', label: 'Shodan ' + params.ip + ' (' + ports.length + ' porte)', answer: md,
+        card: { type: 'kv_card', kicker: 'SHODAN INTERNETDB · ESPOSIZIONE', badge: ports.length + ' porte', icon: risky.length ? 'shield' : 'shieldOk', accentColor: risky.length ? 'var(--sem-sec)' : 'var(--accent)', title: params.ip, subtitle: 'Superficie pubblica vista da Internet (cache settimanale)', rows: rows },
+        suggest: chips,
+      };
+    },
+  });
+
+  /* ---------- B3. PeeringDB (ASN Policy & Interconnection) ---------- */
+  C.register({
+    id: 'peeringdb',
+    category: 'network',
+    origins: ['https://www.peeringdb.com'],
+    dataSent: 'numero ASN',
+    ttlMs: 3600000,
+    priority: 79,
+    match: function (text) {
+      var m = text.match(/^(?:peering|peeringdb)\s+(?:AS)?(\d{1,10})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { asn: m[1] }, label: 'PeeringDB AS' + m[1] };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://www.peeringdb.com/api/net?asn=' + encodeURIComponent(params.asn));
+      if (!res.data || !Array.isArray(res.data.data) || !res.data.data.length) return null;
+      return { net: res.data.data[0], origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var n = res.net;
+      var rows = [
+        { k: 'Policy Peering', v: n.policy_general || 'n/d', accent: true },
+        { k: 'IRR AS-SET', v: n.irr_as_set || 'n/d' },
+        { k: 'Prefissi max (v4 / v6)', v: (n.info_prefixes4 || 0) + ' / ' + (n.info_prefixes6 || 0) },
+        { k: 'Traffico / Tipo', v: (n.info_traffic || 'n/d') + ' · ' + (n.info_type || 'n/d') },
+      ];
+      return {
+        kind: 'live_peeringdb', label: 'PeeringDB AS' + params.asn + ' (' + (n.policy_general || '') + ')',
+        answer: '**PeeringDB `AS' + params.asn + '` (' + (n.name || '') + '):**\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
+        card: { type: 'kv_card', kicker: 'PEERINGDB · INTERCONNESSIONE', badge: n.policy_general || 'ASN', icon: 'globe', title: 'AS' + params.asn + ' · ' + (n.name || ''), subtitle: n.website || 'Registro globale peering IXP', rows: rows },
+        suggest: [{ label: 'RIPEstat AS' + params.asn, q: 'asn ' + params.asn, accent: true }, 'bgp-hijacking-e-rpki'],
+      };
+    },
+  });
+
+  /* ---------- C1. GLEIF LEI (ISO 17442 Legal Entity Lookup) ---------- */
+  C.register({
+    id: 'gleif_lei',
+    category: 'admin',
+    origins: ['https://api.gleif.org'],
+    dataSent: 'codice LEI o ragione sociale',
+    ttlMs: 3600000,
+    priority: 77,
+    match: function (text) {
+      var m = text.match(/^lei\s+([A-Za-z0-9À-ÿ&.,' -]{2,60})[?!.]*$/i);
+      if (!m) return null;
+      var q = m[1].trim();
+      return { params: { query: q, isCode: /^[A-Z0-9]{20}$/i.test(q) }, label: 'GLEIF LEI: ' + q };
+    },
+    run: async function (params, rt) {
+      var url = params.isCode
+        ? 'https://api.gleif.org/api/v1/lei-records/' + encodeURIComponent(params.query.toUpperCase())
+        : 'https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=' + encodeURIComponent(params.query) + '&page[size]=1';
+      var res = await rt.getJson(url);
+      var rec = params.isCode ? (res.data && res.data.data) : (res.data && Array.isArray(res.data.data) ? res.data.data[0] : null);
+      if (!rec || !rec.attributes) return null;
+      return { attr: rec.attributes, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res) {
+      var a = res.attr, e = a.entity || {}, r = a.registration || {}, addr = e.legalAddress || {};
+      var st = r.status || 'n/d';
+      var rows = [
+        { k: 'Codice LEI', v: a.lei || 'n/d', accent: true },
+        { k: 'Stato / Giurisdizione', v: (e.status || 'n/d') + ' · ' + (e.jurisdiction || 'n/d') },
+        { k: 'Sede legale', v: [addr.city, addr.country].filter(Boolean).join(', ') || 'n/d' },
+        { k: 'Prossimo rinnovo', v: (r.nextRenewalDate || '').slice(0, 10) || 'n/d' },
+      ];
+      var name = (e.legalName && e.legalName.name) || a.lei;
+      return {
+        kind: 'live_lei', label: 'LEI ' + name + ' (' + st + ')',
+        answer: '**GLEIF LEI `' + name + '`:**\n\n' + rows.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
+        card: { type: 'kv_card', kicker: 'GLEIF · ISO 17442 LEI', badge: st, icon: st === 'ISSUED' ? 'shieldOk' : 'shield', accentColor: st === 'ISSUED' ? 'var(--accent)' : 'var(--sem-sec)', title: name, subtitle: 'Anagrafica legale verificata GLEIF', rows: rows },
+        suggest: [{ label: 'Tool offline (/tools)', q: '/tools' }, { label: 'Stato rete (/online)', q: '/online' }],
+      };
+    },
+  });
+
+  /* ---------- C2. Scientific DOI (Crossref + OpenAlex + Retraction Check) ---------- */
+  C.register({
+    id: 'doi_paper',
+    category: 'reference',
+    origins: ['https://api.crossref.org', 'https://api.openalex.org'],
+    dataSent: 'identificativo DOI',
+    ttlMs: 86400000,
+    priority: 80,
+    match: function (text) {
+      var m = text.match(/^(?:doi\s+)?(10\.\d{4,9}\/[^\s]+)\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { doi: m[1].replace(/[.,;)]+$/, '') }, label: 'DOI ' + m[1] };
+    },
+    run: async function (params, rt) {
+      var cr = await rt.getJson('https://api.crossref.org/works/' + encodeURIComponent(params.doi));
+      if (!cr.data || !cr.data.message) return null;
+      var oa = null;
+      try {
+        var oRes = await rt.getJson('https://api.openalex.org/works/doi:' + encodeURIComponent(params.doi));
+        oa = oRes.data;
+      } catch (_) {}
+      return { msg: cr.data.message, oa: oa, origin: cr.origin, origins: oa ? [cr.origin, 'https://api.openalex.org'] : [cr.origin], cached: cr.cached, latencyMs: cr.latencyMs, fetchedAt: cr.fetchedAt };
+    },
+    render: function (res, params) {
+      var m = res.msg, oa = res.oa || {};
+      var title = (Array.isArray(m.title) && m.title[0]) || params.doi;
+      var authors = Array.isArray(m.author) ? m.author.slice(0, 3).map(function (a) { return [a.given, a.family].filter(Boolean).join(' '); }).join(', ') : '';
+      var yr = m.published && m.published['date-parts'] && m.published['date-parts'][0] ? m.published['date-parts'][0][0] : '';
+      var retracted = !!oa.is_retracted;
+      var oaUrl = (oa.open_access && oa.open_access.oa_url) || ('https://doi.org/' + params.doi);
+      var cites = oa.cited_by_count != null ? oa.cited_by_count : m['is-referenced-by-count'];
+      var desc = (retracted ? 'ATTENZIONE: ARTICOLO RITRATTATO · ' : '') + (authors ? authors + ' · ' : '') + (yr || '') + (cites != null ? (' · ' + cites + ' citazioni') : '');
+      var md = '**' + title + '**' + (retracted ? ' (**RITRATTATO**)' : '') + '\n\n- **DOI:** `' + params.doi + '`\n- **Autori:** ' + (authors || 'n/d') + '\n- **Link:** [' + oaUrl + '](' + oaUrl + ')';
+      return {
+        kind: 'live_doi', label: 'DOI ' + params.doi + (retracted ? ' [RITRATTATO]' : ''), answer: md,
+        card: {
+          type: 'reference_card',
+          kicker: retracted ? 'DOI · ARTICOLO RITRATTATO' : 'CROSSREF + OPENALEX · DOI',
+          host: 'doi.org',
+          title: title,
+          description: desc,
+          extract: (m['container-title'] && m['container-title'][0] ? 'Pubblicato su ' + m['container-title'][0] + '. ' : '') +
+            (oa.open_access && oa.open_access.is_oa ? 'Open Access disponibile.' : 'Verifica accesso sul sito editore.'),
+          url: oaUrl,
+        },
+        suggest: [{ label: 'Tool offline (/tools)', q: '/tools' }, { label: 'Stato rete (/online)', q: '/online' }],
       };
     },
   });
@@ -7282,4 +8001,4 @@
   };
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:11a51164c88af152 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:715f4c1ad155fb59 | https://chat.fabriziosalmi.com/ */

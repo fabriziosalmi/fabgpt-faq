@@ -443,6 +443,7 @@
       out.connectorId = c.id;
       out.meta = Object.assign({
         origin: res.origin || c.origins[0],
+        origins: Array.isArray(res.origins) && res.origins.length ? res.origins : [res.origin || c.origins[0]],
         cached: !!res.cached,
         latencyMs: typeof res.latencyMs === 'number' ? res.latencyMs : 0,
         fetchedAt: res.fetchedAt || new Date().toISOString(),
@@ -572,6 +573,7 @@
         daily: daily,
         timezone: fc.data && fc.data.timezone ? fc.data.timezone : '',
         origin: fc.origin,
+        origins: [geo.origin, fc.origin],
         cached: fc.cached,
         latencyMs: geo.latencyMs + fc.latencyMs,
         fetchedAt: fc.fetchedAt,
@@ -617,7 +619,11 @@
           hourly: res.hourly && res.hourly.length >= 2 ? res.hourly : undefined,
           en: en,
         },
-        suggest: [],
+        suggest: [
+          { label: 'Qualità aria e pollini (' + loc.name + ')', q: 'aria ' + loc.name, accent: true },
+          { label: 'Terremoti Italia (INGV)', q: 'terremoti italia' },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+        ],
       };
     },
   });
@@ -708,7 +714,12 @@
             badge: dnssec ? 'DNSSEC AD=1' : 'AD=0', icon: dnssec ? 'shieldOk' : 'shield',
             title: params.domain, subtitle: '5 query DoH parallele + verifica SPF/DMARC offline', rows: rows,
           },
-          suggest: ['spf-dkim-dmarc', 'cos-e-dnssec'],
+          suggest: [
+            { label: 'RDAP ' + params.domain, q: 'rdap ' + params.domain, accent: true },
+            { label: 'HSTS Preload', q: 'hsts ' + params.domain },
+            'spf-dkim-dmarc',
+            'cos-e-dnssec',
+          ],
         };
       }
       var d = res.payload || {};
@@ -734,7 +745,11 @@
           ad: !!d.AD,
           records: ans,
         },
-        suggest: ['cos-e-dnssec', 'spf-dkim-dmarc'],
+        suggest: [
+          { label: 'DNS Audit completo (' + params.domain + ')', q: 'dns audit ' + params.domain, accent: true },
+          'cos-e-doh-dns-over-https',
+          'cos-e-dnssec',
+        ],
       };
     },
   });
@@ -786,7 +801,11 @@
           extract: s.extract || '',
           url: link,
         },
-        suggest: [],
+        suggest: [
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          'cos-e-un-air-gap',
+          'quanto-costa-far-girare-fabgpt-faq',
+        ],
       };
     },
   });
@@ -848,18 +867,132 @@
           converted: val.toFixed(2),
           unitRate: unit,
         },
-        suggest: [],
+        suggest: [
+          { label: 'Scorporo IVA offline (1000 EUR)', q: 'scorporo iva 1000', accent: true },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
       };
     },
   });
 
+  /* ---------- Entity-First Detection (0ms, 0 bytes network) & Connector Catalog ---------- */
+
+  var NON_DOMAIN_EXT = /\.(?:js|mjs|cjs|ts|tsx|jsx|py|rb|go|rs|sh|bash|zsh|yml|yaml|json|toml|xml|html|htm|css|scss|md|txt|log|conf|cfg|ini|env|service|socket|timer|sql|csv|pdf|png|jpg|jpeg|svg|webp|zip|tar|gz|deb|rpm|exe|dmg)$/i;
+
+  function detectEntity(text) {
+    var raw = String(text || '').trim();
+    if (!raw || /\s/.test(raw) || raw.length > 160) return null;
+
+    // 1. Bare CVE identifier
+    var mCve = raw.match(/^(CVE-\d{4}-\d{4,7})$/i);
+    if (mCve) {
+      var cve = mCve[1].toUpperCase();
+      return {
+        kind: 'entity_cve',
+        value: cve,
+        label: 'Entita ' + cve,
+        actions: [
+          { label: 'EPSS Exploit Score (' + cve + ')', q: 'epss ' + cve, accent: true },
+          { label: 'CISA KEV (' + cve + ')', q: 'kev ' + cve },
+        ],
+      };
+    }
+
+    // 2. GitHub repository URL
+    var mGh = raw.match(/^https?:\/\/(?:www\.)?github\.com\/([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+?)(?:\.git)?(?:\/.*)?$/i);
+    if (mGh) {
+      var repo = mGh[1];
+      return {
+        kind: 'entity_github',
+        value: repo,
+        label: 'GitHub ' + repo,
+        actions: [
+          { label: 'Repo Health (' + repo + ')', q: 'repo ' + repo, accent: true },
+          { label: 'Ultima Release', q: 'release ' + repo },
+        ],
+      };
+    }
+
+    // 3. Bare 13-digit EAN barcode (exclude Unix ms timestamps starting with 16/17/18/19)
+    if (/^\d{13}$/.test(raw) && !/^1[6-9]\d{11}$/.test(raw)) {
+      return {
+        kind: 'entity_ean',
+        value: raw,
+        label: 'Barcode EAN ' + raw,
+        actions: [
+          { label: 'Scheda OpenFoodFacts (' + raw + ')', q: 'ean ' + raw, accent: true },
+        ],
+      };
+    }
+
+    // 4. Bare domain or http(s) URL -> operational domain actions
+    var host = raw;
+    if (/^https?:\/\//i.test(raw)) {
+      try { host = new URL(raw).hostname.toLowerCase(); } catch (_) { return null; }
+    } else {
+      host = raw.toLowerCase().replace(/\.$/, '');
+    }
+    if (host && host.indexOf('.') > 0 && !NON_DOMAIN_EXT.test(host) &&
+        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,12}$/.test(host)) {
+      return {
+        kind: 'entity_domain',
+        value: host,
+        label: 'Dominio ' + host,
+        actions: [
+          { label: 'DNS Audit (SPF/DMARC/DNSSEC)', q: 'dns audit ' + host, accent: true },
+          { label: 'RDAP / WHOIS', q: 'rdap ' + host },
+          { label: 'CT Log (crt.sh)', q: 'crt ' + host },
+          { label: 'HSTS Preload', q: 'hsts ' + host },
+        ],
+      };
+    }
+    return null;
+  }
+
+  var CATALOG = [
+    { id: 'dns_live', title: 'DNS Security Audit (SPF, DMARC, DNSSEC, CAA)', example: 'dns audit cloudflare.com', group: 'Sicurezza' },
+    { id: 'status_live', title: 'Stato Infrastruttura Core (6 provider live)', example: 'status all', group: 'Infrastruttura' },
+    { id: 'cisa_kev', title: 'CISA KEV: vulnerabilita sfruttate in natura', example: 'kev CVE-2024-3094', group: 'Sicurezza' },
+    { id: 'shodan_idb', title: 'Shodan InternetDB: porte, CVE e CPE IP pubblico', example: 'shodan 1.1.1.1', group: 'Sicurezza' },
+    { id: 'osv_cve', title: 'Verifica CVE pacchetto (OSV.dev)', example: 'osv npm next 14.2.0', group: 'Sicurezza' },
+    { id: 'epss_score', title: 'Probabilita exploit CVE a 30gg (EPSS)', example: 'epss CVE-2024-3094', group: 'Sicurezza' },
+    { id: 'bgp_asn', title: 'BGP, ASN e validazione RPKI (RIPEstat)', example: 'bgp 1.1.1.1', group: 'Infrastruttura' },
+    { id: 'peeringdb', title: 'PeeringDB: IXP, policy peering e NOC per ASN', example: 'peering 13335', group: 'Infrastruttura' },
+    { id: 'deps_scorecard', title: 'Supply Chain & Licenze (Google deps.dev)', example: 'deps npm react', group: 'Sicurezza' },
+    { id: 'hsts_preload', title: 'Verifica HSTS Preload browser', example: 'hsts fabriziosalmi.com', group: 'Sicurezza' },
+    { id: 'crt_sh', title: 'Certificate Transparency log (crt.sh)', example: 'crt fabriziosalmi.com', group: 'Sicurezza' },
+    { id: 'rdap_lookup', title: 'RDAP / WHOIS moderno (RFC 9083)', example: 'rdap cloudflare.com', group: 'Infrastruttura' },
+    { id: 'pkg_latest', title: 'Ultima release GitHub / npm / PyPI / Brew / Cargo / Go', example: 'release fabriziosalmi/certmate', group: 'Sviluppo' },
+    { id: 'gh_repo', title: 'GitHub Repo Health (stelle, licenza, push)', example: 'repo fabriziosalmi/certmate', group: 'Sviluppo' },
+    { id: 'eol_live', title: 'Cicli EOL live (endoflife.date)', example: 'eol live debian', group: 'Infrastruttura' },
+    { id: 'rfc_lookup', title: 'Scheda tecnica IETF RFC', example: 'rfc 9110', group: 'Sviluppo' },
+    { id: 'gleif_lei', title: 'Anagrafica societaria LEI (GLEIF ufficiale)', example: 'lei Enel', group: 'Ricerca' },
+    { id: 'doi_paper', title: 'Verifica paper DOI, citazioni e ritrattazioni', example: 'doi 10.1038/nature12373', group: 'Ricerca' },
+    { id: 'dpc_allerta', title: 'Allerta Protezione Civile Italia (DPC)', example: 'allerta Genova', group: 'Quotidiano' },
+    { id: 'ecb_rates', title: 'Tassi BCE: Euribor 3M e €STR (mutui)', example: 'euribor 3 mesi', group: 'Quotidiano' },
+    { id: 'marine_flood', title: 'Onde marine e portata fiumi GloFAS (Open-Meteo)', example: 'mare Genova', group: 'Quotidiano' },
+    { id: 'weather', title: 'Meteo live, UV e sparkline (Open-Meteo)', example: 'meteo Genova', group: 'Quotidiano' },
+    { id: 'air_quality', title: 'Qualita aria EAQI e pollini (Open-Meteo)', example: 'aria Genova', group: 'Quotidiano' },
+    { id: 'ingv_quake', title: 'Ultimi terremoti Italia (INGV ufficiale)', example: 'terremoti italia', group: 'Quotidiano' },
+    { id: 'osm_geo', title: 'Mappa e coordinate OpenStreetMap', example: 'mappa Piazza De Ferrari Genova', group: 'Quotidiano' },
+    { id: 'osm_route', title: 'Distanza e tempi percorso auto (OSRM)', example: 'distanza Genova -> Milano', group: 'Quotidiano' },
+    { id: 'cap_lookup', title: 'Lookup CAP / Codice Postale', example: 'cap 16121', group: 'Quotidiano' },
+    { id: 'fx_rate', title: 'Cambio valute ufficiale BCE', example: 'cambio 100 EUR in USD', group: 'Quotidiano' },
+    { id: 'food_ean', title: 'Prodotto alimentare EAN (OpenFoodFacts)', example: 'ean 8076800195057', group: 'Quotidiano' },
+    { id: 'holidays_world', title: 'Festivita pubbliche mondiali (Nager.Date)', example: 'festivi 2026 US', group: 'Quotidiano' },
+    { id: 'wiki_context', title: 'Contesto enciclopedico verificato (Wikipedia)', example: 'wiki Proxmox', group: 'Quotidiano' },
+  ];
+
   FT.connectors = {
     register: register,
     list: list,
+    catalog: function () { return CATALOG.slice(); },
     declaredOrigins: declaredOrigins,
     getMode: getMode,
     setConnected: setConnected,
     match: match,
+    detectEntity: detectEntity,
     execute: execute,
     syncAirlock: syncAirlock,
     isAirlockStale: isAirlockStale,

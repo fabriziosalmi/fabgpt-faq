@@ -446,8 +446,11 @@
     }
     if (d.url) {
       var uy = y0 + lines.length * lh + 14;
-      body += icon('extLink', L.PAD + 15, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)');
-      body += '<text x="' + (L.PAD + 15 + L.icSm + 6) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      var uInner = icon('extLink', L.PAD + 15, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)') +
+        '<text x="' + (L.PAD + 15 + L.icSm + 6) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      body += /^https:\/\//i.test(d.url)
+        ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + uInner + '</a>'
+        : uInner;
     }
 
     return svgShell(L, H, 'Riferimento: ' + (d.title || ''), body);
@@ -537,8 +540,11 @@
       body += '<text x="' + (midX + 16 + L.icBody + 10) + '" y="' + (ry + 30) + '" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 15 : 17) + '" font-weight="600" fill="var(--text)">' + esc(d.durationMin) + '</text>';
     } else if (d.url) {
       var uy = L.mobile ? 132 : 142;
-      body += icon('extLink', L.PAD, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)');
-      body += '<text x="' + (L.PAD + L.icSm + 8) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      var gInner = icon('extLink', L.PAD, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)') +
+        '<text x="' + (L.PAD + L.icSm + 8) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      body += /^https:\/\//i.test(d.url)
+        ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + gInner + '</a>'
+        : gInner;
     }
 
     return svgShell(L, H, d.title || 'Mappa OSM', body);

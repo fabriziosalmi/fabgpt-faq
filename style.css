@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:84dec935300a1927 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:f0bb0e351d25e9ed */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -823,8 +823,8 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   flex: 0 0 auto;
 }
 .nm-opt-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.nm-opt-tx strong { font-size: 13px; font-weight: 600; line-height: 1.2; }
-.nm-opt-tx small { font-size: 11.5px; color: var(--text-dim); line-height: 1.25; }
+.nm-opt-tx strong { font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.nm-opt-tx small { font-size: 11.5px; color: var(--text-dim); line-height: 1.25; white-space: nowrap; }
 
 .composer-inner:focus-within {
   border-color: var(--accent);
@@ -1631,8 +1631,9 @@ dialog#cmdk::backdrop {
 .jump-bottom {
   position: absolute;
   bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
+  right: max(16px, calc(50% - 384px));
+  left: auto;
+  transform: none;
   padding: 6px 13px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -3076,7 +3077,8 @@ body:not(.is-empty) .composer-note {
 }
 body.is-empty .composer-inner {
   min-height: 58px;
-  padding: 10px 12px;
+  align-items: center;
+  padding: 11px;
   border-color: color-mix(in srgb, var(--text-dim) 45%, var(--border));
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
 }
@@ -3142,7 +3144,8 @@ body.is-empty .composer-inner {
     font-size: 15px;
   }
   body.is-empty .composer-inner {
-    min-height: 62px;
+    min-height: 60px;
+    padding: 12px;
   }
   #input {
     font-size: 18px;
@@ -3478,5 +3481,31 @@ body.is-empty #export-chat-pdf {
   border-left: 2px solid var(--border);
   color: var(--text);
 }
+.live-card-svg a { cursor: pointer; }
+.live-card-svg a:hover text { text-decoration: underline; }
+.live-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+  padding: 6px 0;
+}
+.live-pending-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: livePulse 1.1s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+@media (max-width: 640px) {
+  button.ex { min-height: 36px; padding: 6px 12px; }
+  .q-filter input, input[type="search"] { min-height: 40px; font-size: 16px; }
+  .sitefoot a { padding: 6px 4px; display: inline-block; }
+}
 
-/* @fabgpt-provenance-end | file:style.css | fp:84dec935300a1927 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:style.css | fp:f0bb0e351d25e9ed | https://chat.fabriziosalmi.com/ */
