@@ -788,7 +788,7 @@ ok(osvChain && Array.isArray(osvChain.suggest) && osvChain.suggest.some(s => s &
 
 // Gate: every FAQ slug referenced in connector files must exist in faq-index.json (zero dead chips)
 const faqSlugs = new Set(JSON.parse(readFileSync('./faq-index.json', 'utf8')).entries.map(e => e.slug));
-const connSources = ['./tools_src/06-connectors.js', './tools_src/08-connectors-pack.js', './tools_src/09-connectors-pro.js', './tools_src/10-connectors-wave2.js']
+const connSources = ['./tools_src/06-connectors.js', './tools_src/08-connectors-pack.js', './tools_src/09-connectors-pro.js', './tools_src/10-connectors-wave2.js', './tools_src/11-media-connectors.js']
   .map(p => readFileSync(p, 'utf8')).join('\n');
 const refSlugs = [...connSources.matchAll(/['"]([a-z0-9]+-[a-z0-9-]+)['"]/g)]
   .map(m => m[1])
@@ -850,6 +850,36 @@ const kevHit = await C.execute('kev CVE-2024-3094', {
   fetch: async () => ({ ok: true, json: async () => ({ dateReleased: '2026-12-03', vulnerabilities: [{ cveID: 'CVE-2024-3094', vendorProject: 'Tukaani', product: 'XZ Utils', vulnerabilityName: 'Backdoor', dateAdded: '2024-03-29', dueDate: '2024-04-19', knownRansomwareCampaignUse: 'Known', requiredAction: 'Downgrade or patch immediately.' }] }) }),
 });
 ok(kevHit && kevHit.kind === 'live_kev' && kevHit.card?.type === 'advisory_card' && /RANSOMWARE/.test(kevHit.answer) && kevHit.card.items[0].severity === 'critical', 'wave2: cisa_kev matches CVE and renders advisory_card');
+
+/* 23. Media Card & Strict 3rd-Party Whitelist (tools_src/11-media-connectors.js) */
+const M = T.media;
+ok(M && typeof M.isAllowedMediaUrl === 'function' && typeof M.mountCard === 'function', 'media: FT.media runtime exported');
+ok(C.list().length >= 34 && C.catalog().length >= 34, 'media: >=34 connectors & catalog entries registered');
+ok(M.isAllowedMediaUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/a.jpg', 'img') === true, 'media whitelist: allows thumb.wikimedia.org for img');
+ok(M.isAllowedMediaUrl('https://view.eumetsat.int/geoserver/ows', 'img') === true, 'media whitelist: allows view.eumetsat.int for img');
+ok(M.isAllowedMediaUrl('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', 'frame') === true, 'media whitelist: allows www.youtube-nocookie.com for frame');
+ok(M.isAllowedMediaUrl('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', 'img') === false && M.isAllowedMediaUrl('https://images-assets.nasa.gov/image/a.jpg', 'img') === false, 'media break-test: rejects non-whitelisted i.ytimg.com and CORS-less NASA asset');
+ok(C.match('immagine Monte Bianco')?.id === 'commons_media' && C.match('satellite italia')?.id === 'eumetsat_sat' && C.match('https://youtu.be/dQw4w9WgXcQ')?.id === 'youtube_embed', 'media: sync match commons_media, eumetsat_sat, youtube_embed');
+
+// Break-test: unlisted YouTube ID is blocked fail-closed with 0 fetch calls
+let ytFetch = 0;
+const ytBlk = await C.execute('https://youtu.be/dQw4w9WgXcQ', { oneShot: true, fetch: async () => { ytFetch++; return { ok: true, json: async () => ({}) }; } });
+ok(ytBlk && ytBlk.kind === 'live_media_blocked' && ytBlk.card?.type === 'kv_card' && ytFetch === 0, 'media break-test: unlisted YouTube ID blocked fail-closed (0 bytes egress)');
+
+// Allowlisted YouTube ID produces media_card facade (still 0 fetch calls)
+M.allowYouTube('abcDEF12345', { title: 'Test DPC Institutional', channel: 'DPC', summary: 'Norme di autoprotezione' });
+const ytOk = await C.execute('video abcDEF12345', { oneShot: true, fetch: async () => { ytFetch++; return { ok: true, json: async () => ({}) }; } });
+ok(ytOk && ytOk.kind === 'live_media_yt' && ytOk.card?.type === 'media_card' && ytOk.card?.kind === 'youtube_nocookie' && ytFetch === 0, 'media: allowlisted YouTube ID emits media_card facade with 0 egress');
+delete M.YT_ALLOWLIST['abcDEF12345'];
+
+// EUMETSAT produces 4 hourly GetMap PNG frames
+const satRes = await C.execute('satellite italia', { oneShot: true, fetch: async () => { throw new Error('no metadata fetch expected'); } });
+ok(satRes && satRes.kind === 'live_media_sat' && satRes.card?.type === 'media_card' && satRes.card?.frames?.length === 4, 'media: eumetsat_sat emits 4-frame image_sequence media_card with 0 metadata fetch');
+
+// CSP Single Source of Truth for media directives on index.html
+const imgSrc = (cspLine.match(/img-src\s+([^;]+)/) || [])[1] || '';
+const frameSrc = (cspLine.match(/frame-src\s+([^;]+)/) || [])[1] || '';
+ok(imgSrc.includes('https://thumb.wikimedia.org') && imgSrc.includes('https://view.eumetsat.int') && frameSrc.includes('https://www.youtube-nocookie.com') && !cspLine.includes('*'), 'media CSP: index.html declares exact img-src & frame-src whitelist (zero wildcard)');
 
 const stated = Number((readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/<!--n:unit-->([\d,]+)/) || [])[1]?.replace(/,/g, ''));
 if (stated !== pass + fail) { fail++; console.log(`  README.md states ${stated} unit tests, ${pass + fail - 1} ran`); }

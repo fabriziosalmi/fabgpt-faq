@@ -3244,17 +3244,35 @@ CONNECTED_TOOLS = {
 
 
 def _extract_connector_origins() -> str:
-    """Single Source of Truth: extract exact HTTPS origins declared across tools_src/*connectors*.js."""
+    """Single Source of Truth: extract exact HTTPS origins declared across tools_src/*connectors*.js and *media*.js."""
     src_dir = ROOT / "tools_src"
     if not src_dir.is_dir():
         return ""
     origins: set[str] = set()
-    for src in sorted(src_dir.glob("*connectors*.js")):
-        text = src.read_text(encoding="utf-8")
-        for blk in re.findall(r"origins\s*:\s*\[([^\]]+)\]", text):
-            for u in re.findall(r"https://[a-z0-9.-]+(?::\d+)?", blk):
-                origins.add(u)
+    for pat in ("*connectors*.js", "*media*.js"):
+        for src in sorted(src_dir.glob(pat)):
+            text = src.read_text(encoding="utf-8")
+            for blk in re.findall(r"\borigins\s*:\s*\[([^\]]+)\]", text):
+                for u in re.findall(r"https://[a-z0-9.-]+(?::\d+)?", blk):
+                    origins.add(u)
     return (" " + " ".join(sorted(origins))) if origins else ""
+
+
+def _extract_media_csp_origins() -> dict[str, str]:
+    """Single Source of Truth: extract exact third-party media whitelist origins by CSP directive."""
+    src_dir = ROOT / "tools_src"
+    out = {"img": set(), "media": set(), "frame": set()}
+    if not src_dir.is_dir():
+        return {k: "" for k in out}
+    key_map = {"mediaImgOrigins": "img", "mediaAvOrigins": "media", "mediaFrameOrigins": "frame"}
+    for pat in ("*connectors*.js", "*media*.js"):
+        for src in sorted(src_dir.glob(pat)):
+            text = src.read_text(encoding="utf-8")
+            for js_key, dir_key in key_map.items():
+                for blk in re.findall(rf"\b{js_key}\s*:\s*\[([^\]]+)\]", text):
+                    for u in re.findall(r"https://[a-z0-9.-]+(?::\d+)?", blk):
+                        out[dir_key].add(u)
+    return {k: ((" " + " ".join(sorted(v))) if v else "") for k, v in out.items()}
 
 
 def inject_csp() -> None:
@@ -3264,8 +3282,10 @@ def inject_csp() -> None:
     'unsafe-inline'; style-src keeps 'unsafe-inline' (thousands of generated
     style attributes - a class-based refactor is future work). The two live
     tools and opt-in chat connectors declare their exact upstream origins in
-    connect-src; JSON-LD data blocks are non-executable and need no hash.
-    Idempotent: any existing CSP meta is rebuilt from the page's current scripts."""
+    connect-src; chat media connectors declare exact third-party whitelists in
+    img-src, media-src, and frame-src (zero wildcards); JSON-LD data blocks are
+    non-executable and need no hash. Idempotent: any existing CSP meta is
+    rebuilt from the page's current scripts."""
     import base64
     import hashlib
     script_re = re.compile(r"<script>([\s\S]*?)</script>")
@@ -3274,6 +3294,7 @@ def inject_csp() -> None:
     chat_origins = _extract_connector_origins()
     if chat_origins:
         extra_connect[ROOT / "index.html"] = chat_origins
+    media_csp = _extract_media_csp_origins()
     targets = [ROOT / "index.html", ROOT / "404.html"]
     for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget", "embed", "en"):
         targets += sorted((ROOT / sub).rglob("index.html"))
@@ -3286,11 +3307,21 @@ def inject_csp() -> None:
             for m in script_re.finditer(html_text)
         )
         wasm_tok = " 'wasm-unsafe-eval'" if "pdf-export.js" in html_text else ""
+        if f == ROOT / "index.html":
+            img_dir = f"img-src 'self' data: blob:{media_csp['img']}; "
+            media_dir = f"media-src 'self' blob:{media_csp['media']}; " if media_csp["media"] else "media-src 'self' blob:; "
+            frame_dir = f"frame-src{media_csp['frame']}; " if media_csp["frame"] else ""
+        else:
+            img_dir = "img-src 'self' data:; "
+            media_dir = ""
+            frame_dir = ""
         csp = (
             "default-src 'none'; "
             f"script-src 'self'{wasm_tok}{hashes}; "
             "style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; "
+            f"{img_dir}"
+            f"{media_dir}"
+            f"{frame_dir}"
             f"connect-src 'self'{extra_connect.get(f, '')}; "
             "base-uri 'none'; form-action 'self'; object-src 'none'; "
             "upgrade-insecure-requests"

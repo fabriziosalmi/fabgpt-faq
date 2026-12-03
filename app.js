@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:2e5ceb258aab29c1 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:724d5f5d53c0ddc3 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -373,6 +373,8 @@
 
   const jumpBtn = document.getElementById('jump-bottom');
   let userDetached = false;
+  let jumpingToBottom = false;
+  let jumpSettleTimer = null;
   let lastUserPrompt = '';
 
   function nearBottom() {
@@ -385,6 +387,7 @@
   }
 
   chatEl.addEventListener('scroll', () => {
+    if (jumpingToBottom) return;
     userDetached = !nearBottom();
     syncJumpBtn();
   }, { passive: true });
@@ -395,9 +398,18 @@
 
   function scrollToBottom(force) {
     if (force) {
+      jumpingToBottom = true;
       userDetached = false;
       syncJumpBtn();
-      chatEl.scrollTop = chatEl.scrollHeight;
+      if (jumpSettleTimer) clearTimeout(jumpSettleTimer);
+      chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' });
+      // After #ctxcrumb / smooth scroll settle, snap to exact 100% bottom
+      jumpSettleTimer = setTimeout(() => {
+        chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'instant' });
+        jumpingToBottom = false;
+        userDetached = !nearBottom();
+        syncJumpBtn();
+      }, 360);
       return;
     }
     if (!userDetached) chatEl.scrollTop = chatEl.scrollHeight;
@@ -708,18 +720,29 @@
       contentEl.insertBefore(bar, target);
     }
     // Instant <1ms deterministic render (zero fake word-by-word streaming)
-    const cards = cardSpec && typeof FabTools !== 'undefined' && FabTools.cards
-      ? (Array.isArray(cardSpec) ? cardSpec : [cardSpec]).map(c => FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(c) : FabTools.cards.renderSvg(c)).filter(Boolean)
-      : [];
-    if (cards.length) {
-      const stack = document.createElement('div');
-      stack.className = 'live-svg-stack';
-      for (const svgStr of cards) {
+    const cardSpecs = cardSpec ? (Array.isArray(cardSpec) ? cardSpec : [cardSpec]).filter(Boolean) : [];
+    const stack = document.createElement('div');
+    stack.className = 'live-svg-stack';
+    let mountedCards = 0;
+    for (const spec of cardSpecs) {
+      if (spec.type === 'media_card' && typeof FabTools !== 'undefined' && FabTools.media && typeof FabTools.media.mountCard === 'function') {
         const fig = document.createElement('figure');
         fig.className = 'live-svg-card';
-        fig.innerHTML = svgStr;
+        FabTools.media.mountCard(fig, spec);
         stack.appendChild(fig);
+        mountedCards++;
+      } else if (typeof FabTools !== 'undefined' && FabTools.cards) {
+        const svgStr = FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(spec) : FabTools.cards.renderSvg(spec);
+        if (svgStr) {
+          const fig = document.createElement('figure');
+          fig.className = 'live-svg-card';
+          fig.innerHTML = svgStr;
+          stack.appendChild(fig);
+          mountedCards++;
+        }
       }
+    }
+    if (mountedCards) {
       contentEl.insertBefore(stack, target);
       if (text && text.trim()) {
         const det = document.createElement('details');
@@ -1624,6 +1647,12 @@
         if (arg === 'on') C.setConnected(true);
         else if (arg === 'off') C.setConnected(false);
         if (typeof syncNetModeUi === 'function') syncNetModeUi();
+        if (arg === 'on' && pendingLiveQuery) {
+          const resumeQ = pendingLiveQuery;
+          pendingLiveQuery = '';
+          ask(resumeQ);
+          return;
+        }
         const mode = C.getMode().toUpperCase();
         const cs = C.list();
         const orgs = C.declaredOrigins().map(o => '`' + o.replace(/^https:\/\//, '') + '`').join(', ');
@@ -1751,6 +1780,7 @@
         if (ctrl && ctrl.signal.aborted) return;
         if (out) {
           if (out.consentRequired) {
+            pendingLiveQuery = connQuery;
             const consentChips = [
               { label: isEnUi ? 'Allow once (1-shot)' : 'Consenti questa volta (1-shot)', q: '/once ' + connQuery, accent: true },
               { label: isEnUi ? 'Enable Online (session)' : 'Attiva Online (sessione)', q: '/online on' },
@@ -1966,6 +1996,7 @@
   const netModeIc = document.getElementById('net-mode-ic');
   const netModeMenu = document.getElementById('net-mode-menu');
   let activeLiveCtrl = null;
+  let pendingLiveQuery = '';
   let airgapPlaceholder = '';
   const starterGridEl = document.getElementById('starter-grid');
   const airgapStarterHtml = starterGridEl ? starterGridEl.innerHTML : '';
@@ -2552,18 +2583,29 @@
             if (!turn || !turn.q || !turn.a) continue;
             addUserMessage(turn.q);
             const { wrap, body } = addBotRow('Sessione ripristinata');
-            const rCards = turn.card && typeof FabTools !== 'undefined' && FabTools.cards
-              ? (Array.isArray(turn.card) ? turn.card : [turn.card]).map(c => FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(c) : FabTools.cards.renderSvg(c)).filter(Boolean)
-              : [];
-            if (rCards.length) {
-              const stack = document.createElement('div');
-              stack.className = 'live-svg-stack';
-              for (const s of rCards) {
+            const rSpecs = turn.card ? (Array.isArray(turn.card) ? turn.card : [turn.card]).filter(Boolean) : [];
+            const stack = document.createElement('div');
+            stack.className = 'live-svg-stack';
+            let rMounted = 0;
+            for (const spec of rSpecs) {
+              if (spec.type === 'media_card' && typeof FabTools !== 'undefined' && FabTools.media && typeof FabTools.media.mountCard === 'function') {
                 const fig = document.createElement('figure');
                 fig.className = 'live-svg-card';
-                fig.innerHTML = s;
+                FabTools.media.mountCard(fig, spec);
                 stack.appendChild(fig);
+                rMounted++;
+              } else if (typeof FabTools !== 'undefined' && FabTools.cards) {
+                const s = FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(spec) : FabTools.cards.renderSvg(spec);
+                if (s) {
+                  const fig = document.createElement('figure');
+                  fig.className = 'live-svg-card';
+                  fig.innerHTML = s;
+                  stack.appendChild(fig);
+                  rMounted++;
+                }
               }
+            }
+            if (rMounted) {
               wrap.insertBefore(stack, body);
               const det = document.createElement('details');
               det.className = 'live-card-md';
@@ -2614,4 +2656,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:2e5ceb258aab29c1 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:724d5f5d53c0ddc3 | https://chat.fabriziosalmi.com/ */

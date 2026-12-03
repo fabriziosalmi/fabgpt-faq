@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:f0bb0e351d25e9ed */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:4f61981b48f344bc */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -1631,7 +1631,7 @@ dialog#cmdk::backdrop {
 .jump-bottom {
   position: absolute;
   bottom: calc(100% + 10px);
-  right: max(16px, calc(50% - 384px));
+  right: max(16px, calc(50% - 450px));
   left: auto;
   transform: none;
   padding: 6px 13px;
@@ -3026,7 +3026,9 @@ body:not(.is-empty) .composer-note {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin: 0 0 6px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 6px;
   font-size: 12px;
   color: var(--text-dim);
 }
@@ -3508,4 +3510,139 @@ body.is-empty #export-chat-pdf {
   .sitefoot a { padding: 6px 4px; display: inline-block; }
 }
 
-/* @fabgpt-provenance-end | file:style.css | fp:f0bb0e351d25e9ed | https://chat.fabriziosalmi.com/ */
+/* media_card: 3-tier facade + consent + native media / sandboxed iframe */
+.mc-card {
+  width: 100%;
+  max-width: 680px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md, 16px);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.mc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.mc-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.mc-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+.mc-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-soft, rgba(128, 128, 128, 0.1));
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.mc-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.mc-stage[data-aspect="4:3"] { aspect-ratio: 4 / 3; }
+.mc-facade, .mc-consent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 20px;
+  max-width: 480px;
+}
+.mc-facade-origin {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.mc-facade-sub, .mc-consent-text {
+  font-size: 13px;
+  color: var(--text);
+  margin: 0;
+  line-height: 1.45;
+}
+.mc-play-btn, .mc-btn-ok, .mc-btn-cancel, .mc-seq-btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.mc-play-btn, .mc-btn-ok {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.mc-btn-cancel, .mc-seq-btn {
+  background: var(--surface);
+  color: var(--text);
+}
+.mc-consent-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.mc-img, .mc-iframe, .mc-av {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+  display: block;
+}
+.mc-seq-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #fff;
+  font-size: 12px;
+}
+.mc-seq-ts { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.mc-seq-btn { min-height: 28px; padding: 2px 10px; font-size: 12px; }
+.mc-error { margin: 16px; font-size: 13px; color: var(--text-dim); text-align: center; }
+.mc-attr {
+  padding: 9px 16px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  border-top: 1px solid var(--border);
+}
+.mc-attr a { color: var(--accent); text-decoration: none; }
+.mc-attr a:hover { text-decoration: underline; }
+.mc-fallback {
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text);
+}
+.mc-fb-sum { margin: 0 0 6px; }
+.mc-fb-steps { margin: 0; padding-left: 18px; line-height: 1.5; }
+
+/* @fabgpt-provenance-end | file:style.css | fp:4f61981b48f344bc | https://chat.fabriziosalmi.com/ */
