@@ -315,13 +315,20 @@ TOOLS = [
   function values(data, type) {
     return (data.Status || 0) + ':' + (data.Answer || []).map(function (a) { return normData(a.data, type); }).sort().join('|');
   }
+  var dnsCtrl = null;
   async function run() {
     var name = nameEl.value.trim().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '');
     var type = document.getElementById('dns-type').value;
     if (!name) return;
+    if (dnsCtrl) { try { dnsCtrl.abort(); } catch (_) {} }
+    dnsCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var myCtrl = dnsCtrl;
     out.innerHTML = '<p class="tool-wait">Interrogo Cloudflare e Google in parallelo…</p>';
     try {
-      var res = await Promise.all([ask('Cloudflare', name, type), ask('Google', name, type)]);
+      var cfReq = ask('Cloudflare', name, type);
+      var ggReq = ask('Google', name, type);
+      var res = await Promise.all([cfReq, ggReq]);
+      if (myCtrl && myCtrl.signal.aborted) return;
       var same = values(res[0], type) === values(res[1], type);
       var badge = same
         ? '<div class="tool-verdict v-ok"><span>I due resolver rispondono allo stesso modo.</span></div>'

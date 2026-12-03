@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:11725475f4bdb15a */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:7569dee77616aa22 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -23,6 +23,7 @@
   const CMD_MIN = FabEngine.CMD_MIN;
   const GROUND_MIN = FabEngine.GROUND_MIN;
   let streaming = false;
+  let askSeq = 0;
   const answerCursor = Object.create(null); // entry id -> next variant index
   let lastEntryId = null;
   let bySlug = null;                         // slug -> entry (built at boot)
@@ -54,6 +55,9 @@
     const v = DATA_VERS[key];
     const url = BASE + (v ? file + '?v=' + v : file);
     const opts = v ? {} : { cache: 'no-cache' };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      opts.signal = AbortSignal.timeout(10000);
+    }
     return fetch(url, opts).then(r => {
       if (!r.ok) throw new Error(file + ' HTTP ' + r.status);
       return r.json();
@@ -975,8 +979,10 @@
     const scan = (typeof FabTools !== 'undefined' && FabTools.scanSecrets) ? FabTools.scanSecrets(q) : null;
     const safe = q.length <= 120 && !/\n/.test(q) && typeof FabTools !== 'undefined' && !scan;
     const enc = s => encodeURIComponent(s).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16));
+    const verMeta = (document.querySelector('meta[name="fab-data-v"]')?.getAttribute('content') || '').slice(0, 120);
+    const bodyText = (safe ? q : '') + (verMeta ? (safe ? '\n\n' : '') + 'Data version: ' + verMeta : '');
     const url = 'https://github.com/fabriziosalmi/fabgpt-faq/issues/new?title=' +
-      enc(en ? 'Unanswered question' : 'Domanda senza risposta') + (safe ? '&body=' + enc(q) : '');
+      enc(en ? 'Unanswered question' : 'Domanda senza risposta') + (bodyText ? '&body=' + enc(bodyText) : '');
     return '\n\n[' + (en ? 'Report this question on GitHub (public)' : 'Segnala questa domanda su GitHub (pubblico)') + '](' + url + ')';
   }
 
@@ -2177,7 +2183,8 @@
     autoGrow();
     updateSendState();
     hideSuggest();
-    ask(text);
+    const reqSeq = ++askSeq;
+    ask(text, reqSeq);
   });
 
   // Click any inline `code`, `.copy-code-btn`, `.code-expand-btn`, or In-Chat First links.
@@ -2461,7 +2468,7 @@
     try {
       Object.assign(DATA_VERS, dataVersions());
       const [faqIdx, ports, commands, dialog, guard] = await Promise.all([
-        fetchJson('faq-index.json', false).then(d => d || fetchJson('faq.json', true)),
+        fetchJson('faq-index.json', true),
         fetchJson('ports.json', false),
         fetchJson('commands.json', false),
         fetchJson('dialog.json', false),
@@ -2490,7 +2497,7 @@
       // Self-heal a stale cached index.html that predates the tools.js tag.
       if (typeof FabTools === 'undefined') {
         const s = document.createElement('script');
-        s.src = BASE + 'tools.js?v=' + Date.now();
+        s.src = BASE + 'tools.js' + (DATA_VERS['faq-index'] ? '?v=' + DATA_VERS['faq-index'] : '');
         document.head.appendChild(s);
       }
     } catch (bootErr) {
@@ -2720,4 +2727,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:11725475f4bdb15a | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:7569dee77616aa22 | https://chat.fabriziosalmi.com/ */

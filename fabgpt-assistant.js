@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:d7132b038545121b */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:14384349a2d120d0 */
 /* FabGPT-FAQ - <fabgpt-assistant> Shadow DOM Web Component SDK (fabgpt-assistant.js).
  * Zero external dependencies, 100% air-gapped, built on FabEngine (engine.js) + FabTools (tools.js).
  * Usage:
@@ -165,11 +165,16 @@
       if (this._bootPromise) return this._bootPromise;
       var base = this._baseUrl();
       var packUrl = this.getAttribute('pack');
+      var mkOpts = function () {
+        return (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+          ? { signal: AbortSignal.timeout(10000) }
+          : {};
+      };
       var fetchOpt = function (url) {
-        return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+        return fetch(url, mkOpts()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
       };
       var fetchReq = function (url) {
-        return fetch(url).then(function (r) {
+        return fetch(url, mkOpts()).then(function (r) {
           if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
           return r.json();
         });
@@ -241,7 +246,7 @@
     async ask(question) {
       var q = String(question || '').trim();
       if (!q) return null;
-      if (!this._db) await this._boot();
+      if (!this._loaded) await this._boot();
       if (this._empty) { this._empty.remove(); this._empty = null; }
 
       var uEl = document.createElement('div');
@@ -329,4 +334,4 @@
   root.FabGPTAssistant = FabGPTAssistant;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:d7132b038545121b | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:14384349a2d120d0 | https://chat.fabriziosalmi.com/ */

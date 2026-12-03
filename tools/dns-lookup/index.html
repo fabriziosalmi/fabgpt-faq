@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/dns-lookup/index.html | fp:e95d503ac4758c50 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/dns-lookup/index.html | fp:1f745b036faefcac -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-E2j/W/DI58ZJ1Yth7fQrRw+3r7lP2/G+ndRBvvEIU0U='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflare-dns.com https://dns.google; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-5NqRQC6EIDE7BwOlINsZOtFpEuBsyq0oKQqHWXYrFM4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflare-dns.com https://dns.google; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -159,13 +159,20 @@
   function values(data, type) {
     return (data.Status || 0) + ':' + (data.Answer || []).map(function (a) { return normData(a.data, type); }).sort().join('|');
   }
+  var dnsCtrl = null;
   async function run() {
     var name = nameEl.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
     var type = document.getElementById('dns-type').value;
     if (!name) return;
+    if (dnsCtrl) { try { dnsCtrl.abort(); } catch (_) {} }
+    dnsCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var myCtrl = dnsCtrl;
     out.innerHTML = '<p class="tool-wait">Interrogo Cloudflare e Google in parallelo…</p>';
     try {
-      var res = await Promise.all([ask('Cloudflare', name, type), ask('Google', name, type)]);
+      var cfReq = ask('Cloudflare', name, type);
+      var ggReq = ask('Google', name, type);
+      var res = await Promise.all([cfReq, ggReq]);
+      if (myCtrl && myCtrl.signal.aborted) return;
       var same = values(res[0], type) === values(res[1], type);
       var badge = same
         ? '<div class="tool-verdict v-ok"><span>I due resolver rispondono allo stesso modo.</span></div>'
@@ -203,4 +210,4 @@
 <script src="../../palette.js?v=6be154df" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:tools/dns-lookup/index.html | fp:e95d503ac4758c50 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:tools/dns-lookup/index.html | fp:1f745b036faefcac | https://chat.fabriziosalmi.com/ -->

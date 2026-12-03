@@ -2554,17 +2554,20 @@ def build_site() -> None:
     # --- one page per question ---
     by_slug = {e["slug"]: e for e in entries}
     by_id_entry = {e["id"]: e for e in entries}
+    entries_by_vert: dict[str, list[dict]] = {}
+    for _e in entries:
+        entries_by_vert.setdefault(_e["vertical"], []).append(_e)
     for e in entries:
         answer_md = e["answers"][0]
         words = len(md_to_plain(answer_md).split())
         reading_time = max(1, math.ceil(words / 140))
 
-        # Prev / Next in same vertical
-        same_vert = [x for x in entries if x["vertical"] == e["vertical"]]
+        # Prev / Next in same vertical (pre-grouped O(1) lookup, PERF-05)
+        vert_list = entries_by_vert.get(e["vertical"], [])
         try:
-            curr_idx = next(i for i, x in enumerate(same_vert) if x["id"] == e["id"])
-            prev_entry = same_vert[curr_idx - 1] if curr_idx > 0 else None
-            next_entry = same_vert[curr_idx + 1] if curr_idx < len(same_vert) - 1 else None
+            curr_idx = next(i for i, x in enumerate(vert_list) if x["id"] == e["id"])
+            prev_entry = vert_list[curr_idx - 1] if curr_idx > 0 else None
+            next_entry = vert_list[curr_idx + 1] if curr_idx < len(vert_list) - 1 else None
         except StopIteration:
             prev_entry = None
             next_entry = None
@@ -3028,10 +3031,16 @@ def build_site() -> None:
         "smalltalk": db.get("smalltalk", []),
         "entries": index_entries,
     }
-    (ROOT / "faq-index.json").write_text(
+    idx_path = ROOT / "faq-index.json"
+    idx_path.write_text(
         json.dumps(faq_index, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
+    # Enforce index size budget so mobile boot stays fast (SCAL-01)
+    faq_index_size_budget = 1_500_000
+    idx_bytes = idx_path.stat().st_size
+    if idx_bytes > faq_index_size_budget:
+        raise ValueError(f"faq-index.json exceeds size budget ({idx_bytes} > {faq_index_size_budget} bytes)")
     for old_chunk in chunks_dir.glob("faq-*.json"):
         if old_chunk.stem.removeprefix("faq-") not in by_vert_chunks:
             old_chunk.unlink()
@@ -3442,9 +3451,9 @@ self.addEventListener('fetch', (e) => {{
   // Lazy Typst WASM & static fonts: never precached at boot; cached on first PDF export for offline use
   if (url.pathname.includes('/vendor/typst/')) {{
     e.respondWith(
-      caches.open(TYPST_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {{
-        if (res && res.ok) c.put(req, res.clone()).catch(() => {{}});
-        return res;
+      caches.open(TYPST_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((r) => {{
+        if (r && r.ok) c.put(req, r.clone()).catch(() => {{}});
+        return r;
       }})))
     );
     return;
@@ -3453,26 +3462,36 @@ self.addEventListener('fetch', (e) => {{
   // Versioned (?v=) static assets: cache-first for 0ms boot
   if (url.searchParams.has('v')) {{
     e.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {{
-        if (res && res.ok) {{
-          const cp = res.clone();
+      caches.match(req).then((hit) => hit || fetch(req).then((r) => {{
+        if (r && r.ok) {{
+          const cp = r.clone();
           caches.open(CACHE).then((c) => c.put(req, cp)).catch(() => {{}});
         }}
-        return res;
+        return r;
       }}))
     );
     return;
   }}
 
-  // HTML navigations & on-demand JSON chunks: network-first with offline cache fallback
-  e.respondWith(
-    fetch(req).then((res) => {{
-      if (res && res.ok) {{
-        const cp = res.clone();
+  // HTML navigations & on-demand JSON chunks: network-first with 4s deadline and cache fallback (REL-03)
+  const netWithDeadline = new Promise((resolve, reject) => {{
+    const timer = setTimeout(() => reject(new Error('sw-timeout')), 4000);
+    fetch(req).then((r) => {{
+      clearTimeout(timer);
+      if (r && r.ok) {{
+        const cp = r.clone();
         caches.open(CACHE).then((c) => c.put(req, cp)).catch(() => {{}});
+        resolve(r);
+      }} else {{
+        reject(new Error('sw-http-' + (r ? r.status : 0)));
       }}
-      return res;
-    }}).catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
+    }}, (err) => {{
+      clearTimeout(timer);
+      reject(err);
+    }});
+  }});
+  e.respondWith(
+    netWithDeadline.catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
   );
 }});
 """

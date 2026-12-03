@@ -1,10 +1,16 @@
-.PHONY: build og check check-fast coverage lint publish serve verify
+.PHONY: build og check check-fast coverage healthcheck lint publish serve verify
 
 build:
 	python3 build.py
 
 og:
 	python3 og_gen.py
+
+healthcheck:
+	curl -fsS --max-time 10 https://chat.fabriziosalmi.com/ >/dev/null
+	curl -fsS --max-time 10 https://chat.fabriziosalmi.com/faq-index.json >/dev/null
+	curl -fsS --max-time 10 https://chat.fabriziosalmi.com/guard.json >/dev/null
+	@echo "OK https://chat.fabriziosalmi.com/ uptime healthcheck"
 
 lint:
 	ruff check --select E9,F63,F7,F82 .

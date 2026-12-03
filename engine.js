@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:d2ac3205af9bdabd */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:df6b4f7692834f52 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -613,11 +613,23 @@
     function share(words, toks, exps) {
       if (!toks.length) return 1;
       const set = new Set(words);
+      const capped = toks.length > 32 ? toks.slice(0, 32) : toks;
       let hit = 0, all = 0;
-      for (let i = 0; i < toks.length; i++) {
-        const w = IDF_MAP && IDF_MAP.has(toks[i]) ? IDF_MAP.get(toks[i]) : (IDF_MAX || 1);
+      for (let i = 0; i < capped.length; i++) {
+        const w = IDF_MAP && IDF_MAP.has(capped[i]) ? IDF_MAP.get(capped[i]) : (IDF_MAX || 1);
         all += w;
-        if (exps[i].some(x => set.has(x) || words.some(y => wordBest(y, [x]) >= 0.8))) hit += w;
+        const exp = exps[i];
+        let matched = false;
+        for (let j = 0; j < exp.length; j++) {
+          if (set.has(exp[j])) { matched = true; break; }
+        }
+        if (!matched && capped.length <= 16) {
+          for (let j = 0; j < exp.length; j++) {
+            const x = exp[j];
+            if (words.some(y => wordBest(y, [x]) >= 0.8)) { matched = true; break; }
+          }
+        }
+        if (matched) hit += w;
       }
       return hit / all;
     }
@@ -948,4 +960,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:d2ac3205af9bdabd | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:df6b4f7692834f52 | https://chat.fabriziosalmi.com/ */
