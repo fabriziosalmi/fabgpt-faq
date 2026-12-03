@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:e093d776bfa7cfa3 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:1b8eedd305949778 */
 /* FabGPT-FAQ - <fabgpt-assistant> Shadow DOM Web Component SDK (fabgpt-assistant.js).
  * Zero external dependencies, 100% air-gapped, built on FabEngine (engine.js) + FabTools (tools.js).
  * Usage:
@@ -80,6 +80,8 @@
       this._db = null;
       this._enPack = null;
       this._ports = {};
+      this._guard = null;
+      this._guardFailed = false;
       this._loaded = false;
       this._injAttempts = 0;
       this._renderShell();
@@ -163,15 +165,22 @@
           fetch(packUrl || (base + 'faq-index.json')).then(r => r.ok ? r.json() : null).catch(() => null),
           fetch(base + 'ports.json').then(r => r.ok ? r.json() : null).catch(() => null),
           fetch(base + 'faq-en.json').then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch(base + 'guard.json').then(r => r.ok ? r.json() : null).catch(() => null),
         ];
         var res = await Promise.all(reqs);
         this._db = res[0];
         this._ports = (res[1] && res[1].ports) || {};
         this._enPack = (res[2] && res[2].entries) || {};
+        var g = res[3];
+        this._guard = (g && Array.isArray(g.phrases) && g.phrases.length)
+          ? { id: 'guard/rifiuto', question: 'rifiuto', keywords: g.phrases, answers: [g.refusal], suggest: [], kind: 'guard' }
+          : null;
+        this._guardFailed = !this._guard;
         if (this._engine && this._db) {
           this._engine.setData({
             db: this._db,
             ports: this._ports,
+            guard: this._guard,
             tools: typeof FabTools !== 'undefined' ? FabTools : null,
           });
         }
@@ -217,7 +226,14 @@
       var wantEn = lang === 'en' || reqLang === 'en';
       var layer = 'none', answer = '', entryId = null, kind = null;
 
-      if (typeof FabTools !== 'undefined') {
+      if (this._guardFailed) {
+        layer = 'Guard · Fail-closed';
+        answer = wantEn
+          ? 'Refusal guard (`guard.json`) is unavailable. Answers are paused fail-closed.'
+          : 'Guardia di rifiuto (`guard.json`) non disponibile. Le risposte restano bloccate fail-closed.';
+      }
+
+      if (!answer && typeof FabTools !== 'undefined') {
         var fp = FabTools.detect(q, { ports: this._ports, injAttempts: this._injAttempts, lang: wantEn ? 'en' : 'it' });
         if (fp && this._pluginAllowed(fp.kind)) {
           if (fp.kind === 'ai_guard') this._injAttempts += 1;
@@ -285,4 +301,4 @@
   root.FabGPTAssistant = FabGPTAssistant;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:e093d776bfa7cfa3 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:1b8eedd305949778 | https://chat.fabriziosalmi.com/ */

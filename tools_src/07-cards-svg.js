@@ -274,8 +274,10 @@
         body += icon(sevIc[sev] || 'infoCircle', L.PAD + 7, y + 7, 16, col);
         body += '<text x="' + (L.PAD + 28) + '" y="' + (y + 19) + '" font-family=\'' + UI_FONT + '\' font-size="10.5" font-weight="700" letter-spacing="0.04em" fill="' + col + '">' + esc(lbl) + '</text>';
 
-        body += '<text x="' + (L.PAD + 82) + '" y="' + (y + 20) + '" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="600" letter-spacing="-0.01em" fill="var(--text)">' + esc(it.id || '') + '</text>';
-        body += '<text x="' + (L.PAD + 216) + '" y="' + (y + 20) + '" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="600" fill="var(--text)">' + esc(trunc(it.product || '', 28)) + '</text>';
+        body += '<text x="' + (L.PAD + 82) + '" y="' + (y + 20) + '" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="600" letter-spacing="-0.01em" fill="var(--text)">' +
+          esc(trunc(it.id || '', 24)) +
+          (it.product ? '<tspan font-weight="500" fill="var(--text-dim)">  ·  ' + esc(trunc(it.product, 30)) + '</tspan>' : '') +
+          '</text>';
         if (it.cvss != null) {
           body += '<text x="' + (L.W - L.PAD) + '" y="' + (y + 20) + '" text-anchor="end" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="600" fill="' + col + '">CVSS ' + esc(it.cvss) + '</text>';
         }

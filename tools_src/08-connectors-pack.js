@@ -275,7 +275,7 @@
         kind: 'live_osv',
         label: 'OSV: ' + vs.length + ' vulnerabilita',
         answer: md,
-        card: { type: 'advisory_card', kicker: 'OSV.DEV · ' + vs.length + ' VULNERABILITA', date: new Date().toISOString().slice(0, 10), source: params.eco, items: items },
+        card: { type: 'advisory_card', kicker: 'OSV.DEV · ' + vs.length + ' VULNERABILITÀ', date: new Date().toISOString().slice(0, 10), source: params.eco, items: items },
         suggest: dynChips,
       };
     },
@@ -322,26 +322,77 @@
   });
 
   /* ---------- B3. RDAP Modern WHOIS (rdap.org) ---------- */
+  var RDAP_TLD_BASE = {
+    com: 'https://rdap.verisign.com/com/v1/domain/',
+    net: 'https://rdap.verisign.com/net/v1/domain/',
+    org: 'https://rdap.publicinterestregistry.org/rdap/domain/',
+    io: 'https://rdap.identitydigital.services/rdap/domain/',
+    info: 'https://rdap.identitydigital.services/rdap/domain/',
+    pro: 'https://rdap.identitydigital.services/rdap/domain/',
+    sh: 'https://rdap.identitydigital.services/rdap/domain/',
+    dev: 'https://pubapi.registry.google/rdap/domain/',
+    app: 'https://pubapi.registry.google/rdap/domain/',
+    page: 'https://pubapi.registry.google/rdap/domain/',
+    new: 'https://pubapi.registry.google/rdap/domain/',
+  };
+
   C.register({
     id: 'rdap_lookup',
     category: 'network',
-    origins: ['https://rdap.org'],
+    origins: [
+      'https://rdap.verisign.com',
+      'https://rdap.publicinterestregistry.org',
+      'https://rdap.identitydigital.services',
+      'https://pubapi.registry.google',
+      'https://rdap.db.ripe.net',
+      'https://rdap.arin.net',
+      'https://rdap.apnic.net',
+    ],
     dataSent: 'dominio o indirizzo IP',
     ttlMs: 1800000,
     priority: 77,
     match: function (text) {
       var m = text.match(/^(?:rdap|whois)\s+([a-z0-9.-]{3,120})\s*[?!.]*$/i);
       if (!m || m[1].indexOf('.') === -1) return null;
-      var target = m[1].toLowerCase();
+      var target = m[1].toLowerCase().replace(/\.$/, '');
       var isIp = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(target);
       return { params: { target: target, isIp: isIp }, label: 'RDAP ' + target };
     },
     run: async function (params, rt) {
-      var url = 'https://rdap.org/' + (params.isIp ? 'ip/' : 'domain/') + encodeURIComponent(params.target);
-      var res = await rt.getJson(url);
-      return { rdap: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+      if (params.isIp) {
+        var ipRes = await rt.getJson('https://rdap.db.ripe.net/ip/' + encodeURIComponent(params.target));
+        return { unsupported: false, rdap: ipRes.data, origin: ipRes.origin, cached: ipRes.cached, latencyMs: ipRes.latencyMs, fetchedAt: ipRes.fetchedAt };
+      }
+      var tld = params.target.split('.').pop();
+      var base = RDAP_TLD_BASE[tld];
+      if (!base) {
+        return { unsupported: true, tld: tld, origin: 'local-registry-map', cached: true, latencyMs: 0, fetchedAt: new Date().toISOString() };
+      }
+      var res = await rt.getJson(base + encodeURIComponent(params.target));
+      return { unsupported: false, rdap: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
     },
     render: function (res, params) {
+      if (res.unsupported) {
+        var mdU = '**RDAP `.' + res.tld + '` non disponibile via browser CORS:** il registro autoritativo per `.' + res.tld + '` non espone un endpoint RDAP pubblico compatibile con CSP/CORS senza proxy.\n\n' +
+          '- **TLD supportati direttamente (HTTP 200, 0 redirect):** `.com`, `.net`, `.org`, `.io`, `.info`, `.pro`, `.sh`, `.dev`, `.app`, `.page`, `.new` e tutti gli IPv4.\n' +
+          '- **Alternativa immediata:** usa `dns audit ' + params.target + '` o `crt ' + params.target + '`.';
+        return {
+          kind: 'live_rdap', label: 'RDAP .' + res.tld + ' non CORS', answer: mdU,
+          card: {
+            type: 'kv_card', kicker: 'RDAP · RFC 9083', badge: '.' + res.tld.toUpperCase(), icon: 'globe',
+            title: params.target, subtitle: 'Registro TLD senza endpoint RDAP CORS pubblico',
+            rows: [
+              { k: 'Stato RDAP browser', v: 'Non esposto dal registro .' + res.tld, accent: true },
+              { k: 'TLD diretti', v: '.com .net .org .io .dev .app + IPv4' },
+            ],
+          },
+          suggest: [
+            { label: 'DNS Audit ' + params.target, q: 'dns audit ' + params.target, accent: true },
+            { label: 'CT Log crt.sh', q: 'crt ' + params.target },
+            'tipi-di-record-dns',
+          ],
+        };
+      }
       var d = res.rdap || {};
       var evs = Array.isArray(d.events) ? d.events : [];
       var findEv = function (act) { var e = evs.find(function (x) { return x.eventAction === act; }); return e && e.eventDate ? e.eventDate.slice(0, 10) : 'n/d'; };

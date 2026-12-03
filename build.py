@@ -1266,13 +1266,11 @@ TOOLS = [
     if (hasIat) tRows += '<tr><th>Emesso (<code>iat</code>)</th><td><code>' + fmtUtc(pay.iat) + '</code> (' + relTime(pay.iat) + ')</td></tr>';
     if (hasNbf) tRows += '<tr><th>Valido da (<code>nbf</code>)</th><td><code>' + fmtUtc(pay.nbf) + '</code> (' + relTime(pay.nbf) + ')</td></tr>';
     if (hasExp) tRows += '<tr><th>Scadenza (<code>exp</code>)</th><td><code>' + fmtUtc(pay.exp) + '</code> (<b>' + (expired ? 'scaduto ' : 'scade ') + relTime(pay.exp) + '</b>)</td></tr>';
-    var shareH = 'q=' + encodeURIComponent(v);
-    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
     out.innerHTML = '<div class="tool-verdict ' + tone + '"><span>' + esc(summary) + '</span></div>'
       + (tRows ? '<div class="tool-sec-title">Timeline claim temporali</div><table class="tool-kv">' + tRows + '</table>' : '')
       + '<div class="tool-sec-title">Header</div><pre><code>' + esc(JSON.stringify(hdr, null, 2)) + '</code></pre>'
       + '<div class="tool-sec-title">Payload</div><pre><code>' + esc(JSON.stringify(pay, null, 2)) + '</code></pre>'
-      + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
+      + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button></div>';
   }
   inp.addEventListener('input', run);
   document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
@@ -1618,11 +1616,9 @@ TOOLS = [
           return '<tr><td><b>' + esc(f.sev) + '</b></td><td>' + esc(f.title) + '</td><td>' + esc(f.fix) + '</td></tr>';
         }).join('') + '</table>'
       : '<div class="tool-verdict v-ok"><span>Nessun problema rilevato sui 9 controlli di sicurezza.</span></div>';
-    var shareH = 'q=' + encodeURIComponent(rawTxt);
-    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
     out.innerHTML = '<div class="tool-verdict ' + tone + '"><span>Punteggio sicurezza Compose: <b>' + score + '/100</b> (' + findings.length + ' rilievi)</span></div>' +
       (findings.length ? rows : '') +
-      '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">Condividi link</button></div>';
+      '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button></div>';
   }
   inp.addEventListener('input', audit);
   sampleBtn.addEventListener('click', function () { inp.value = SAMPLE; audit(); });
@@ -2434,10 +2430,11 @@ def build_tools(db, entries, site) -> list:
       else if (FN === 'spf_dmarc' || FN === 'csp' || FN === 'detect') {{ var hit = FabTools.detect(v); md = hit && hit.answer; }}
       else if (FN === 'bash_safety') {{ var q = /^(?:bash\\s+(?:check|audit|scan)|(?:check|audit)\\s+bash)\\s+/i.test(v) ? v : ('bash check ' + v); var hb = FabTools.detect(q); md = hb && hb.answer; }}
     }} catch (e) {{ md = null; }}
+    var sensitive = (FN === 'jwt' || FN === 'bash_safety');
     out.innerHTML = md
-      ? renderToolCard(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn">Condividi link</button></div>'
+      ? renderToolCard(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button>' + (sensitive ? '' : '<button type="button" class="tool-share-btn">Condividi link</button>') + '</div>'
       : '<p style="color:var(--text-dim)">Input non riconosciuto: prova uno degli esempi qui sopra.</p>';
-    if (md) {{ try {{ history.replaceState(null, '', '#q=' + encodeURIComponent(v)); }} catch (_) {{}} }}
+    if (md && !sensitive) {{ try {{ history.replaceState(null, '', '#q=' + encodeURIComponent(v)); }} catch (_) {{}} }}
   }}
   input.addEventListener('input', run);
   document.querySelectorAll('.tool-ex .ex').forEach(function (b) {{
@@ -4597,6 +4594,8 @@ const CORE = [
   './faq-en.json',
   './ports.json',
   './commands.json',
+  './dialog.json',
+  './guard.json',
   './brand/fs-favicon.svg',
   './brand/fs-solid.svg'
 ];
@@ -4606,7 +4605,6 @@ self.addEventListener('install', (e) => {{
     caches.open(CACHE)
       .then((c) => c.addAll(CORE))
       .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
   );
 }});
 

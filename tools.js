@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:4cc44fb82a3ff1ea */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:69d5837b98c3a5f5 */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -2225,7 +2225,7 @@
         var spfEval = (spfStr && typeof FT.analyzeSpf === 'function') ? FT.analyzeSpf(spfStr) : null;
         var dmarcEval = (dmarcStr && typeof FT.analyzeDmarc === 'function') ? FT.analyzeDmarc(dmarcStr) : null;
         var spfVal = spfEval ? (spfEval.verdict + ' (' + spfEval.lookups + '/10 lookup)') : (spfStr ? 'Presente' : 'Mancante');
-        var dmarcVal = dmarcEval ? (dmarcEval.verdict + ' (p=' + (dmarcEval.policy || '?') + ')') : (dmarcStr ? 'Presente' : 'Mancante');
+        var dmarcVal = dmarcEval ? (dmarcEval.verdict + ' (p=' + (dmarcEval.p || dmarcEval.policy || '?') + ')') : (dmarcStr ? 'Presente' : 'Mancante');
         var dnssec = !!(res.a && res.a.AD);
         var rows = [
           { k: 'DNSSEC', v: dnssec ? 'Attivo (AD=1)' : 'Non firmato (AD=0)', accent: dnssec },
@@ -2812,8 +2812,10 @@
         body += icon(sevIc[sev] || 'infoCircle', L.PAD + 7, y + 7, 16, col);
         body += '<text x="' + (L.PAD + 28) + '" y="' + (y + 19) + '" font-family=\'' + UI_FONT + '\' font-size="10.5" font-weight="700" letter-spacing="0.04em" fill="' + col + '">' + esc(lbl) + '</text>';
 
-        body += '<text x="' + (L.PAD + 82) + '" y="' + (y + 20) + '" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="600" letter-spacing="-0.01em" fill="var(--text)">' + esc(it.id || '') + '</text>';
-        body += '<text x="' + (L.PAD + 216) + '" y="' + (y + 20) + '" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="600" fill="var(--text)">' + esc(trunc(it.product || '', 28)) + '</text>';
+        body += '<text x="' + (L.PAD + 82) + '" y="' + (y + 20) + '" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="600" letter-spacing="-0.01em" fill="var(--text)">' +
+          esc(trunc(it.id || '', 24)) +
+          (it.product ? '<tspan font-weight="500" fill="var(--text-dim)">  ·  ' + esc(trunc(it.product, 30)) + '</tspan>' : '') +
+          '</text>';
         if (it.cvss != null) {
           body += '<text x="' + (L.W - L.PAD) + '" y="' + (y + 20) + '" text-anchor="end" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="600" fill="' + col + '">CVSS ' + esc(it.cvss) + '</text>';
         }
@@ -3432,7 +3434,7 @@
         kind: 'live_osv',
         label: 'OSV: ' + vs.length + ' vulnerabilita',
         answer: md,
-        card: { type: 'advisory_card', kicker: 'OSV.DEV · ' + vs.length + ' VULNERABILITA', date: new Date().toISOString().slice(0, 10), source: params.eco, items: items },
+        card: { type: 'advisory_card', kicker: 'OSV.DEV · ' + vs.length + ' VULNERABILITÀ', date: new Date().toISOString().slice(0, 10), source: params.eco, items: items },
         suggest: dynChips,
       };
     },
@@ -3479,26 +3481,77 @@
   });
 
   /* ---------- B3. RDAP Modern WHOIS (rdap.org) ---------- */
+  var RDAP_TLD_BASE = {
+    com: 'https://rdap.verisign.com/com/v1/domain/',
+    net: 'https://rdap.verisign.com/net/v1/domain/',
+    org: 'https://rdap.publicinterestregistry.org/rdap/domain/',
+    io: 'https://rdap.identitydigital.services/rdap/domain/',
+    info: 'https://rdap.identitydigital.services/rdap/domain/',
+    pro: 'https://rdap.identitydigital.services/rdap/domain/',
+    sh: 'https://rdap.identitydigital.services/rdap/domain/',
+    dev: 'https://pubapi.registry.google/rdap/domain/',
+    app: 'https://pubapi.registry.google/rdap/domain/',
+    page: 'https://pubapi.registry.google/rdap/domain/',
+    new: 'https://pubapi.registry.google/rdap/domain/',
+  };
+
   C.register({
     id: 'rdap_lookup',
     category: 'network',
-    origins: ['https://rdap.org'],
+    origins: [
+      'https://rdap.verisign.com',
+      'https://rdap.publicinterestregistry.org',
+      'https://rdap.identitydigital.services',
+      'https://pubapi.registry.google',
+      'https://rdap.db.ripe.net',
+      'https://rdap.arin.net',
+      'https://rdap.apnic.net',
+    ],
     dataSent: 'dominio o indirizzo IP',
     ttlMs: 1800000,
     priority: 77,
     match: function (text) {
       var m = text.match(/^(?:rdap|whois)\s+([a-z0-9.-]{3,120})\s*[?!.]*$/i);
       if (!m || m[1].indexOf('.') === -1) return null;
-      var target = m[1].toLowerCase();
+      var target = m[1].toLowerCase().replace(/\.$/, '');
       var isIp = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(target);
       return { params: { target: target, isIp: isIp }, label: 'RDAP ' + target };
     },
     run: async function (params, rt) {
-      var url = 'https://rdap.org/' + (params.isIp ? 'ip/' : 'domain/') + encodeURIComponent(params.target);
-      var res = await rt.getJson(url);
-      return { rdap: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+      if (params.isIp) {
+        var ipRes = await rt.getJson('https://rdap.db.ripe.net/ip/' + encodeURIComponent(params.target));
+        return { unsupported: false, rdap: ipRes.data, origin: ipRes.origin, cached: ipRes.cached, latencyMs: ipRes.latencyMs, fetchedAt: ipRes.fetchedAt };
+      }
+      var tld = params.target.split('.').pop();
+      var base = RDAP_TLD_BASE[tld];
+      if (!base) {
+        return { unsupported: true, tld: tld, origin: 'local-registry-map', cached: true, latencyMs: 0, fetchedAt: new Date().toISOString() };
+      }
+      var res = await rt.getJson(base + encodeURIComponent(params.target));
+      return { unsupported: false, rdap: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
     },
     render: function (res, params) {
+      if (res.unsupported) {
+        var mdU = '**RDAP `.' + res.tld + '` non disponibile via browser CORS:** il registro autoritativo per `.' + res.tld + '` non espone un endpoint RDAP pubblico compatibile con CSP/CORS senza proxy.\n\n' +
+          '- **TLD supportati direttamente (HTTP 200, 0 redirect):** `.com`, `.net`, `.org`, `.io`, `.info`, `.pro`, `.sh`, `.dev`, `.app`, `.page`, `.new` e tutti gli IPv4.\n' +
+          '- **Alternativa immediata:** usa `dns audit ' + params.target + '` o `crt ' + params.target + '`.';
+        return {
+          kind: 'live_rdap', label: 'RDAP .' + res.tld + ' non CORS', answer: mdU,
+          card: {
+            type: 'kv_card', kicker: 'RDAP · RFC 9083', badge: '.' + res.tld.toUpperCase(), icon: 'globe',
+            title: params.target, subtitle: 'Registro TLD senza endpoint RDAP CORS pubblico',
+            rows: [
+              { k: 'Stato RDAP browser', v: 'Non esposto dal registro .' + res.tld, accent: true },
+              { k: 'TLD diretti', v: '.com .net .org .io .dev .app + IPv4' },
+            ],
+          },
+          suggest: [
+            { label: 'DNS Audit ' + params.target, q: 'dns audit ' + params.target, accent: true },
+            { label: 'CT Log crt.sh', q: 'crt ' + params.target },
+            'tipi-di-record-dns',
+          ],
+        };
+      }
       var d = res.rdap || {};
       var evs = Array.isArray(d.events) ? d.events : [];
       var findEv = function (act) { var e = evs.find(function (x) { return x.eventAction === act; }); return e && e.eventDate ? e.eventDate.slice(0, 10) : 'n/d'; };
@@ -7231,11 +7284,11 @@
     if (!pattern) return { ok: false, error: 'Pattern vuoto.' };
     var cleanFlags = String(flags || '').replace(/[^gimsuyvd]/g, '');
     var redos = hasRedosRisk(pattern);
-    if (redos && String(text || '').length > 120) {
+    if (redos) {
       return {
         ok: false,
         redos: true,
-        error: 'Rischio ReDoS rilevato (quantificatori annidati) su input lungo: esecuzione bloccata per sicurezza.'
+        error: 'Rischio ReDoS rilevato (quantificatori annidati o alternanze ambigue): esecuzione bloccata per sicurezza.'
       };
     }
     var re;
@@ -8549,4 +8602,4 @@
   };
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:4cc44fb82a3ff1ea | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:69d5837b98c3a5f5 | https://chat.fabriziosalmi.com/ */

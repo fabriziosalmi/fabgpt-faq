@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:724d5f5d53c0ddc3 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:e125455a9ffbcf24 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -19,6 +19,7 @@
   let GROUND = [];                           // ground-truth layer (ground.json)
   let DIALOG = null;                         // dialogue acts (dialog.json)
   let GUARD = null;                          // refusal layer (guard.json) as a pseudo-entry
+  let guardFailed = false;                   // fail-closed flag if guard.json failed to load
   const CMD_MIN = 2.0;                       // a card must reach this AND strictly beat the KB
   const GROUND_MIN = 2.0;                    // same contract for the ground-truth layer
   let streaming = false;
@@ -1637,11 +1638,22 @@
       streamAnswer(readNote + fp.answer, null, fp.suggest, null, text, fpLabel, null, fp.card || null);
       return;
     }
+    if (guardFailed) {
+      streamAnswer('**Sicurezza (fail-closed):** la guardia di rifiuto (`guard.json`) non è caricata. Ricarica la pagina per ripristinare le risposte.', null, [], null, text, 'Guard · Fail-closed');
+      return;
+    }
     // 3-mode Live Connectors & Airlock 1-shot sync (browser-pure, fail-closed)
     if (typeof FabTools !== 'undefined' && FabTools.connectors) {
       const C = FabTools.connectors;
       const trimT = text.trim();
       const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
+      const isEmbedLocked = document.body.classList.contains('is-embed');
+      if (isEmbedLocked && (/^\/(?:online|connected|once)\b/i.test(trimT) || /^\/airlock\s+sync\b/i.test(trimT))) {
+        streamAnswer(isEnUi
+          ? '**Embed locked in AIRGAP:** network mode changes and live egress commands are disabled inside `/embed/`.'
+          : '**Embed bloccato in AIRGAP:** i comandi di rete (`/online`, `/once`, `/airlock sync`) sono disabilitati in `/embed/`.', null, [], null, text, 'Embed · AIRGAP locked');
+        return;
+      }
       if (/^\/(?:online|connected)(?:\s+(on|off|status))?\s*$/i.test(trimT)) {
         const arg = (trimT.match(/^\/(?:online|connected)(?:\s+(on|off|status))?\s*$/i)[1] || 'status').toLowerCase();
         if (arg === 'on') C.setConnected(true);
@@ -2090,6 +2102,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !netModeMenu.hidden) closeNetMenu();
     });
+    window.addEventListener('fabgpt:lang', () => syncNetModeUi());
     syncNetModeUi();
   }
 
@@ -2430,10 +2443,14 @@
       PORTS = (ports && ports.ports) || {};
       COMMANDS = (commands && commands.cards) || [];
       DIALOG = dialog || null;
-      GUARD = (guard && guard.phrases)
+      GUARD = (guard && Array.isArray(guard.phrases) && guard.phrases.length)
         ? { id: 'guard/rifiuto', question: 'rifiuto', keywords: guard.phrases,
             answers: [guard.refusal], suggest: [], kind: 'guard' }
         : null;
+      guardFailed = !GUARD;
+      if (guardFailed) {
+        addBotMsg('**Sicurezza (fail-closed):** impossibile caricare `guard.json`. Le risposte della chat restano bloccate finché la guardia di rifiuto non è disponibile.', [], 'Guard · Fail-closed');
+      }
       engine.setData({
         db: DB,
         commands: COMMANDS,
@@ -2556,11 +2573,14 @@
       const phParam = params.get('placeholder');
       if (phParam) inputEl.placeholder = phParam.slice(0, 120);
       window.addEventListener('message', (ev) => {
+        if (window.parent && window.parent !== window && ev.source !== window.parent) return;
         const msg = ev && ev.data;
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'fabgpt:ask' && typeof msg.q === 'string' && msg.q.trim()) {
+          const cleanQ = msg.q.trim().slice(0, 500);
+          if (/^\/(?:online|connected|once)\b/i.test(cleanQ) || /^\/airlock\s+sync\b/i.test(cleanQ)) return;
           if (streaming && finishStream) finishStream();
-          ask(msg.q.trim().slice(0, 500));
+          ask(cleanQ);
         } else if (msg.type === 'fabgpt:skin' && ['paper', 'obsidian', 'eink'].includes(msg.skin)) {
           document.documentElement.dataset.skin = msg.skin;
         }
@@ -2656,4 +2676,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:724d5f5d53c0ddc3 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:e125455a9ffbcf24 | https://chat.fabriziosalmi.com/ */

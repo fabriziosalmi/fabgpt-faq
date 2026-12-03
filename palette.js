@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:e380014290d7caf8 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:988af21b09f0b574 */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -187,9 +187,10 @@
       if (hint) hint.textContent = copy.hint;
       const jb = document.getElementById('jump-bottom');
       if (jb) jb.textContent = copy.jump;
-      const pills = document.querySelectorAll('#starter-grid .starter-pill span');
-      if (pills[0]) pills[0].textContent = copy.waf;
-      if (pills[1]) pills[1].textContent = copy.pve;
+      const wafSpan = document.querySelector('#starter-grid .starter-pill[data-q*="WAF"] span');
+      const pveSpan = document.querySelector('#starter-grid .starter-pill[data-q*="Proxmox"] span');
+      if (wafSpan) wafSpan.textContent = copy.waf;
+      if (pveSpan) pveSpan.textContent = copy.pve;
     }
     window.dispatchEvent(new CustomEvent('fabgpt:lang', { detail: { lang: l } }));
   }
@@ -606,4 +607,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:e380014290d7caf8 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:988af21b09f0b574 | https://chat.fabriziosalmi.com/ */

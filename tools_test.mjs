@@ -566,6 +566,9 @@ ok(T.detect('eyAiYWxnIjogIkhTMjU2IiB9.eyJzdWIiOiIxIn0.sig') !== null, 'jwt: dete
 
 ok(T.hasRedosRisk('([+])+') === false, 'regex: ([+])+ is not ReDoS');
 ok(T.hasRedosRisk('((a+))+') === true && T.hasRedosRisk('(a|a)+') === true, 'regex: detects nested ((a+))+ and (a|a)+');
+const t0Redos = Date.now();
+const redos29 = T.testRegex('(a+)+$', '', 'a'.repeat(29) + '!');
+ok(redos29 && redos29.ok === false && redos29.redos === true && (Date.now() - t0Redos) < 50, 'regex break-test: (a+)+$ on 29 chars blocked fail-closed in <50ms');
 const rxEmoji = T.testRegex('(?=.)', 'gu', '🚀a');
 ok(rxEmoji.ok && rxEmoji.matches.length === 2 && rxEmoji.matches[1].index === 2, 'regex: advances surrogate pair by 2 under u flag');
 const rxV = T.testRegex('[\\p{ASCII}--[0-9]]+', 'gv', 'abc123');
@@ -770,7 +773,12 @@ const dnsAudRes = await C.execute('dns audit example.com', {
     return { ok: true, json: async () => ({ Status: 0, AD: true, Answer: [{ data: '93.184.216.34' }] }) };
   },
 });
-ok(dnsAudRes && dnsAudRes.kind === 'live_dns_audit' && /DNSSEC/.test(dnsAudRes.answer) && dnsAudRes.card?.type === 'kv_card', 'connectors vertical: dns audit runs parallel DoH + offline SPF/DMARC linters');
+ok(dnsAudRes && dnsAudRes.kind === 'live_dns_audit' && /DNSSEC/.test(dnsAudRes.answer) && /p=reject/.test(dnsAudRes.answer) && dnsAudRes.card?.type === 'kv_card', 'connectors vertical: dns audit runs parallel DoH + offline SPF/DMARC linters (p=reject)');
+let rdapUrl = '';
+const rdapRes = await C.execute('rdap cloudflare.com', { oneShot: true, fetch: async (u) => { rdapUrl = u; return { ok: true, json: async () => ({ handle: 'CF-1', events: [{ eventAction: 'expiration', eventDate: '2030-01-01T00:00:00Z' }] }) }; } });
+ok(rdapRes && rdapRes.kind === 'live_rdap' && rdapUrl === 'https://rdap.verisign.com/com/v1/domain/cloudflare.com', 'connectors regression: rdap .com hits authoritative Verisign RDAP directly (no 302 CSP block)');
+const rdapIt = await C.execute('rdap esempio.it', { oneShot: true, fetch: async () => { throw new Error('should not fetch unsupported TLD'); } });
+ok(rdapIt && rdapIt.kind === 'live_rdap' && /non disponibile via browser CORS/i.test(rdapIt.answer), 'connectors regression: rdap unsupported TLD (.it) degrades honestly with 0 fetch');
 
 /* 21. UX Integration: Entity-First, Catalog, and OSV -> EPSS Chaining */
 ok(C.catalog && C.catalog().length >= 23, 'ux: connector catalog exposes >=23 discoverable entries for Cmd+K');

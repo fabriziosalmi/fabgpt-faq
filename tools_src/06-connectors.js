@@ -693,7 +693,7 @@
         var spfEval = (spfStr && typeof FT.analyzeSpf === 'function') ? FT.analyzeSpf(spfStr) : null;
         var dmarcEval = (dmarcStr && typeof FT.analyzeDmarc === 'function') ? FT.analyzeDmarc(dmarcStr) : null;
         var spfVal = spfEval ? (spfEval.verdict + ' (' + spfEval.lookups + '/10 lookup)') : (spfStr ? 'Presente' : 'Mancante');
-        var dmarcVal = dmarcEval ? (dmarcEval.verdict + ' (p=' + (dmarcEval.policy || '?') + ')') : (dmarcStr ? 'Presente' : 'Mancante');
+        var dmarcVal = dmarcEval ? (dmarcEval.verdict + ' (p=' + (dmarcEval.p || dmarcEval.policy || '?') + ')') : (dmarcStr ? 'Presente' : 'Mancante');
         var dnssec = !!(res.a && res.a.AD);
         var rows = [
           { k: 'DNSSEC', v: dnssec ? 'Attivo (AD=1)' : 'Non firmato (AD=0)', accent: dnssec },
