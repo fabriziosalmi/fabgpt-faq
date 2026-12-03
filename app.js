@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:18c2ad2b18ecd74c */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:eb4a3b61c58c2b6a */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -682,7 +682,7 @@
     node.parentNode.appendChild(span);
   }
 
-  function streamAnswer(text, onDone, suggest, diagramId, questionText, layerLabel, disambig) {
+  function streamAnswer(text, onDone, suggest, diagramId, questionText, layerLabel, disambig, cardSpec) {
     // '{n}' in any bot text resolves to the live entry count: no hardcoded
     // numbers that drift stale as the knowledge base grows
     text = String(text).replace(/\{n\}/g, DB && DB.entries ? DB.entries.length : '');
@@ -708,7 +708,31 @@
       contentEl.insertBefore(bar, target);
     }
     // Instant <1ms deterministic render (zero fake word-by-word streaming)
-    target.innerHTML = renderMd(text);
+    const cards = cardSpec && typeof FabTools !== 'undefined' && FabTools.cards
+      ? (Array.isArray(cardSpec) ? cardSpec : [cardSpec]).map(c => FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(c) : FabTools.cards.renderSvg(c)).filter(Boolean)
+      : [];
+    if (cards.length) {
+      const stack = document.createElement('div');
+      stack.className = 'live-svg-stack';
+      for (const svgStr of cards) {
+        const fig = document.createElement('figure');
+        fig.className = 'live-svg-card';
+        fig.innerHTML = svgStr;
+        stack.appendChild(fig);
+      }
+      contentEl.insertBefore(stack, target);
+      if (text && text.trim()) {
+        const det = document.createElement('details');
+        det.className = 'live-card-md';
+        det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(text) + '</div>';
+        target.innerHTML = '';
+        target.appendChild(det);
+      } else {
+        target.innerHTML = '';
+      }
+    } else {
+      target.innerHTML = renderMd(text);
+    }
     const gNode = diagramId && DB && DB.graph && DB.graph[diagramId];
     if (gNode && (gNode.tool || gNode.cmd || gNode.diag || gNode.repo)) {
       const lenses = document.createElement('div');
@@ -1530,8 +1554,143 @@
       const fpLabel = fp.kind === 'ai_guard'
         ? 'Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01') + ' · <1ms'
         : 'Calcolo deterministico · <1ms';
-      streamAnswer(readNote + fp.answer, null, fp.suggest, null, text, fpLabel);
+      streamAnswer(readNote + fp.answer, null, fp.suggest, null, text, fpLabel, null, fp.card || null);
       return;
+    }
+    // 3-mode Live Connectors & Airlock 1-shot sync (browser-pure, fail-closed)
+    if (typeof FabTools !== 'undefined' && FabTools.connectors) {
+      const C = FabTools.connectors;
+      const trimT = text.trim();
+      const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
+      if (/^\/(?:online|connected)(?:\s+(on|off|status))?\s*$/i.test(trimT)) {
+        const arg = (trimT.match(/^\/(?:online|connected)(?:\s+(on|off|status))?\s*$/i)[1] || 'status').toLowerCase();
+        if (arg === 'on') C.setConnected(true);
+        else if (arg === 'off') C.setConnected(false);
+        if (typeof syncNetModeUi === 'function') syncNetModeUi();
+        const mode = C.getMode().toUpperCase();
+        const cs = C.list();
+        const orgs = C.declaredOrigins().map(o => '`' + o.replace(/^https:\/\//, '') + '`').join(', ');
+        const cstat = C.cacheStats();
+        const md = (isEnUi
+          ? '**Network Mode:** `' + mode + '` (session-scoped; new tabs always boot in `AIRGAP`)\n\n' +
+            '- **Registered connectors (' + cs.length + '):** ' + cs.map(x => '`' + x.id + '`').join(', ') + '\n' +
+            '- **Declared HTTPS origins (CSP allowlist):** ' + orgs + '\n' +
+            '- **Local TTL cache:** `' + cstat.entries + '` active entries\n' +
+            '- **Commands:** `/online on`, `/online off`, `/once <query>`, `/airlock sync`'
+          : '**Modalità rete:** `' + mode + '` (valida solo in questa sessione; ogni nuova scheda parte in `AIRGAP`)\n\n' +
+            '- **Connector registrati (' + cs.length + '):** ' + cs.map(x => '`' + x.id + '`').join(', ') + '\n' +
+            '- **Origini HTTPS dichiarate (allowlist CSP):** ' + orgs + '\n' +
+            '- **Cache TTL locale:** `' + cstat.entries + '` voci attive\n' +
+            '- **Comandi:** `/online on`, `/online off`, `/once <richiesta>`, `/airlock sync`');
+        const modeChips = mode === 'CONNECTED'
+          ? [{ label: 'Torna in AIRGAP (/online off)', q: '/online off', accent: true }, { label: 'Meteo Genova', q: 'meteo Genova' }, { label: 'DoH cloudflare.com', q: 'dig cloudflare.com A' }]
+          : [{ label: 'Attiva Online (sessione)', q: '/online on', accent: true }, { label: 'Sync Airlock 1-shot', q: '/airlock sync' }, { label: 'Stato Airlock', q: '/airlock' }];
+        streamAnswer(md, null, modeChips, null, text, '3-Mode Contract · ' + mode);
+        return;
+      }
+      if (/^\/airlock\s+sync\s*$/i.test(trimT)) {
+        const res = await C.syncAirlock();
+        if (typeof syncNetModeUi === 'function') syncNetModeUi();
+        if (res.ok) {
+          const st = res.status;
+          const md = '**Airlock 1-Shot Sync completato** (ritorno immediato in `AIRGAP`):\n\n' +
+            '- **Endpoint:** `' + res.endpoint + '`\n' +
+            '- **Cutoff snapshot:** `' + st.cutoffDate + '`\n' +
+            '- **SHA-256 verificato:** `' + st.sha256.slice(0, 16) + '...' + st.sha256.slice(-8) + '`\n' +
+            '- **Modalita attuale:** `' + C.getMode().toUpperCase() + '` (0 byte egress)';
+          streamAnswer(md, null, [{ label: 'Stato Airlock', q: '/airlock' }, { label: 'EOL Debian 12', q: 'eol debian 12' }], null, text, 'Airlock 1-Shot · VERIFICATO');
+        } else {
+          streamAnswer('**Airlock 1-Shot Sync fallito (fail-closed):** ' + res.error + '\n\nLo snapshot locale verificato resta invariato in modalita `AIRGAP`.', null, [{ label: 'Stato Airlock', q: '/airlock' }], null, text, 'Airlock 1-Shot · Fail-closed');
+        }
+        return;
+      }
+      if (/^\/mock(?:\s+(all|weather|advisories|status|dns|fx|wiki))?\s*$/i.test(trimT) && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        const which = ((trimT.match(/^\/mock(?:\s+(all|weather|advisories|status|dns|fx|wiki))?\s*$/i) || [])[1] || 'all').toLowerCase();
+        try {
+          const daily = await (await fetch('/__mock/airlock-daily.json', { cache: 'no-store' })).json();
+          const dnsMock = await (await fetch('/__mock/dns.json', { cache: 'no-store' })).json();
+          const wikiMock = await (await fetch('/__mock/wiki.json', { cache: 'no-store' })).json();
+          const t = daily.tables || {};
+          const w = t.weather_brief && t.weather_brief.cities && t.weather_brief.cities.genova;
+          const allCards = {
+            weather: w ? {
+              type: 'weather_card', kicker: 'METEO · AIRLOCK MOCK',
+              name: w.name, country: w.country, timezone: w.timezone, updatedAt: (t.weather_brief.updated_at || '').slice(11, 16),
+              wmoCode: w.wmo_code, condition: w.condition, tempC: w.temp_c, feelsLikeC: w.feels_like_c,
+              humidityPct: w.humidity_pct, windKmh: w.wind_kmh, hourly: w.hourly,
+            } : null,
+            advisories: t.sec_advisories ? {
+              type: 'advisory_card', kicker: 'BOLLETTINO SICUREZZA · AIRLOCK MOCK',
+              date: t.sec_advisories.date, source: t.sec_advisories.source, items: t.sec_advisories.items,
+            } : null,
+            status: t.service_status ? {
+              type: 'status_card', kicker: 'STATO SERVIZI · AIRLOCK MOCK',
+              checkedAt: (t.service_status.checked_at || '').slice(11, 16), services: t.service_status.services,
+            } : null,
+            dns: {
+              type: 'dns_card', domain: 'chat.fabriziosalmi.com', recordType: 'A',
+              rcode: dnsMock.Status, ad: !!dnsMock.AD, records: dnsMock.Answer || [],
+            },
+            fx: t.fx_ecb ? {
+              type: 'fx_card', kicker: 'CAMBIO BCE · AIRLOCK MOCK',
+              date: t.fx_ecb.date, amount: 100, from: 'EUR', to: 'USD',
+              converted: (100 * t.fx_ecb.rates.USD).toFixed(2), unitRate: t.fx_ecb.rates.USD.toFixed(4),
+              extras: Object.entries(t.fx_ecb.rates).map(([code, rate]) => ({ code, rate: String(rate) })),
+            } : null,
+            wiki: {
+              type: 'reference_card', kicker: 'CONTESTO VERIFICATO · WIKIPEDIA MOCK',
+              host: 'it.wikipedia.org', title: wikiMock.title, description: wikiMock.description,
+              extract: wikiMock.extract, url: wikiMock.content_urls && wikiMock.content_urls.desktop ? wikiMock.content_urls.desktop.page : '',
+            },
+          };
+          const picked = which === 'all'
+            ? [allCards.weather, allCards.advisories, allCards.status, allCards.dns, allCards.fx, allCards.wiki].filter(Boolean)
+            : [allCards[which]].filter(Boolean);
+          const mockChips = [
+            { label: 'Tutte le 6 card (/mock)', q: '/mock', accent: which !== 'all' },
+            { label: 'Meteo', q: '/mock weather' },
+            { label: 'Advisory CVE', q: '/mock advisories' },
+            { label: 'Stato servizi', q: '/mock status' },
+            { label: 'DNS DoH', q: '/mock dns' },
+            { label: 'Cambio BCE', q: '/mock fx' },
+            { label: 'Wikipedia', q: '/mock wiki' },
+          ].filter(c => c.q !== '/mock ' + which);
+          streamAnswer(
+            'Anteprima SVG da endpoint locale `/__mock/airlock-daily.json` (SHA-256 `' + (daily.sha256 || '').slice(0, 12) + '...`). Cambia skin in alto a destra per confrontare Paper, Obsidian ed E-Ink.',
+            null, mockChips.slice(0, 4), null, text, 'Mock SVG Preview · ' + which.toUpperCase(), null, picked
+          );
+        } catch (err) {
+          streamAnswer('Endpoint mock `/__mock/airlock-daily.json` non raggiungibile: avvia il server mock locale su porta 8123.', null, [], null, text, 'Mock Preview · offline');
+        }
+        return;
+      }
+      const onceMatch = trimT.match(/^\/once\s+(.+)$/i);
+      const isOnce = !!onceMatch;
+      const connQuery = isOnce ? onceMatch[1].trim() : trimT;
+      const cHit = C.match(connQuery, { lang: isEnUi ? 'en' : 'it' });
+      if (cHit) {
+        const reqLangC = (typeof FabTools.detectLang === 'function') ? FabTools.detectLang(connQuery) : 'it';
+        const cLang = isEnUi ? 'en' : reqLangC;
+        const out = await C.execute(cHit, { oneShot: isOnce, lang: cLang });
+        if (out) {
+          if (out.consentRequired) {
+            const consentChips = [
+              { label: isEnUi ? 'Allow once (1-shot)' : 'Consenti questa volta (1-shot)', q: '/once ' + connQuery, accent: true },
+              { label: isEnUi ? 'Enable Online (session)' : 'Attiva Online (sessione)', q: '/online on' },
+              { label: 'Airlock 1-shot sync', q: '/airlock sync' },
+            ];
+            streamAnswer(readNote + out.answer, null, consentChips, null, text, 'AIRGAP · Consenso richiesto');
+            return;
+          }
+          const meta = out.meta || {};
+          const host = (meta.origin || '').replace(/^https:\/\//, '');
+          const badge = meta.cached
+            ? 'Live · ' + host + ' · cache'
+            : ('Live · ' + host + (typeof meta.latencyMs === 'number' ? ' · ' + meta.latencyMs + 'ms' : '') + (meta.oneShot ? ' · 1-shot' : ''));
+          streamAnswer(readNote + out.answer, null, out.suggest || [], null, text, out.kind === 'connector_error' ? out.label : badge, null, out.card || null);
+          return;
+        }
+      }
     }
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
     const EN_ACT_MAP = {
@@ -1705,6 +1864,66 @@
 
   const SEND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>';
   const STOP_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
+  const AIRGAP_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
+  const ONLINE_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+
+  const netModeWrap = document.getElementById('net-mode-wrap');
+  const netModeBtn = document.getElementById('net-mode-btn');
+  const netModeIc = document.getElementById('net-mode-ic');
+  const netModeMenu = document.getElementById('net-mode-menu');
+
+  function syncNetModeUi() {
+    if (!netModeBtn || typeof FabTools === 'undefined' || !FabTools.connectors) return;
+    const isConn = FabTools.connectors.getMode() === 'connected';
+    netModeBtn.classList.toggle('is-connected', isConn);
+    netModeBtn.classList.toggle('is-airgap', !isConn);
+    if (netModeIc) netModeIc.innerHTML = isConn ? ONLINE_IC : AIRGAP_IC;
+    netModeBtn.setAttribute('aria-label', isConn ? 'Modalità rete: Online (sessione)' : 'Modalità rete: Airgap (0 byte egress)');
+    netModeBtn.title = isConn ? 'Modalità rete: Online (connector CORS attivi)' : 'Modalità rete: Airgap (0 byte egress)';
+    if (netModeMenu) {
+      netModeMenu.querySelectorAll('.nm-opt').forEach(opt => {
+        const active = (opt.dataset.mode === 'connected' && isConn) || (opt.dataset.mode === 'airgap' && !isConn);
+        opt.classList.toggle('is-active', active);
+        opt.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+    }
+  }
+
+  if (netModeBtn && netModeMenu) {
+    const closeNetMenu = () => {
+      netModeMenu.hidden = true;
+      netModeBtn.setAttribute('aria-expanded', 'false');
+    };
+    netModeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = netModeMenu.hidden;
+      netModeMenu.hidden = !willOpen;
+      netModeBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+    netModeMenu.querySelectorAll('.nm-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const m = opt.dataset.mode;
+        closeNetMenu();
+        if (typeof FabTools === 'undefined' || !FabTools.connectors) return;
+        if (m === 'airgap') {
+          FabTools.connectors.setConnected(false);
+          syncNetModeUi();
+        } else if (m === 'connected') {
+          FabTools.connectors.setConnected(true);
+          syncNetModeUi();
+        } else if (m === 'airlock') {
+          ask('/airlock sync');
+        }
+      });
+    });
+    document.addEventListener('click', (e) => {
+      if (!netModeMenu.hidden && netModeWrap && !netModeWrap.contains(e.target)) closeNetMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !netModeMenu.hidden) closeNetMenu();
+    });
+    syncNetModeUi();
+  }
 
   function updateSendState() {
     const empty = inputEl.value.trim() === '';
@@ -2238,4 +2457,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:18c2ad2b18ecd74c | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:eb4a3b61c58c2b6a | https://chat.fabriziosalmi.com/ */

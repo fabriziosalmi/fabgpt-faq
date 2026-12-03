@@ -67,7 +67,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 
 | Gate | Command | Scope |
 |---|---|---|
-| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->283<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
+| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->347<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
 | Routing battery | `python3 qa.py` | <!--n:tests-->1,216<!--/n--> IT + <!--n:tests_en-->30<!--/n--> EN bridge + <!--n:en-->75<!--/n--> EN pack tests plus shared-keyword collision report |
 | SEO, AEO, EN i18n & topics (S1-S6) | `python3 seocheck.py` | JSON-LD (<!--n:entries-->1,172<!--/n-->), meta descriptions, sitemap (<!--n:sitemap-->1,410<!--/n-->), `llms*.txt`, EN reciprocal `hreflang` and zero IT leaks |
 | Benchmark (G1-G5) | `python3 bench.py` | Structural integrity, canonical questions (100%), typo mutations (`>= 90%`), battery (100%), negatives (100%) |

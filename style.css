@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:d1ec7d9d73d4311d */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:84dec935300a1927 */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -745,10 +745,86 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   background: var(--bg-raised);
   border: 1px solid var(--border);
   border-radius: 24px;
-  padding: 7px 7px 7px 18px;
+  padding: 7px 7px 7px 8px;
   box-shadow: var(--elev);
   transition: border-color var(--t), box-shadow var(--t);
 }
+
+.net-mode-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+.net-mode-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color var(--t), border-color var(--t), background var(--t);
+}
+.net-mode-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-soft); }
+.net-mode-btn.is-connected {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 10%, var(--bg-raised));
+}
+.net-mode-btn .nm-ic { display: inline-flex; align-items: center; }
+.net-mode-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  min-width: 262px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--elev);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 40;
+}
+.net-mode-menu[hidden] { display: none; }
+.nm-opt {
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: background var(--t);
+}
+.nm-opt:hover { background: var(--bg-soft); }
+.nm-opt.is-active { background: color-mix(in oklab, var(--accent) 11%, var(--bg-raised)); }
+.nm-opt.is-active .nm-opt-ic { color: var(--accent); }
+.nm-opt-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.nm-opt-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.nm-opt-tx strong { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.nm-opt-tx small { font-size: 11.5px; color: var(--text-dim); line-height: 1.25; }
 
 .composer-inner:focus-within {
   border-color: var(--accent);
@@ -2398,10 +2474,10 @@ body.is-empty .hero-pill {
   background: rgba(20, 20, 18, 0.14);
 }
 
-/* 3 & 4. Geometric unity (14px composer + 8px concentric send) + depth hierarchy */
+/* 3 & 4. Geometric unity (14px composer + 6px pad + 8px concentric left/right buttons) */
 .composer-inner {
   border-radius: 14px;
-  padding: 6px 6px 6px 16px;
+  padding: 6px;
   border-color: var(--border-strong);
 }
 #send {
@@ -3000,7 +3076,7 @@ body:not(.is-empty) .composer-note {
 }
 body.is-empty .composer-inner {
   min-height: 58px;
-  padding: 10px 12px 10px 18px;
+  padding: 10px 12px;
   border-color: color-mix(in srgb, var(--text-dim) 45%, var(--border));
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
 }
@@ -3353,4 +3429,54 @@ body.is-empty #export-chat-pdf {
 
 .page-refs { margin: 14px 0 0; font-size: 12.5px; color: var(--text-dim); }
 
-/* @fabgpt-provenance-end | file:style.css | fp:d1ec7d9d73d4311d | https://chat.fabriziosalmi.com/ */
+/* ---------- Live & Airlock inline SVG cards ---------- */
+.live-svg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 10px;
+}
+.live-svg-card {
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--elev);
+}
+.live-svg-card svg.live-card-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+.live-card-mobile { display: none; }
+@media (max-width: 640px) {
+  .live-card-desktop { display: none; }
+  .live-card-mobile { display: block; }
+}
+:root[data-skin="eink"] .live-svg-card {
+  box-shadow: none;
+}
+.live-card-md {
+  margin: 6px 0 2px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.live-card-md > summary {
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  padding: 2px 0;
+}
+.live-card-md > summary:hover { color: var(--text); }
+.live-card-md-body {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  color: var(--text);
+}
+
+/* @fabgpt-provenance-end | file:style.css | fp:84dec935300a1927 | https://chat.fabriziosalmi.com/ */

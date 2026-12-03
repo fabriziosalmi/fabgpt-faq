@@ -3243,20 +3243,37 @@ CONNECTED_TOOLS = {
 }
 
 
+def _extract_connector_origins() -> str:
+    """Single Source of Truth: extract exact HTTPS origins declared across tools_src/*connectors*.js."""
+    src_dir = ROOT / "tools_src"
+    if not src_dir.is_dir():
+        return ""
+    origins: set[str] = set()
+    for src in sorted(src_dir.glob("*connectors*.js")):
+        text = src.read_text(encoding="utf-8")
+        for blk in re.findall(r"origins\s*:\s*\[([^\]]+)\]", text):
+            for u in re.findall(r"https://[a-z0-9.-]+(?::\d+)?", blk):
+                origins.add(u)
+    return (" " + " ".join(sorted(origins))) if origins else ""
+
+
 def inject_csp() -> None:
     """Per-page Content-Security-Policy via meta tag (AGSSH Tier B: GitHub
     Pages cannot set response headers). default-src 'none'; each inline
     <script> block is allowed by its sha256 hash, so scripts never need
     'unsafe-inline'; style-src keeps 'unsafe-inline' (thousands of generated
     style attributes - a class-based refactor is future work). The two live
-    tools declare their exact upstream origins in connect-src; JSON-LD data
-    blocks are non-executable and need no hash. Idempotent: any existing CSP
-    meta is rebuilt from the page's current scripts."""
+    tools and opt-in chat connectors declare their exact upstream origins in
+    connect-src; JSON-LD data blocks are non-executable and need no hash.
+    Idempotent: any existing CSP meta is rebuilt from the page's current scripts."""
     import base64
     import hashlib
     script_re = re.compile(r"<script>([\s\S]*?)</script>")
     meta_re = re.compile(r'\n?<meta http-equiv="Content-Security-Policy"[^>]*>')
     extra_connect = {ROOT / "tools" / slug / "index.html": origins for slug, origins in CONNECTED_TOOLS.items()}
+    chat_origins = _extract_connector_origins()
+    if chat_origins:
+        extra_connect[ROOT / "index.html"] = chat_origins
     targets = [ROOT / "index.html", ROOT / "404.html"]
     for sub in ("q", "percorsi", "tools", "porta", "comandi", "trasparenza", "diagnostica", "widget", "embed", "en"):
         targets += sorted((ROOT / sub).rglob("index.html"))
