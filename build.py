@@ -3351,6 +3351,8 @@ def build_site() -> None:
 
     for _code_name in ("app.js", "engine.js", "tools.js", "voice.js", "fabgpt-assistant.js", "pdf-export.js", "palette.js", "page.js", "style.css"):
         _stamp_code_file(ROOT / _code_name)
+    # Re-emit widget/index.html after code stamping so SRI hashes match final bytes on pass 1
+    build_widget_builder(site, path_head, close_page)
 
     inject_csp()
     stamped = stamp_assets(site)

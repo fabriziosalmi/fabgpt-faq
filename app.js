@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:7569dee77616aa22 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:cc0aa36ce285b9d7 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -132,37 +132,9 @@
   function detectAct(text) { return engine.detectAct(text); }
   function setCtx(entry) { ctxEntry = entry; engine.setCtx(entry); }
 
-  const ACT_SKIP = ['```', '- ', '|', '#', '*Te l', '1. ', '['];
-  const ACT_CODE = /```[a-z0-9]*\n[\s\S]*?\n```/;
-  const ACT_TITLE = /^\*\*[^*]+\*\*$/;
   const ACT_EXT = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
-
-  function countOf(s, sub) { return s.split(sub).length - 1; }
-
-  function firstSentence(md) {
-    for (const para of md.replace(new RegExp(ACT_CODE.source, 'g'), '\n\n').split('\n\n')) {
-      let p = para.trim();
-      if (!p || ACT_SKIP.some(k => p.startsWith(k)) || ACT_TITLE.test(p)) continue;
-      p = p.split(/\s+/).join(' ');
-      let out = '';
-      for (const s of p.split(/(?<=[.!?])\s+/)) {
-        out = (out + ' ' + s).trim();
-        if (countOf(out, '**') % 2 === 0 && countOf(out, '`') % 2 === 0 && out.length >= 40) break;
-      }
-      if (out.endsWith(':')) continue;   // lead-in: look further
-      return out;
-    }
-    return null;   // only a lead-in (list or code follows): nothing to condense
-  }
-
-  function firstCode(entry, idx) {
-    const ans = entry.answers;
-    for (const a of [ans[idx % ans.length]].concat(ans)) {
-      const m = a.match(ACT_CODE);
-      if (m) return m[0];
-    }
-    return null;
-  }
+  const firstSentence = FabEngine.firstSentence;
+  const firstCode = FabEngine.firstCode;
 
   function extLinks(entry) {
     const seen = new Set(), out = [];
@@ -1626,10 +1598,11 @@
     return engine.isConfident(e, again) || (!hadCandidates && (e.slug || e.kind === 'command') && engine.candidates(e, again, 3).length) ? again : null;
   }
 
-  async function ask(text) {
+  async function ask(text, seq) {
+    const mySeq = seq || ++askSeq;
     enterChatMode();
     addUserMessage(text);
-    return dispatchReply(text, '');
+    return dispatchReply(text, '', mySeq);
   }
 
   async function handleFastPathReply(text, readNote) {
@@ -1655,7 +1628,7 @@
     return true;
   }
 
-  async function handleConnectorReply(text, readNote) {
+  async function handleConnectorReply(text, readNote, mySeq) {
     // 3-mode Live Connectors & Airlock 1-shot sync (browser-pure, fail-closed)
     if (typeof FabTools === 'undefined' || !FabTools.connectors) return false;
     if (true) {
@@ -1804,7 +1777,7 @@
           if (pendRow) pendRow.remove();
           if (ctrl && activeLiveCtrl === ctrl) activeLiveCtrl = null;
         }
-        if (ctrl && ctrl.signal.aborted) return true;
+        if ((ctrl && ctrl.signal.aborted) || (mySeq && mySeq !== askSeq)) return true;
         if (out) {
           if (out.consentRequired) {
             pendingLiveQuery = connQuery;
@@ -1842,7 +1815,7 @@
     return false;
   }
 
-  async function handleKbReply(text, readNote) {
+  async function handleKbReply(text, readNote, mySeq) {
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
     const EN_ACT_MAP = {
       'summary': 'breve', 'summarize': 'breve', 'in short': 'breve', 'short version': 'breve', 'brief': 'breve',
@@ -1897,6 +1870,7 @@
     if (entry && entry.id === 'st-approfondisci' && ctxEntry && ((ctxEntry.ac || (ctxEntry.answers ? ctxEntry.answers.length : 0)) > 1)) {
       entry = ctxEntry;
       await Promise.all([ensureAnswers(entry), ensureVisuals()]);
+      if (mySeq && mySeq !== askSeq) return true;
       const n = entry.answers.length;
       const idx = ((answerCursor[entry.id] ?? 0) + 1) % n;
       answerCursor[entry.id] = idx;
@@ -2024,9 +1998,9 @@
     handleKbReply,
   ];
 
-  async function dispatchReply(text, readNote) {
+  async function dispatchReply(text, readNote, mySeq) {
     for (const handler of REPLY_HANDLERS) {
-      if (await handler(text, readNote)) return;
+      if (await handler(text, readNote, mySeq)) return;
     }
   }
 
@@ -2727,4 +2701,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:7569dee77616aa22 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:cc0aa36ce285b9d7 | https://chat.fabriziosalmi.com/ */
