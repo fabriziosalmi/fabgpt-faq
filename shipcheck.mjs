@@ -40,16 +40,23 @@ const batteries = [
   ['tests_commands.json', full, J('tests_commands.json').map(t => [t.q, t.expect])],
 ];
 let ok = true;
+const timings = [];
 for (const [name, engine, cases] of batteries) {
   const bad = [];
   for (const [q, want] of cases) {
     engine.resetCtx();
+    const t0 = performance.now();
     const e = engine.match(q), got = e ? e.id : null;
+    timings.push(performance.now() - t0);
     if (got !== want && !(ACCEPT[want] || []).includes(got)) bad.push(`  ${JSON.stringify(q)}: want ${want}, got ${got}`);
   }
   if (bad.length) ok = false;
   console.log(`${bad.length ? 'FAIL' : 'PASS'}  ${name}: ${cases.length - bad.length}/${cases.length}`);
   for (const b of bad) console.log(b);
 }
+timings.sort((a, b) => a - b);
+const p50 = timings[Math.floor(timings.length * 0.5)] || 0;
+const p95 = timings[Math.floor(timings.length * 0.95)] || 0;
+console.log(`PERF  match latency: median ${p50.toFixed(2)}ms, p95 ${p95.toFixed(2)}ms (${timings.length} queries)`);
 console.log('SHIPCHECK:', ok ? 'PASS' : 'FAIL');
 process.exit(ok ? 0 : 1);

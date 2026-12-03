@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/verifica-systemd/index.html | fp:28f26436f03893fa -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/verifica-systemd/index.html | fp:832ada3d1626012c -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-jNS+E+d8YAxzeB+nHOannGhKM7TT3NpQfglbAe2KLAY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-HBk4i63RdywJQ4ww/VVhGqjkxK3b03AnrfXq0W+DgOI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../../style.css?v=0f3d8a90">
+<link rel="stylesheet" href="../../../style.css?v=e95970c0">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -137,7 +137,7 @@ ExecStart=/usr/…</button></div>
   .dns-ok { color: var(--accent); font-weight: 600; }
   .dns-diff { font-weight: 600; }
 </style>
-<script src="../../../tools.js?v=00090d6b"></script>
+<script src="../../../tools.js?v=bb2e158a"></script>
 <script>
 
 function miniMd(md) {
@@ -231,6 +231,7 @@ function renderToolCard(md) {
 (function () {
   var input = document.getElementById('tool-in');
   var out = document.getElementById('tool-out');
+  var TOOL_LANG = 'en';
   var FN = 'detect';
   function run() {
     var v = input.value.trim();
@@ -244,13 +245,14 @@ function renderToolCard(md) {
       else if (FN === 'chmod') md = FabTools.explainChmod(v);
       else if (FN === 'jwt') md = FabTools.decodeJwt(v);
       else if (FN === 'epoch') md = FabTools.explainEpoch(v);
-      else if (FN === 'spf_dmarc' || FN === 'csp' || FN === 'detect') { var hit = FabTools.detect(v, { lang: 'en' }); md = hit && hit.answer; }
-      else if (FN === 'bash_safety') { var q = /^(?:bash\s+(?:check|audit|scan)|(?:check|audit)\s+bash)\s+/i.test(v) ? v : ('bash check ' + v); var hb = FabTools.detect(q, { lang: 'en' }); md = hb && hb.answer; }
+      else if (FN === 'spf_dmarc' || FN === 'csp' || FN === 'detect') { var hit = FabTools.detect(v, { lang: TOOL_LANG }); md = hit && hit.answer; }
+      else if (FN === 'bash_safety') { var q = /^(?:bash\s+(?:check|audit|scan)|(?:check|audit)\s+bash)\s+/i.test(v) ? v : ('bash check ' + v); var hb = FabTools.detect(q, { lang: TOOL_LANG }); md = hb && hb.answer; }
     } catch (e) { md = null; }
+    var sensitive = (FN === 'jwt' || FN === 'bash_safety');
     out.innerHTML = md
-      ? renderToolCard(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copy result</button><button type="button" class="tool-share-btn">Share link</button></div>'
+      ? renderToolCard(md) + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copy result</button>' + (sensitive ? '' : '<button type="button" class="tool-share-btn">Share link</button>') + '</div>'
       : '<p style="color:var(--text-dim)">Unrecognized input: try one of the examples above.</p>';
-    if (md) { try { history.replaceState(null, '', '#q=' + encodeURIComponent(v)); } catch (_) {} }
+    if (md && !sensitive) { try { history.replaceState(null, '', '#q=' + encodeURIComponent(v)); } catch (_) {} }
   }
   input.addEventListener('input', run);
   document.querySelectorAll('.tool-ex .ex').forEach(function (b) {
@@ -264,7 +266,7 @@ function renderToolCard(md) {
 <script src="../../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte già scritte, nessun testo generato mentre leggi</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../../">Chat</a><a href="../../../percorsi/">Percorsi</a><a href="../../../comandi/">Comandi</a><a href="../../../tools/">Tools</a><a href="../../../diagnostica/">Diagnostica</a><a href="../../../porta/">Porte</a><a href="../../../q/">Domande</a><a href="../../../widget/">Widget</a><a href="../../../trasparenza/">Privacy e trasparenza</a><a href="../../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../../palette.js?v=b58c31ad" defer></script>
+<script src="../../../palette.js?v=6be154df" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/verifica-systemd/index.html | fp:28f26436f03893fa | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/verifica-systemd/index.html | fp:832ada3d1626012c | https://chat.fabriziosalmi.com/ -->

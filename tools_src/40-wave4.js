@@ -300,11 +300,11 @@
     if (!pattern) return { ok: false, error: 'Pattern vuoto.' };
     var cleanFlags = String(flags || '').replace(/[^gimsuyvd]/g, '');
     var redos = hasRedosRisk(pattern);
-    if (redos && String(text || '').length > 120) {
+    if (redos) {
       return {
         ok: false,
         redos: true,
-        error: 'Rischio ReDoS rilevato (quantificatori annidati) su input lungo: esecuzione bloccata per sicurezza.'
+        error: 'Rischio ReDoS rilevato (quantificatori annidati o alternanze ambigue): esecuzione bloccata per sicurezza.'
       };
     }
     var re;

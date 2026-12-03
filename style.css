@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:d1ec7d9d73d4311d */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:3ab0c030218e4aeb */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -389,6 +389,7 @@ table, td, th, kbd, code, .layer-pill, .hero-pill, .page-meta, .scene-svg, .scen
   font: inherit;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.45;
   text-align: left;
   color: var(--text-dim);
   background: var(--bg-soft);
@@ -396,11 +397,16 @@ table, td, th, kbd, code, .layer-pill, .hero-pill, .page-meta, .scene-svg, .scen
   border-radius: 8px;
   padding: 6px 12px;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: inline-block;
   box-shadow: none;
   transition: background var(--t), border-color var(--t), color var(--t);
+}
+.chip code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--bg);
 }
 
 .chip:hover {
@@ -745,10 +751,86 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
   background: var(--bg-raised);
   border: 1px solid var(--border);
   border-radius: 24px;
-  padding: 7px 7px 7px 18px;
+  padding: 7px 7px 7px 8px;
   box-shadow: var(--elev);
   transition: border-color var(--t), box-shadow var(--t);
 }
+
+.net-mode-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+.net-mode-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color var(--t), border-color var(--t), background var(--t);
+}
+.net-mode-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-soft); }
+.net-mode-btn.is-connected {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 10%, var(--bg-raised));
+}
+.net-mode-btn .nm-ic { display: inline-flex; align-items: center; }
+.net-mode-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  min-width: 262px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--elev);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 40;
+}
+.net-mode-menu[hidden] { display: none; }
+.nm-opt {
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: background var(--t);
+}
+.nm-opt:hover { background: var(--bg-soft); }
+.nm-opt.is-active { background: color-mix(in oklab, var(--accent) 11%, var(--bg-raised)); }
+.nm-opt.is-active .nm-opt-ic { color: var(--accent); }
+.nm-opt-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.nm-opt-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.nm-opt-tx strong { font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.nm-opt-tx small { font-size: 11.5px; color: var(--text-dim); line-height: 1.25; white-space: nowrap; }
 
 .composer-inner:focus-within {
   border-color: var(--accent);
@@ -1555,8 +1637,9 @@ dialog#cmdk::backdrop {
 .jump-bottom {
   position: absolute;
   bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
+  right: max(16px, calc(50% - 450px));
+  left: auto;
+  transform: none;
   padding: 6px 13px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -2398,10 +2481,10 @@ body.is-empty .hero-pill {
   background: rgba(20, 20, 18, 0.14);
 }
 
-/* 3 & 4. Geometric unity (14px composer + 8px concentric send) + depth hierarchy */
+/* 3 & 4. Geometric unity (14px composer + 6px pad + 8px concentric left/right buttons) */
 .composer-inner {
   border-radius: 14px;
-  padding: 6px 6px 6px 16px;
+  padding: 6px;
   border-color: var(--border-strong);
 }
 #send {
@@ -2949,7 +3032,9 @@ body:not(.is-empty) .composer-note {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin: 0 0 6px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 6px;
   font-size: 12px;
   color: var(--text-dim);
 }
@@ -3000,7 +3085,8 @@ body:not(.is-empty) .composer-note {
 }
 body.is-empty .composer-inner {
   min-height: 58px;
-  padding: 10px 12px 10px 18px;
+  align-items: center;
+  padding: 11px;
   border-color: color-mix(in srgb, var(--text-dim) 45%, var(--border));
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
 }
@@ -3066,7 +3152,8 @@ body.is-empty .composer-inner {
     font-size: 15px;
   }
   body.is-empty .composer-inner {
-    min-height: 62px;
+    min-height: 60px;
+    padding: 12px;
   }
   #input {
     font-size: 18px;
@@ -3353,4 +3440,215 @@ body.is-empty #export-chat-pdf {
 
 .page-refs { margin: 14px 0 0; font-size: 12.5px; color: var(--text-dim); }
 
-/* @fabgpt-provenance-end | file:style.css | fp:d1ec7d9d73d4311d | https://chat.fabriziosalmi.com/ */
+/* ---------- Live & Airlock inline SVG cards ---------- */
+.live-svg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 10px;
+}
+.live-svg-card {
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--elev);
+}
+.live-svg-card svg.live-card-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+.live-card-mobile { display: none; }
+@media (max-width: 640px) {
+  .live-card-desktop { display: none; }
+  .live-card-mobile { display: block; }
+}
+:root[data-skin="eink"] .live-svg-card {
+  box-shadow: none;
+}
+.live-card-md {
+  margin: 6px 0 2px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.live-card-md > summary {
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  padding: 2px 0;
+}
+.live-card-md > summary:hover { color: var(--text); }
+.live-card-md-body {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  color: var(--text);
+}
+.live-card-svg a { cursor: pointer; }
+.live-card-svg a:hover text { text-decoration: underline; }
+.live-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+  padding: 6px 0;
+}
+.live-pending-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: livePulse 1.1s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+@media (max-width: 640px) {
+  button.ex { min-height: 36px; padding: 6px 12px; }
+  .q-filter input, input[type="search"] { min-height: 40px; font-size: 16px; }
+  .sitefoot a { padding: 6px 4px; display: inline-block; }
+}
+
+/* media_card: 3-tier facade + consent + native media / sandboxed iframe */
+.mc-card {
+  width: 100%;
+  max-width: 680px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md, 16px);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.mc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.mc-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.mc-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+.mc-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-soft, rgba(128, 128, 128, 0.1));
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.mc-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.mc-stage[data-aspect="4:3"] { aspect-ratio: 4 / 3; }
+.mc-facade, .mc-consent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 20px;
+  max-width: 480px;
+}
+.mc-facade-origin {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.mc-facade-sub, .mc-consent-text {
+  font-size: 13px;
+  color: var(--text);
+  margin: 0;
+  line-height: 1.45;
+}
+.mc-play-btn, .mc-btn-ok, .mc-btn-cancel, .mc-seq-btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.mc-play-btn, .mc-btn-ok {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.mc-btn-cancel, .mc-seq-btn {
+  background: var(--surface);
+  color: var(--text);
+}
+.mc-consent-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.mc-img, .mc-iframe, .mc-av {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+  display: block;
+}
+.mc-seq-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #fff;
+  font-size: 12px;
+}
+.mc-seq-ts { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.mc-seq-btn { min-height: 28px; padding: 2px 10px; font-size: 12px; }
+.mc-error { margin: 16px; font-size: 13px; color: var(--text-dim); text-align: center; }
+.mc-attr {
+  padding: 9px 16px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  border-top: 1px solid var(--border);
+}
+.mc-attr a { color: var(--accent); text-decoration: none; }
+.mc-attr a:hover { text-decoration: underline; }
+.mc-fallback {
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text);
+}
+.mc-fb-sum { margin: 0 0 6px; }
+.mc-fb-steps { margin: 0; padding-left: 18px; line-height: 1.5; }
+
+/* @fabgpt-provenance-end | file:style.css | fp:3ab0c030218e4aeb | https://chat.fabriziosalmi.com/ */

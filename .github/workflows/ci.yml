@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   fast-gates:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -37,12 +37,15 @@ jobs:
             echo "ERROR: .triage400.json must not be tracked in git"
             exit 1
           fi
-          # Every shipped browser script, not a hand-picked subset: a syntax error in
-          # sw.js or pdf-export.js would otherwise reach Pages with CI green.
+          # Every shipped browser script (root + engine/), not a hand-picked subset.
           for f in ambient.js app.js engine.js fabgpt-assistant.js page.js palette.js \
-                   pdf-export.js scenes.js sw.js tools.js voice.js; do
+                   pdf-export.js scenes.js sw.js tools.js voice.js \
+                   engine/app.js engine/matcher.js engine/tools.js engine/widget.js; do
             node --check "$f"
           done
+          python3 -m py_compile engine/build.py engine/md_parser.py
+          python3 -m pip install --quiet ruff
+          ruff check --select E9,F63,F7,F82 .
           node tools_test.mjs
           node shipcheck.mjs
           node blindcheck.mjs
@@ -74,10 +77,13 @@ jobs:
       - name: Build freshness check
         run: |
           python3 build.py
-          git diff --exit-code --stat
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            exit 1
+          fi
 
   bench-gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -94,7 +100,7 @@ jobs:
 
   ui-audit:
     # Real headless Chrome CDP audit (uicheck.mjs), blocking on PRs and main.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout

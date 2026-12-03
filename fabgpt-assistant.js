@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:e093d776bfa7cfa3 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:fabgpt-assistant.js | fp:14384349a2d120d0 */
 /* FabGPT-FAQ - <fabgpt-assistant> Shadow DOM Web Component SDK (fabgpt-assistant.js).
  * Zero external dependencies, 100% air-gapped, built on FabEngine (engine.js) + FabTools (tools.js).
  * Usage:
@@ -68,7 +68,11 @@
     '.fm button{border:none;border-radius:9px;padding:0 14px;background:var(--fab-accent);color:#fff;font-weight:600;font-size:13px;cursor:pointer}'
   ].join('\n');
 
+  var VERSION = '1.0.0';
+
   class FabGPTAssistant extends HTMLElement {
+    static get VERSION() { return VERSION; }
+    get version() { return VERSION; }
     static get observedAttributes() {
       return ['skin', 'lang', 'placeholder', 'title', 'base', 'pack', 'plugins'];
     }
@@ -80,7 +84,10 @@
       this._db = null;
       this._enPack = null;
       this._ports = {};
+      this._guard = null;
+      this._guardFailed = false;
       this._loaded = false;
+      this._bootPromise = null;
       this._injAttempts = 0;
       this._renderShell();
     }
@@ -155,27 +162,62 @@
 
     async _boot() {
       if (this._loaded) return;
-      this._loaded = true;
+      if (this._bootPromise) return this._bootPromise;
       var base = this._baseUrl();
       var packUrl = this.getAttribute('pack');
-      try {
-        var reqs = [
-          fetch(packUrl || (base + 'faq-index.json')).then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(base + 'ports.json').then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(base + 'faq-en.json').then(r => r.ok ? r.json() : null).catch(() => null),
-        ];
-        var res = await Promise.all(reqs);
-        this._db = res[0];
-        this._ports = (res[1] && res[1].ports) || {};
-        this._enPack = (res[2] && res[2].entries) || {};
-        if (this._engine && this._db) {
-          this._engine.setData({
-            db: this._db,
-            ports: this._ports,
-            tools: typeof FabTools !== 'undefined' ? FabTools : null,
-          });
+      var mkOpts = function () {
+        return (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+          ? { signal: AbortSignal.timeout(10000) }
+          : {};
+      };
+      var fetchOpt = function (url) {
+        return fetch(url, mkOpts()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      };
+      var fetchReq = function (url) {
+        return fetch(url, mkOpts()).then(function (r) {
+          if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
+          return r.json();
+        });
+      };
+      this._bootPromise = (async () => {
+        try {
+          var res = await Promise.all([
+            fetchReq(packUrl || (base + 'faq-index.json')),
+            fetchOpt(base + 'ports.json'),
+            fetchOpt(base + 'faq-en.json'),
+            fetchReq(base + 'guard.json'),
+          ]);
+          this._db = res[0];
+          this._ports = (res[1] && res[1].ports) || {};
+          this._enPack = (res[2] && res[2].entries) || {};
+          var g = res[3];
+          this._guard = (g && Array.isArray(g.phrases) && g.phrases.length)
+            ? { id: 'guard/rifiuto', question: 'rifiuto', keywords: g.phrases, answers: [g.refusal], suggest: [], kind: 'guard' }
+            : null;
+          this._guardFailed = !this._guard;
+          if (this._engine && this._db) {
+            this._engine.setData({
+              db: this._db,
+              ports: this._ports,
+              guard: this._guard,
+              tools: typeof FabTools !== 'undefined' ? FabTools : null,
+            });
+          }
+          if (this._db && !this._guardFailed) {
+            this._loaded = true;
+          }
+        } catch (err) {
+          this._bootPromise = null;
+          this._guardFailed = !this._guard;
+          console.error('[fabgpt-assistant] boot failed:', err);
+          if (this._empty) {
+            this._empty.textContent = this._lang() === 'en'
+              ? 'Unable to load assistant data. Retry in a moment.'
+              : 'Impossibile caricare i dati dell\'assistente. Riprova tra poco.';
+          }
         }
-      } catch (_) {}
+      })();
+      return this._bootPromise;
     }
 
     _pluginAllowed(kind) {
@@ -204,7 +246,7 @@
     async ask(question) {
       var q = String(question || '').trim();
       if (!q) return null;
-      if (!this._db) await this._boot();
+      if (!this._loaded) await this._boot();
       if (this._empty) { this._empty.remove(); this._empty = null; }
 
       var uEl = document.createElement('div');
@@ -217,7 +259,14 @@
       var wantEn = lang === 'en' || reqLang === 'en';
       var layer = 'none', answer = '', entryId = null, kind = null;
 
-      if (typeof FabTools !== 'undefined') {
+      if (this._guardFailed) {
+        layer = 'Guard · Fail-closed';
+        answer = wantEn
+          ? 'Refusal guard (`guard.json`) is unavailable. Answers are paused fail-closed.'
+          : 'Guardia di rifiuto (`guard.json`) non disponibile. Le risposte restano bloccate fail-closed.';
+      }
+
+      if (!answer && typeof FabTools !== 'undefined') {
         var fp = FabTools.detect(q, { ports: this._ports, injAttempts: this._injAttempts, lang: wantEn ? 'en' : 'it' });
         if (fp && this._pluginAllowed(fp.kind)) {
           if (fp.kind === 'ai_guard') this._injAttempts += 1;
@@ -285,4 +334,4 @@
   root.FabGPTAssistant = FabGPTAssistant;
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:e093d776bfa7cfa3 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:fabgpt-assistant.js | fp:14384349a2d120d0 | https://chat.fabriziosalmi.com/ */

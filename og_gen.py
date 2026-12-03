@@ -177,45 +177,46 @@ def render_svg_diagram_card(question: str, vertical_label: str, vid: str, diagra
         y += 56
 
     ql = shutil.which("qlmanage")
-    if ql:
-        d = (
-            diagram_svg.replace("var(--accent)", "#14b88a")
-            .replace("var(--text-dim)", "#949ba8")
-            .replace("var(--text)", "#f1f3f5")
-            .replace("var(--border)", "#2d3548")
-            .replace("var(--bg-soft)", "#141924")
-        )
-        vb = re.search(r"viewBox=['\"]0\s+0\s+(\d+)\s+(\d+)['\"]", d)
-        vw, vh = (vb.group(1), vb.group(2)) if vb else ("640", "200")
-        d = re.sub(r"width='100%'", f"width='{vw}' height='{vh}'", d, count=1)
-        # Paint dark surface background inside SVG so qlmanage's white padding crops cleanly
-        d = re.sub(r"(<svg\b[^>]*>)", r"\1<rect width='100%' height='100%' fill='#141924'/>", d, count=1)
-        with tempfile.TemporaryDirectory() as td:
-            svg_p = Path(td) / "d.svg"
-            png_p = Path(td) / "d.svg.png"
-            svg_p.write_text(d, encoding="utf-8")
-            res = subprocess.run(
-                [ql, "-t", "-s", "1200", "-o", td, str(svg_p)],
-                capture_output=True,
-            )
-            if res.returncode == 0 and png_p.exists():
-                diag_img = Image.open(png_p).convert("RGB")
-                # Crop away qlmanage's outer white canvas
-                diff = ImageChops.difference(diag_img, Image.new("RGB", diag_img.size, (255, 255, 255)))
-                bbox = diff.getbbox()
-                if bbox:
-                    diag_img = diag_img.crop(bbox)
-                box_top = max(272, y + 14)
-                box_bot = H - 116
-                draw.rounded_rectangle([72, box_top, W - 72, box_bot], radius=14, fill=SURFACE, outline=BORDER, width=1)
-                avail_w = (W - 144) - 40
-                avail_h = (box_bot - box_top) - 24
-                ratio = min(avail_w / max(1, diag_img.width), avail_h / max(1, diag_img.height))
-                new_size = (max(1, int(diag_img.width * ratio)), max(1, int(diag_img.height * ratio)))
-                diag_img = diag_img.resize(new_size, Image.Resampling.LANCZOS)
-                dx = (W - diag_img.width) // 2
-                dy = box_top + (box_bot - box_top - diag_img.height) // 2
-                img.paste(diag_img, (dx, dy))
+    rsvg = shutil.which("rsvg-convert")
+    if not rsvg and not ql:
+        raise RuntimeError(f"Cannot render SVG diagram for {out_path.name}: neither rsvg-convert nor qlmanage is installed")
+    d = (
+        diagram_svg.replace("var(--accent)", "#14b88a")
+        .replace("var(--text-dim)", "#949ba8")
+        .replace("var(--text)", "#f1f3f5")
+        .replace("var(--border)", "#2d3548")
+        .replace("var(--bg-soft)", "#141924")
+    )
+    vb = re.search(r"viewBox=['\"]0\s+0\s+(\d+)\s+(\d+)['\"]", d)
+    vw, vh = (vb.group(1), vb.group(2)) if vb else ("640", "200")
+    d = re.sub(r"width='100%'", f"width='{vw}' height='{vh}'", d, count=1)
+    # Paint dark surface background inside SVG so outer padding crops cleanly
+    d = re.sub(r"(<svg\b[^>]*>)", r"\1<rect width='100%' height='100%' fill='#141924'/>", d, count=1)
+    with tempfile.TemporaryDirectory() as td:
+        svg_p = Path(td) / "d.svg"
+        png_p = Path(td) / ("d.png" if rsvg else "d.svg.png")
+        svg_p.write_text(d, encoding="utf-8")
+        cmd = [rsvg, "-w", "1200", "-o", str(png_p), str(svg_p)] if rsvg else [ql, "-t", "-s", "1200", "-o", str(td), str(svg_p)]
+        res = subprocess.run(cmd, capture_output=True)
+        if res.returncode != 0 or not png_p.exists():
+            raise RuntimeError(f"SVG diagram render failed for {out_path.name} (rc={res.returncode})")
+        diag_img = Image.open(png_p).convert("RGB")
+        # Crop away outer white canvas if present
+        diff = ImageChops.difference(diag_img, Image.new("RGB", diag_img.size, (255, 255, 255)))
+        bbox = diff.getbbox()
+        if bbox:
+            diag_img = diag_img.crop(bbox)
+        box_top = max(272, y + 14)
+        box_bot = H - 116
+        draw.rounded_rectangle([72, box_top, W - 72, box_bot], radius=14, fill=SURFACE, outline=BORDER, width=1)
+        avail_w = (W - 144) - 40
+        avail_h = (box_bot - box_top) - 24
+        ratio = min(avail_w / max(1, diag_img.width), avail_h / max(1, diag_img.height))
+        new_size = (max(1, int(diag_img.width * ratio)), max(1, int(diag_img.height * ratio)))
+        diag_img = diag_img.resize(new_size, Image.Resampling.LANCZOS)
+        dx = (W - diag_img.width) // 2
+        dy = box_top + (box_bot - box_top - diag_img.height) // 2
+        img.paste(diag_img, (dx, dy))
     img.save(out_path, format="PNG", optimize=True)
 
 

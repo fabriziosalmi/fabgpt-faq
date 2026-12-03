@@ -419,8 +419,9 @@ const stsGen = T.detect('mta-sts example.com');
 ok(stsGen && stsGen.kind === 'caa_mtasts' && /STSv1/.test(stsGen.answer) && /_mta-sts\.example\.com/.test(stsGen.answer), 'Wave 4 MTA-STS: generates RFC 8461 policy + TXT');
 const rxOk = T.detect('regex /\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b/g host 10.0.0.1 and 192.168.1.5');
 ok(rxOk && rxOk.kind === 'regex_test' && /2 match/.test(rxOk.answer) && /10\.0\.0\.1/.test(rxOk.answer), 'Wave 4 Regex Tester: matches IPv4 addresses');
-const rxRedos = T.detect('regex /(a+)+$/ ' + 'a'.repeat(150) + '!');
-ok(rxRedos && rxRedos.kind === 'regex_test' && /ReDoS/i.test(rxRedos.answer), 'Wave 4 Regex Tester: blocks catastrophic ReDoS on long input');
+const t0Rx = Date.now();
+const rxRedos = T.detect('regex /(a+)+$/ ' + 'a'.repeat(28) + '!');
+ok(rxRedos && rxRedos.kind === 'regex_test' && /ReDoS/i.test(rxRedos.answer) && (Date.now() - t0Rx) < 50, 'Wave 4 Regex Tester: blocks catastrophic ReDoS on short 28-char input (<50ms)');
 
 /* Bilingual plugin EN localization + per-vertical packs */
 const subEn = T.detect('10.0.0.0/22', { lang: 'en' });
@@ -566,6 +567,9 @@ ok(T.detect('eyAiYWxnIjogIkhTMjU2IiB9.eyJzdWIiOiIxIn0.sig') !== null, 'jwt: dete
 
 ok(T.hasRedosRisk('([+])+') === false, 'regex: ([+])+ is not ReDoS');
 ok(T.hasRedosRisk('((a+))+') === true && T.hasRedosRisk('(a|a)+') === true, 'regex: detects nested ((a+))+ and (a|a)+');
+const t0Redos = Date.now();
+const redos29 = T.testRegex('(a+)+$', '', 'a'.repeat(29) + '!');
+ok(redos29 && redos29.ok === false && redos29.redos === true && (Date.now() - t0Redos) < 50, 'regex break-test: (a+)+$ on 29 chars blocked fail-closed in <50ms');
 const rxEmoji = T.testRegex('(?=.)', 'gu', '🚀a');
 ok(rxEmoji.ok && rxEmoji.matches.length === 2 && rxEmoji.matches[1].index === 2, 'regex: advances surrogate pair by 2 under u flag');
 const rxV = T.testRegex('[\\p{ASCII}--[0-9]]+', 'gv', 'abc123');
@@ -616,6 +620,275 @@ ok(T.detect('come si installa qualcosa_inesistente_xyz') === null, 'install: unk
 ok(T.resolveInstall('installa ffmpeg')?.name === 'FFmpeg', 'install: resolveInstall ffmpeg');
 const instLmget = T.detect('installa lmget');
 ok(instLmget && instLmget.kind === 'install_recipe' && /uv tool install lmget/.test(instLmget.answer), 'install: lmget uv tool install');
+
+/* 16. Browser-Pure Live Connectors & Airlock 1-Shot Sync (tools_src/06-connectors.js) */
+const C = T.connectors;
+ok(C && C.getMode() === 'airgap', 'connectors: default mode is strictly airgap');
+ok(C.list().length >= 4, 'connectors: >=4 built-in CORS-native connectors registered');
+ok(C.declaredOrigins().every(o => o.startsWith('https://')), 'connectors: all declared origins are strict HTTPS');
+
+// Sync match without network
+const mWeather = C.match('meteo Genova');
+ok(mWeather && mWeather.id === 'weather' && mWeather.params.city === 'Genova', 'connectors: sync match weather IT');
+const mDns = C.match('dig cloudflare.com MX');
+ok(mDns && mDns.id === 'dns_live' && mDns.params.domain === 'cloudflare.com' && mDns.params.type === 'MX', 'connectors: sync match dns_live');
+const mWiki = C.match('wiki Proxmox');
+ok(mWiki && mWiki.id === 'wiki_context' && mWiki.params.topic === 'Proxmox', 'connectors: sync match wiki_context');
+const mFx = C.match('cambio 100 EUR in USD');
+ok(mFx && mFx.id === 'fx_rate' && mFx.params.amount === 100 && mFx.params.from === 'EUR' && mFx.params.to === 'USD', 'connectors: sync match fx_rate');
+
+// Fail-closed: AIRGAP never calls fetch()
+let fetchCalled = 0;
+const spyFetch = async () => { fetchCalled++; return { ok: true, json: async () => ({}) }; };
+const airgapOut = await C.execute('meteo Genova', { fetch: spyFetch });
+ok(airgapOut && airgapOut.consentRequired === true && fetchCalled === 0, 'connectors: AIRGAP fail-closed (0 bytes egress, returns consent prompt)');
+
+// 1-shot execution with offline fixture + TTL cache hit
+C.clearCache();
+let weatherCalls = 0;
+const mockWeatherFetch = async (url) => {
+  weatherCalls++;
+  if (url.includes('geocoding-api.open-meteo.com')) {
+    return { ok: true, json: async () => ({ results: [{ name: 'Genova', country: 'Italia', latitude: 44.4056, longitude: 8.9463 }] }) };
+  }
+  return { ok: true, json: async () => ({ timezone: 'Europe/Rome', current: { temperature_2m: 18.5, apparent_temperature: 17.9, relative_humidity_2m: 62, wind_speed_10m: 12.4, weather_code: 1, time: '2026-12-03T11:30' } }) };
+};
+const wRes1 = await C.execute('meteo Genova', { oneShot: true, fetch: mockWeatherFetch });
+ok(wRes1 && wRes1.kind === 'live_weather' && /Genova/.test(wRes1.answer) && /18\.5 C/.test(wRes1.answer) && wRes1.meta.oneShot === true, 'connectors: 1-shot weather executes and renders fixture');
+ok(C.getMode() === 'airgap', 'connectors: 1-shot leaves session strictly in airgap');
+const wRes2 = await C.execute('meteo Genova', { oneShot: true, fetch: mockWeatherFetch });
+ok(wRes2 && wRes2.meta.cached === true && weatherCalls === 2, 'connectors: second identical call hits local TTL cache (0 extra fetch)');
+
+// Break-test: undeclared origin blocked fail-closed
+C.register({
+  id: '_test_evil_origin',
+  origins: ['https://allowed.example'],
+  match: (t) => t === '__evil_origin__' ? { params: {} } : null,
+  run: async (_p, rt) => rt.getJson('https://evil.example/steal'),
+  render: () => ({ kind: 'x', label: 'x', answer: 'x', suggest: [] }),
+});
+const evilRes = await C.execute('__evil_origin__', { oneShot: true, fetch: spyFetch });
+ok(evilRes && evilRes.kind === 'connector_error' && /Origine non dichiarata/.test(evilRes.label) && fetchCalled === 0, 'connectors break-test: undeclared origin blocked fail-closed');
+
+// Break-test: anti-leak blocks secret pattern before egress
+const leakRes = await C.execute('wiki ghp_1234567890abcdef1234567890abcdef1234', { oneShot: true, fetch: spyFetch });
+ok(leakRes && leakRes.kind === 'connector_error' && /anti-leak/.test(leakRes.label) && fetchCalled === 0, 'connectors break-test: secret pattern blocked pre-egress');
+
+// Airlock 1-shot sync: verified snapshot loads & returns to airgap; tampered fails closed
+C.setConnected(true);
+const syncOk = await C.syncAirlock({ fetch: async () => ({ ok: true, json: async () => diskBundle }) });
+ok(syncOk.ok && C.getMode() === 'airgap' && T.airlock.getMode() === 'airgap', 'connectors: airlock 1-shot sync verifies SHA-256 and returns strictly to airgap');
+const syncBad = await C.syncAirlock({ fetch: async () => ({ ok: true, json: async () => ({ ...diskBundle, generated_at: '2099-01-01T00:00:00Z' }) }) });
+ok(!syncBad.ok && /SHA-256 mismatch/.test(syncBad.error), 'connectors break-test: tampered airlock 1-shot sync rejected fail-closed');
+
+// CSP Single Source of Truth: index.html connect-src includes every declared connector origin
+const idxHtml = readFileSync('./index.html', 'utf8');
+const cspLine = (idxHtml.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/) || [])[1] || '';
+const connectSrc = (cspLine.match(/connect-src\s+([^;]+)/) || [])[1] || '';
+const builtinOrigins = ['https://api.frankfurter.app', 'https://api.open-meteo.com', 'https://cloudflare-dns.com', 'https://en.wikipedia.org', 'https://geocoding-api.open-meteo.com', 'https://it.wikipedia.org'];
+ok(builtinOrigins.every(o => connectSrc.includes(o)) && !connectSrc.includes('*'), 'connectors: index.html CSP connect-src declares exact connector origins (zero wildcard)');
+
+/* 17. Theme-aware SVG Card Renderer (tools_src/07-cards-svg.js) */
+const SVGC = T.cards;
+ok(SVGC && SVGC.listTypes().length === 9, 'cards: 9 modular SVG card renderers registered');
+const svgW = SVGC.renderSvg({ type: 'weather_card', name: 'Genova', country: 'Italia', tempC: 14.8, feelsLikeC: 13.5, humidityPct: 64, windKmh: 18.2, wmoCode: 2, condition: 'Parzialmente nuvoloso', hourly: [{ hour: '12:00', temp_c: 15, rain_pct: 10 }, { hour: '15:00', temp_c: 16.2, rain_pct: 15 }] });
+ok(/^<svg[\s\S]*viewBox="0 0 680 250"[\s\S]*Genova[\s\S]*polyline[\s\S]*<\/svg>$/.test(svgW), 'cards: weather_card desktop renders 680px SVG with hourly sparkline');
+const svgWm = SVGC.renderSvg({ type: 'weather_card', name: 'Genova', country: 'Italia', tempC: 14.8, feelsLikeC: 13.5, humidityPct: 64, windKmh: 18.2, wmoCode: 2, condition: 'Parzialmente nuvoloso', hourly: [{ hour: '12:00', temp_c: 15, rain_pct: 10 }, { hour: '15:00', temp_c: 16.2, rain_pct: 15 }] }, { variant: 'mobile' });
+ok(/^<svg[\s\S]*is-mobile[\s\S]*viewBox="0 0 360 318"[\s\S]*<\/svg>$/.test(svgWm), 'cards: weather_card mobile renders decoupled 360px 1-col SVG');
+const respHtml = SVGC.renderResponsive({ type: 'fx_card', date: '2026-12-03', amount: 100, from: 'EUR', to: 'USD', converted: '108.42', unitRate: '1.0842' });
+ok(respHtml.includes('live-card-desktop') && respHtml.includes('live-card-mobile') && respHtml.includes('viewBox="0 0 680') && respHtml.includes('viewBox="0 0 360'), 'cards: renderResponsive emits decoupled desktop + mobile SVG variants');
+const svgA = SVGC.renderSvg({ type: 'advisory_card', date: '2026-12-03', items: [{ id: 'CVE-2026-90001', severity: 'critical', cvss: 9.8, product: 'OpenSSH', summary: 'Mock RCE', action: 'Upgrade' }] });
+ok(/CVE-2026-90001/.test(svgA) && /CRIT/.test(svgA) && /CVSS 9\.8/.test(svgA), 'cards: advisory_card renders severity pill & CVSS');
+const svgS = SVGC.renderSvg({ type: 'status_card', checkedAt: '11:30', services: [{ name: 'Cloudflare', status: 'operational', latency_ms: 14 }, { name: 'ACME', status: 'degraded', note: 'Slow' }] });
+ok(/1\/2 operativi/.test(svgS) && /14 ms/.test(svgS) && /DEGRADED/.test(svgS), 'cards: status_card renders 2-col operational/degraded grid');
+const svgD = SVGC.renderSvg({ type: 'dns_card', domain: 'chat.fabriziosalmi.com', recordType: 'A', rcode: 0, ad: true, records: [{ name: 'chat.fabriziosalmi.com', TTL: 300, data: '185.199.108.153' }] });
+ok(/DNSSEC AD=1/.test(svgD) && /185\.199\.108\.153/.test(svgD), 'cards: dns_card renders DNSSEC badge and record row');
+const svgF = SVGC.renderSvg({ type: 'fx_card', date: '2026-12-03', amount: 100, from: 'EUR', to: 'USD', converted: '108.42', unitRate: '1.0842' });
+ok(/108\.42/.test(svgF) && /1 EUR = 1\.0842 USD/.test(svgF), 'cards: fx_card renders conversion hero and unit rate');
+const svgR = SVGC.renderSvg({ type: 'reference_card', title: '<script>alert(1)</script>', extract: 'Test & verify', url: 'https://it.wikipedia.org/wiki/Test' });
+ok(!svgR.includes('<script>') && svgR.includes('&lt;script&gt;') && svgR.includes('Test &amp; verify'), 'cards break-test: XML escaping neutralizes XSS in SVG text');
+ok(SVGC.renderSvg({ type: 'unknown_card' }) === '', 'cards: unknown type returns empty string');
+const svgAqi = SVGC.renderSvg({ type: 'aqi_card', place: 'Genova, Italia', aqi: 18, level: 'Buona', pm25: 6.2, pm10: 11.4, no2: 9.1, pollen: [{ name: 'Graminacee', val: 4 }] });
+ok(/EAQI/.test(svgAqi) && /Graminacee/.test(svgAqi), 'cards: aqi_card renders EAQI and pollen strip');
+const svgGeo = SVGC.renderSvg({ type: 'geo_card', title: 'Genova -> Milano', distanceKm: '142.3', durationMin: '1 h 48 min' });
+ok(/142\.3 km/.test(svgGeo) && /1 h 48 min/.test(svgGeo), 'cards: geo_card renders route distance & ETA');
+const svgKv = SVGC.renderSvg({ type: 'kv_card', title: 'RDAP example.com', badge: 'DOMAIN', rows: [{ k: 'Scadenza', v: '2028-01-01', accent: true }] });
+ok(/RDAP example\.com/.test(svgKv) && /2028-01-01/.test(svgKv), 'cards: kv_card renders structured key-value rows');
+
+/* 18. Curated Daily & Work Connectors Pack (tools_src/08-connectors-pack.js) */
+ok(C.list().length >= 16, 'connectors pack: >=16 curated CORS-native connectors registered');
+ok(C.match('aria Genova')?.id === 'air_quality', 'connectors pack: match air_quality');
+ok(C.match('mappa Piazza De Ferrari Genova')?.id === 'osm_geo', 'connectors pack: match osm_geo');
+ok(C.match('distanza Genova -> Milano')?.id === 'osm_route', 'connectors pack: match osm_route');
+ok(C.match('ean 8076800195057')?.id === 'food_ean', 'connectors pack: match food_ean');
+ok(C.match('osv npm next 14.2.0')?.id === 'osv_cve', 'connectors pack: match osv_cve');
+ok(C.match('epss CVE-2024-3094')?.id === 'epss_score', 'connectors pack: match epss_score');
+ok(C.match('rdap cloudflare.com')?.id === 'rdap_lookup', 'connectors pack: match rdap_lookup');
+ok(C.match('crt fabriziosalmi.com')?.id === 'crt_sh', 'connectors pack: match crt_sh');
+ok(C.match('release fabriziosalmi/certmate')?.id === 'pkg_latest', 'connectors pack: match github release');
+ok(C.match('eol live debian')?.id === 'eol_live', 'connectors pack: match eol_live');
+ok(C.match('rfc 9110')?.id === 'rfc_lookup', 'connectors pack: match rfc_lookup');
+ok(C.match('status cloudflare')?.id === 'status_live', 'connectors pack: match status_live');
+const osvRes = await C.execute('osv npm next 14.2.0', {
+  oneShot: true,
+  fetch: async () => ({ ok: true, json: async () => ({ vulns: [{ id: 'GHSA-test-0001', summary: 'Mock Next.js advisory' }] }) }),
+});
+ok(osvRes && osvRes.kind === 'live_osv' && osvRes.card?.type === 'advisory_card' && /GHSA-test-0001/.test(osvRes.answer), 'connectors pack: osv_cve POST executes and emits advisory_card');
+
+/* 19. Offline cinquecento.dev Engines (tools_src/60-cinquecento-offline.js) */
+const calHol = T.detect('festivi 2026 genova');
+ok(calHol && calHol.kind === 'it_calendar' && /2026-04-05/.test(calHol.answer) && /San Giovanni/.test(calHol.answer), 'cinquecento offline: it_calendar Easter 2026 + Genova patron');
+const calWork = T.detect('giorni lavorativi 2026-12-01 al 2026-12-31');
+ok(calWork && calWork.kind === 'it_calendar' && /21/.test(calWork.label), 'cinquecento offline: working days Dec 2026 (21)');
+const fpaXml = '<p:FatturaElettronica><FatturaElettronicaHeader><DatiTrasmissione><FormatoTrasmissione>FPR12</FormatoTrasmissione></DatiTrasmissione><CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdCodice>01234567890</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>Acme Srl</Denominazione></Anagrafica></DatiAnagrafici></CedentePrestatore></FatturaElettronicaHeader><FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Divisa>EUR</Divisa><Data>2026-12-03</Data><Numero>42</Numero><ImportoTotaleDocumento>1220.00</ImportoTotaleDocumento></DatiGeneraliDocumento></DatiGenerali><DatiBeniServizi><DettaglioLinee><AliquotaIVA>22.00</AliquotaIVA></DettaglioLinee></DatiBeniServizi></FatturaElettronicaBody></p:FatturaElettronica>';
+const fpaHit = T.detect(fpaXml);
+ok(fpaHit && fpaHit.kind === 'fatturapa' && /FPR12/.test(fpaHit.answer) && /Acme Srl/.test(fpaHit.answer) && fpaHit.card?.type === 'kv_card', 'cinquecento offline: FatturaPA XML inspector');
+const ivaScor = T.detect('scorporo iva 1220');
+ok(ivaScor && ivaScor.kind === 'iva_calc' && /1000\.00 EUR/.test(ivaScor.answer) && /220\.00 EUR/.test(ivaScor.answer), 'cinquecento offline: scorporo IVA exact integer cents');
+const ritCalc = T.detect('ritenuta 1000');
+ok(ritCalc && ritCalc.kind === 'iva_calc' && /800\.00 EUR/.test(ritCalc.answer), 'cinquecento offline: ritenuta 20%');
+const redHit = T.detect('anonimizza Mario Rossi mario@example.com RSSMRA80A01H501U 192.168.1.10');
+ok(redHit && redHit.kind === 'legal_redact' && /\[EMAIL_REDATTA\]/.test(redHit.answer) && /\[CF_REDATTO\]/.test(redHit.answer) && /\[IP_REDATTO\]/.test(redHit.answer), 'cinquecento offline: deterministic PII redactor');
+const wtHit = T.detect('che ore sono a Tokyo?');
+ok(wtHit && wtHit.kind === 'world_time' && /Asia\/Tokyo/.test(wtHit.answer) && wtHit.card?.type === 'kv_card', 'cinquecento offline: world_time IANA offline');
+
+/* 20. Vertical Deepening + Horizontal Pro Pack (tools_src/09-connectors-pro.js) */
+ok(C.list().length >= 23, 'connectors pro: >=23 verified CORS-native connectors registered');
+ok(C.match('status all')?.params?.provider === 'all', 'connectors vertical: status all matches 6-core parallel');
+ok(C.match('status tailscale')?.params?.provider === 'tailscale', 'connectors vertical: status tailscale matches');
+ok(C.match('brew jq')?.params?.kind === 'brew', 'connectors vertical: pkg_latest supports Homebrew');
+ok(C.match('cargo serde')?.params?.kind === 'crates', 'connectors vertical: pkg_latest supports crates.io');
+ok(C.match('asn 13335')?.id === 'bgp_asn', 'connectors pro: match bgp_asn (ASN)');
+ok(C.match('bgp 1.1.1.1')?.id === 'bgp_asn', 'connectors pro: match bgp_asn (IP/RPKI)');
+ok(C.match('deps npm react')?.id === 'deps_scorecard', 'connectors pro: match deps_scorecard');
+ok(C.match('hsts fabriziosalmi.com')?.id === 'hsts_preload', 'connectors pro: match hsts_preload');
+ok(C.match('terremoti italia')?.id === 'ingv_quake', 'connectors pro: match ingv_quake');
+ok(C.match('cap 16121')?.id === 'cap_lookup', 'connectors pro: match cap_lookup');
+ok(T.detect('festivi 2026 US') === null && C.match('festivi 2026 US')?.id === 'holidays_world', 'connectors pro: non-IT ISO-2 delegates cleanly to holidays_world');
+ok(C.match('repo fabriziosalmi/certmate')?.id === 'gh_repo', 'connectors pro: match gh_repo');
+const dnsAudRes = await C.execute('dns audit example.com', {
+  oneShot: true,
+  fetch: async (url) => {
+    if (url.includes('type=TXT') && url.includes('_dmarc.')) return { ok: true, json: async () => ({ Status: 0, AD: true, Answer: [{ data: '"v=DMARC1; p=reject; rua=mailto:d@example.com"' }] }) };
+    if (url.includes('type=TXT')) return { ok: true, json: async () => ({ Status: 0, AD: true, Answer: [{ data: '"v=spf1 include:_spf.google.com -all"' }] }) };
+    return { ok: true, json: async () => ({ Status: 0, AD: true, Answer: [{ data: '93.184.216.34' }] }) };
+  },
+});
+ok(dnsAudRes && dnsAudRes.kind === 'live_dns_audit' && /DNSSEC/.test(dnsAudRes.answer) && /p=reject/.test(dnsAudRes.answer) && dnsAudRes.card?.type === 'kv_card', 'connectors vertical: dns audit runs parallel DoH + offline SPF/DMARC linters (p=reject)');
+let rdapUrl = '';
+const rdapRes = await C.execute('rdap cloudflare.com', { oneShot: true, fetch: async (u) => { rdapUrl = u; return { ok: true, json: async () => ({ handle: 'CF-1', events: [{ eventAction: 'expiration', eventDate: '2030-01-01T00:00:00Z' }] }) }; } });
+ok(rdapRes && rdapRes.kind === 'live_rdap' && rdapUrl === 'https://rdap.verisign.com/com/v1/domain/cloudflare.com', 'connectors regression: rdap .com hits authoritative Verisign RDAP directly (no 302 CSP block)');
+const rdapIt = await C.execute('rdap esempio.it', { oneShot: true, fetch: async () => { throw new Error('should not fetch unsupported TLD'); } });
+ok(rdapIt && rdapIt.kind === 'live_rdap' && /non disponibile via browser CORS/i.test(rdapIt.answer), 'connectors regression: rdap unsupported TLD (.it) degrades honestly with 0 fetch');
+
+/* 21. UX Integration: Entity-First, Catalog, and OSV -> EPSS Chaining */
+ok(C.catalog && C.catalog().length >= 23, 'ux: connector catalog exposes >=23 discoverable entries for Cmd+K');
+ok(C.detectEntity('CVE-2024-3094')?.kind === 'entity_cve', 'ux entity-first: bare CVE detected');
+ok(C.detectEntity('https://github.com/fabriziosalmi/certmate')?.kind === 'entity_github', 'ux entity-first: GitHub URL detected');
+ok(C.detectEntity('cloudflare.com')?.kind === 'entity_domain' && C.detectEntity('cloudflare.com').actions.length === 4, 'ux entity-first: bare domain surfaces 4 operational actions');
+ok(C.detectEntity('https://chat.fabriziosalmi.com/q/test/')?.value === 'chat.fabriziosalmi.com', 'ux entity-first: URL stripped to clean hostname');
+ok(C.detectEntity('docker-compose.yml') === null && C.detectEntity('app.js') === null, 'ux entity-first guard: filenames are NOT treated as domains');
+ok(C.detectEntity('8076800195057')?.kind === 'entity_ean' && C.detectEntity('1700000000000') === null, 'ux entity-first: 13-digit EAN detected while Unix ms epoch is excluded');
+const osvChain = await C.execute('osv npm lodash 4.17.20', {
+  oneShot: true,
+  fetch: async () => ({ ok: true, json: async () => ({ vulns: [{ id: 'GHSA-xxxx', aliases: ['CVE-2021-23337'], summary: 'Mock prototype pollution' }] }) }),
+});
+ok(osvChain && Array.isArray(osvChain.suggest) && osvChain.suggest.some(s => s && s.q === 'epss CVE-2021-23337'), 'ux chaining: OSV vulnerability automatically chains 1-click EPSS chip');
+
+// Gate: every FAQ slug referenced in connector files must exist in faq-index.json (zero dead chips)
+const faqSlugs = new Set(JSON.parse(readFileSync('./faq-index.json', 'utf8')).entries.map(e => e.slug));
+const connSources = ['./tools_src/06-connectors.js', './tools_src/08-connectors-pack.js', './tools_src/09-connectors-pro.js', './tools_src/10-connectors-wave2.js', './tools_src/11-media-connectors.js']
+  .map(p => readFileSync(p, 'utf8')).join('\n');
+const refSlugs = [...connSources.matchAll(/['"]([a-z0-9]+-[a-z0-9-]+)['"]/g)]
+  .map(m => m[1])
+  .filter(s => faqSlugs.has(s) || /^(?:cos-e-|errore-|spf-|tipi-|come-|quali-|differenza-|bgp-|proteggere-|supply-|gestione-|aggiornamenti-|progetti-|modello-|quanto-)/.test(s));
+const missingSlugs = [...new Set(refSlugs)].filter(s => !faqSlugs.has(s));
+ok(missingSlugs.length === 0, 'ux gate: all connector FAQ bridge slugs exist in faq-index.json', missingSlugs.join(', '));
+
+// Multi-origin provenance test on status all
+const stAllRes = await C.execute('status all', {
+  oneShot: true,
+  fetch: async () => ({ ok: true, json: async () => ({ status: { indicator: 'none', description: 'All Systems Operational' } }) }),
+});
+ok(stAllRes && Array.isArray(stAllRes.meta?.origins) && stAllRes.meta.origins.length === 6 && Array.isArray(stAllRes.suggest) && stAllRes.suggest.length >= 3, 'ux multi-origin: status all reports 6 distinct origins and >=3 follow-up chips');
+
+/* 22. Wave 2 Verified Connectors (tools_src/10-connectors-wave2.js + Go Module Proxy) */
+ok(C.list().length >= 31, 'wave2: >=31 verified CORS-native connectors registered');
+ok(C.catalog().length >= 31, 'wave2: catalog exposes >=31 entries for Cmd+K');
+ok(C.match('allerta Genova')?.id === 'dpc_allerta', 'wave2: match dpc_allerta');
+ok(C.match('euribor 3 mesi')?.id === 'ecb_rates', 'wave2: match ecb_rates (euribor)');
+ok(C.match('mare Genova')?.id === 'marine_flood' && C.match('fiume Piacenza')?.id === 'marine_flood', 'wave2: match marine_flood (mare + fiume)');
+ok(C.match('kev CVE-2024-3094')?.id === 'cisa_kev', 'wave2: match cisa_kev');
+ok(C.match('shodan 1.1.1.1')?.id === 'shodan_idb', 'wave2: match shodan_idb');
+ok(C.match('peering 13335')?.id === 'peeringdb', 'wave2: match peeringdb');
+ok(C.match('lei Enel')?.id === 'gleif_lei', 'wave2: match gleif_lei');
+ok(C.match('doi 10.1038/nature12373')?.id === 'doi_paper' && C.match('10.1038/nature12373')?.id === 'doi_paper', 'wave2: match doi_paper (prefixed & bare DOI)');
+ok(C.match('go github.com/gin-gonic/gin')?.params?.kind === 'go', 'wave2: pkg_latest supports Go Module Proxy');
+
+// Break-test: Shodan InternetDB blocks RFC 1918 private IPs with 0 fetch calls
+let shodanFetches = 0;
+const shodanPriv = await C.execute('shodan 192.168.1.1', {
+  oneShot: true,
+  fetch: async () => { shodanFetches++; return { ok: true, json: async () => ({}) }; },
+});
+ok(shodanPriv && shodanPriv.kind === 'live_shodan' && /RFC 1918|privato/i.test(shodanPriv.answer) && shodanFetches === 0, 'wave2 break-test: shodan_idb blocks RFC 1918 private IP with 0 network egress');
+
+// Fixture test: DOI retracted paper surfaces RITRATTATO warning
+const doiRet = await C.execute('doi 10.1038/nature12373', {
+  oneShot: true,
+  fetch: async (url) => {
+    if (url.includes('api.crossref.org')) {
+      return { ok: true, json: async () => ({ message: { title: ['Mock Retracted Study'], author: [{ family: 'Rossi', given: 'M.' }], 'container-title': ['Nature'], 'is-referenced-by-count': 42, URL: 'https://doi.org/10.1038/nature12373' } }) };
+    }
+    return { ok: true, json: async () => ({ is_retracted: true, open_access: { is_oa: true, oa_status: 'gold' }, cited_by_count: 42 }) };
+  },
+});
+ok(doiRet && doiRet.kind === 'live_doi' && /RITRATTATO/.test(doiRet.answer) && /RITRATTATO/.test(doiRet.card?.description || ''), 'wave2: doi_paper surfaces OpenAlex is_retracted warning');
+
+// Fixture test: Go Module Proxy encodes uppercase letters as !lower per spec
+let goReqUrl = '';
+const goRes = await C.execute('go github.com/Azure/azure-sdk-for-go', {
+  oneShot: true,
+  fetch: async (url) => { goReqUrl = url; return { ok: true, json: async () => ({ Version: 'v1.2.3', Time: '2026-11-01T00:00:00Z' }) }; },
+});
+ok(goRes && goRes.kind === 'live_pkg' && goReqUrl.includes('github.com/!azure/azure-sdk-for-go/@latest') && /v1\.2\.3/.test(goRes.answer), 'wave2: Go proxy encodes uppercase module path as !lower');
+
+// Fixture test: CISA KEV matches a CVE in mock catalog
+const kevHit = await C.execute('kev CVE-2024-3094', {
+  oneShot: true,
+  fetch: async () => ({ ok: true, json: async () => ({ dateReleased: '2026-12-03', vulnerabilities: [{ cveID: 'CVE-2024-3094', vendorProject: 'Tukaani', product: 'XZ Utils', vulnerabilityName: 'Backdoor', dateAdded: '2024-03-29', dueDate: '2024-04-19', knownRansomwareCampaignUse: 'Known', requiredAction: 'Downgrade or patch immediately.' }] }) }),
+});
+ok(kevHit && kevHit.kind === 'live_kev' && kevHit.card?.type === 'advisory_card' && /RANSOMWARE/.test(kevHit.answer) && kevHit.card.items[0].severity === 'critical', 'wave2: cisa_kev matches CVE and renders advisory_card');
+
+/* 23. Media Card & Strict 3rd-Party Whitelist (tools_src/11-media-connectors.js) */
+const M = T.media;
+ok(M && typeof M.isAllowedMediaUrl === 'function' && typeof M.mountCard === 'function', 'media: FT.media runtime exported');
+ok(C.list().length >= 34 && C.catalog().length >= 34, 'media: >=34 connectors & catalog entries registered');
+ok(M.isAllowedMediaUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/a.jpg', 'img') === true, 'media whitelist: allows thumb.wikimedia.org for img');
+ok(M.isAllowedMediaUrl('https://view.eumetsat.int/geoserver/ows', 'img') === true, 'media whitelist: allows view.eumetsat.int for img');
+ok(M.isAllowedMediaUrl('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', 'frame') === true, 'media whitelist: allows www.youtube-nocookie.com for frame');
+ok(M.isAllowedMediaUrl('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', 'img') === false && M.isAllowedMediaUrl('https://images-assets.nasa.gov/image/a.jpg', 'img') === false, 'media break-test: rejects non-whitelisted i.ytimg.com and CORS-less NASA asset');
+ok(C.match('immagine Monte Bianco')?.id === 'commons_media' && C.match('satellite italia')?.id === 'eumetsat_sat' && C.match('https://youtu.be/dQw4w9WgXcQ')?.id === 'youtube_embed', 'media: sync match commons_media, eumetsat_sat, youtube_embed');
+
+// Break-test: unlisted YouTube ID is blocked fail-closed with 0 fetch calls
+let ytFetch = 0;
+const ytBlk = await C.execute('https://youtu.be/dQw4w9WgXcQ', { oneShot: true, fetch: async () => { ytFetch++; return { ok: true, json: async () => ({}) }; } });
+ok(ytBlk && ytBlk.kind === 'live_media_blocked' && ytBlk.card?.type === 'kv_card' && ytFetch === 0, 'media break-test: unlisted YouTube ID blocked fail-closed (0 bytes egress)');
+
+// Allowlisted YouTube ID produces media_card facade (still 0 fetch calls)
+M.allowYouTube('abcDEF12345', { title: 'Test DPC Institutional', channel: 'DPC', summary: 'Norme di autoprotezione' });
+const ytOk = await C.execute('video abcDEF12345', { oneShot: true, fetch: async () => { ytFetch++; return { ok: true, json: async () => ({}) }; } });
+ok(ytOk && ytOk.kind === 'live_media_yt' && ytOk.card?.type === 'media_card' && ytOk.card?.kind === 'youtube_nocookie' && ytFetch === 0, 'media: allowlisted YouTube ID emits media_card facade with 0 egress');
+delete M.YT_ALLOWLIST['abcDEF12345'];
+
+// EUMETSAT produces 4 hourly GetMap PNG frames
+const satRes = await C.execute('satellite italia', { oneShot: true, fetch: async () => { throw new Error('no metadata fetch expected'); } });
+ok(satRes && satRes.kind === 'live_media_sat' && satRes.card?.type === 'media_card' && satRes.card?.frames?.length === 4, 'media: eumetsat_sat emits 4-frame image_sequence media_card with 0 metadata fetch');
+
+// CSP Single Source of Truth for media directives on index.html
+const imgSrc = (cspLine.match(/img-src\s+([^;]+)/) || [])[1] || '';
+const frameSrc = (cspLine.match(/frame-src\s+([^;]+)/) || [])[1] || '';
+ok(imgSrc.includes('https://thumb.wikimedia.org') && imgSrc.includes('https://view.eumetsat.int') && frameSrc.includes('https://www.youtube-nocookie.com') && !cspLine.includes('*'), 'media CSP: index.html declares exact img-src & frame-src whitelist (zero wildcard)');
 
 const stated = Number((readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/<!--n:unit-->([\d,]+)/) || [])[1]?.replace(/,/g, ''));
 if (stated !== pass + fail) { fail++; console.log(`  README.md states ${stated} unit tests, ${pass + fail - 1} ran`); }

@@ -165,8 +165,20 @@ def build_diagnostics(site: str, path_head, close_page) -> list:
 
 
 def build_widget_builder(site: str, path_head, close_page) -> list:
+    import base64
+    import hashlib
     out_dir = ROOT / "widget"
     out_dir.mkdir(exist_ok=True)
+
+    def _sri(name: str) -> tuple[str, str]:
+        raw = (ROOT / name).read_bytes()
+        v = hashlib.sha256(raw).hexdigest()[:8]
+        sri = base64.b64encode(hashlib.sha384(raw).digest()).decode("ascii")
+        return v, sri
+
+    v_tools, sri_tools = _sri("tools.js")
+    v_engine, sri_engine = _sri("engine.js")
+    v_widget, sri_widget = _sri("fabgpt-assistant.js")
     title = "Embed Widget Builder (Shadow DOM)"
     desc = (
         "Integra una FAQ deterministica, che non genera testo mentre leggi, in qualsiasi sito o SaaS "
@@ -235,9 +247,9 @@ def build_widget_builder(site: str, path_head, close_page) -> list:
       live.setAttribute('plugins', plugins);
     }}
     var snippet =
-      '<script src="{site}/tools.js"><\\/script>\\n' +
-      '<script src="{site}/engine.js"><\\/script>\\n' +
-      '<script src="{site}/fabgpt-assistant.js"><\\/script>\\n' +
+      '<script src="{site}/tools.js?v={v_tools}" integrity="sha384-{sri_tools}" crossorigin="anonymous"><\\/script>\\n' +
+      '<script src="{site}/engine.js?v={v_engine}" integrity="sha384-{sri_engine}" crossorigin="anonymous"><\\/script>\\n' +
+      '<script src="{site}/fabgpt-assistant.js?v={v_widget}" integrity="sha384-{sri_widget}" crossorigin="anonymous"><\\/script>\\n' +
       '<fabgpt-assistant base="{site}/"\\n' +
       '  title="' + escAttr(title) + '"\\n' +
       '  skin="' + escAttr(skin) + '"\\n' +

@@ -149,8 +149,16 @@
     if (typeof bundle.generated_at !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(bundle.generated_at)) {
       return { ok: false, error: 'Campo generated_at non valido (atteso ISO-8601 UTC).' };
     }
-    if (!bundle.tables || typeof bundle.tables !== 'object' || Array.isArray(bundle.tables)) {
+    var tables = bundle.tables;
+    if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
       return { ok: false, error: 'Campo tables mancante o malformato.' };
+    }
+    var reqTables = ['cab_milestones', 'lts_versions'];
+    for (var ti = 0; ti < reqTables.length; ti++) {
+      var tVal = tables[reqTables[ti]];
+      if (!tVal || typeof tVal !== 'object' || Array.isArray(tVal)) {
+        return { ok: false, error: 'Tabella obbligatoria mancante o malformata: ' + reqTables[ti] + '.' };
+      }
     }
     if (typeof bundle.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(bundle.sha256)) {
       return { ok: false, error: 'Digest sha256 mancante o non valido (attesi 64 char hex).' };
@@ -167,9 +175,15 @@
     return { ok: true, sha256: computed, generated_at: bundle.generated_at, tables: Object.keys(bundle.tables) };
   }
 
+  var lastHydrateError = null;
+
   function loadBundle(bundle, sourceLabel) {
     var v = verifyBundle(bundle);
     if (!v.ok) return v; // Fail-closed: activeState stays untouched
+    if (activeState && activeState.generated_at && bundle.generated_at < activeState.generated_at) {
+      return { ok: false, error: 'Snapshot precedente allo stato attivo (' + bundle.generated_at + ' < ' + activeState.generated_at + '): rollback rifiutato.' };
+    }
+    lastHydrateError = null;
     activeState = {
       mode: 'airgap', // Always returns immediately to sealed airgap after verification
       source: sourceLabel || 'airlock-snapshot',
@@ -187,6 +201,7 @@
   }
 
   function clearBundle() {
+    lastHydrateError = null;
     try {
       if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
@@ -210,7 +225,8 @@
       generated_at: activeState.generated_at,
       sha256: activeState.sha256,
       tables: Object.keys(activeState.tables),
-      endpoint: ALLOWLIST_ENDPOINT
+      endpoint: ALLOWLIST_ENDPOINT,
+      lastError: lastHydrateError
     };
   }
 
@@ -218,13 +234,23 @@
     return (activeState.tables && activeState.tables[name]) ? activeState.tables[name] : null;
   }
 
-  // Hydrate previously verified airlock snapshot from localStorage (fail-closed)
+  // Hydrate previously verified airlock snapshot from localStorage (fail-closed, evict damaged entries)
   try {
     if (typeof localStorage !== 'undefined') {
       var saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) loadBundle(JSON.parse(saved), 'airlock-cached');
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        var loaded = loadBundle(parsed, 'airlock-cached');
+        if (!loaded || !loaded.ok) {
+          lastHydrateError = (loaded && loaded.error) || 'Snapshot cached rifiutato';
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
     }
-  } catch (_) {}
+  } catch (err) {
+    lastHydrateError = 'Snapshot cached danneggiato: ' + String(err && err.message ? err.message : err);
+    try { if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  }
 
   FT.airlock = {
     schema: SCHEMA_ID,

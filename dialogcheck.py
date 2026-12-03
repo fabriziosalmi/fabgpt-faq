@@ -152,22 +152,16 @@ def main():
                 print(f"  D4 {e['id']}: link non verbatim {url}")
     all_ok &= gate("D4 solo verificato", tot - fail, tot)
 
-    # ---- D5 parita JS ---------------------------------------------------
-    src = open(f"{ROOT}/app.js").read()
-    c = src.index("  const ACT_SKIP =")
-    d = src.index("/* ---------- minimal markdown")
+    # ---- D5 parita JS (direct require of engine.js, zero source slicing) ----
     probes = sorted(owner) + ["e " + t for t in list(owner)[:20]] + qs[:300]
     answers = [x for e in pool for x in e["answers"]]
     payload = {"probes": probes, "answers": answers, "dialog": dialog}
     js = ("const FabEngine=require('./engine.js');"
           "const P=JSON.parse(require('fs').readFileSync(0,'utf8'));"
           "const eng=FabEngine.create({dialog:P.dialog});"
-          "let DIALOG=P.dialog, COMMANDS=[], ctxEntry=null;"
-          "const norm=FabEngine.norm, cardEntry=FabEngine.cardEntry, threadStack=eng.threadStack, setCtx=eng.setCtx;\n"
-          + src[c:d] +
           "process.stdout.write(JSON.stringify({act:P.probes.map(p=>eng.detectAct(p)),"
-          "sent:P.answers.map(firstSentence),"
-          "code:P.answers.map(x=>firstCode({answers:[x]},0))}));")
+          "sent:P.answers.map(FabEngine.firstSentence),"
+          "code:P.answers.map(x=>FabEngine.firstCode({answers:[x]},0))}));")
     try:
         out = subprocess.run(["node", "-e", js], input=json.dumps(payload),
                              capture_output=True, text=True, check=True).stdout

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:006c03d40dd691a9 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:df6b4f7692834f52 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -9,6 +9,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  const VERSION = '1.0.0';
+  const DEFAULT_MATCH_THRESHOLD = 0.75;
   const CMD_MIN = 2.0;          // a card must reach this AND strictly beat the KB
   const GROUND_MIN = 2.0;       // same contract for the ground-truth layer
   const CTX_CONFIDENT = 2;      // pass-1 score at/above which context is never consulted
@@ -380,6 +382,9 @@
     function setData(data) {
       if (!data) return;
       if ('db' in data) {
+        if (data.db && data.db.schema && data.db.schema !== 'fabgpt-pack-v1') {
+          throw new Error('Unsupported pack schema: ' + data.db.schema + ' (expected fabgpt-pack-v1)');
+        }
         DB = data.db;
         if (DB && DB.lexicon) {
           LEX_EN_TO_IT = DB.lexicon.en_to_it || EN_TO_IT;
@@ -504,7 +509,8 @@
         if (s > sg) { sg = s; bg = g; }
       }
 
-      const threshold = (DB.config && typeof DB.config.matchThreshold === 'number') ? DB.config.matchThreshold : 1;
+      const rawThr = DB.config && DB.config.matchThreshold;
+      const threshold = (typeof rawThr === 'number' && Number.isFinite(rawThr)) ? rawThr : DEFAULT_MATCH_THRESHOLD;
       if (COMMANDS.length) {
         if (bc && sc > bestScore &&
             (sc >= CMD_MIN || (sc >= 1 && sc > sg && bestScore < threshold))) {
@@ -607,11 +613,23 @@
     function share(words, toks, exps) {
       if (!toks.length) return 1;
       const set = new Set(words);
+      const capped = toks.length > 32 ? toks.slice(0, 32) : toks;
       let hit = 0, all = 0;
-      for (let i = 0; i < toks.length; i++) {
-        const w = IDF_MAP && IDF_MAP.has(toks[i]) ? IDF_MAP.get(toks[i]) : (IDF_MAX || 1);
+      for (let i = 0; i < capped.length; i++) {
+        const w = IDF_MAP && IDF_MAP.has(capped[i]) ? IDF_MAP.get(capped[i]) : (IDF_MAX || 1);
         all += w;
-        if (exps[i].some(x => set.has(x) || words.some(y => wordBest(y, [x]) >= 0.8))) hit += w;
+        const exp = exps[i];
+        let matched = false;
+        for (let j = 0; j < exp.length; j++) {
+          if (set.has(exp[j])) { matched = true; break; }
+        }
+        if (!matched && capped.length <= 16) {
+          for (let j = 0; j < exp.length; j++) {
+            const x = exp[j];
+            if (words.some(y => wordBest(y, [x]) >= 0.8)) { matched = true; break; }
+          }
+        }
+        if (matched) hit += w;
       }
       return hit / all;
     }
@@ -846,6 +864,25 @@
       return { layer: layer, fastPath: null, entry: entry };
     }
 
+    function resolve(question) {
+      let q = question;
+      let e = match(q);
+      if (!e || !isConfident(e, q)) {
+        const again = respell(q);
+        const e2 = again && match(again);
+        if (e2 && isConfident(e2, again)) { e = e2; q = again; }
+      }
+      if (!e) return { status: 'none', entry: null, question: q, candidates: [] };
+      if (e.kind === 'guard') return { status: 'refused', entry: e, question: q, candidates: [] };
+      if (!isConfident(e, q)) {
+        const c = (e.slug || e.kind === 'command') ? candidates(e, q, 3) : [];
+        return c.length
+          ? { status: 'unsure', entry: e, question: q, candidates: c }
+          : { status: 'none', entry: null, question: q, candidates: [] };
+      }
+      return { status: 'answered', entry: e, question: q, candidates: [] };
+    }
+
     if (DB || COMMANDS.length) buildVocab();
 
     return {
@@ -854,6 +891,7 @@
       tokens: tokens,
       scoreEntry: scoreEntry,
       match: match,
+      resolve: resolve,
       detectAct: detectAct,
       setCtx: setCtx,
       getCtx: getCtx,
@@ -868,7 +906,39 @@
     };
   }
 
+  const ACT_SKIP = ['```', '- ', '|', '#', '*Te l', '1. ', '['];
+  const ACT_CODE = /```[a-z0-9]*\n[\s\S]*?\n```/;
+  const ACT_TITLE = /^\*\*[^*]+\*\*$/;
+
+  function countOf(s, sub) { return s.split(sub).length - 1; }
+
+  function firstSentence(md) {
+    for (const para of md.replace(new RegExp(ACT_CODE.source, 'g'), '\n\n').split('\n\n')) {
+      let p = para.trim();
+      if (!p || ACT_SKIP.some(k => p.startsWith(k)) || ACT_TITLE.test(p)) continue;
+      p = p.split(/\s+/).join(' ');
+      let out = '';
+      for (const s of p.split(/(?<=[.!?])\s+/)) {
+        out = (out + ' ' + s).trim();
+        if (countOf(out, '**') % 2 === 0 && countOf(out, '`') % 2 === 0 && out.length >= 40) break;
+      }
+      if (out.endsWith(':')) continue;
+      return out;
+    }
+    return null;
+  }
+
+  function firstCode(entry, idx) {
+    const ans = entry.answers;
+    for (const a of [ans[idx % ans.length]].concat(ans)) {
+      const m = a.match(ACT_CODE);
+      if (m) return m[0];
+    }
+    return null;
+  }
+
   return {
+    VERSION: VERSION,
     CMD_MIN: CMD_MIN,
     GROUND_MIN: GROUND_MIN,
     CTX_CONFIDENT: CTX_CONFIDENT,
@@ -884,8 +954,10 @@
     wordBest: wordBest,
     cardEntry: cardEntry,
     scoreEntry: scoreEntry,
+    firstSentence: firstSentence,
+    firstCode: firstCode,
     create: create,
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:006c03d40dd691a9 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:df6b4f7692834f52 | https://chat.fabriziosalmi.com/ */

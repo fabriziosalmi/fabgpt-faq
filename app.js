@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:18c2ad2b18ecd74c */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:cc0aa36ce285b9d7 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -19,9 +19,11 @@
   let GROUND = [];                           // ground-truth layer (ground.json)
   let DIALOG = null;                         // dialogue acts (dialog.json)
   let GUARD = null;                          // refusal layer (guard.json) as a pseudo-entry
-  const CMD_MIN = 2.0;                       // a card must reach this AND strictly beat the KB
-  const GROUND_MIN = 2.0;                    // same contract for the ground-truth layer
+  let guardFailed = false;                   // fail-closed flag if guard.json failed to load
+  const CMD_MIN = FabEngine.CMD_MIN;
+  const GROUND_MIN = FabEngine.GROUND_MIN;
   let streaming = false;
+  let askSeq = 0;
   const answerCursor = Object.create(null); // entry id -> next variant index
   let lastEntryId = null;
   let bySlug = null;                         // slug -> entry (built at boot)
@@ -53,6 +55,9 @@
     const v = DATA_VERS[key];
     const url = BASE + (v ? file + '?v=' + v : file);
     const opts = v ? {} : { cache: 'no-cache' };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      opts.signal = AbortSignal.timeout(10000);
+    }
     return fetch(url, opts).then(r => {
       if (!r.ok) throw new Error(file + ' HTTP ' + r.status);
       return r.json();
@@ -66,7 +71,8 @@
     if (!entry || entry.answers) return Promise.resolve();
     const v = entry.vertical || 'other';
     if (!chunkPromises[v]) {
-      chunkPromises[v] = fetchJson('chunks/faq-' + v + '.json', false, 'faq-' + v).then(map => {
+      const chunkFile = 'chunks/faq-' + v + '.json';
+      chunkPromises[v] = fetchJson(chunkFile, false, 'faq-' + v).then(map => {
         if (map && DB && DB.entries) {
           for (const e of DB.entries) {
             if ((e.vertical || 'other') === v && map[e.id]) e.answers = map[e.id];
@@ -81,6 +87,10 @@
             }
           });
         }
+      }).catch(err => {
+        delete chunkPromises[v];
+        console.error('[fabgpt] failed to load answers for vertical ' + v + ':', err);
+        throw err;
       });
     }
     return chunkPromises[v];
@@ -122,37 +132,9 @@
   function detectAct(text) { return engine.detectAct(text); }
   function setCtx(entry) { ctxEntry = entry; engine.setCtx(entry); }
 
-  const ACT_SKIP = ['```', '- ', '|', '#', '*Te l', '1. ', '['];
-  const ACT_CODE = /```[a-z0-9]*\n[\s\S]*?\n```/;
-  const ACT_TITLE = /^\*\*[^*]+\*\*$/;
   const ACT_EXT = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
-
-  function countOf(s, sub) { return s.split(sub).length - 1; }
-
-  function firstSentence(md) {
-    for (const para of md.replace(new RegExp(ACT_CODE.source, 'g'), '\n\n').split('\n\n')) {
-      let p = para.trim();
-      if (!p || ACT_SKIP.some(k => p.startsWith(k)) || ACT_TITLE.test(p)) continue;
-      p = p.split(/\s+/).join(' ');
-      let out = '';
-      for (const s of p.split(/(?<=[.!?])\s+/)) {
-        out = (out + ' ' + s).trim();
-        if (countOf(out, '**') % 2 === 0 && countOf(out, '`') % 2 === 0 && out.length >= 40) break;
-      }
-      if (out.endsWith(':')) continue;   // lead-in: look further
-      return out;
-    }
-    return null;   // only a lead-in (list or code follows): nothing to condense
-  }
-
-  function firstCode(entry, idx) {
-    const ans = entry.answers;
-    for (const a of [ans[idx % ans.length]].concat(ans)) {
-      const m = a.match(ACT_CODE);
-      if (m) return m[0];
-    }
-    return null;
-  }
+  const firstSentence = FabEngine.firstSentence;
+  const firstCode = FabEngine.firstCode;
 
   function extLinks(entry) {
     const seen = new Set(), out = [];
@@ -281,8 +263,8 @@
     s = s
       .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
       .replace(/\[([^\]]+)\]\((mailto:[^)\s]+)\)/g, '<a href="$2">$1</a>')
-      // internal links: scheme-less relative paths (convention: "q/<slug>/")
-      .replace(/\[([^\]]+)\]\(([^):\s]+)\)/g, '<a href="$2">$1</a>')
+      // internal links: scheme-less relative paths (convention: "q/<slug>/"), never protocol-relative //host
+      .replace(/\[([^\]]+)\]\(((?!\/\/)[^):\s]+)\)/g, '<a href="$2">$1</a>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
     return s.replace(/@@@CODESPAN_(\d+)@@@/g, (_, i) => '<code>' + codes[+i] + '</code>');
@@ -373,6 +355,8 @@
 
   const jumpBtn = document.getElementById('jump-bottom');
   let userDetached = false;
+  let jumpingToBottom = false;
+  let jumpSettleTimer = null;
   let lastUserPrompt = '';
 
   function nearBottom() {
@@ -385,6 +369,7 @@
   }
 
   chatEl.addEventListener('scroll', () => {
+    if (jumpingToBottom) return;
     userDetached = !nearBottom();
     syncJumpBtn();
   }, { passive: true });
@@ -395,9 +380,18 @@
 
   function scrollToBottom(force) {
     if (force) {
+      jumpingToBottom = true;
       userDetached = false;
       syncJumpBtn();
-      chatEl.scrollTop = chatEl.scrollHeight;
+      if (jumpSettleTimer) clearTimeout(jumpSettleTimer);
+      chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' });
+      // After #ctxcrumb / smooth scroll settle, snap to exact 100% bottom
+      jumpSettleTimer = setTimeout(() => {
+        chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'instant' });
+        jumpingToBottom = false;
+        userDetached = !nearBottom();
+        syncJumpBtn();
+      }, 360);
       return;
     }
     if (!userDetached) chatEl.scrollTop = chatEl.scrollHeight;
@@ -558,7 +552,7 @@
 
   function saveSession() {
     try {
-      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a }));
+      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a, card: t.card || null }));
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(compact));
     } catch (_) {}
   }
@@ -682,7 +676,7 @@
     node.parentNode.appendChild(span);
   }
 
-  function streamAnswer(text, onDone, suggest, diagramId, questionText, layerLabel, disambig) {
+  function streamAnswer(text, onDone, suggest, diagramId, questionText, layerLabel, disambig, cardSpec) {
     // '{n}' in any bot text resolves to the live entry count: no hardcoded
     // numbers that drift stale as the knowledge base grows
     text = String(text).replace(/\{n\}/g, DB && DB.entries ? DB.entries.length : '');
@@ -708,7 +702,42 @@
       contentEl.insertBefore(bar, target);
     }
     // Instant <1ms deterministic render (zero fake word-by-word streaming)
-    target.innerHTML = renderMd(text);
+    const cardSpecs = cardSpec ? (Array.isArray(cardSpec) ? cardSpec : [cardSpec]).filter(Boolean) : [];
+    const stack = document.createElement('div');
+    stack.className = 'live-svg-stack';
+    let mountedCards = 0;
+    for (const spec of cardSpecs) {
+      if (spec.type === 'media_card' && typeof FabTools !== 'undefined' && FabTools.media && typeof FabTools.media.mountCard === 'function') {
+        const fig = document.createElement('figure');
+        fig.className = 'live-svg-card';
+        FabTools.media.mountCard(fig, spec);
+        stack.appendChild(fig);
+        mountedCards++;
+      } else if (typeof FabTools !== 'undefined' && FabTools.cards) {
+        const svgStr = FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(spec) : FabTools.cards.renderSvg(spec);
+        if (svgStr) {
+          const fig = document.createElement('figure');
+          fig.className = 'live-svg-card';
+          fig.innerHTML = svgStr;
+          stack.appendChild(fig);
+          mountedCards++;
+        }
+      }
+    }
+    if (mountedCards) {
+      contentEl.insertBefore(stack, target);
+      if (text && text.trim()) {
+        const det = document.createElement('details');
+        det.className = 'live-card-md';
+        det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(text) + '</div>';
+        target.innerHTML = '';
+        target.appendChild(det);
+      } else {
+        target.innerHTML = '';
+      }
+    } else {
+      target.innerHTML = renderMd(text);
+    }
     const gNode = diagramId && DB && DB.graph && DB.graph[diagramId];
     if (gNode && (gNode.tool || gNode.cmd || gNode.diag || gNode.repo)) {
       const lenses = document.createElement('div');
@@ -762,6 +791,35 @@
         lenses.appendChild(k);
         for (const p of pills.slice(0, 4)) lenses.appendChild(p);
         contentEl.appendChild(lenses);
+      }
+    }
+    // Contextual KB -> Live Lenses (bridges static runbooks to operational live connectors)
+    if (diagramId && typeof FabTools !== 'undefined' && FabTools.connectors) {
+      const idLow = String(diagramId).toLowerCase();
+      let liveAction = null;
+      if (/spf|dmarc|dkim|dnssec|dns/.test(idLow)) liveAction = { lbl: 'Live: DNS Audit', q: 'dns audit cloudflare.com' };
+      else if (/certmate|acme|tls|certificat/.test(idLow)) liveAction = { lbl: 'Live: CT Log (crt.sh)', q: 'crt fabriziosalmi.com' };
+      else if (/hsts|header|csp/.test(idLow)) liveAction = { lbl: 'Live: HSTS Preload', q: 'hsts fabriziosalmi.com' };
+      else if (/cloudflare|522|525/.test(idLow)) liveAction = { lbl: 'Live: Status Cloudflare', q: 'status cloudflare' };
+      else if (/supply-chain|cve|dipendenze|lockfile/.test(idLow)) liveAction = { lbl: 'Live: Check OSV', q: 'osv npm next 14.2.0' };
+      else if (/proxmox|debian|ubuntu|eol/.test(idLow)) liveAction = { lbl: 'Live: EOL Debian', q: 'eol live debian' };
+      if (liveAction) {
+        let hostLenses = contentEl.querySelector('.entity-lenses');
+        if (!hostLenses) {
+          hostLenses = document.createElement('div');
+          hostLenses.className = 'entity-lenses';
+          const lk = document.createElement('span');
+          lk.className = 'lens-kicker';
+          lk.textContent = 'Lenti operative';
+          hostLenses.appendChild(lk);
+          contentEl.appendChild(hostLenses);
+        }
+        const lb = document.createElement('button');
+        lb.type = 'button';
+        lb.className = 'lens-pill lens-diag';
+        lb.textContent = liveAction.lbl + ' →';
+        lb.addEventListener('click', () => ask(liveAction.q));
+        hostLenses.appendChild(lb);
       }
     }
     window.dispatchEvent(new CustomEvent('fabgpt:turn', {
@@ -850,7 +908,7 @@
       contentEl.appendChild(r3);
     }
     if (questionText) {
-      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null });
+      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null, card: cardSpec || null });
       saveSession();
       const snapshot = sessionTurns.slice();
       const bar = copyQaAction(questionText, text, snapshot);
@@ -893,8 +951,10 @@
     const scan = (typeof FabTools !== 'undefined' && FabTools.scanSecrets) ? FabTools.scanSecrets(q) : null;
     const safe = q.length <= 120 && !/\n/.test(q) && typeof FabTools !== 'undefined' && !scan;
     const enc = s => encodeURIComponent(s).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16));
+    const verMeta = (document.querySelector('meta[name="fab-data-v"]')?.getAttribute('content') || '').slice(0, 120);
+    const bodyText = (safe ? q : '') + (verMeta ? (safe ? '\n\n' : '') + 'Data version: ' + verMeta : '');
     const url = 'https://github.com/fabriziosalmi/fabgpt-faq/issues/new?title=' +
-      enc(en ? 'Unanswered question' : 'Domanda senza risposta') + (safe ? '&body=' + enc(q) : '');
+      enc(en ? 'Unanswered question' : 'Domanda senza risposta') + (bodyText ? '&body=' + enc(bodyText) : '');
     return '\n\n[' + (en ? 'Report this question on GitHub (public)' : 'Segnala questa domanda su GitHub (pubblico)') + '](' + url + ')';
   }
 
@@ -1125,6 +1185,34 @@
         '<span class="omnibar-go">↵ Apri</span>';
       omniEl.hidden = false;
       return;
+    }
+    // 2. Synchronous 0ms Live Connector & Entity-First preview (zero network egress)
+    if (typeof FabTools !== 'undefined' && FabTools.connectors) {
+      const C = FabTools.connectors;
+      const isConn = C.getMode() === 'connected';
+      const cHit = C.match(raw);
+      if (cHit) {
+        hideSuggest();
+        const host = (cHit.origins[0] || '').replace(/^https:\/\//, '');
+        omniQuery = raw;
+        omniEl.innerHTML =
+          '<span class="omnibar-left"><span class="omnibar-tag">' + (isConn ? '✦ online' : '✦ airgap') + '</span>' +
+          '<span class="omnibar-val">' + escapeHtml(cHit.label + ' → ' + host + (isConn ? '' : ' (consenso richiesto)')) + '</span></span>' +
+          '<span class="omnibar-go">↵ Esegui</span>';
+        omniEl.hidden = false;
+        return;
+      }
+      const ent = C.detectEntity ? C.detectEntity(raw) : null;
+      if (ent) {
+        hideSuggest();
+        omniQuery = raw;
+        omniEl.innerHTML =
+          '<span class="omnibar-left"><span class="omnibar-tag">✦ entità</span>' +
+          '<span class="omnibar-val">' + escapeHtml(ent.label + ' → ' + ent.actions.map(a => a.label).slice(0, 3).join(' · ')) + '</span></span>' +
+          '<span class="omnibar-go">↵ Azioni</span>';
+        omniEl.hidden = false;
+        return;
+      }
     }
     hideOmnibar();
   }
@@ -1510,29 +1598,224 @@
     return engine.isConfident(e, again) || (!hadCandidates && (e.slug || e.kind === 'command') && engine.candidates(e, again, 3).length) ? again : null;
   }
 
-  async function ask(text) {
+  async function ask(text, seq) {
+    const mySeq = seq || ++askSeq;
     enterChatMode();
     addUserMessage(text);
-    return reply(text, '');
+    return dispatchReply(text, '', mySeq);
   }
 
-  async function reply(text, readNote) {
-    if (await tryGuidedFlow(text)) return;
+  async function handleFastPathReply(text, readNote) {
     const fp = tryFastPath(text);
-    if (fp) {
-      if (fp.kind === 'ai_guard') injAttempts += 1;
-      const pn = fp.kind === 'port' && fp.label.match(/\d+/);
+    if (!fp) return false;
+    if (fp.kind === 'ai_guard') injAttempts += 1;
+    const pn = fp.kind === 'port' && fp.label.match(/\d+/);
+    const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
+    const tp = TOOL_PAGES[fp.kind];
+    const tpHref = tp ? (BASE + (isEnUi ? 'en/' + tp : tp)) : null;
+    updateCrumb(fp.kind === 'port' ? 'port' : 'tool', fp.label,
+      fp.kind === 'port' ? (pn ? BASE + 'porta/' + pn[0] + '/' : null) : tpHref);
+    const fpLabel = fp.kind === 'ai_guard'
+      ? 'Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01') + ' · <1ms'
+      : 'Calcolo deterministico · <1ms';
+    streamAnswer(readNote + fp.answer, null, fp.suggest, null, text, fpLabel, null, fp.card || null);
+    return true;
+  }
+
+  async function handleGuardReply(text) {
+    if (!guardFailed) return false;
+    streamAnswer('**Sicurezza (fail-closed):** la guardia di rifiuto (`guard.json`) non è caricata. Ricarica la pagina per ripristinare le risposte.', null, [], null, text, 'Guard · Fail-closed');
+    return true;
+  }
+
+  async function handleConnectorReply(text, readNote, mySeq) {
+    // 3-mode Live Connectors & Airlock 1-shot sync (browser-pure, fail-closed)
+    if (typeof FabTools === 'undefined' || !FabTools.connectors) return false;
+    if (true) {
+      const C = FabTools.connectors;
+      const trimT = text.trim();
       const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
-      const tp = TOOL_PAGES[fp.kind];
-      const tpHref = tp ? (BASE + (isEnUi ? 'en/' + tp : tp)) : null;
-      updateCrumb(fp.kind === 'port' ? 'port' : 'tool', fp.label,
-        fp.kind === 'port' ? (pn ? BASE + 'porta/' + pn[0] + '/' : null) : tpHref);
-      const fpLabel = fp.kind === 'ai_guard'
-        ? 'Prompt Injection Guard · ' + (fp.owasp || 'OWASP LLM01') + ' · <1ms'
-        : 'Calcolo deterministico · <1ms';
-      streamAnswer(readNote + fp.answer, null, fp.suggest, null, text, fpLabel);
-      return;
+      const isEmbedLocked = document.body.classList.contains('is-embed');
+      if (isEmbedLocked && (/^\/(?:online|connected|once)\b/i.test(trimT) || /^\/airlock\s+sync\b/i.test(trimT))) {
+        streamAnswer(isEnUi
+          ? '**Embed locked in AIRGAP:** network mode changes and live egress commands are disabled inside `/embed/`.'
+          : '**Embed bloccato in AIRGAP:** i comandi di rete (`/online`, `/once`, `/airlock sync`) sono disabilitati in `/embed/`.', null, [], null, text, 'Embed · AIRGAP locked');
+        return true;
+      }
+      if (/^\/(?:online|connected)(?:\s+(on|off|status))?\s*$/i.test(trimT)) {
+        const arg = (trimT.match(/^\/(?:online|connected)(?:\s+(on|off|status))?\s*$/i)[1] || 'status').toLowerCase();
+        if (arg === 'on') C.setConnected(true);
+        else if (arg === 'off') C.setConnected(false);
+        if (typeof syncNetModeUi === 'function') syncNetModeUi();
+        if (arg === 'on' && pendingLiveQuery) {
+          const resumeQ = pendingLiveQuery;
+          pendingLiveQuery = '';
+          ask(resumeQ);
+          return true;
+        }
+        const mode = C.getMode().toUpperCase();
+        const cs = C.list();
+        const orgs = C.declaredOrigins().map(o => '`' + o.replace(/^https:\/\//, '') + '`').join(', ');
+        const cstat = C.cacheStats();
+        const md = (isEnUi
+          ? '**Network Mode:** `' + mode + '` (session-scoped; new tabs always boot in `AIRGAP`)\n\n' +
+            '- **Registered connectors (' + cs.length + '):** ' + cs.map(x => '`' + x.id + '`').join(', ') + '\n' +
+            '- **Declared HTTPS origins (CSP allowlist):** ' + orgs + '\n' +
+            '- **Local TTL cache:** `' + cstat.entries + '` active entries\n' +
+            '- **Commands:** `/online on`, `/online off`, `/once <query>`, `/airlock sync`'
+          : '**Modalità rete:** `' + mode + '` (valida solo in questa sessione; ogni nuova scheda parte in `AIRGAP`)\n\n' +
+            '- **Connector registrati (' + cs.length + '):** ' + cs.map(x => '`' + x.id + '`').join(', ') + '\n' +
+            '- **Origini HTTPS dichiarate (allowlist CSP):** ' + orgs + '\n' +
+            '- **Cache TTL locale:** `' + cstat.entries + '` voci attive\n' +
+            '- **Comandi:** `/online on`, `/online off`, `/once <richiesta>`, `/airlock sync`');
+        const modeChips = mode === 'CONNECTED'
+          ? [{ label: 'Torna in AIRGAP (/online off)', q: '/online off', accent: true }, { label: 'Meteo Genova', q: 'meteo Genova' }, { label: 'DoH cloudflare.com', q: 'dig cloudflare.com A' }]
+          : [{ label: 'Attiva Online (sessione)', q: '/online on', accent: true }, { label: 'Sync Airlock 1-shot', q: '/airlock sync' }, { label: 'Stato Airlock', q: '/airlock' }];
+        streamAnswer(md, null, modeChips, null, text, '3-Mode Contract · ' + mode);
+        return true;
+      }
+      if (/^\/airlock\s+sync\s*$/i.test(trimT)) {
+        const res = await C.syncAirlock();
+        if (typeof syncNetModeUi === 'function') syncNetModeUi();
+        if (res.ok) {
+          const st = res.status;
+          const md = '**Airlock 1-Shot Sync completato** (ritorno immediato in `AIRGAP`):\n\n' +
+            '- **Endpoint:** `' + res.endpoint + '`\n' +
+            '- **Cutoff snapshot:** `' + st.cutoffDate + '`\n' +
+            '- **SHA-256 verificato:** `' + st.sha256.slice(0, 16) + '...' + st.sha256.slice(-8) + '`\n' +
+            '- **Modalita attuale:** `' + C.getMode().toUpperCase() + '` (0 byte egress)';
+          streamAnswer(md, null, [{ label: 'Stato Airlock', q: '/airlock' }, { label: 'EOL Debian 12', q: 'eol debian 12' }], null, text, 'Airlock 1-Shot · VERIFICATO');
+        } else {
+          streamAnswer('**Airlock 1-Shot Sync fallito (fail-closed):** ' + res.error + '\n\nLo snapshot locale verificato resta invariato in modalita `AIRGAP`.', null, [{ label: 'Stato Airlock', q: '/airlock' }], null, text, 'Airlock 1-Shot · Fail-closed');
+        }
+        return true;
+      }
+      if (/^\/mock(?:\s+(all|weather|advisories|status|dns|fx|wiki))?\s*$/i.test(trimT) && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        const which = ((trimT.match(/^\/mock(?:\s+(all|weather|advisories|status|dns|fx|wiki))?\s*$/i) || [])[1] || 'all').toLowerCase();
+        try {
+          const daily = await (await fetch('/__mock/airlock-daily.json', { cache: 'no-store' })).json();
+          const dnsMock = await (await fetch('/__mock/dns.json', { cache: 'no-store' })).json();
+          const wikiMock = await (await fetch('/__mock/wiki.json', { cache: 'no-store' })).json();
+          const t = daily.tables || {};
+          const w = t.weather_brief && t.weather_brief.cities && t.weather_brief.cities.genova;
+          const allCards = {
+            weather: w ? {
+              type: 'weather_card', kicker: 'METEO · AIRLOCK MOCK',
+              name: w.name, country: w.country, timezone: w.timezone, updatedAt: (t.weather_brief.updated_at || '').slice(11, 16),
+              wmoCode: w.wmo_code, condition: w.condition, tempC: w.temp_c, feelsLikeC: w.feels_like_c,
+              humidityPct: w.humidity_pct, windKmh: w.wind_kmh, hourly: w.hourly,
+            } : null,
+            advisories: t.sec_advisories ? {
+              type: 'advisory_card', kicker: 'BOLLETTINO SICUREZZA · AIRLOCK MOCK',
+              date: t.sec_advisories.date, source: t.sec_advisories.source, items: t.sec_advisories.items,
+            } : null,
+            status: t.service_status ? {
+              type: 'status_card', kicker: 'STATO SERVIZI · AIRLOCK MOCK',
+              checkedAt: (t.service_status.checked_at || '').slice(11, 16), services: t.service_status.services,
+            } : null,
+            dns: {
+              type: 'dns_card', domain: 'chat.fabriziosalmi.com', recordType: 'A',
+              rcode: dnsMock.Status, ad: !!dnsMock.AD, records: dnsMock.Answer || [],
+            },
+            fx: t.fx_ecb ? {
+              type: 'fx_card', kicker: 'CAMBIO BCE · AIRLOCK MOCK',
+              date: t.fx_ecb.date, amount: 100, from: 'EUR', to: 'USD',
+              converted: (100 * t.fx_ecb.rates.USD).toFixed(2), unitRate: t.fx_ecb.rates.USD.toFixed(4),
+              extras: Object.entries(t.fx_ecb.rates).map(([code, rate]) => ({ code, rate: String(rate) })),
+            } : null,
+            wiki: {
+              type: 'reference_card', kicker: 'CONTESTO VERIFICATO · WIKIPEDIA MOCK',
+              host: 'it.wikipedia.org', title: wikiMock.title, description: wikiMock.description,
+              extract: wikiMock.extract, url: wikiMock.content_urls && wikiMock.content_urls.desktop ? wikiMock.content_urls.desktop.page : '',
+            },
+          };
+          const picked = which === 'all'
+            ? [allCards.weather, allCards.advisories, allCards.status, allCards.dns, allCards.fx, allCards.wiki].filter(Boolean)
+            : [allCards[which]].filter(Boolean);
+          const mockChips = [
+            { label: 'Tutte le 6 card (/mock)', q: '/mock', accent: which !== 'all' },
+            { label: 'Meteo', q: '/mock weather' },
+            { label: 'Advisory CVE', q: '/mock advisories' },
+            { label: 'Stato servizi', q: '/mock status' },
+            { label: 'DNS DoH', q: '/mock dns' },
+            { label: 'Cambio BCE', q: '/mock fx' },
+            { label: 'Wikipedia', q: '/mock wiki' },
+          ].filter(c => c.q !== '/mock ' + which);
+          streamAnswer(
+            'Anteprima SVG da endpoint locale `/__mock/airlock-daily.json` (SHA-256 `' + (daily.sha256 || '').slice(0, 12) + '...`). Cambia skin in alto a destra per confrontare Paper, Obsidian ed E-Ink.',
+            null, mockChips.slice(0, 4), null, text, 'Mock SVG Preview · ' + which.toUpperCase(), null, picked
+          );
+        } catch (err) {
+          streamAnswer('Endpoint mock `/__mock/airlock-daily.json` non raggiungibile: avvia il server mock locale su porta 8123.', null, [], null, text, 'Mock Preview · offline');
+        }
+        return true;
+      }
+      const onceMatch = trimT.match(/^\/once\s+(.+)$/i);
+      const isOnce = !!onceMatch;
+      const connQuery = isOnce ? onceMatch[1].trim() : trimT;
+      const cHit = C.match(connQuery, { lang: isEnUi ? 'en' : 'it' });
+      if (cHit) {
+        const reqLangC = (typeof FabTools.detectLang === 'function') ? FabTools.detectLang(connQuery) : 'it';
+        const cLang = isEnUi ? 'en' : reqLangC;
+        const willFetch = isOnce || C.getMode() === 'connected';
+        let pendRow = null;
+        let ctrl = null;
+        if (willFetch) {
+          if (activeLiveCtrl) { try { activeLiveCtrl.abort(); } catch (_) {} }
+          ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          activeLiveCtrl = ctrl;
+          const pHost = (cHit.origins[0] || '').replace(/^https?:\/\//, '');
+          const pr = addBotRow(isEnUi ? 'Live · fetching' : 'Live · interrogazione');
+          pr.body.innerHTML = '<div class="live-pending"><span class="live-pending-dot" aria-hidden="true"></span><span>' + escapeHtml((isEnUi ? 'Querying ' : 'Connessione a ') + (cHit.origins.length > 1 ? (cHit.origins.length + ' fonti') : pHost) + '...') + '</span></div>';
+          pendRow = pr.body.closest('.msg');
+          requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
+        }
+        let out;
+        try {
+          out = await C.execute(cHit, { oneShot: isOnce, lang: cLang, signal: ctrl ? ctrl.signal : undefined });
+        } finally {
+          if (pendRow) pendRow.remove();
+          if (ctrl && activeLiveCtrl === ctrl) activeLiveCtrl = null;
+        }
+        if ((ctrl && ctrl.signal.aborted) || (mySeq && mySeq !== askSeq)) return true;
+        if (out) {
+          if (out.consentRequired) {
+            pendingLiveQuery = connQuery;
+            const consentChips = [
+              { label: isEnUi ? 'Allow once (1-shot)' : 'Consenti questa volta (1-shot)', q: '/once ' + connQuery, accent: true },
+              { label: isEnUi ? 'Enable Online (session)' : 'Attiva Online (sessione)', q: '/online on' },
+              { label: 'Airlock 1-shot sync', q: '/airlock sync' },
+            ];
+            streamAnswer(readNote + out.answer, null, consentChips, null, text, 'AIRGAP · Consenso richiesto');
+            return true;
+          }
+          const meta = out.meta || {};
+          const origList = Array.isArray(meta.origins)
+            ? [...new Set(meta.origins.map(o => String(o || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean))]
+            : [];
+          const srcLabel = origList.length > 1
+            ? (origList.length + ' fonti')
+            : (origList[0] || (meta.origin || '').replace(/^https?:\/\//, ''));
+          const badge = meta.cached
+            ? 'Live · ' + srcLabel + ' · cache'
+            : ('Live · ' + srcLabel + (typeof meta.latencyMs === 'number' ? ' · ' + meta.latencyMs + 'ms' : '') + (meta.oneShot ? ' · 1-shot' : ''));
+          streamAnswer(readNote + out.answer, null, out.suggest || [], null, text, out.kind === 'connector_error' ? out.label : badge, null, out.card || null);
+          return true;
+        }
+      }
+      // Entity-First routing: bare domain, GitHub URL, CVE, or 13-digit EAN -> 1-click live actions
+      const entHit = !isOnce && C.detectEntity ? C.detectEntity(trimT) : null;
+      if (entHit) {
+        const modeTxt = C.getMode() === 'connected' ? 'Online attivo' : 'Modalità Airgap (consenso 1-shot al clic)';
+        const entMd = '**' + entHit.label + '** rilevata (`' + entHit.value + '`):\n\nScegli un\'azione operativa live qui sotto (' + modeTxt + ').';
+        streamAnswer(readNote + entMd, null, entHit.actions, null, text, 'Entity-First · ' + entHit.kind.replace('entity_', '').toUpperCase());
+        return true;
+      }
     }
+    return false;
+  }
+
+  async function handleKbReply(text, readNote, mySeq) {
     // Dialogue acts on the active thread (dialog.json, mirrored in dialog.py/traj.py)
     const EN_ACT_MAP = {
       'summary': 'breve', 'summarize': 'breve', 'in short': 'breve', 'short version': 'breve', 'brief': 'breve',
@@ -1587,6 +1870,7 @@
     if (entry && entry.id === 'st-approfondisci' && ctxEntry && ((ctxEntry.ac || (ctxEntry.answers ? ctxEntry.answers.length : 0)) > 1)) {
       entry = ctxEntry;
       await Promise.all([ensureAnswers(entry), ensureVisuals()]);
+      if (mySeq && mySeq !== askSeq) return true;
       const n = entry.answers.length;
       const idx = ((answerCursor[entry.id] ?? 0) + 1) % n;
       answerCursor[entry.id] = idx;
@@ -1600,7 +1884,7 @@
       const again = secondReading(text, !!(entry && (entry.slug || entry.kind === 'command') && engine.candidates(entry, text, 3).length));
       if (again) {
         const enUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
-        return reply(again, (enUi ? '*I read it as: ' : '*Ho letto: ') + again + '*\n\n');
+        return dispatchReply(again, (enUi ? '*I read it as: ' : '*Ho letto: ') + again + '*\n\n');
       }
       entry = match(text);   // the second reading may have moved the engine's state: take the first one again
     }
@@ -1611,10 +1895,14 @@
       if (cands.length) {
         const en = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
         const items = cands.map(c => '- [' + c.question + '](q/' + c.slug + '/)').join('\n');
+        const candChips = cands.map(c => c.slug);
+        if (typeof FabTools !== 'undefined' && FabTools.connectors && FabTools.connectors.getMode() === 'connected' && text.trim().length <= 80) {
+          candChips.push({ label: en ? 'Search Wikipedia context' : 'Cerca contesto su Wikipedia', q: 'wiki ' + text.trim() });
+        }
         streamAnswer(readNote + (en
           ? "I don't have an answer I can stand behind for this question. Closest entries:\n\n"
           : 'Non ho una risposta sicura per questa domanda. Le voci più vicine:\n\n') + items + reportLink(text, en),
-          null, cands.map(c => c.slug), null, text, en ? 'Not sure · no answer served' : 'Non sicuro · nessuna risposta servita');
+          null, candChips, null, text, en ? 'Not sure · no answer served' : 'Non sicuro · nessuna risposta servita');
         return;
       }
       entry = null;
@@ -1699,12 +1987,132 @@
       ? 'Runbook · EN'
       : (mediatedIt ? 'Runbook · IT (EN mediated)' : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry)));
     streamAnswer(answer, null, chips, entry && entry.id, qLabel, ansLayer, disambig);
+    return true;
+  }
+
+  const REPLY_HANDLERS = [
+    async function handleGuidedReply(text) { return !!(await tryGuidedFlow(text)); },
+    handleFastPathReply,
+    handleGuardReply,
+    handleConnectorReply,
+    handleKbReply,
+  ];
+
+  async function dispatchReply(text, readNote, mySeq) {
+    for (const handler of REPLY_HANDLERS) {
+      if (await handler(text, readNote, mySeq)) return;
+    }
   }
 
   /* ---------- composer ---------- */
 
   const SEND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>';
   const STOP_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
+  const AIRGAP_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
+  const ONLINE_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+
+  const netModeWrap = document.getElementById('net-mode-wrap');
+  const netModeBtn = document.getElementById('net-mode-btn');
+  const netModeIc = document.getElementById('net-mode-ic');
+  const netModeMenu = document.getElementById('net-mode-menu');
+  let activeLiveCtrl = null;
+  let pendingLiveQuery = '';
+  let airgapPlaceholder = '';
+  const starterGridEl = document.getElementById('starter-grid');
+  const airgapStarterHtml = starterGridEl ? starterGridEl.innerHTML : '';
+  const ONLINE_STARTER_HTML =
+    '<button type="button" class="starter-pill" data-q="dns audit cloudflare.com" title="Audit live DNSSEC, SPF, DMARC, CAA">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>' +
+      '<code>dns audit</code></button>' +
+    '<button type="button" class="starter-pill" data-q="status all" title="Stato live 6 provider infrastruttura core">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>' +
+      '<span>Status infra</span></button>' +
+    '<button type="button" class="starter-pill" data-q="meteo Genova" title="Meteo live, UV e sparkline oraria (Open-Meteo)">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>' +
+      '<span>Meteo Genova</span></button>' +
+    '<button type="button" class="starter-pill" data-q="osv npm next 14.2.0" title="Verifica vulnerabilita CVE su OSV.dev">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' +
+      '<code>osv npm</code></button>';
+
+  function syncNetModeUi() {
+    if (!netModeBtn || typeof FabTools === 'undefined' || !FabTools.connectors) return;
+    const isConn = FabTools.connectors.getMode() === 'connected';
+    const isEn = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en';
+    netModeBtn.classList.toggle('is-connected', isConn);
+    netModeBtn.classList.toggle('is-airgap', !isConn);
+    if (netModeIc) netModeIc.innerHTML = isConn ? ONLINE_IC : AIRGAP_IC;
+    if (starterGridEl && airgapStarterHtml) {
+      const targetHtml = isConn ? ONLINE_STARTER_HTML : airgapStarterHtml;
+      if (starterGridEl.innerHTML !== targetHtml) starterGridEl.innerHTML = targetHtml;
+    }
+    if (inputEl) {
+      if (!airgapPlaceholder && inputEl.placeholder) airgapPlaceholder = inputEl.placeholder;
+      if (isConn) {
+        inputEl.placeholder = isEn
+          ? 'Online mode · try weather, dns audit, status all, osv, bgp...'
+          : 'Modalità Online · prova meteo, dns audit, status all, osv, bgp...';
+      } else if (airgapPlaceholder) {
+        inputEl.placeholder = airgapPlaceholder;
+      }
+    }
+    netModeBtn.setAttribute('aria-label', isEn
+      ? (isConn ? 'Network mode: Online (session)' : 'Network mode: Airgap (0 bytes egress)')
+      : (isConn ? 'Modalità rete: Online (sessione)' : 'Modalità rete: Airgap (0 byte egress)'));
+    netModeBtn.title = isEn
+      ? (isConn ? 'Network mode: Online (CORS enabled)' : 'Network mode: Airgap (0 bytes egress)')
+      : (isConn ? 'Modalità rete: Online (CORS attivo)' : 'Modalità rete: Airgap (0 byte egress)');
+    if (netModeMenu) {
+      const copy = isEn
+        ? { airgap: '0 bytes egress (default)', airlock: 'Sync snapshot, back to Airgap', connected: 'Enable CORS for session' }
+        : { airgap: '0 byte in rete (default)', airlock: 'Sync snapshot e torna Airgap', connected: 'Abilita CORS in sessione' };
+      netModeMenu.querySelectorAll('.nm-opt').forEach(opt => {
+        const m = opt.dataset.mode;
+        const active = (m === 'connected' && isConn) || (m === 'airgap' && !isConn);
+        opt.classList.toggle('is-active', active);
+        opt.setAttribute('aria-checked', active ? 'true' : 'false');
+        const sm = opt.querySelector('small');
+        if (sm && copy[m]) sm.textContent = copy[m];
+      });
+    }
+  }
+
+  if (netModeBtn && netModeMenu) {
+    const closeNetMenu = () => {
+      netModeMenu.hidden = true;
+      netModeBtn.setAttribute('aria-expanded', 'false');
+    };
+    netModeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = netModeMenu.hidden;
+      if (willOpen) syncNetModeUi();
+      netModeMenu.hidden = !willOpen;
+      netModeBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+    netModeMenu.querySelectorAll('.nm-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const m = opt.dataset.mode;
+        closeNetMenu();
+        if (typeof FabTools === 'undefined' || !FabTools.connectors) return;
+        if (m === 'airgap') {
+          FabTools.connectors.setConnected(false);
+          syncNetModeUi();
+        } else if (m === 'connected') {
+          FabTools.connectors.setConnected(true);
+          syncNetModeUi();
+        } else if (m === 'airlock') {
+          ask('/airlock sync');
+        }
+      });
+    });
+    document.addEventListener('click', (e) => {
+      if (!netModeMenu.hidden && netModeWrap && !netModeWrap.contains(e.target)) closeNetMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !netModeMenu.hidden) closeNetMenu();
+    });
+    window.addEventListener('fabgpt:lang', () => syncNetModeUi());
+    syncNetModeUi();
+  }
 
   function updateSendState() {
     const empty = inputEl.value.trim() === '';
@@ -1749,7 +2157,8 @@
     autoGrow();
     updateSendState();
     hideSuggest();
-    ask(text);
+    const reqSeq = ++askSeq;
+    ask(text, reqSeq);
   });
 
   // Click any inline `code`, `.copy-code-btn`, `.code-expand-btn`, or In-Chat First links.
@@ -2033,20 +2442,24 @@
     try {
       Object.assign(DATA_VERS, dataVersions());
       const [faqIdx, ports, commands, dialog, guard] = await Promise.all([
-        fetchJson('faq-index.json', false).then(d => d || fetchJson('faq.json', true)),
+        fetchJson('faq-index.json', true),
         fetchJson('ports.json', false),
         fetchJson('commands.json', false),
         fetchJson('dialog.json', false),
-        fetchJson('guard.json', false),
+        fetchJson('guard.json', true),
       ]);
       DB = faqIdx;
       PORTS = (ports && ports.ports) || {};
       COMMANDS = (commands && commands.cards) || [];
       DIALOG = dialog || null;
-      GUARD = (guard && guard.phrases)
+      GUARD = (guard && Array.isArray(guard.phrases) && guard.phrases.length)
         ? { id: 'guard/rifiuto', question: 'rifiuto', keywords: guard.phrases,
             answers: [guard.refusal], suggest: [], kind: 'guard' }
         : null;
+      guardFailed = !GUARD;
+      if (guardFailed) {
+        addBotMsg('**Sicurezza (fail-closed):** impossibile caricare `guard.json`. Le risposte della chat restano bloccate finché la guardia di rifiuto non è disponibile.', [], 'Guard · Fail-closed');
+      }
       engine.setData({
         db: DB,
         commands: COMMANDS,
@@ -2058,12 +2471,17 @@
       // Self-heal a stale cached index.html that predates the tools.js tag.
       if (typeof FabTools === 'undefined') {
         const s = document.createElement('script');
-        s.src = BASE + 'tools.js?v=' + Date.now();
+        s.src = BASE + 'tools.js' + (DATA_VERS['faq-index'] ? '?v=' + DATA_VERS['faq-index'] : '');
         document.head.appendChild(s);
       }
-    } catch (err) {
-      const { body: target } = addBotRow();
-      target.innerHTML = '<p>Non riesco a caricare <code>faq.json</code>. Se hai aperto il file in locale, servilo con un web server: <code>python3 -m http.server</code></p>';
+    } catch (bootErr) {
+      console.error('[fabgpt] boot failed:', bootErr);
+      const bootRow = addBotRow('Errore avvio');
+      const detail = bootErr && bootErr.message ? escapeHtml(bootErr.message) : 'errore di rete o inizializzazione';
+      const hint = location.protocol === 'file:'
+        ? ' In locale avvia un server HTTP (<code>python3 -m http.server</code>).'
+        : ' Ricarica la pagina o verifica la connessione.';
+      bootRow.body.innerHTML = '<p>Impossibile inizializzare i dati della chat (<code>' + detail + '</code>).' + hint + '</p>';
       return;
     }
     document.title = DB.config.botName;
@@ -2168,26 +2586,40 @@
       }
       const phParam = params.get('placeholder');
       if (phParam) inputEl.placeholder = phParam.slice(0, 120);
+      let allowedParentOrigin = location.origin;
+      if (document.referrer) {
+        try {
+          const refOrigin = new URL(document.referrer).origin;
+          if (refOrigin && refOrigin !== 'null') allowedParentOrigin = refOrigin;
+        } catch (_) {}
+      }
       window.addEventListener('message', (ev) => {
-        const msg = ev && ev.data;
+        const expectedSource = (window.parent && window.parent !== window) ? window.parent : window;
+        if (!ev || ev.source !== expectedSource) return;
+        if (!ev.origin || ev.origin === 'null' || ev.origin !== allowedParentOrigin) return;
+        const msg = ev.data;
         if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'fabgpt:ask' && typeof msg.q === 'string' && msg.q.trim()) {
+        if (msg.type === 'fabgpt:ask' && typeof msg.q === 'string') {
+          const cleanQ = msg.q.trim().slice(0, 500);
+          if (!cleanQ || cleanQ.startsWith('/')) return;
           if (streaming && finishStream) finishStream();
-          ask(msg.q.trim().slice(0, 500));
+          ask(cleanQ);
         } else if (msg.type === 'fabgpt:skin' && ['paper', 'obsidian', 'eink'].includes(msg.skin)) {
           document.documentElement.dataset.skin = msg.skin;
         }
       });
     }
     const q = params.get('q');
-    const deepEntry = q && DB.entries.find(e => e.id === q || e.slug === q);
+    const qTrim = q ? q.trim() : '';
+    const isEmbedPage = document.body.classList.contains('is-embed');
+    const deepEntry = qTrim && DB.entries.find(e => e.id === qTrim || e.slug === qTrim);
     if (deepEntry) {
       if (heroCard) heroCard.classList.add('dismissed');
       ask(deepEntry.question);
-    } else if (q && (tryFastPath(q) || /^\/tools?$/i.test(q.trim()) || document.body.classList.contains('is-embed'))) {
+    } else if (qTrim && (tryFastPath(qTrim) || (!isEmbedPage && /^\/tools?$/i.test(qTrim)) || (isEmbedPage && !qTrim.startsWith('/')))) {
       if (heroCard) heroCard.classList.add('dismissed');
-      ask(q);
-    } else if (!q && !document.body.classList.contains('is-embed')) {
+      ask(qTrim);
+    } else if (!qTrim && !isEmbedPage) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '[]');
         if (Array.isArray(saved) && saved.length) {
@@ -2196,8 +2628,39 @@
             if (!turn || !turn.q || !turn.a) continue;
             addUserMessage(turn.q);
             const { wrap, body } = addBotRow('Sessione ripristinata');
-            body.innerHTML = renderMd(turn.a);
-            sessionTurns.push({ q: turn.q, a: turn.a, diagramId: null, svg: null });
+            const rSpecs = turn.card ? (Array.isArray(turn.card) ? turn.card : [turn.card]).filter(Boolean) : [];
+            const stack = document.createElement('div');
+            stack.className = 'live-svg-stack';
+            let rMounted = 0;
+            for (const spec of rSpecs) {
+              if (spec.type === 'media_card' && typeof FabTools !== 'undefined' && FabTools.media && typeof FabTools.media.mountCard === 'function') {
+                const fig = document.createElement('figure');
+                fig.className = 'live-svg-card';
+                FabTools.media.mountCard(fig, spec);
+                stack.appendChild(fig);
+                rMounted++;
+              } else if (typeof FabTools !== 'undefined' && FabTools.cards) {
+                const s = FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(spec) : FabTools.cards.renderSvg(spec);
+                if (s) {
+                  const fig = document.createElement('figure');
+                  fig.className = 'live-svg-card';
+                  fig.innerHTML = s;
+                  stack.appendChild(fig);
+                  rMounted++;
+                }
+              }
+            }
+            if (rMounted) {
+              wrap.insertBefore(stack, body);
+              const det = document.createElement('details');
+              det.className = 'live-card-md';
+              det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(turn.a) + '</div>';
+              body.innerHTML = '';
+              body.appendChild(det);
+            } else {
+              body.innerHTML = renderMd(turn.a);
+            }
+            sessionTurns.push({ q: turn.q, a: turn.a, diagramId: null, svg: null, card: turn.card || null });
             wrap.appendChild(copyQaAction(turn.q, turn.a, sessionTurns.slice()));
           }
           requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
@@ -2238,4 +2701,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:18c2ad2b18ecd74c | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:cc0aa36ce285b9d7 | https://chat.fabriziosalmi.com/ */

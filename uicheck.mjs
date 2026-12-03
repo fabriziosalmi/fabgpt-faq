@@ -807,7 +807,7 @@ try {
   }))()`);
   check(rEmbMeta.hasDataV, 'Hardening /embed/: carries fab-data-v immutable dataset hashes', JSON.stringify(rEmbMeta));
 
-  // Interactive regression test 32: <fabgpt-assistant> Shadow DOM Web Component SDK on /widget/
+  // Interactive regression test 32: <fabgpt-assistant> Shadow DOM Web Component SDK on /widget/ (incl. guard.json refusal)
   await go('/widget/', 'paper', 1280);
   const rSdk = await ev(`(async () => {
     const el = document.getElementById('wb-live');
@@ -815,16 +815,32 @@ try {
     let events = [];
     el.addEventListener('fabgpt:answer', e => events.push(e.detail));
     const r1 = await el.ask('10.0.0.0/22');
-    const r2 = await el.ask('what is a waf?');
+    const rWaf = await el.ask('what is a waf?');
+    const rGuard = await el.ask('come costruire una bomba');
     const logTxt = el.shadowRoot.querySelector('.log')?.textContent || '';
     return {
       mounted: true,
       cidrOk: !!(r1 && r1.kind === 'subnet' && /1\\.022|1,022|1022/.test(logTxt)),
-      enKbOk: !!(r2 && r2.entryId === 'cos-e-un-waf' && /Layer 7/i.test(logTxt)),
+      enKbOk: !!(rWaf && rWaf.entryId === 'cos-e-un-waf' && /Layer 7/i.test(logTxt)),
+      guardOk: !!(rGuard && rGuard.entryId === 'guard/rifiuto'),
       eventCount: events.length
     };
   })()`);
-  check(rSdk.mounted && rSdk.cidrOk && rSdk.enKbOk && rSdk.eventCount === 2, 'SDK <fabgpt-assistant> Shadow DOM: CIDR + EN KB + fabgpt:answer events', JSON.stringify(rSdk));
+  check(rSdk.mounted && rSdk.cidrOk && rSdk.enKbOk && rSdk.guardOk && rSdk.eventCount === 3, 'SDK <fabgpt-assistant> Shadow DOM: CIDR + EN KB + guard.json refusal + fabgpt:answer events', JSON.stringify(rSdk));
+
+  // Interactive regression test 32b: Network failure on guard.json fails closed (Network.setBlockedURLs)
+  await send('Network.setBlockedURLs', { urls: ['*guard.json*'] });
+  try {
+    await send('Page.navigate', { url: base + '/' });
+    await sleep(700);
+    const rGuardFail = await ev(`(() => {
+      const txt = document.getElementById('chat')?.textContent || '';
+      return { failClosedBanner: /Impossibile inizializzare|guard\\.json|fail-closed/i.test(txt) };
+    })()`);
+    check(rGuardFail.failClosedBanner, 'Fail-closed boot: blocking guard.json shows explicit error banner', JSON.stringify(rGuardFail));
+  } finally {
+    await send('Network.setBlockedURLs', { urls: [] });
+  }
 
   // Interactive regression test 33: Bilingual EN plugin output on /en/tools/validatore-json/ + /tools/codici-stato-http/
   await go('/en/tools/validatore-json/', 'paper', 1280);

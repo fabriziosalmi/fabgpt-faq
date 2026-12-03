@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/tester-regex/index.html | fp:7feaf5b3eb40d093 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/tester-regex/index.html | fp:337e49851a4f9ac5 -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-/0SS21k93/wyhi9d/+G839YZAPV0OL3H+0dDXdy38rY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-e4df31rKDqRXoE8NBm3ia3+r9Eftb8wG1wM//A0LUco='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../../style.css?v=0f3d8a90">
+<link rel="stylesheet" href="../../../style.css?v=e95970c0">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -126,7 +126,7 @@
   .dns-ok { color: var(--accent); font-weight: 600; }
   .dns-diff { font-weight: 600; }
 </style>
-<script src="../../../tools.js?v=00090d6b"></script>
+<script src="../../../tools.js?v=bb2e158a"></script>
 <script>
 (function () {
   var pEl = document.getElementById('rx-pat');
@@ -162,10 +162,11 @@
       }).join('');
       html += '<table class="tool-kv"><tr><th>#</th><th>Index</th><th>Match</th><th>Groups</th></tr>' + rows + '</table>';
     }
-    if (rep !== '') {
+    if (rep !== '' && !res.redos && !FabTools.hasRedosRisk(pat)) {
       try {
         var cf = String(fl || '').replace(/[^gimsuyvd]/g, '');
-        var replaced = txt.replace(new RegExp(pat, cf), rep);
+        var safeRe = new RegExp(pat, cf);
+        var replaced = txt.replace(safeRe, rep);
         html += '<div class="tool-sec-title">Replacement preview</div><pre><code>' + esc(replaced) + '</code></pre>';
       } catch (e) {}
     }
@@ -198,7 +199,7 @@
 <script src="../../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte già scritte, nessun testo generato mentre leggi</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../../">Chat</a><a href="../../../percorsi/">Percorsi</a><a href="../../../comandi/">Comandi</a><a href="../../../tools/">Tools</a><a href="../../../diagnostica/">Diagnostica</a><a href="../../../porta/">Porte</a><a href="../../../q/">Domande</a><a href="../../../widget/">Widget</a><a href="../../../trasparenza/">Privacy e trasparenza</a><a href="../../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../../palette.js?v=b58c31ad" defer></script>
+<script src="../../../palette.js?v=6be154df" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/tester-regex/index.html | fp:7feaf5b3eb40d093 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/tester-regex/index.html | fp:337e49851a4f9ac5 | https://chat.fabriziosalmi.com/ -->

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:a6f1c64fd0fb6e8b */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:238eac2b59ca9e88 */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -1344,8 +1344,16 @@
     if (typeof bundle.generated_at !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(bundle.generated_at)) {
       return { ok: false, error: 'Campo generated_at non valido (atteso ISO-8601 UTC).' };
     }
-    if (!bundle.tables || typeof bundle.tables !== 'object' || Array.isArray(bundle.tables)) {
+    var tables = bundle.tables;
+    if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
       return { ok: false, error: 'Campo tables mancante o malformato.' };
+    }
+    var reqTables = ['cab_milestones', 'lts_versions'];
+    for (var ti = 0; ti < reqTables.length; ti++) {
+      var tVal = tables[reqTables[ti]];
+      if (!tVal || typeof tVal !== 'object' || Array.isArray(tVal)) {
+        return { ok: false, error: 'Tabella obbligatoria mancante o malformata: ' + reqTables[ti] + '.' };
+      }
     }
     if (typeof bundle.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(bundle.sha256)) {
       return { ok: false, error: 'Digest sha256 mancante o non valido (attesi 64 char hex).' };
@@ -1362,9 +1370,15 @@
     return { ok: true, sha256: computed, generated_at: bundle.generated_at, tables: Object.keys(bundle.tables) };
   }
 
+  var lastHydrateError = null;
+
   function loadBundle(bundle, sourceLabel) {
     var v = verifyBundle(bundle);
     if (!v.ok) return v; // Fail-closed: activeState stays untouched
+    if (activeState && activeState.generated_at && bundle.generated_at < activeState.generated_at) {
+      return { ok: false, error: 'Snapshot precedente allo stato attivo (' + bundle.generated_at + ' < ' + activeState.generated_at + '): rollback rifiutato.' };
+    }
+    lastHydrateError = null;
     activeState = {
       mode: 'airgap', // Always returns immediately to sealed airgap after verification
       source: sourceLabel || 'airlock-snapshot',
@@ -1382,6 +1396,7 @@
   }
 
   function clearBundle() {
+    lastHydrateError = null;
     try {
       if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
@@ -1405,7 +1420,8 @@
       generated_at: activeState.generated_at,
       sha256: activeState.sha256,
       tables: Object.keys(activeState.tables),
-      endpoint: ALLOWLIST_ENDPOINT
+      endpoint: ALLOWLIST_ENDPOINT,
+      lastError: lastHydrateError
     };
   }
 
@@ -1413,13 +1429,23 @@
     return (activeState.tables && activeState.tables[name]) ? activeState.tables[name] : null;
   }
 
-  // Hydrate previously verified airlock snapshot from localStorage (fail-closed)
+  // Hydrate previously verified airlock snapshot from localStorage (fail-closed, evict damaged entries)
   try {
     if (typeof localStorage !== 'undefined') {
       var saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) loadBundle(JSON.parse(saved), 'airlock-cached');
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        var loaded = loadBundle(parsed, 'airlock-cached');
+        if (!loaded || !loaded.ok) {
+          lastHydrateError = (loaded && loaded.error) || 'Snapshot cached rifiutato';
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
     }
-  } catch (_) {}
+  } catch (err) {
+    lastHydrateError = 'Snapshot cached danneggiato: ' + String(err && err.message ? err.message : err);
+    try { if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  }
 
   FT.airlock = {
     schema: SCHEMA_ID,
@@ -1527,6 +1553,3191 @@
         label: 'LTS/EOL ' + prod + ' (' + entries.length + ' versioni)'
       };
     }
+  });
+})(typeof self !== 'undefined' ? self : this);
+
+/* FabGPT-FAQ: Browser-Pure Live Connector Runtime & Airlock 1-Shot Sync (tools_src/06-connectors.js).
+ * Strict 3-mode contract built on top of 05-airlock.js:
+ *   1. AIRGAP    (default): 0 bytes egress. Connectors still match synchronously to show transparent consent.
+ *   2. AIRLOCK   (1-shot):  single GET to verified snapshot -> SHA-256 check -> localStorage -> back to AIRGAP.
+ *   3. CONNECTED (opt-in):  explicit user consent (1-shot or session) -> browser-pure CORS-native fetch only,
+ *                           fail-closed origin allowlist, pre-egress secret scanner, TTL cache, AbortController.
+ * Zero external dependencies. Every render()/fallback() is pure so CI tests run 100% offline.
+ */
+(function (root) {
+  'use strict';
+  var FT = (typeof module === 'object' && module.exports) ? module.exports : root.FabTools;
+  if (!FT) return;
+
+  var SESSION_KEY = 'fabgpt_connected_session_v1';
+  var DEFAULT_TIMEOUT_MS = 6000;
+  var DEFAULT_TTL_MS = 300000;
+  var MAX_CACHE_ENTRIES = 64;
+
+  var CONNECTORS = [];
+  var CACHE = Object.create(null);
+  var sessionConnected = false;
+
+  // Restore session-scoped opt-in only (fresh tab/browser always boots in AIRGAP)
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionConnected = sessionStorage.getItem(SESSION_KEY) === '1';
+    }
+  } catch (_) {}
+
+  function setConnected(enabled) {
+    sessionConnected = !!enabled;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        if (sessionConnected) sessionStorage.setItem(SESSION_KEY, '1');
+        else sessionStorage.removeItem(SESSION_KEY);
+      }
+    } catch (_) {}
+    return getMode();
+  }
+
+  function getMode() {
+    return sessionConnected ? 'connected' : 'airgap';
+  }
+
+  function clearCache() {
+    CACHE = Object.create(null);
+  }
+
+  function cacheStats() {
+    var keys = Object.keys(CACHE);
+    var now = Date.now();
+    var valid = 0;
+    for (var i = 0; i < keys.length; i++) {
+      if (CACHE[keys[i]].expiresAt > now) valid++;
+    }
+    return { entries: valid, total: keys.length };
+  }
+
+  function normalizeOrigin(u) {
+    try {
+      var parsed = new URL(String(u));
+      if (parsed.protocol !== 'https:') return null;
+      return parsed.origin;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function register(def) {
+    if (!def || !def.id || typeof def.match !== 'function' || typeof def.run !== 'function' || typeof def.render !== 'function') {
+      return false;
+    }
+    var rawOrigins = Array.isArray(def.origins) ? def.origins : [];
+    var cleanOrigins = [];
+    for (var i = 0; i < rawOrigins.length; i++) {
+      var o = normalizeOrigin(rawOrigins[i]);
+      if (o && cleanOrigins.indexOf(o) === -1) cleanOrigins.push(o);
+    }
+    if (!cleanOrigins.length) return false; // Fail-closed: every live connector MUST declare exact HTTPS origins
+
+    CONNECTORS = CONNECTORS.filter(function (c) { return c.id !== def.id; });
+    CONNECTORS.push({
+      id: def.id,
+      category: def.category || 'context',
+      origins: cleanOrigins,
+      dataSent: def.dataSent || 'query',
+      ttlMs: typeof def.ttlMs === 'number' && def.ttlMs >= 0 ? def.ttlMs : DEFAULT_TTL_MS,
+      priority: typeof def.priority === 'number' ? def.priority : 50,
+      match: def.match,
+      run: def.run,
+      render: def.render,
+      fallback: typeof def.fallback === 'function' ? def.fallback : defaultFallback,
+    });
+    CONNECTORS.sort(function (a, b) { return b.priority - a.priority; });
+    return true;
+  }
+
+  function list() {
+    return CONNECTORS.map(function (c) {
+      return {
+        id: c.id,
+        category: c.category,
+        origins: c.origins.slice(),
+        dataSent: c.dataSent,
+        ttlMs: c.ttlMs,
+        priority: c.priority,
+      };
+    });
+  }
+
+  function declaredOrigins() {
+    var set = Object.create(null);
+    for (var i = 0; i < CONNECTORS.length; i++) {
+      for (var j = 0; j < CONNECTORS[i].origins.length; j++) {
+        set[CONNECTORS[i].origins[j]] = 1;
+      }
+    }
+    return Object.keys(set).sort();
+  }
+
+  function defaultFallback(reason, params, lang, connector) {
+    var en = lang === 'en';
+    var orgList = connector.origins.map(function (o) { return '`' + o.replace(/^https:\/\//, '') + '`'; }).join(', ');
+    if (reason === 'airgap') {
+      var md = en
+        ? '**Airgap active (0 bytes egress):** this request needs a live browser call.\n\n' +
+          '- **Connector:** `' + connector.id + '`\n' +
+          '- **Declared origin(s):** ' + orgList + '\n' +
+          '- **Data sent:** ' + connector.dataSent + '\n\n' +
+          'Approve a single call (`1-shot`) or enable session Online mode (`/online on`) below.'
+        : '**Modalità AIRGAP attiva (0 byte egress):** questa richiesta usa un connector online.\n\n' +
+          '- **Connector:** `' + connector.id + '`\n' +
+          '- **Origini dichiarate:** ' + orgList + '\n' +
+          '- **Dati inviati:** ' + connector.dataSent + '\n\n' +
+          'Puoi autorizzare una singola chiamata (`1-shot`) oppure attivare la modalità Online per questa sessione (`/online on`).';
+      return {
+        kind: 'connector_consent',
+        consentRequired: true,
+        connectorId: connector.id,
+        origins: connector.origins.slice(),
+        label: en ? 'Consent required: ' + connector.id : 'Consenso richiesto: ' + connector.id,
+        answer: md,
+        suggest: [],
+      };
+    }
+    if (reason === 'secret_blocked') {
+      return {
+        kind: 'connector_error',
+        label: 'Egress bloccato (anti-leak)',
+        answer: en
+          ? '**Egress blocked (anti-leak guard):** the query matched a secret/credential pattern. Zero bytes were sent.'
+          : '**Egress bloccato (guardia anti-leak):** la richiesta contiene un pattern simile a una chiave o credenziale. Zero byte inviati in rete.',
+        suggest: [],
+      };
+    }
+    if (reason === 'origin_blocked') {
+      return {
+        kind: 'connector_error',
+        label: 'Origine non dichiarata',
+        answer: en
+          ? '**Fail-closed:** attempted fetch to an undeclared origin. Blocked.'
+          : '**Fail-closed:** tentativo di chiamata verso un\'origine non dichiarata nel manifest del connector. Bloccato.',
+        suggest: [],
+      };
+    }
+    if (reason === 'not_found') {
+      return {
+        kind: 'connector_error',
+        label: connector.id + ' (nessun risultato)',
+        answer: en
+          ? 'No live result found from ' + orgList + ' for this query.'
+          : 'Nessun risultato trovato su ' + orgList + ' per questa richiesta.',
+        suggest: [],
+      };
+    }
+    if (reason === 'timeout') {
+      return {
+        kind: 'connector_error',
+        label: connector.id + ' (timeout)',
+        answer: en
+          ? 'Live request to ' + orgList + ' timed out. Try again or stay in offline mode.'
+          : 'Richiesta verso ' + orgList + ' scaduta per timeout. Riprova tra poco o continua offline.',
+        suggest: [],
+      };
+    }
+    return {
+      kind: 'connector_error',
+      label: connector.id + ' (offline / errore rete)',
+      answer: en
+        ? 'Could not reach ' + orgList + ' (offline, CORS or upstream error). Core offline tools and runbooks remain fully available.'
+        : 'Impossibile raggiungere ' + orgList + ' (rete assente o errore upstream). I tool offline e i runbook restano completamente disponibili.',
+      suggest: [],
+    };
+  }
+
+  function match(text, opts) {
+    var raw = String(text || '').trim();
+    if (!raw) return null;
+    for (var i = 0; i < CONNECTORS.length; i++) {
+      var c = CONNECTORS[i];
+      var m = c.match(raw, opts || {});
+      if (m) {
+        return {
+          connector: c,
+          id: c.id,
+          params: m.params || {},
+          label: m.label || c.id,
+          origins: c.origins.slice(),
+          dataSent: c.dataSent,
+        };
+      }
+    }
+    return null;
+  }
+
+  function makeRuntime(connector, opts) {
+    var fetchFn = (opts && typeof opts.fetch === 'function')
+      ? opts.fetch
+      : (typeof fetch === 'function' ? fetch : null);
+    var externalSignal = opts && opts.signal ? opts.signal : null;
+    var defaultTimeout = (opts && typeof opts.timeoutMs === 'number') ? opts.timeoutMs : DEFAULT_TIMEOUT_MS;
+
+    async function getJson(url, reqOpts) {
+      var rOpts = reqOpts || {};
+      var parsed;
+      try {
+        parsed = new URL(String(url));
+      } catch (_) {
+        var eBad = new Error('INVALID_URL');
+        eBad.code = 'origin_blocked';
+        throw eBad;
+      }
+      if (parsed.protocol !== 'https:' || connector.origins.indexOf(parsed.origin) === -1) {
+        var eOrg = new Error('ORIGIN_NOT_ALLOWED: ' + parsed.origin);
+        eOrg.code = 'origin_blocked';
+        throw eOrg;
+      }
+      // Anti-leak guard: never exfiltrate accidental secrets/tokens
+      if (typeof FT.scanSecrets === 'function' && FT.scanSecrets(String(url))) {
+        var eSec = new Error('SECRET_LEAK_BLOCKED');
+        eSec.code = 'secret_blocked';
+        throw eSec;
+      }
+
+      var ttl = typeof rOpts.cacheTtlMs === 'number' ? rOpts.cacheTtlMs : connector.ttlMs;
+      var cacheKey = connector.id + '::' + parsed.href;
+      var now = Date.now();
+      if (ttl > 0 && !rOpts.bypassCache && CACHE[cacheKey] && CACHE[cacheKey].expiresAt > now) {
+        return {
+          data: CACHE[cacheKey].data,
+          url: parsed.href,
+          origin: parsed.origin,
+          cached: true,
+          latencyMs: 0,
+          fetchedAt: CACHE[cacheKey].fetchedAt,
+        };
+      }
+
+      if (!fetchFn) {
+        var eNoFetch = new Error('FETCH_UNAVAILABLE');
+        eNoFetch.code = 'network';
+        throw eNoFetch;
+      }
+
+      var timeoutMs = typeof rOpts.timeoutMs === 'number' ? rOpts.timeoutMs : defaultTimeout;
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = null;
+      var timedOut = false;
+      if (ctrl && timeoutMs > 0) {
+        timer = setTimeout(function () {
+          timedOut = true;
+          try { ctrl.abort(); } catch (_) {}
+        }, timeoutMs);
+      }
+      if (ctrl && externalSignal) {
+        if (externalSignal.aborted) {
+          try { ctrl.abort(); } catch (_) {}
+        } else if (typeof externalSignal.addEventListener === 'function') {
+          externalSignal.addEventListener('abort', function () {
+            try { ctrl.abort(); } catch (_) {}
+          }, { once: true });
+        }
+      }
+
+      var t0 = Date.now();
+      var res;
+      try {
+        var headers = Object.assign({ 'Accept': 'application/json' }, rOpts.headers || {});
+        res = await fetchFn(parsed.href, {
+          method: 'GET',
+          headers: headers,
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+      } catch (err) {
+        if (timer) clearTimeout(timer);
+        var eNet = new Error(timedOut ? 'TIMEOUT' : (err && err.message ? err.message : 'NETWORK_ERROR'));
+        eNet.code = timedOut ? 'timeout' : 'network';
+        throw eNet;
+      }
+      if (timer) clearTimeout(timer);
+
+      if (!res || !res.ok) {
+        var status = res ? res.status : 0;
+        var eHttp = new Error('HTTP_' + status);
+        eHttp.code = status === 404 ? 'not_found' : 'http_error';
+        eHttp.status = status;
+        throw eHttp;
+      }
+
+      var data = await res.json();
+      var latencyMs = Math.max(0, Date.now() - t0);
+      var fetchedAt = new Date().toISOString();
+
+      if (ttl > 0) {
+        var keys = Object.keys(CACHE);
+        if (keys.length >= MAX_CACHE_ENTRIES) delete CACHE[keys[0]];
+        CACHE[cacheKey] = { data: data, expiresAt: Date.now() + ttl, fetchedAt: fetchedAt };
+      }
+
+      return {
+        data: data,
+        url: parsed.href,
+        origin: parsed.origin,
+        cached: false,
+        latencyMs: latencyMs,
+        fetchedAt: fetchedAt,
+      };
+    }
+
+    async function postJson(url, payload, reqOpts) {
+      var rOpts = reqOpts || {};
+      var parsed;
+      try {
+        parsed = new URL(String(url));
+      } catch (_) {
+        var eBad = new Error('INVALID_URL');
+        eBad.code = 'origin_blocked';
+        throw eBad;
+      }
+      if (parsed.protocol !== 'https:' || connector.origins.indexOf(parsed.origin) === -1) {
+        var eOrg = new Error('ORIGIN_NOT_ALLOWED: ' + parsed.origin);
+        eOrg.code = 'origin_blocked';
+        throw eOrg;
+      }
+      var bodyStr = JSON.stringify(payload || {});
+      if (typeof FT.scanSecrets === 'function' && (FT.scanSecrets(String(url)) || FT.scanSecrets(bodyStr))) {
+        var eSec = new Error('SECRET_LEAK_BLOCKED');
+        eSec.code = 'secret_blocked';
+        throw eSec;
+      }
+      var ttl = typeof rOpts.cacheTtlMs === 'number' ? rOpts.cacheTtlMs : connector.ttlMs;
+      var cacheKey = connector.id + '::POST::' + parsed.href + '::' + bodyStr;
+      var now = Date.now();
+      if (ttl > 0 && !rOpts.bypassCache && CACHE[cacheKey] && CACHE[cacheKey].expiresAt > now) {
+        return { data: CACHE[cacheKey].data, url: parsed.href, origin: parsed.origin, cached: true, latencyMs: 0, fetchedAt: CACHE[cacheKey].fetchedAt };
+      }
+      if (!fetchFn) {
+        var eNoFetch = new Error('FETCH_UNAVAILABLE');
+        eNoFetch.code = 'network';
+        throw eNoFetch;
+      }
+      var timeoutMs = typeof rOpts.timeoutMs === 'number' ? rOpts.timeoutMs : defaultTimeout;
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = null;
+      var timedOut = false;
+      if (ctrl && timeoutMs > 0) {
+        timer = setTimeout(function () { timedOut = true; try { ctrl.abort(); } catch (_) {} }, timeoutMs);
+      }
+      var t0 = Date.now();
+      var res;
+      try {
+        res = await fetchFn(parsed.href, {
+          method: 'POST',
+          headers: Object.assign({ 'Accept': 'application/json', 'Content-Type': 'application/json' }, rOpts.headers || {}),
+          body: bodyStr,
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+      } catch (err) {
+        if (timer) clearTimeout(timer);
+        var eNet = new Error(timedOut ? 'TIMEOUT' : (err && err.message ? err.message : 'NETWORK_ERROR'));
+        eNet.code = timedOut ? 'timeout' : 'network';
+        throw eNet;
+      }
+      if (timer) clearTimeout(timer);
+      if (!res || !res.ok) {
+        var status = res ? res.status : 0;
+        var eHttp = new Error('HTTP_' + status);
+        eHttp.code = status === 404 ? 'not_found' : 'http_error';
+        eHttp.status = status;
+        throw eHttp;
+      }
+      var data = await res.json();
+      var latencyMs = Math.max(0, Date.now() - t0);
+      var fetchedAt = new Date().toISOString();
+      if (ttl > 0) {
+        var keys = Object.keys(CACHE);
+        if (keys.length >= MAX_CACHE_ENTRIES) delete CACHE[keys[0]];
+        CACHE[cacheKey] = { data: data, expiresAt: Date.now() + ttl, fetchedAt: fetchedAt };
+      }
+      return { data: data, url: parsed.href, origin: parsed.origin, cached: false, latencyMs: latencyMs, fetchedAt: fetchedAt };
+    }
+
+    return {
+      getJson: getJson,
+      postJson: postJson,
+      signal: externalSignal,
+      now: function () { return Date.now(); },
+    };
+  }
+
+  async function execute(hitOrText, opts) {
+    var o = opts || {};
+    var hit = (typeof hitOrText === 'string') ? match(hitOrText, o) : hitOrText;
+    if (!hit || !hit.connector) return null;
+
+    var c = hit.connector;
+    var lang = o.lang || (typeof FT.detectLang === 'function' && typeof hitOrText === 'string' ? FT.detectLang(hitOrText) : 'it');
+    var allowed = !!(o.allowConnected || o.oneShot || sessionConnected);
+
+    if (!allowed) {
+      return c.fallback('airgap', hit.params, lang, c);
+    }
+
+    // Pre-egress anti-leak check on serialized params
+    if (typeof FT.scanSecrets === 'function') {
+      try {
+        if (FT.scanSecrets(JSON.stringify(hit.params))) {
+          return c.fallback('secret_blocked', hit.params, lang, c);
+        }
+      } catch (_) {}
+    }
+
+    var rt = makeRuntime(c, o);
+    try {
+      var res = await c.run(hit.params, rt, lang);
+      if (!res) return c.fallback('not_found', hit.params, lang, c);
+      var out = c.render(res, hit.params, lang);
+      out.mode = 'connected';
+      out.connectorId = c.id;
+      out.meta = Object.assign({
+        origin: res.origin || c.origins[0],
+        origins: Array.isArray(res.origins) && res.origins.length ? res.origins : [res.origin || c.origins[0]],
+        cached: !!res.cached,
+        latencyMs: typeof res.latencyMs === 'number' ? res.latencyMs : 0,
+        fetchedAt: res.fetchedAt || new Date().toISOString(),
+        oneShot: !!o.oneShot && !sessionConnected,
+      }, out.meta || {});
+      return out;
+    } catch (err) {
+      var code = (err && err.code) ? err.code : 'network';
+      return c.fallback(code, hit.params, lang, c);
+    }
+  }
+
+  /* ---------- Airlock 1-Shot Daily Snapshot Sync ---------- */
+
+  function isAirlockStale(maxAgeMs) {
+    if (!FT.airlock || typeof FT.airlock.getStatus !== 'function') return true;
+    var st = FT.airlock.getStatus();
+    var ts = Date.parse(st.generated_at || '');
+    if (!Number.isFinite(ts)) return true;
+    var limit = typeof maxAgeMs === 'number' ? maxAgeMs : 86400000;
+    return (Date.now() - ts) > limit;
+  }
+
+  async function syncAirlock(opts) {
+    var o = opts || {};
+    if (!FT.airlock || typeof FT.airlock.loadBundle !== 'function') {
+      return { ok: false, error: 'Modulo airlock non disponibile.' };
+    }
+    var endpoint = o.endpoint || FT.airlock.getStatus().endpoint || 'airlock/snapshot-v1.json';
+    var fetchFn = (typeof o.fetch === 'function') ? o.fetch : (typeof fetch === 'function' ? fetch : null);
+    if (!fetchFn) {
+      return { ok: false, error: 'fetch() non disponibile in questo ambiente.' };
+    }
+    try {
+      var res = await fetchFn(endpoint, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-cache',
+      });
+      if (!res || !res.ok) {
+        return { ok: false, error: 'HTTP ' + (res ? res.status : 0) + ' su ' + endpoint };
+      }
+      var bundle = await res.json();
+      var loaded = FT.airlock.loadBundle(bundle, 'airlock-1shot');
+      if (!loaded.ok) return loaded;
+      return { ok: true, status: loaded.status, endpoint: endpoint };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : 'Errore di rete durante il sync Airlock.' };
+    } finally {
+      // Guarantee: Airlock 1-shot NEVER leaves the session in connected mode
+      if (!o.keepConnected) setConnected(false);
+    }
+  }
+
+  /* ---------- Built-in Connector 1: Weather (Open-Meteo, CORS-native, EU, 0 API key) ---------- */
+
+  var WMO_IT = {
+    0: 'Sereno', 1: 'Prevalentemente sereno', 2: 'Parzialmente nuvoloso', 3: 'Coperto',
+    45: 'Nebbia', 48: 'Nebbia con brina',
+    51: 'Pioviggine debole', 53: 'Pioviggine moderata', 55: 'Pioviggine intensa',
+    61: 'Pioggia debole', 63: 'Pioggia moderata', 65: 'Pioggia forte',
+    71: 'Neve debole', 73: 'Neve moderata', 75: 'Neve intensa',
+    80: 'Rovesci deboli', 81: 'Rovesci moderati', 82: 'Rovesci forti',
+    95: 'Temporale', 96: 'Temporale con grandine debole', 99: 'Temporale con grandine forte',
+  };
+  var WMO_EN = {
+    0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
+    45: 'Fog', 48: 'Depositing rime fog',
+    51: 'Light drizzle', 53: 'Moderate drizzle', 55: 'Dense drizzle',
+    61: 'Slight rain', 63: 'Moderate rain', 65: 'Heavy rain',
+    71: 'Slight snow', 73: 'Moderate snow', 75: 'Heavy snow',
+    80: 'Slight rain showers', 81: 'Moderate rain showers', 82: 'Violent rain showers',
+    95: 'Thunderstorm', 96: 'Thunderstorm with slight hail', 99: 'Thunderstorm with heavy hail',
+  };
+
+  register({
+    id: 'weather',
+    category: 'context',
+    origins: ['https://geocoding-api.open-meteo.com', 'https://api.open-meteo.com'],
+    dataSent: 'nome citta',
+    ttlMs: 600000,
+    priority: 80,
+    match: function (text) {
+      var m = text.match(/^(?:(?:che\s+)?meteo\s+(?:fa\s+)?(?:a|ad|in|su|per)?\s*|che\s+tempo\s+fa\s+(?:a|ad|in)\s+|weather\s+(?:in|for|at)?\s*)([A-Za-zÀ-ÿ0-9' -]{2,48})[?!.]*$/i);
+      if (!m) return null;
+      var city = m[1].trim().replace(/\s+/g, ' ');
+      if (!city || /^(oggi|domani|qui|now|today)$/i.test(city)) return null;
+      return { params: { city: city }, label: 'Meteo: ' + city };
+    },
+    run: async function (params, rt, lang) {
+      var gUrl = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(params.city) + '&count=1&language=' + (lang === 'en' ? 'en' : 'it') + '&format=json';
+      var geo = await rt.getJson(gUrl, { cacheTtlMs: 3600000 });
+      if (!geo.data || !Array.isArray(geo.data.results) || !geo.data.results.length) return null;
+      var loc = geo.data.results[0];
+      var fUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(loc.latitude) +
+        '&longitude=' + encodeURIComponent(loc.longitude) +
+        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code' +
+        '&hourly=temperature_2m,precipitation_probability&daily=uv_index_max,sunrise,sunset&forecast_days=1&timezone=auto';
+      var fc = await rt.getJson(fUrl);
+      var hourly = [];
+      if (fc.data && fc.data.hourly && Array.isArray(fc.data.hourly.time)) {
+        var curH = (fc.data.current && fc.data.current.time) ? fc.data.current.time.slice(0, 13) : '';
+        var startIdx = 0;
+        if (curH) {
+          var found = fc.data.hourly.time.findIndex(function (x) { return x.slice(0, 13) >= curH; });
+          if (found >= 0) startIdx = found;
+        }
+        for (var hi = startIdx; hi < fc.data.hourly.time.length && hourly.length < 4; hi += 3) {
+          hourly.push({
+            hour: fc.data.hourly.time[hi].slice(11, 16),
+            temp_c: fc.data.hourly.temperature_2m[hi],
+            rain_pct: fc.data.hourly.precipitation_probability ? fc.data.hourly.precipitation_probability[hi] : null,
+          });
+        }
+      }
+      var daily = fc.data && fc.data.daily ? {
+        uvMax: Array.isArray(fc.data.daily.uv_index_max) ? fc.data.daily.uv_index_max[0] : null,
+        sunrise: Array.isArray(fc.data.daily.sunrise) && fc.data.daily.sunrise[0] ? fc.data.daily.sunrise[0].slice(11, 16) : '',
+        sunset: Array.isArray(fc.data.daily.sunset) && fc.data.daily.sunset[0] ? fc.data.daily.sunset[0].slice(11, 16) : '',
+      } : null;
+      return {
+        loc: loc,
+        current: fc.data && fc.data.current ? fc.data.current : null,
+        hourly: hourly,
+        daily: daily,
+        timezone: fc.data && fc.data.timezone ? fc.data.timezone : '',
+        origin: fc.origin,
+        origins: [geo.origin, fc.origin],
+        cached: fc.cached,
+        latencyMs: geo.latencyMs + fc.latencyMs,
+        fetchedAt: fc.fetchedAt,
+      };
+    },
+    render: function (res, params, lang) {
+      var cur = res.current;
+      var loc = res.loc;
+      var place = loc.name + (loc.country ? ' (' + loc.country + ')' : '');
+      var en = lang === 'en';
+      var wmo = (en ? WMO_EN : WMO_IT)[cur.weather_code] || ('WMO ' + cur.weather_code);
+      var dExtra = res.daily && (res.daily.uvMax != null || res.daily.sunrise)
+        ? '\n- **UV max:** `' + (res.daily.uvMax != null ? res.daily.uvMax : 'n/d') + '` · **Alba/Tramonto:** `' + (res.daily.sunrise || '-') + '` / `' + (res.daily.sunset || '-') + '`'
+        : '';
+      var md = en
+        ? '**Weather in ' + place + '** (Open-Meteo live):\n\n' +
+          '- **Conditions:** ' + wmo + '\n' +
+          '- **Temperature:** `' + cur.temperature_2m + ' C` (feels like `' + cur.apparent_temperature + ' C`)\n' +
+          '- **Humidity:** `' + cur.relative_humidity_2m + '%` · **Wind:** `' + cur.wind_speed_10m + ' km/h`\n' +
+          '- **Local time:** `' + (cur.time || '') + '` (' + (res.timezone || 'UTC') + ')' + dExtra
+        : '**Meteo a ' + place + '** (Open-Meteo live):\n\n' +
+          '- **Condizioni:** ' + wmo + '\n' +
+          '- **Temperatura:** `' + cur.temperature_2m + ' C` (percepita `' + cur.apparent_temperature + ' C`)\n' +
+          '- **Umidità:** `' + cur.relative_humidity_2m + '%` · **Vento:** `' + cur.wind_speed_10m + ' km/h`\n' +
+          '- **Ora locale:** `' + (cur.time || '') + '` (' + (res.timezone || 'UTC') + ')' + dExtra;
+      return {
+        kind: 'live_weather',
+        label: 'Meteo ' + loc.name + ': ' + cur.temperature_2m + ' C',
+        answer: md,
+        card: {
+          type: 'weather_card',
+          kicker: en ? 'WEATHER · OPEN-METEO' : 'METEO · OPEN-METEO',
+          name: loc.name,
+          country: loc.country || '',
+          timezone: res.timezone || 'UTC',
+          updatedAt: (cur.time || '').slice(11, 16),
+          wmoCode: cur.weather_code,
+          condition: wmo + (res.daily && res.daily.uvMax != null ? (' · UV ' + res.daily.uvMax) : ''),
+          tempC: cur.temperature_2m,
+          feelsLikeC: cur.apparent_temperature,
+          humidityPct: cur.relative_humidity_2m,
+          windKmh: cur.wind_speed_10m,
+          hourly: res.hourly && res.hourly.length >= 2 ? res.hourly : undefined,
+          en: en,
+        },
+        suggest: [
+          { label: 'Qualità aria e pollini (' + loc.name + ')', q: 'aria ' + loc.name, accent: true },
+          { label: 'Terremoti Italia (INGV)', q: 'terremoti italia' },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- Built-in Connector 2: Live DNS over HTTPS (Cloudflare DoH, CORS-native) ---------- */
+
+  var DNS_TYPES = { A: 1, AAAA: 28, CNAME: 5, MX: 15, TXT: 16, NS: 2, CAA: 257, SOA: 6 };
+
+  register({
+    id: 'dns_live',
+    category: 'network',
+    origins: ['https://cloudflare-dns.com'],
+    dataSent: 'nome dominio e tipo record DNS',
+    ttlMs: 120000,
+    priority: 78,
+    match: function (text) {
+      var mAud = text.match(/^dns\s+audit\s+([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)\s*[?!.]*$/i);
+      if (mAud) return { params: { domain: mAud[1].toLowerCase(), audit: true }, label: 'DNS Audit ' + mAud[1].toLowerCase() };
+      var m = text.match(/^(?:dig|doh|dns\s+live)\s+([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)(?:\s+(A|AAAA|CNAME|MX|TXT|NS|CAA|SOA))?\s*[?!.]*$/i);
+      if (!m) return null;
+      var domain = m[1].toLowerCase();
+      var rtype = (m[2] || 'A').toUpperCase();
+      return { params: { domain: domain, type: rtype, audit: false }, label: 'DoH ' + rtype + ' ' + domain };
+    },
+    run: async function (params, rt) {
+      if (params.audit) {
+        var q = function (name, type) {
+          return rt.getJson('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(name) + '&type=' + type, { headers: { 'Accept': 'application/dns-json' } });
+        };
+        var all = await Promise.all([
+          q(params.domain, 'A'),
+          q(params.domain, 'MX'),
+          q(params.domain, 'TXT'),
+          q('_dmarc.' + params.domain, 'TXT'),
+          q(params.domain, 'CAA'),
+        ]);
+        return {
+          audit: true,
+          a: all[0].data, mx: all[1].data, txt: all[2].data, dmarc: all[3].data, caa: all[4].data,
+          origin: all[0].origin,
+          cached: all.every(function (x) { return x.cached; }),
+          latencyMs: Math.max.apply(null, all.map(function (x) { return x.latencyMs; })),
+          fetchedAt: all[0].fetchedAt,
+        };
+      }
+      var url = 'https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(params.domain) + '&type=' + encodeURIComponent(params.type);
+      var res = await rt.getJson(url, { headers: { 'Accept': 'application/dns-json' } });
+      return {
+        audit: false,
+        payload: res.data,
+        origin: res.origin,
+        cached: res.cached,
+        latencyMs: res.latencyMs,
+        fetchedAt: res.fetchedAt,
+      };
+    },
+    render: function (res, params, lang) {
+      if (res.audit) {
+        var stripQ = function (s) { return String(s || '').replace(/^"|"$/g, '').replace(/"\s*"/g, ''); };
+        var aRecs = (res.a && Array.isArray(res.a.Answer)) ? res.a.Answer.map(function (r) { return r.data; }) : [];
+        var mxRecs = (res.mx && Array.isArray(res.mx.Answer)) ? res.mx.Answer.map(function (r) { return r.data; }) : [];
+        var txtRecs = (res.txt && Array.isArray(res.txt.Answer)) ? res.txt.Answer.map(function (r) { return stripQ(r.data); }) : [];
+        var dmarcRecs = (res.dmarc && Array.isArray(res.dmarc.Answer)) ? res.dmarc.Answer.map(function (r) { return stripQ(r.data); }) : [];
+        var caaRecs = (res.caa && Array.isArray(res.caa.Answer)) ? res.caa.Answer.map(function (r) { return r.data; }) : [];
+        var spfStr = txtRecs.find(function (x) { return /^v=spf1\b/i.test(x); }) || '';
+        var dmarcStr = dmarcRecs.find(function (x) { return /^v=DMARC1\b/i.test(x); }) || '';
+        var spfEval = (spfStr && typeof FT.analyzeSpf === 'function') ? FT.analyzeSpf(spfStr) : null;
+        var dmarcEval = (dmarcStr && typeof FT.analyzeDmarc === 'function') ? FT.analyzeDmarc(dmarcStr) : null;
+        var spfVal = spfEval ? (spfEval.verdict + ' (' + spfEval.lookups + '/10 lookup)') : (spfStr ? 'Presente' : 'Mancante');
+        var dmarcVal = dmarcEval ? (dmarcEval.verdict + ' (p=' + (dmarcEval.p || dmarcEval.policy || '?') + ')') : (dmarcStr ? 'Presente' : 'Mancante');
+        var dnssec = !!(res.a && res.a.AD);
+        var rows = [
+          { k: 'DNSSEC', v: dnssec ? 'Attivo (AD=1)' : 'Non firmato (AD=0)', accent: dnssec },
+          { k: 'Record A', v: aRecs.length ? aRecs.slice(0, 3).join(', ') : 'Nessuno' },
+          { k: 'Record MX', v: mxRecs.length ? (mxRecs.length + ' host (' + mxRecs[0] + ')') : 'Nessuno' },
+          { k: 'SPF (RFC 7208)', v: spfVal, accent: !!(spfEval && spfEval.verdict === 'OK') },
+          { k: 'DMARC (RFC 7489)', v: dmarcVal, accent: !!(dmarcEval && dmarcEval.verdict === 'OK') },
+          { k: 'CAA', v: caaRecs.length ? (caaRecs.length + ' policy') : 'Assente (qualsiasi CA)' },
+        ];
+        var mdAud = '**DNS Security Audit `' + params.domain + '`** (DoH Cloudflare + linter SPF/DMARC offline):\n\n' +
+          rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n');
+        return {
+          kind: 'live_dns_audit',
+          label: 'DNS Audit ' + params.domain,
+          answer: mdAud,
+          card: {
+            type: 'kv_card', kicker: 'DNS SECURITY AUDIT · DOH + LINTER',
+            badge: dnssec ? 'DNSSEC AD=1' : 'AD=0', icon: dnssec ? 'shieldOk' : 'shield',
+            title: params.domain, subtitle: '5 query DoH parallele + verifica SPF/DMARC offline', rows: rows,
+          },
+          suggest: [
+            { label: 'RDAP ' + params.domain, q: 'rdap ' + params.domain, accent: true },
+            { label: 'HSTS Preload', q: 'hsts ' + params.domain },
+            'spf-dkim-dmarc',
+            'cos-e-dnssec',
+          ],
+        };
+      }
+      var d = res.payload || {};
+      var ans = Array.isArray(d.Answer) ? d.Answer : [];
+      var en = lang === 'en';
+      var md = '**DNS over HTTPS (`' + params.type + '` `' + params.domain + '`)** · RCODE `' + (d.Status != null ? d.Status : '?') + '` · DNSSEC `' + (d.AD ? 'AD=1' : 'AD=0') + '`\n\n';
+      if (!ans.length) {
+        md += en ? 'No `' + params.type + '` records returned.' : 'Nessun record `' + params.type + '` restituito.';
+      } else {
+        md += ans.slice(0, 12).map(function (r) {
+          return '- `' + r.name + '` · TTL `' + r.TTL + 's` · `' + r.data + '`';
+        }).join('\n');
+      }
+      return {
+        kind: 'live_dns',
+        label: 'DoH ' + params.type + ' ' + params.domain + ' (' + ans.length + ')',
+        answer: md,
+        card: {
+          type: 'dns_card',
+          domain: params.domain,
+          recordType: params.type,
+          rcode: d.Status != null ? d.Status : 0,
+          ad: !!d.AD,
+          records: ans,
+        },
+        suggest: [
+          { label: 'DNS Audit completo (' + params.domain + ')', q: 'dns audit ' + params.domain, accent: true },
+          'cos-e-doh-dns-over-https',
+          'cos-e-dnssec',
+        ],
+      };
+    },
+  });
+
+  /* ---------- Built-in Connector 3: Wikipedia Verified Summary (CORS-native) ---------- */
+
+  register({
+    id: 'wiki_context',
+    category: 'reference',
+    origins: ['https://it.wikipedia.org', 'https://en.wikipedia.org'],
+    dataSent: 'titolo voce cercata',
+    ttlMs: 3600000,
+    priority: 70,
+    match: function (text) {
+      var m = text.match(/^(?:wiki|wikipedia)\s+(.{2,80})[?!.]*$/i);
+      if (!m) return null;
+      var topic = m[1].trim().replace(/\s+/g, ' ');
+      return { params: { topic: topic }, label: 'Wikipedia: ' + topic };
+    },
+    run: async function (params, rt, lang) {
+      var host = lang === 'en' ? 'https://en.wikipedia.org' : 'https://it.wikipedia.org';
+      var slug = encodeURIComponent(params.topic.replace(/\s+/g, '_'));
+      var url = host + '/api/rest_v1/page/summary/' + slug;
+      var res = await rt.getJson(url);
+      if (!res.data || !res.data.extract) return null;
+      return {
+        summary: res.data,
+        origin: res.origin,
+        cached: res.cached,
+        latencyMs: res.latencyMs,
+        fetchedAt: res.fetchedAt,
+      };
+    },
+    render: function (res, params, lang) {
+      var s = res.summary;
+      var link = s.content_urls && s.content_urls.desktop ? s.content_urls.desktop.page : '';
+      var md = '**' + s.title + '**' + (s.description ? ' (' + s.description + ')' : '') + '\n\n' + s.extract;
+      if (link) md += '\n\nFonte: [' + link + '](' + link + ')';
+      return {
+        kind: 'live_wiki',
+        label: 'Wiki: ' + s.title,
+        answer: md,
+        card: {
+          type: 'reference_card',
+          kicker: 'CONTESTO VERIFICATO · WIKIPEDIA',
+          host: (res.origin || '').replace(/^https:\/\//, ''),
+          title: s.title,
+          description: s.description || '',
+          extract: s.extract || '',
+          url: link,
+        },
+        suggest: [
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          'cos-e-un-air-gap',
+          'quanto-costa-far-girare-fabgpt-faq',
+        ],
+      };
+    },
+  });
+
+  /* ---------- Built-in Connector 4: ECB Exchange Rate (Frankfurter, CORS-native, 0 API key) ---------- */
+
+  register({
+    id: 'fx_rate',
+    category: 'context',
+    origins: ['https://api.frankfurter.app'],
+    dataSent: 'importo e coppia valute',
+    ttlMs: 1800000,
+    priority: 76,
+    match: function (text) {
+      var m = text.match(/^(?:cambio|fx|converti|convert)\s+([0-9]+(?:[.,][0-9]+)?)\s*([a-z]{3})\s+(?:in|to|->)\s+([a-z]{3})\s*[?!.]*$/i);
+      if (!m) return null;
+      var amount = parseFloat(m[1].replace(',', '.'));
+      if (!Number.isFinite(amount) || amount <= 0) return null;
+      var from = m[2].toUpperCase();
+      var to = m[3].toUpperCase();
+      if (from === to) return null;
+      return { params: { amount: amount, from: from, to: to }, label: 'Cambio ' + amount + ' ' + from + ' -> ' + to };
+    },
+    run: async function (params, rt) {
+      var url = 'https://api.frankfurter.app/latest?amount=' + encodeURIComponent(params.amount) +
+        '&from=' + encodeURIComponent(params.from) + '&to=' + encodeURIComponent(params.to);
+      var res = await rt.getJson(url);
+      if (!res.data || !res.data.rates || typeof res.data.rates[params.to] !== 'number') return null;
+      return {
+        rate: res.data,
+        origin: res.origin,
+        cached: res.cached,
+        latencyMs: res.latencyMs,
+        fetchedAt: res.fetchedAt,
+      };
+    },
+    render: function (res, params, lang) {
+      var val = res.rate.rates[params.to];
+      var unit = (val / params.amount).toFixed(4);
+      var en = lang === 'en';
+      var md = en
+        ? '**ECB Exchange Rate** (`' + res.rate.date + '`):\n\n' +
+          '- `' + params.amount + ' ' + params.from + '` = **`' + val.toFixed(2) + ' ' + params.to + '`**\n' +
+          '- Unit rate: `1 ' + params.from + ' = ' + unit + ' ' + params.to + '`'
+        : '**Cambio BCE** (`' + res.rate.date + '`):\n\n' +
+          '- `' + params.amount + ' ' + params.from + '` = **`' + val.toFixed(2) + ' ' + params.to + '`**\n' +
+          '- Tasso unitario: `1 ' + params.from + ' = ' + unit + ' ' + params.to + '`';
+      return {
+        kind: 'live_fx',
+        label: params.amount + ' ' + params.from + ' = ' + val.toFixed(2) + ' ' + params.to,
+        answer: md,
+        card: {
+          type: 'fx_card',
+          kicker: en ? 'ECB RATE · FRANKFURTER' : 'CAMBIO BCE · FRANKFURTER',
+          date: res.rate.date || '',
+          amount: params.amount,
+          from: params.from,
+          to: params.to,
+          converted: val.toFixed(2),
+          unitRate: unit,
+        },
+        suggest: [
+          { label: 'Scorporo IVA offline (1000 EUR)', q: 'scorporo iva 1000', accent: true },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- Entity-First Detection (0ms, 0 bytes network) & Connector Catalog ---------- */
+
+  var NON_DOMAIN_EXT = /\.(?:js|mjs|cjs|ts|tsx|jsx|py|rb|go|rs|sh|bash|zsh|yml|yaml|json|toml|xml|html|htm|css|scss|md|txt|log|conf|cfg|ini|env|service|socket|timer|sql|csv|pdf|png|jpg|jpeg|svg|webp|zip|tar|gz|deb|rpm|exe|dmg)$/i;
+
+  function detectEntity(text) {
+    var raw = String(text || '').trim();
+    if (!raw || /\s/.test(raw) || raw.length > 160) return null;
+
+    // 1. Bare CVE identifier
+    var mCve = raw.match(/^(CVE-\d{4}-\d{4,7})$/i);
+    if (mCve) {
+      var cve = mCve[1].toUpperCase();
+      return {
+        kind: 'entity_cve',
+        value: cve,
+        label: 'Entita ' + cve,
+        actions: [
+          { label: 'EPSS Exploit Score (' + cve + ')', q: 'epss ' + cve, accent: true },
+          { label: 'CISA KEV (' + cve + ')', q: 'kev ' + cve },
+        ],
+      };
+    }
+
+    // 2. GitHub repository URL
+    var mGh = raw.match(/^https?:\/\/(?:www\.)?github\.com\/([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+?)(?:\.git)?(?:\/.*)?$/i);
+    if (mGh) {
+      var repo = mGh[1];
+      return {
+        kind: 'entity_github',
+        value: repo,
+        label: 'GitHub ' + repo,
+        actions: [
+          { label: 'Repo Health (' + repo + ')', q: 'repo ' + repo, accent: true },
+          { label: 'Ultima Release', q: 'release ' + repo },
+        ],
+      };
+    }
+
+    // 3. Bare 13-digit EAN barcode (exclude Unix ms timestamps starting with 16/17/18/19)
+    if (/^\d{13}$/.test(raw) && !/^1[6-9]\d{11}$/.test(raw)) {
+      return {
+        kind: 'entity_ean',
+        value: raw,
+        label: 'Barcode EAN ' + raw,
+        actions: [
+          { label: 'Scheda OpenFoodFacts (' + raw + ')', q: 'ean ' + raw, accent: true },
+        ],
+      };
+    }
+
+    // 4. Bare domain or http(s) URL -> operational domain actions
+    var host = raw;
+    if (/^https?:\/\//i.test(raw)) {
+      try { host = new URL(raw).hostname.toLowerCase(); } catch (_) { return null; }
+    } else {
+      host = raw.toLowerCase().replace(/\.$/, '');
+    }
+    if (host && host.indexOf('.') > 0 && !NON_DOMAIN_EXT.test(host) &&
+        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,12}$/.test(host)) {
+      return {
+        kind: 'entity_domain',
+        value: host,
+        label: 'Dominio ' + host,
+        actions: [
+          { label: 'DNS Audit (SPF/DMARC/DNSSEC)', q: 'dns audit ' + host, accent: true },
+          { label: 'RDAP / WHOIS', q: 'rdap ' + host },
+          { label: 'CT Log (crt.sh)', q: 'crt ' + host },
+          { label: 'HSTS Preload', q: 'hsts ' + host },
+        ],
+      };
+    }
+    return null;
+  }
+
+  var CATALOG = [
+    { id: 'dns_live', title: 'DNS Security Audit (SPF, DMARC, DNSSEC, CAA)', example: 'dns audit cloudflare.com', group: 'Sicurezza' },
+    { id: 'status_live', title: 'Stato Infrastruttura Core (6 provider live)', example: 'status all', group: 'Infrastruttura' },
+    { id: 'cisa_kev', title: 'CISA KEV: vulnerabilita sfruttate in natura', example: 'kev CVE-2024-3094', group: 'Sicurezza' },
+    { id: 'shodan_idb', title: 'Shodan InternetDB: porte, CVE e CPE IP pubblico', example: 'shodan 1.1.1.1', group: 'Sicurezza' },
+    { id: 'osv_cve', title: 'Verifica CVE pacchetto (OSV.dev)', example: 'osv npm next 14.2.0', group: 'Sicurezza' },
+    { id: 'epss_score', title: 'Probabilita exploit CVE a 30gg (EPSS)', example: 'epss CVE-2024-3094', group: 'Sicurezza' },
+    { id: 'bgp_asn', title: 'BGP, ASN e validazione RPKI (RIPEstat)', example: 'bgp 1.1.1.1', group: 'Infrastruttura' },
+    { id: 'peeringdb', title: 'PeeringDB: IXP, policy peering e NOC per ASN', example: 'peering 13335', group: 'Infrastruttura' },
+    { id: 'deps_scorecard', title: 'Supply Chain & Licenze (Google deps.dev)', example: 'deps npm react', group: 'Sicurezza' },
+    { id: 'hsts_preload', title: 'Verifica HSTS Preload browser', example: 'hsts fabriziosalmi.com', group: 'Sicurezza' },
+    { id: 'crt_sh', title: 'Certificate Transparency log (crt.sh)', example: 'crt fabriziosalmi.com', group: 'Sicurezza' },
+    { id: 'rdap_lookup', title: 'RDAP / WHOIS moderno (RFC 9083)', example: 'rdap cloudflare.com', group: 'Infrastruttura' },
+    { id: 'pkg_latest', title: 'Ultima release GitHub / npm / PyPI / Brew / Cargo / Go', example: 'release fabriziosalmi/certmate', group: 'Sviluppo' },
+    { id: 'gh_repo', title: 'GitHub Repo Health (stelle, licenza, push)', example: 'repo fabriziosalmi/certmate', group: 'Sviluppo' },
+    { id: 'eol_live', title: 'Cicli EOL live (endoflife.date)', example: 'eol live debian', group: 'Infrastruttura' },
+    { id: 'rfc_lookup', title: 'Scheda tecnica IETF RFC', example: 'rfc 9110', group: 'Sviluppo' },
+    { id: 'gleif_lei', title: 'Anagrafica societaria LEI (GLEIF ufficiale)', example: 'lei Enel', group: 'Ricerca' },
+    { id: 'doi_paper', title: 'Verifica paper DOI, citazioni e ritrattazioni', example: 'doi 10.1038/nature12373', group: 'Ricerca' },
+    { id: 'dpc_allerta', title: 'Allerta Protezione Civile Italia (DPC)', example: 'allerta Genova', group: 'Quotidiano' },
+    { id: 'eumetsat_sat', title: 'Satellite Meteosat Italia (EUMETSAT WMS)', example: 'satellite italia', group: 'Quotidiano' },
+    { id: 'commons_media', title: 'Immagini libere verificate (Wikimedia Commons)', example: 'immagine Monte Bianco', group: 'Ricerca' },
+    { id: 'youtube_embed', title: 'Video istituzionale YouTube (allowlist stretta)', example: 'video https://youtu.be/...', group: 'Ricerca' },
+    { id: 'ecb_rates', title: 'Tassi BCE: Euribor 3M e €STR (mutui)', example: 'euribor 3 mesi', group: 'Quotidiano' },
+    { id: 'marine_flood', title: 'Onde marine e portata fiumi GloFAS (Open-Meteo)', example: 'mare Genova', group: 'Quotidiano' },
+    { id: 'weather', title: 'Meteo live, UV e sparkline (Open-Meteo)', example: 'meteo Genova', group: 'Quotidiano' },
+    { id: 'air_quality', title: 'Qualita aria EAQI e pollini (Open-Meteo)', example: 'aria Genova', group: 'Quotidiano' },
+    { id: 'ingv_quake', title: 'Ultimi terremoti Italia (INGV ufficiale)', example: 'terremoti italia', group: 'Quotidiano' },
+    { id: 'osm_geo', title: 'Mappa e coordinate OpenStreetMap', example: 'mappa Piazza De Ferrari Genova', group: 'Quotidiano' },
+    { id: 'osm_route', title: 'Distanza e tempi percorso auto (OSRM)', example: 'distanza Genova -> Milano', group: 'Quotidiano' },
+    { id: 'cap_lookup', title: 'Lookup CAP / Codice Postale', example: 'cap 16121', group: 'Quotidiano' },
+    { id: 'fx_rate', title: 'Cambio valute ufficiale BCE', example: 'cambio 100 EUR in USD', group: 'Quotidiano' },
+    { id: 'food_ean', title: 'Prodotto alimentare EAN (OpenFoodFacts)', example: 'ean 8076800195057', group: 'Quotidiano' },
+    { id: 'holidays_world', title: 'Festivita pubbliche mondiali (Nager.Date)', example: 'festivi 2026 US', group: 'Quotidiano' },
+    { id: 'wiki_context', title: 'Contesto enciclopedico verificato (Wikipedia)', example: 'wiki Proxmox', group: 'Quotidiano' },
+  ];
+
+  FT.connectors = {
+    register: register,
+    list: list,
+    catalog: function () { return CATALOG.slice(); },
+    declaredOrigins: declaredOrigins,
+    getMode: getMode,
+    setConnected: setConnected,
+    match: match,
+    detectEntity: detectEntity,
+    execute: execute,
+    syncAirlock: syncAirlock,
+    isAirlockStale: isAirlockStale,
+    clearCache: clearCache,
+    cacheStats: cacheStats,
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+/* FabGPT-FAQ: Editorial Apple-Like Responsive SVG Card Renderer (tools_src/07-cards-svg.js).
+ * Strictly decoupled Desktop (viewBox 680, generous 18-20px icons) vs Mobile (viewBox 360, 1-col, 1:1 legible).
+ * Theme-aware across Paper, Obsidian, and E-Ink skins; zero external deps; 100% pure & unit-testable.
+ * Card types: weather_card, advisory_card, status_card, dns_card, fx_card, reference_card, aqi_card, geo_card, kv_card.
+ */
+(function (root) {
+  'use strict';
+  var FT = (typeof module === 'object' && module.exports) ? module.exports : root.FabTools;
+  if (!FT) return;
+
+  var UI_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif';
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function trunc(s, max) {
+    var str = String(s == null ? '' : s).trim();
+    if (str.length <= max) return str;
+    return str.slice(0, Math.max(1, max - 1)).trim() + '...';
+  }
+
+  function wrapLines(text, maxChars, maxLines) {
+    var words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    var lines = [];
+    var cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= maxChars) cur += ' ' + w;
+      else {
+        lines.push(cur);
+        cur = w;
+        if (lines.length >= maxLines - 1) break;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) {
+      lines[maxLines - 1] = trunc(lines[maxLines - 1], maxChars);
+    }
+    return lines;
+  }
+
+  /* ---------- Minimalist 16x16 Vector Icons (SF Symbols geometry, scaled cleanly per viewport) ---------- */
+  var ICONS = {
+    sun: '<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/>',
+    shield: '<path d="M8 1.8 2.8 4v3.8c0 3.3 2.2 5.6 5.2 6.6 3-1 5.2-3.3 5.2-6.6V4L8 1.8Z"/><path d="M8 5.6v3M8 10.6h.01"/>',
+    shieldOk: '<path d="M8 1.8 2.8 4v3.8c0 3.3 2.2 5.6 5.2 6.6 3-1 5.2-3.3 5.2-6.6V4L8 1.8Z"/><path d="m5.6 8.1 1.6 1.6 3.2-3.3"/>',
+    pulse: '<path d="M1.5 8.5h2.6l1.7-4.5 2.4 8 1.7-3.5h4.6"/>',
+    globe: '<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2a9.2 9.2 0 0 1 2.4 6A9.2 9.2 0 0 1 8 14a9.2 9.2 0 0 1-2.4-6A9.2 9.2 0 0 1 8 2Z"/>',
+    exchange: '<path d="M2.5 5.5h10.5M10 2.8l3 2.7-3 2.7M13.5 10.5H3M6 7.8l-3 2.7 3 2.7"/>',
+    book: '<path d="M2.5 3.5h4a2 2 0 0 1 1.5.7 2 2 0 0 1 1.5-.7h4v9.5h-4a2 2 0 0 0-1.5.7 2 2 0 0 0-1.5-.7h-4Z"/><path d="M8 4.2v9.5"/>',
+    thermo: '<path d="M9.5 9.2V3.8a1.5 1.5 0 0 0-3 0v5.4a2.7 2.7 0 1 0 3 0Z"/><path d="M8 7v3.2"/>',
+    drop: '<path d="M8 2.2C6 5.1 4 7.2 4 9.5a4 4 0 0 0 8 0C12 7.2 10 5.1 8 2.2Z"/>',
+    wind: '<path d="M2 6.2h8.2a1.8 1.8 0 1 0-1.8-1.8M2 9.5h10.2a1.8 1.8 0 1 1-1.8 1.8M2 12.5h5.5"/>',
+    checkCircle: '<circle cx="8" cy="8" r="6"/><path d="m5.5 8.2 1.7 1.7 3.4-3.6"/>',
+    warnTri: '<path d="M7.1 2.6 1.8 12a1 1 0 0 0 .9 1.5h10.6a1 1 0 0 0 .9-1.5L8.9 2.6a1 1 0 0 0-1.8 0Z"/><path d="M8 6.2v3.1M8 11.4h.01"/>',
+    xCircle: '<circle cx="8" cy="8" r="6"/><path d="m5.8 5.8 4.4 4.4M10.2 5.8l-4.4 4.4"/>',
+    infoCircle: '<circle cx="8" cy="8" r="6"/><path d="M8 7.3v3.5M8 5.1h.01"/>',
+    arrowRight: '<path d="M3 8h10M9.2 4.2 13 8l-3.8 3.8"/>',
+    clock: '<circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/>',
+    calendar: '<rect x="2.2" y="3.2" width="11.6" height="10.6" rx="2"/><path d="M5.2 1.8v2.6M10.8 1.8v2.6M2.2 6.6h11.6"/>',
+    extLink: '<path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.8 9.2v3.1a1.2 1.2 0 0 1-1.2 1.2H3.7a1.2 1.2 0 0 1-1.2-1.2V5.4a1.2 1.2 0 0 1 1.2-1.2h3.1"/>',
+    leaf: '<path d="M13.5 2.5C8 2.5 3.5 5.8 3.5 11.2c0 .8.1 1.5.3 2.3.8.2 1.5.3 2.3.3 5.4 0 8.4-4.5 7.4-11.3Z"/><path d="M3.5 13.5 9.5 7.5"/>',
+    pin: '<path d="M8 14.2s4.8-3.8 4.8-7.4a4.8 4.8 0 1 0-9.6 0c0 3.6 4.8 7.4 4.8 7.4Z"/><circle cx="8" cy="6.8" r="1.7"/>',
+    route: '<circle cx="3.8" cy="4" r="1.8"/><circle cx="12.2" cy="12" r="1.8"/><path d="M5.6 4h3.2a2.2 2.2 0 0 1 0 4.4H7.2a2.2 2.2 0 0 0 0 4.4h3.2"/>',
+    pkg: '<path d="M8 1.8 13.5 4.8v6.4L8 14.2 2.5 11.2V4.8L8 1.8Z"/><path d="M2.5 4.8 8 7.8l5.5-3M8 7.8v6.4"/>',
+  };
+
+  function icon(name, x, y, size, color) {
+    var path = ICONS[name];
+    if (!path) return '';
+    var s = (size || 18) / 16;
+    return '<g transform="translate(' + x + ',' + y + ') scale(' + s.toFixed(3) + ')" fill="none" stroke="' + (color || 'var(--text-dim)') + '" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + path + '</g>';
+  }
+
+  function layoutFor(opts) {
+    var mobile = !!(opts && opts.variant === 'mobile');
+    var W = mobile ? 360 : 680;
+    var PAD = mobile ? 16 : 24;
+    return {
+      mobile: mobile,
+      W: W,
+      PAD: PAD,
+      INNER: W - PAD * 2,
+      icHdr: mobile ? 15 : 20,
+      icBody: mobile ? 15 : 19,
+      icSm: mobile ? 13 : 16,
+    };
+  }
+
+  function svgShell(L, h, ariaLabel, body) {
+    return '<svg class="live-card-svg ' + (L.mobile ? 'is-mobile' : 'is-desktop') + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + L.W + ' ' + h + '" width="100%" role="img" aria-label="' + esc(ariaLabel) + '">' +
+      '<rect x="0.5" y="0.5" width="' + (L.W - 1) + '" height="' + (h - 1) + '" rx="14" fill="var(--bg-raised)" stroke="var(--border-strong)" stroke-width="1"/>' +
+      body +
+      '</svg>';
+  }
+
+  function headerRow(L, iconName, kicker, rightText, accentColor, rightIcon) {
+    var col = accentColor || 'var(--accent)';
+    var hdrH = L.mobile ? 42 : 48;
+    var ty = L.mobile ? 26 : 30;
+    var iy = L.mobile ? 14 : 15;
+    var cleanKicker = L.mobile && kicker.length > 20 && kicker.indexOf(' · ') > 0
+      ? kicker.split(' · ')[0]
+      : trunc(kicker, L.mobile ? 22 : 40);
+    var out = icon(iconName, L.PAD, iy, L.icHdr, col) +
+      '<text x="' + (L.PAD + L.icHdr + 8) + '" y="' + ty + '" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 10.5 : 11.5) + '" font-weight="600" letter-spacing="0.06em" fill="var(--text-dim)">' + esc(cleanKicker) + '</text>';
+    if (rightText) {
+      var rt = trunc(rightText, L.mobile ? 16 : 34);
+      var hasRIc = !!(rightIcon && !L.mobile);
+      var rx = hasRIc ? (L.W - L.PAD - L.icSm - 8) : (L.W - L.PAD);
+      out += '<text x="' + rx + '" y="' + ty + '" text-anchor="end" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 11 : 12) + '" font-weight="500" fill="var(--text-dim)">' + esc(rt) + '</text>';
+      if (hasRIc) {
+        out += icon(rightIcon, L.W - L.PAD - L.icSm, 17, L.icSm, 'var(--text-dim)');
+      }
+    }
+    out += '<line x1="' + L.PAD + '" y1="' + hdrH + '" x2="' + (L.W - L.PAD) + '" y2="' + hdrH + '" stroke="var(--border)" stroke-width="1"/>';
+    return out;
+  }
+
+  function weatherGlyph(code, x, y, scale) {
+    var c = Number(code);
+    var sc = scale || 1.25;
+    var g = '<g transform="translate(' + x + ',' + y + ') scale(' + sc + ')" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">';
+    if (c === 0 || c === 1) {
+      g += '<circle cx="18" cy="18" r="7"/>' +
+        '<path d="M18 4v3M18 29v3M4 18h3M29 18h3M8.1 8.1l2.1 2.1M25.8 25.8l2.1 2.1M27.9 8.1l-2.1 2.1M10.2 25.8l-2.1 2.1"/>';
+    } else if (c === 2) {
+      g += '<circle cx="13" cy="13" r="5" stroke="var(--sem-gate)"/>' +
+        '<path d="M13 4v2M4 13h2M6.8 6.8l1.4 1.4" stroke="var(--sem-gate)"/>' +
+        '<path d="M11 27h16a5.5 5.5 0 0 0 .8-10.9A7.5 7.5 0 0 0 13.4 15 5.2 5.2 0 0 0 11 27Z" fill="var(--bg-raised)" stroke="var(--text)"/>';
+    } else if (c === 45 || c === 48) {
+      g += '<path d="M7 13h22M5 19h26M9 25h18" stroke="var(--text-dim)"/>';
+    } else if (c >= 95) {
+      g += '<path d="M10 22h17a5 5 0 0 0 .7-9.9A7 7 0 0 0 14 11a5 5 0 0 0-4 11Z" stroke="var(--text)"/>' +
+        '<path d="M19 22l-3 6h4l-2 5" stroke="var(--sem-sec)"/>';
+    } else if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) {
+      g += '<path d="M10 21h17a5 5 0 0 0 .7-9.9A7 7 0 0 0 14 10a5 5 0 0 0-4 11Z" stroke="var(--text)"/>' +
+        '<path d="M13 25l-1.5 5M19 25l-1.5 5M25 25l-1.5 5" stroke="var(--sem-infra)"/>';
+    } else {
+      g += '<path d="M10 25h17a5.5 5.5 0 0 0 .8-10.9A7.5 7.5 0 0 0 13.4 13 5.2 5.2 0 0 0 10 25Z" stroke="var(--text)"/>';
+    }
+    return g + '</g>';
+  }
+
+  /* ---------- 1. Weather / Metric Card ---------- */
+  function renderWeatherCard(d, L) {
+    var hasHourly = Array.isArray(d.hourly) && d.hourly.length >= 2;
+    var place = d.name + (d.country ? ', ' + d.country : '');
+    var right = (d.timezone ? d.timezone + ' · ' : '') + (d.updatedAt || '');
+    var metrics = [
+      { ic: 'thermo', k: d.en ? 'Feels like' : 'Percepita', v: d.feelsLikeC + ' °C' },
+      { ic: 'drop', k: d.en ? 'Humidity' : 'Umidità', v: d.humidityPct + '%' },
+      { ic: 'wind', k: d.en ? 'Wind' : 'Vento', v: d.windKmh + ' km/h' },
+    ];
+
+    if (L.mobile) {
+      var Hm = hasHourly ? 318 : 242;
+      var bm = headerRow(L, 'sun', (d.kicker || 'METEO · LIVE').toUpperCase(), d.updatedAt || '', 'var(--accent)');
+      bm += weatherGlyph(d.wmoCode, L.PAD, 56, 1.1);
+      bm += '<text x="' + (L.PAD + 48) + '" y="90" font-family=\'' + UI_FONT + '\' font-size="36" font-weight="600" letter-spacing="-0.03em" fill="var(--text)">' + esc(d.tempC) + '<tspan font-size="19" font-weight="400" fill="var(--text-dim)"> °C</tspan></text>';
+      bm += '<text x="' + L.PAD + '" y="118" font-family=\'' + UI_FONT + '\' font-size="15" font-weight="600" fill="var(--text)">' + esc(trunc(place, 32)) + '</text>';
+      bm += '<text x="' + L.PAD + '" y="136" font-family=\'' + UI_FONT + '\' font-size="13" fill="var(--text-dim)">' + esc(trunc(d.condition || '', 36)) + '</text>';
+      var mwm = Math.floor(L.INNER / 3);
+      bm += '<rect x="' + L.PAD + '" y="150" width="' + L.INNER + '" height="78" rx="10" fill="var(--bg-soft)" stroke="var(--border)" stroke-width="1"/>';
+      for (var im = 0; im < 3; im++) {
+        var cxm = L.PAD + im * mwm;
+        if (im > 0) bm += '<line x1="' + cxm + '" y1="162" x2="' + cxm + '" y2="216" stroke="var(--border)" stroke-width="1"/>';
+        bm += icon(metrics[im].ic, Math.round(cxm + mwm / 2 - 7.5), 160, 15, 'var(--text-dim)');
+        bm += '<text x="' + (cxm + mwm / 2) + '" y="189" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="11" font-weight="500" fill="var(--text-dim)">' + esc(metrics[im].k) + '</text>';
+        bm += '<text x="' + (cxm + mwm / 2) + '" y="213" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="14.5" font-weight="600" fill="var(--text)">' + esc(metrics[im].v) + '</text>';
+      }
+      if (hasHourly) {
+        bm += '<line x1="' + L.PAD + '" y1="244" x2="' + (L.W - L.PAD) + '" y2="244" stroke="var(--border)" stroke-width="1"/>';
+        var hrsm = d.hourly.slice(0, 4);
+        var tm = hrsm.map(function (h) { return Number(h.temp_c); });
+        var mn = Math.min.apply(null, tm), mx = Math.max.apply(null, tm), sp = Math.max(1, mx - mn);
+        var stp = L.INNER / hrsm.length, ptsm = [];
+        for (var jm = 0; jm < hrsm.length; jm++) {
+          ptsm.push(Math.round(L.PAD + stp * jm + stp / 2) + ',' + Math.round(288 - ((tm[jm] - mn) / sp) * 12));
+        }
+        bm += '<polyline points="' + ptsm.join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+        for (var km = 0; km < hrsm.length; km++) {
+          var xkm = Math.round(L.PAD + stp * km + stp / 2);
+          var ykm = Math.round(288 - ((tm[km] - mn) / sp) * 12);
+          bm += '<circle cx="' + xkm + '" cy="' + ykm + '" r="3.2" fill="var(--bg-raised)" stroke="var(--accent)" stroke-width="1.8"/>';
+          bm += '<text x="' + xkm + '" y="261" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="12.5" font-weight="600" fill="var(--text)">' + esc(hrsm[km].temp_c) + '°</text>';
+          bm += '<text x="' + xkm + '" y="308" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="11" fill="var(--text-dim)">' + esc(hrsm[km].hour) + '</text>';
+        }
+      }
+      return svgShell(L, Hm, 'Meteo ' + place + ': ' + d.tempC + ' C', bm);
+    }
+
+    var H = hasHourly ? 250 : 172;
+    var body = headerRow(L, 'sun', (d.kicker || 'METEO · LIVE').toUpperCase(), right, 'var(--accent)', 'clock');
+
+    body += weatherGlyph(d.wmoCode, L.PAD, 62, 1.32);
+    body += '<text x="' + (L.PAD + 58) + '" y="102" font-family=\'' + UI_FONT + '\' font-size="42" font-weight="600" letter-spacing="-0.03em" fill="var(--text)">' + esc(d.tempC) + '<tspan font-size="22" font-weight="400" fill="var(--text-dim)"> °C</tspan></text>';
+    body += '<text x="' + L.PAD + '" y="132" font-family=\'' + UI_FONT + '\' font-size="15" font-weight="600" letter-spacing="-0.01em" fill="var(--text)">' + esc(trunc(place, 32)) + '</text>';
+    body += '<text x="' + L.PAD + '" y="152" font-family=\'' + UI_FONT + '\' font-size="13" fill="var(--text-dim)">' + esc(trunc(d.condition || '', 36)) + '</text>';
+
+    var mx0 = 328, mw = 106;
+    body += '<rect x="' + mx0 + '" y="64" width="' + (mw * 3 + 10) + '" height="92" rx="12" fill="var(--bg-soft)" stroke="var(--border)" stroke-width="1"/>';
+    for (var i = 0; i < metrics.length; i++) {
+      var cx = mx0 + 5 + i * mw;
+      if (i > 0) body += '<line x1="' + cx + '" y1="78" x2="' + cx + '" y2="142" stroke="var(--border)" stroke-width="1"/>';
+      body += icon(metrics[i].ic, Math.round(cx + mw / 2 - 9.5), 74, 19, 'var(--text-dim)');
+      body += '<text x="' + (cx + mw / 2) + '" y="110" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="11" font-weight="500" fill="var(--text-dim)">' + esc(metrics[i].k) + '</text>';
+      body += '<text x="' + (cx + mw / 2) + '" y="136" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="16" font-weight="600" letter-spacing="-0.02em" fill="var(--text)">' + esc(metrics[i].v) + '</text>';
+    }
+
+    if (hasHourly) {
+      body += '<line x1="' + L.PAD + '" y1="172" x2="' + (L.W - L.PAD) + '" y2="172" stroke="var(--border)" stroke-width="1"/>';
+      var hrs = d.hourly.slice(0, 6);
+      var temps = hrs.map(function (h) { return Number(h.temp_c); });
+      var tMin = Math.min.apply(null, temps);
+      var tMax = Math.max.apply(null, temps);
+      var span = Math.max(1, tMax - tMin);
+      var step = L.INNER / hrs.length;
+      var pts = [];
+      for (var j = 0; j < hrs.length; j++) {
+        pts.push(Math.round(L.PAD + step * j + step / 2) + ',' + Math.round(216 - ((temps[j] - tMin) / span) * 13));
+      }
+      body += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+      for (var k = 0; k < hrs.length; k++) {
+        var xk = Math.round(L.PAD + step * k + step / 2);
+        var yk = Math.round(216 - ((temps[k] - tMin) / span) * 13);
+        body += '<circle cx="' + xk + '" cy="' + yk + '" r="3.5" fill="var(--bg-raised)" stroke="var(--accent)" stroke-width="2"/>';
+        body += '<text x="' + xk + '" y="188" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="12.5" font-weight="600" fill="var(--text)">' + esc(hrs[k].temp_c) + '°</text>';
+        body += '<text x="' + xk + '" y="238" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="11.5" font-weight="500" fill="var(--text-dim)">' + esc(hrs[k].hour) + (hrs[k].rain_pct != null ? ' · ' + hrs[k].rain_pct + '%' : '') + '</text>';
+      }
+    }
+
+    return svgShell(L, H, 'Meteo ' + place + ': ' + d.tempC + ' C', body);
+  }
+
+  /* ---------- 2. Security Advisories / Daily Feed Card ---------- */
+  function renderAdvisoryCard(d, L) {
+    var items = Array.isArray(d.items) ? d.items.slice(0, 5) : [];
+    var rowH = L.mobile ? 90 : 74;
+    var yStart = L.mobile ? 54 : 62;
+    var H = yStart + items.length * rowH + 12;
+    var body = headerRow(L, 'shield', (d.kicker || 'BOLLETTINO SICUREZZA · AIRLOCK').toUpperCase(), (d.date || '') + (d.source && !L.mobile ? ' · ' + d.source : ''), 'var(--sem-sec)', 'calendar');
+
+    var sevCol = { critical: 'var(--sem-sec)', high: 'var(--sem-gate)', medium: 'var(--sem-infra)', info: 'var(--accent)' };
+    var sevLbl = { critical: 'CRIT', high: 'HIGH', medium: 'MED', info: 'INFO' };
+    var sevIc = { critical: 'warnTri', high: 'warnTri', medium: 'infoCircle', info: 'infoCircle' };
+
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var y = yStart + i * rowH;
+      if (i > 0) body += '<line x1="' + L.PAD + '" y1="' + (y - 6) + '" x2="' + (L.W - L.PAD) + '" y2="' + (y - 6) + '" stroke="var(--border)" stroke-width="1"/>';
+      var sev = String(it.severity || 'info').toLowerCase();
+      var col = sevCol[sev] || 'var(--text-dim)';
+      var lbl = sevLbl[sev] || sev.toUpperCase().slice(0, 4);
+
+      if (L.mobile) {
+        body += '<rect x="' + L.PAD + '" y="' + (y + 2) + '" width="56" height="22" rx="6" fill="var(--bg-soft)" stroke="' + col + '" stroke-width="1.2"/>';
+        body += icon(sevIc[sev] || 'infoCircle', L.PAD + 6, y + 6.5, 13, col);
+        body += '<text x="' + (L.PAD + 23) + '" y="' + (y + 17) + '" font-family=\'' + UI_FONT + '\' font-size="10" font-weight="700" fill="' + col + '">' + esc(lbl) + '</text>';
+        body += '<text x="' + (L.PAD + 66) + '" y="' + (y + 17) + '" font-family=\'' + UI_FONT + '\' font-size="12.5" font-weight="600" fill="var(--text)">' + esc(trunc(it.id || '', 18)) + '</text>';
+        if (it.cvss != null) body += '<text x="' + (L.W - L.PAD) + '" y="' + (y + 17) + '" text-anchor="end" font-family=\'' + UI_FONT + '\' font-size="11.5" font-weight="600" fill="' + col + '">CVSS ' + esc(it.cvss) + '</text>';
+        body += '<text x="' + L.PAD + '" y="' + (y + 40) + '" font-family=\'' + UI_FONT + '\' font-size="12.5" font-weight="600" fill="var(--text)">' + esc(trunc(it.product || '', 42)) + '</text>';
+        body += '<text x="' + L.PAD + '" y="' + (y + 57) + '" font-family=\'' + UI_FONT + '\' font-size="12" fill="var(--text-dim)">' + esc(trunc(it.summary || '', 48)) + '</text>';
+        if (it.action) body += '<text x="' + L.PAD + '" y="' + (y + 73) + '" font-family=\'' + UI_FONT + '\' font-size="11.5" font-weight="500" fill="var(--accent)">' + esc(trunc(it.action, 48)) + '</text>';
+      } else {
+        body += '<rect x="' + L.PAD + '" y="' + (y + 2) + '" width="68" height="26" rx="7" fill="var(--bg-soft)" stroke="' + col + '" stroke-width="1.2"/>';
+        body += icon(sevIc[sev] || 'infoCircle', L.PAD + 7, y + 7, 16, col);
+        body += '<text x="' + (L.PAD + 28) + '" y="' + (y + 19) + '" font-family=\'' + UI_FONT + '\' font-size="10.5" font-weight="700" letter-spacing="0.04em" fill="' + col + '">' + esc(lbl) + '</text>';
+
+        body += '<text x="' + (L.PAD + 82) + '" y="' + (y + 20) + '" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="600" letter-spacing="-0.01em" fill="var(--text)">' +
+          esc(trunc(it.id || '', 24)) +
+          (it.product ? '<tspan font-weight="500" fill="var(--text-dim)">  ·  ' + esc(trunc(it.product, 30)) + '</tspan>' : '') +
+          '</text>';
+        if (it.cvss != null) {
+          body += '<text x="' + (L.W - L.PAD) + '" y="' + (y + 20) + '" text-anchor="end" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="600" fill="' + col + '">CVSS ' + esc(it.cvss) + '</text>';
+        }
+        body += '<text x="' + (L.PAD + 82) + '" y="' + (y + 41) + '" font-family=\'' + UI_FONT + '\' font-size="12.5" fill="var(--text-dim)">' + esc(trunc(it.summary || '', 78)) + '</text>';
+        if (it.action) {
+          body += icon('arrowRight', L.PAD + 82, y + 48, 16, 'var(--accent)');
+          body += '<text x="' + (L.PAD + 104) + '" y="' + (y + 60) + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--accent)">' + esc(trunc(it.action, 74)) + '</text>';
+        }
+      }
+    }
+
+    return svgShell(L, H, 'Bollettino sicurezza (' + items.length + ' voci)', body);
+  }
+
+  /* ---------- 3. Service Status Grid Card ---------- */
+  function renderStatusCard(d, L) {
+    var svcs = Array.isArray(d.services) ? d.services.slice(0, 6) : [];
+    var cols = L.mobile ? 1 : 2;
+    var rows = Math.ceil(svcs.length / cols);
+    var cellH = L.mobile ? 56 : 64;
+    var gap = 10;
+    var yStart = L.mobile ? 54 : 64;
+    var H = yStart + rows * cellH + Math.max(0, rows - 1) * gap + 18;
+    var okCount = svcs.filter(function (s) { return s.status === 'operational'; }).length;
+    var allOk = okCount === svcs.length;
+    var body = headerRow(L, 'pulse', (d.kicker || 'STATO SERVIZI').toUpperCase(), okCount + '/' + svcs.length + ' operativi' + (!L.mobile && d.checkedAt ? ' · ' + d.checkedAt : ''), allOk ? 'var(--accent)' : 'var(--sem-gate)', 'clock');
+
+    var colW = cols === 1 ? L.INNER : Math.floor((L.INNER - gap) / 2);
+    for (var i = 0; i < svcs.length; i++) {
+      var s = svcs[i];
+      var colIdx = i % cols;
+      var rowIdx = Math.floor(i / cols);
+      var x = L.PAD + colIdx * (colW + gap);
+      var y = yStart + rowIdx * (cellH + gap);
+      var isOp = s.status === 'operational';
+      var isDeg = s.status === 'degraded';
+      var dotCol = isOp ? 'var(--accent)' : (isDeg ? 'var(--sem-gate)' : 'var(--sem-sec)');
+      var stIc = isOp ? 'checkCircle' : (isDeg ? 'warnTri' : 'xCircle');
+      var icSz = L.mobile ? 17 : 20;
+
+      body += '<rect x="' + x + '" y="' + y + '" width="' + colW + '" height="' + cellH + '" rx="10" fill="var(--bg-soft)" stroke="' + (isOp ? 'var(--border)' : dotCol) + '" stroke-width="1"/>';
+      body += icon(stIc, x + 13, y + (L.mobile ? 12 : 14), icSz, dotCol);
+      body += '<text x="' + (x + 13 + icSz + 10) + '" y="' + (y + (L.mobile ? 25 : 29)) + '" font-family=\'' + UI_FONT + '\' font-size="13.5" font-weight="600" letter-spacing="-0.01em" fill="var(--text)">' + esc(trunc(s.name, 24)) + '</text>';
+      var rightLbl = s.latency_ms != null ? (s.latency_ms + ' ms') : (isDeg ? 'DEGRADED' : String(s.status || '').toUpperCase());
+      body += '<text x="' + (x + colW - 14) + '" y="' + (y + (L.mobile ? 25 : 29)) + '" text-anchor="end" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="600" fill="' + dotCol + '">' + esc(rightLbl) + '</text>';
+      var sub = s.note || (isOp ? 'Operational' : 'Check upstream');
+      body += '<text x="' + (x + 13 + icSz + 10) + '" y="' + (y + (L.mobile ? 43 : 48)) + '" font-family=\'' + UI_FONT + '\' font-size="11.5" fill="var(--text-dim)">' + esc(trunc(sub, 36)) + '</text>';
+    }
+
+    return svgShell(L, H, 'Stato servizi: ' + okCount + ' su ' + svcs.length + ' operativi', body);
+  }
+
+  /* ---------- 4. DNS Record Table Card ---------- */
+  function renderDnsCard(d, L) {
+    var recs = Array.isArray(d.records) ? d.records.slice(0, 8) : [];
+    var adLbl = d.ad ? 'DNSSEC AD=1' : 'DNSSEC AD=0';
+    var rtype = String(d.recordType || 'A').toUpperCase();
+    var body = headerRow(L, 'globe', 'DNS OVER HTTPS · ' + rtype, 'RCODE ' + (d.rcode != null ? d.rcode : 0), d.ad ? 'var(--accent)' : 'var(--sem-infra)');
+
+    if (L.mobile) {
+      var rowHm = 44;
+      var Hm = 94 + Math.max(1, recs.length) * rowHm + 14;
+      body += '<text x="' + L.PAD + '" y="68" font-family=\'' + UI_FONT + '\' font-size="14.5" font-weight="600" fill="var(--text)">' + esc(trunc(d.domain || '', 24)) + '</text>';
+      body += '<rect x="' + (L.W - L.PAD - 108) + '" y="51" width="108" height="24" rx="6" fill="var(--bg-soft)" stroke="' + (d.ad ? 'var(--accent)' : 'var(--border)') + '" stroke-width="1"/>';
+      body += icon(d.ad ? 'shieldOk' : 'shield', L.W - L.PAD - 101, 56, 14, d.ad ? 'var(--accent)' : 'var(--text-dim)');
+      body += '<text x="' + (L.W - L.PAD - 82) + '" y="67" font-family=\'' + UI_FONT + '\' font-size="10.5" font-weight="600" fill="' + (d.ad ? 'var(--accent)' : 'var(--text-dim)') + '">' + esc(adLbl) + '</text>';
+      if (!recs.length) {
+        body += '<text x="' + L.PAD + '" y="114" font-family=\'' + UI_FONT + '\' font-size="12.5" fill="var(--text-dim)">Nessun record restituito.</text>';
+      } else {
+        for (var im = 0; im < recs.length; im++) {
+          var rm = recs[im], rym = 90 + im * rowHm;
+          body += '<line x1="' + L.PAD + '" y1="' + rym + '" x2="' + (L.W - L.PAD) + '" y2="' + rym + '" stroke="var(--border)" stroke-width="1"/>';
+          body += '<text x="' + L.PAD + '" y="' + (rym + 18) + '" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--accent)">' + esc(trunc(rm.data, 34)) + '</text>';
+          body += '<text x="' + L.PAD + '" y="' + (rym + 35) + '" font-family=\'' + UI_FONT + '\' font-size="11" fill="var(--text-dim)">' + esc(trunc(rm.name, 28)) + ' · TTL ' + esc(rm.TTL + 's') + '</text>';
+        }
+      }
+      return svgShell(L, Hm, 'DNS ' + rtype + ' ' + (d.domain || ''), body);
+    }
+
+    var rowH = 32;
+    var H = 108 + Math.max(1, recs.length) * rowH + 16;
+    body += '<text x="' + L.PAD + '" y="76" font-family=\'' + UI_FONT + '\' font-size="16" font-weight="600" letter-spacing="-0.01em" fill="var(--text)">' + esc(d.domain || '') + '</text>';
+    body += '<rect x="' + (L.W - L.PAD - 122) + '" y="57" width="122" height="28" rx="7" fill="var(--bg-soft)" stroke="' + (d.ad ? 'var(--accent)' : 'var(--border)') + '" stroke-width="1"/>';
+    body += icon(d.ad ? 'shieldOk' : 'shield', L.W - L.PAD - 114, 62.5, 17, d.ad ? 'var(--accent)' : 'var(--text-dim)');
+    body += '<text x="' + (L.W - L.PAD - 91) + '" y="75" font-family=\'' + UI_FONT + '\' font-size="11" font-weight="600" fill="' + (d.ad ? 'var(--accent)' : 'var(--text-dim)') + '">' + esc(adLbl) + '</text>';
+
+    body += '<rect x="' + L.PAD + '" y="94" width="' + L.INNER + '" height="26" rx="6" fill="var(--bg-soft)"/>';
+    body += '<text x="' + (L.PAD + 12) + '" y="111" font-family=\'' + UI_FONT + '\' font-size="11" font-weight="600" letter-spacing="0.04em" fill="var(--text-dim)">NAME</text>';
+    body += icon('clock', L.PAD + 220, 99.5, 15, 'var(--text-dim)');
+    body += '<text x="' + (L.PAD + 240) + '" y="111" font-family=\'' + UI_FONT + '\' font-size="11" font-weight="600" letter-spacing="0.04em" fill="var(--text-dim)">TTL</text>';
+    body += '<text x="' + (L.PAD + 310) + '" y="111" font-family=\'' + UI_FONT + '\' font-size="11" font-weight="600" letter-spacing="0.04em" fill="var(--text-dim)">DATA</text>';
+
+    if (!recs.length) {
+      body += '<text x="' + (L.PAD + 12) + '" y="142" font-family=\'' + UI_FONT + '\' font-size="12.5" fill="var(--text-dim)">Nessun record restituito.</text>';
+    } else {
+      for (var i = 0; i < recs.length; i++) {
+        var r = recs[i], ry = 122 + i * rowH;
+        if (i > 0) body += '<line x1="' + L.PAD + '" y1="' + ry + '" x2="' + (L.W - L.PAD) + '" y2="' + ry + '" stroke="var(--border)" stroke-width="1"/>';
+        body += '<text x="' + (L.PAD + 12) + '" y="' + (ry + 21) + '" font-family=\'' + UI_FONT + '\' font-size="12.5" font-weight="500" fill="var(--text)">' + esc(trunc(r.name, 28)) + '</text>';
+        body += '<text x="' + (L.PAD + 240) + '" y="' + (ry + 21) + '" font-family=\'' + UI_FONT + '\' font-size="12.5" fill="var(--text-dim)">' + esc(r.TTL + 's') + '</text>';
+        body += '<text x="' + (L.PAD + 310) + '" y="' + (ry + 21) + '" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--accent)">' + esc(trunc(r.data, 40)) + '</text>';
+      }
+    }
+
+    return svgShell(L, H, 'DNS ' + rtype + ' ' + (d.domain || ''), body);
+  }
+
+  /* ---------- 5. FX / Conversion Strip Card ---------- */
+  function renderFxCard(d, L) {
+    var extras = Array.isArray(d.extras) ? d.extras.slice(0, 4) : [];
+    var body = headerRow(L, 'exchange', (d.kicker || 'CAMBIO BCE · FRANKFURTER').toUpperCase(), d.date || '', 'var(--sem-infra)', 'calendar');
+
+    if (L.mobile) {
+      var Hm = extras.length ? 214 : 156;
+      body += '<text x="' + L.PAD + '" y="76" font-family=\'' + UI_FONT + '\' font-size="15" font-weight="500" fill="var(--text-dim)">' + esc(d.amount + ' ' + d.from) + '</text>';
+      body += '<text x="' + L.PAD + '" y="112" font-family=\'' + UI_FONT + '\' font-size="32" font-weight="600" letter-spacing="-0.03em" fill="var(--text)">' + esc(d.converted) + '<tspan font-size="18" font-weight="600" fill="var(--accent)"> ' + esc(d.to) + '</tspan></text>';
+      body += '<text x="' + L.PAD + '" y="136" font-family=\'' + UI_FONT + '\' font-size="12" fill="var(--text-dim)">1 ' + esc(d.from) + ' = ' + esc(d.unitRate) + ' ' + esc(d.to) + '</text>';
+      if (extras.length) {
+        body += '<line x1="' + L.PAD + '" y1="152" x2="' + (L.W - L.PAD) + '" y2="152" stroke="var(--border)" stroke-width="1"/>';
+        var ewm = Math.floor(L.INNER / Math.min(3, extras.length));
+        for (var im = 0; im < Math.min(3, extras.length); im++) {
+          var exm = L.PAD + im * ewm;
+          body += '<text x="' + (exm + 4) + '" y="174" font-family=\'' + UI_FONT + '\' font-size="11" fill="var(--text-dim)">' + esc(extras[im].code) + '</text>';
+          body += '<text x="' + (exm + 4) + '" y="196" font-family=\'' + UI_FONT + '\' font-size="14.5" font-weight="600" fill="var(--text)">' + esc(extras[im].rate) + '</text>';
+        }
+      }
+      return svgShell(L, Hm, 'Cambio ' + d.amount + ' ' + d.from + ' = ' + d.converted + ' ' + d.to, body);
+    }
+
+    var H = extras.length ? 196 : 148;
+    body += '<text x="' + L.PAD + '" y="102" font-family=\'' + UI_FONT + '\' font-size="25" font-weight="500" letter-spacing="-0.02em" fill="var(--text-dim)">' + esc(d.amount + ' ' + d.from) + '</text>';
+    body += icon('arrowRight', L.PAD + 150, 82, 22, 'var(--text-dim)');
+    body += '<text x="' + (L.PAD + 186) + '" y="103" font-family=\'' + UI_FONT + '\' font-size="33" font-weight="600" letter-spacing="-0.03em" fill="var(--text)">' + esc(d.converted) + '<tspan font-size="20" font-weight="600" fill="var(--accent)"> ' + esc(d.to) + '</tspan></text>';
+
+    body += '<rect x="' + (L.W - L.PAD - 190) + '" y="70" width="190" height="48" rx="10" fill="var(--bg-soft)" stroke="var(--border)" stroke-width="1"/>';
+    body += '<text x="' + (L.W - L.PAD - 95) + '" y="88" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="10.5" font-weight="500" fill="var(--text-dim)">Tasso unitario</text>';
+    body += '<text x="' + (L.W - L.PAD - 95) + '" y="108" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="600" fill="var(--text)">1 ' + esc(d.from) + ' = ' + esc(d.unitRate) + ' ' + esc(d.to) + '</text>';
+
+    if (extras.length) {
+      body += '<line x1="' + L.PAD + '" y1="134" x2="' + (L.W - L.PAD) + '" y2="134" stroke="var(--border)" stroke-width="1"/>';
+      var ew = Math.floor(L.INNER / extras.length);
+      for (var i = 0; i < extras.length; i++) {
+        var ex = L.PAD + i * ew;
+        body += '<text x="' + (ex + 8) + '" y="156" font-family=\'' + UI_FONT + '\' font-size="11.5" font-weight="500" fill="var(--text-dim)">1 ' + esc(d.from) + ' · ' + esc(extras[i].code) + '</text>';
+        body += '<text x="' + (ex + 8) + '" y="178" font-family=\'' + UI_FONT + '\' font-size="15.5" font-weight="600" letter-spacing="-0.01em" fill="var(--text)">' + esc(extras[i].rate) + '</text>';
+      }
+    }
+
+    return svgShell(L, H, 'Cambio ' + d.amount + ' ' + d.from + ' = ' + d.converted + ' ' + d.to, body);
+  }
+
+  /* ---------- 6. Verified Reference Excerpt Card ---------- */
+  function renderReferenceCard(d, L) {
+    var lines = wrapLines(d.extract || '', L.mobile ? 44 : 84, L.mobile ? 5 : 4);
+    var lh = L.mobile ? 19 : 21;
+    var yStart = L.mobile ? 58 : 66;
+    var H = yStart + (d.description ? 56 : 38) + lines.length * lh + (d.url ? 30 : 10);
+    var body = headerRow(L, 'book', (d.kicker || 'CONTESTO VERIFICATO · WIKIPEDIA').toUpperCase(), d.host || '', 'var(--sem-ai)', 'globe');
+
+    body += '<rect x="' + L.PAD + '" y="' + yStart + '" width="3" height="' + (H - yStart - 16) + '" rx="1.5" fill="var(--accent)"/>';
+    body += '<text x="' + (L.PAD + 15) + '" y="' + (yStart + 16) + '" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 15.5 : 17.5) + '" font-weight="600" letter-spacing="-0.02em" fill="var(--text)">' + esc(trunc(d.title || '', L.mobile ? 34 : 58)) + '</text>';
+    if (d.description) {
+      body += '<text x="' + (L.PAD + 15) + '" y="' + (yStart + 35) + '" font-family=\'' + UI_FONT + '\' font-size="12" fill="var(--text-dim)">' + esc(trunc(d.description, L.mobile ? 44 : 84)) + '</text>';
+    }
+    var y0 = yStart + (d.description ? 58 : 40);
+    for (var i = 0; i < lines.length; i++) {
+      body += '<text x="' + (L.PAD + 15) + '" y="' + (y0 + i * lh) + '" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 12.5 : 13.5) + '" fill="var(--text)">' + esc(lines[i]) + '</text>';
+    }
+    if (d.url) {
+      var uy = y0 + lines.length * lh + 14;
+      var uInner = icon('extLink', L.PAD + 15, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)') +
+        '<text x="' + (L.PAD + 15 + L.icSm + 6) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      body += /^https:\/\//i.test(d.url)
+        ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + uInner + '</a>'
+        : uInner;
+    }
+
+    return svgShell(L, H, 'Riferimento: ' + (d.title || ''), body);
+  }
+
+  /* ---------- 7. Air Quality & Pollen Card ---------- */
+  function renderAqiCard(d, L) {
+    var hasPollen = Array.isArray(d.pollen) && d.pollen.length > 0;
+    var aqi = Number(d.aqi || 0);
+    var col = aqi <= 20 ? 'var(--accent)' : (aqi <= 40 ? 'var(--sem-infra)' : (aqi <= 60 ? 'var(--sem-gate)' : 'var(--sem-sec)'));
+    var metrics = [
+      { k: 'PM2.5', v: (d.pm25 != null ? d.pm25 : '-') + ' ug/m3' },
+      { k: 'PM10', v: (d.pm10 != null ? d.pm10 : '-') + ' ug/m3' },
+      { k: 'NO2', v: (d.no2 != null ? d.no2 : '-') + ' ug/m3' },
+    ];
+    var body = headerRow(L, 'leaf', (d.kicker || 'QUALITA ARIA · OPEN-METEO').toUpperCase(), d.updatedAt || '', col, 'clock');
+
+    if (L.mobile) {
+      var Hm = hasPollen ? 278 : 206;
+      body += '<text x="' + L.PAD + '" y="86" font-family=\'' + UI_FONT + '\' font-size="36" font-weight="600" fill="var(--text)">' + esc(aqi) + '<tspan font-size="14" font-weight="600" fill="' + col + '">  EAQI · ' + esc(d.level || '') + '</tspan></text>';
+      body += '<text x="' + L.PAD + '" y="109" font-family=\'' + UI_FONT + '\' font-size="14" font-weight="600" fill="var(--text)">' + esc(trunc(d.place || '', 32)) + '</text>';
+      var mwm = Math.floor(L.INNER / 3);
+      body += '<rect x="' + L.PAD + '" y="122" width="' + L.INNER + '" height="66" rx="10" fill="var(--bg-soft)" stroke="var(--border)" stroke-width="1"/>';
+      for (var im = 0; im < 3; im++) {
+        var cxm = L.PAD + im * mwm;
+        if (im > 0) body += '<line x1="' + cxm + '" y1="132" x2="' + cxm + '" y2="178" stroke="var(--border)" stroke-width="1"/>';
+        body += '<text x="' + (cxm + mwm / 2) + '" y="145" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="11" fill="var(--text-dim)">' + esc(metrics[im].k) + '</text>';
+        body += '<text x="' + (cxm + mwm / 2) + '" y="170" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="600" fill="var(--text)">' + esc(metrics[im].v) + '</text>';
+      }
+      if (hasPollen) {
+        body += '<line x1="' + L.PAD + '" y1="204" x2="' + (L.W - L.PAD) + '" y2="204" stroke="var(--border)" stroke-width="1"/>';
+        var plsm = d.pollen.slice(0, 3), pwm = Math.floor(L.INNER / plsm.length);
+        for (var jm = 0; jm < plsm.length; jm++) {
+          var pxm = L.PAD + jm * pwm;
+          body += '<text x="' + (pxm + 4) + '" y="228" font-family=\'' + UI_FONT + '\' font-size="11" fill="var(--text-dim)">' + esc(plsm[jm].name) + '</text>';
+          body += '<text x="' + (pxm + 4) + '" y="252" font-family=\'' + UI_FONT + '\' font-size="15" font-weight="600" fill="var(--text)">' + esc(plsm[jm].val) + '<tspan font-size="10.5" font-weight="400" fill="var(--text-dim)"> gr/m3</tspan></text>';
+        }
+      }
+      return svgShell(L, Hm, 'Qualita aria ' + (d.place || '') + ': EAQI ' + aqi, body);
+    }
+
+    var H = hasPollen ? 228 : 158;
+    body += '<text x="' + L.PAD + '" y="100" font-family=\'' + UI_FONT + '\' font-size="40" font-weight="600" letter-spacing="-0.03em" fill="var(--text)">' + esc(aqi) + '<tspan font-size="15" font-weight="600" fill="' + col + '">  EAQI · ' + esc(d.level || '') + '</tspan></text>';
+    body += '<text x="' + L.PAD + '" y="128" font-family=\'' + UI_FONT + '\' font-size="14.5" font-weight="600" fill="var(--text)">' + esc(trunc(d.place || '', 34)) + '</text>';
+
+    var mx0 = 330, mw = 106;
+    body += '<rect x="' + mx0 + '" y="64" width="' + (mw * 3 + 8) + '" height="78" rx="10" fill="var(--bg-soft)" stroke="var(--border)" stroke-width="1"/>';
+    for (var i = 0; i < metrics.length; i++) {
+      var cx = mx0 + 4 + i * mw;
+      if (i > 0) body += '<line x1="' + cx + '" y1="76" x2="' + cx + '" y2="130" stroke="var(--border)" stroke-width="1"/>';
+      body += '<text x="' + (cx + mw / 2) + '" y="90" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="11" font-weight="500" fill="var(--text-dim)">' + esc(metrics[i].k) + '</text>';
+      body += '<text x="' + (cx + mw / 2) + '" y="118" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="14" font-weight="600" fill="var(--text)">' + esc(metrics[i].v) + '</text>';
+    }
+
+    if (hasPollen) {
+      body += '<line x1="' + L.PAD + '" y1="158" x2="' + (L.W - L.PAD) + '" y2="158" stroke="var(--border)" stroke-width="1"/>';
+      var pls = d.pollen.slice(0, 4), pw = Math.floor(L.INNER / pls.length);
+      for (var j = 0; j < pls.length; j++) {
+        var px = L.PAD + j * pw;
+        body += '<text x="' + (px + 6) + '" y="182" font-family=\'' + UI_FONT + '\' font-size="11.5" font-weight="500" fill="var(--text-dim)">' + esc(pls[j].name) + '</text>';
+        body += '<text x="' + (px + 6) + '" y="206" font-family=\'' + UI_FONT + '\' font-size="15.5" font-weight="600" fill="var(--text)">' + esc(pls[j].val) + '<tspan font-size="11" font-weight="400" fill="var(--text-dim)"> gr/m3</tspan></text>';
+      }
+    }
+
+    return svgShell(L, H, 'Qualita aria ' + (d.place || '') + ': EAQI ' + aqi, body);
+  }
+
+  /* ---------- 8. Geo / Map / Route Card ---------- */
+  function renderGeoCard(d, L) {
+    var hasRoute = !!(d.distanceKm || d.durationMin);
+    var H = hasRoute ? (L.mobile ? 182 : 194) : (L.mobile ? 156 : 168);
+    var body = headerRow(L, hasRoute ? 'route' : 'pin', (d.kicker || 'MAPPA · OPENSTREETMAP').toUpperCase(), d.coords || '', 'var(--sem-infra)', 'globe');
+
+    body += '<text x="' + L.PAD + '" y="' + (L.mobile ? 72 : 82) + '" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 15.5 : 17.5) + '" font-weight="600" letter-spacing="-0.02em" fill="var(--text)">' + esc(trunc(d.title || '', L.mobile ? 34 : 54)) + '</text>';
+    if (d.subtitle) {
+      body += '<text x="' + L.PAD + '" y="' + (L.mobile ? 92 : 103) + '" font-family=\'' + UI_FONT + '\' font-size="12.5" fill="var(--text-dim)">' + esc(trunc(d.subtitle, L.mobile ? 44 : 76)) + '</text>';
+    }
+
+    if (hasRoute) {
+      var ry = L.mobile ? 108 : 118;
+      body += '<rect x="' + L.PAD + '" y="' + ry + '" width="' + L.INNER + '" height="48" rx="10" fill="var(--bg-soft)" stroke="var(--border)" stroke-width="1"/>';
+      body += icon('route', L.PAD + 14, ry + 14, L.icBody, 'var(--accent)');
+      body += '<text x="' + (L.PAD + 14 + L.icBody + 10) + '" y="' + (ry + 30) + '" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 15 : 17) + '" font-weight="600" fill="var(--text)">' + esc(d.distanceKm) + ' km</text>';
+      var midX = L.PAD + Math.floor(L.INNER / 2);
+      body += '<line x1="' + midX + '" y1="' + (ry + 10) + '" x2="' + midX + '" y2="' + (ry + 38) + '" stroke="var(--border)" stroke-width="1"/>';
+      body += icon('clock', midX + 16, ry + 14, L.icBody, 'var(--sem-infra)');
+      body += '<text x="' + (midX + 16 + L.icBody + 10) + '" y="' + (ry + 30) + '" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 15 : 17) + '" font-weight="600" fill="var(--text)">' + esc(d.durationMin) + '</text>';
+    } else if (d.url) {
+      var uy = L.mobile ? 132 : 142;
+      var gInner = icon('extLink', L.PAD, uy - (L.mobile ? 11 : 13), L.icSm, 'var(--link)') +
+        '<text x="' + (L.PAD + L.icSm + 8) + '" y="' + uy + '" font-family=\'' + UI_FONT + '\' font-size="12" font-weight="500" fill="var(--link)">' + esc(trunc(d.url, L.mobile ? 38 : 78)) + '</text>';
+      body += /^https:\/\//i.test(d.url)
+        ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + gInner + '</a>'
+        : gInner;
+    }
+
+    return svgShell(L, H, d.title || 'Mappa OSM', body);
+  }
+
+  /* ---------- 9. Structured Key-Value / Metadata Card ---------- */
+  function renderKvCard(d, L) {
+    var rows = Array.isArray(d.rows) ? d.rows.slice(0, 7) : [];
+    var rowH = L.mobile ? 42 : 34;
+    var yStart = L.mobile ? 100 : 112;
+    var H = yStart + rows.length * rowH + 14;
+    var body = headerRow(L, d.icon || 'pkg', (d.kicker || 'SCHEDA TECNICA').toUpperCase(), d.right || '', d.accentColor || 'var(--accent)');
+
+    body += '<text x="' + L.PAD + '" y="' + (L.mobile ? 68 : 76) + '" font-family=\'' + UI_FONT + '\' font-size="' + (L.mobile ? 15 : 17) + '" font-weight="600" letter-spacing="-0.02em" fill="var(--text)">' + esc(trunc(d.title || '', L.mobile ? 28 : 48)) + '</text>';
+    if (d.subtitle) {
+      body += '<text x="' + L.PAD + '" y="' + (L.mobile ? 87 : 96) + '" font-family=\'' + UI_FONT + '\' font-size="12" fill="var(--text-dim)">' + esc(trunc(d.subtitle, L.mobile ? 44 : 74)) + '</text>';
+    }
+    if (d.badge) {
+      var bw = Math.min(L.mobile ? 110 : 156, Math.max(68, d.badge.length * 7.4 + 24));
+      body += '<rect x="' + (L.W - L.PAD - bw) + '" y="' + (L.mobile ? 52 : 58) + '" width="' + bw + '" height="26" rx="7" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="1"/>';
+      body += '<text x="' + (L.W - L.PAD - bw / 2) + '" y="' + (L.mobile ? 69 : 75) + '" text-anchor="middle" font-family=\'' + UI_FONT + '\' font-size="11" font-weight="600" fill="var(--accent)">' + esc(trunc(d.badge, 18)) + '</text>';
+    }
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], ry = yStart + i * rowH;
+      body += '<line x1="' + L.PAD + '" y1="' + ry + '" x2="' + (L.W - L.PAD) + '" y2="' + ry + '" stroke="var(--border)" stroke-width="1"/>';
+      if (L.mobile) {
+        body += '<text x="' + L.PAD + '" y="' + (ry + 16) + '" font-family=\'' + UI_FONT + '\' font-size="11" font-weight="500" fill="var(--text-dim)">' + esc(trunc(r.k || '', 36)) + '</text>';
+        body += '<text x="' + L.PAD + '" y="' + (ry + 33) + '" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="' + (r.accent ? '600' : '500') + '" fill="' + (r.accent ? 'var(--accent)' : 'var(--text)') + '">' + esc(trunc(r.v || '', 42)) + '</text>';
+      } else {
+        body += '<text x="' + L.PAD + '" y="' + (ry + 22) + '" font-family=\'' + UI_FONT + '\' font-size="12.5" font-weight="500" fill="var(--text-dim)">' + esc(trunc(r.k || '', 26)) + '</text>';
+        body += '<text x="' + (L.W - L.PAD) + '" y="' + (ry + 22) + '" text-anchor="end" font-family=\'' + UI_FONT + '\' font-size="13" font-weight="' + (r.accent ? '600' : '500') + '" fill="' + (r.accent ? 'var(--accent)' : 'var(--text)') + '">' + esc(trunc(r.v || '', 54)) + '</text>';
+      }
+    }
+
+    return svgShell(L, H, d.title || 'Scheda', body);
+  }
+
+  var RENDERERS = {
+    weather_card: renderWeatherCard,
+    advisory_card: renderAdvisoryCard,
+    status_card: renderStatusCard,
+    dns_card: renderDnsCard,
+    fx_card: renderFxCard,
+    reference_card: renderReferenceCard,
+    aqi_card: renderAqiCard,
+    geo_card: renderGeoCard,
+    kv_card: renderKvCard,
+  };
+
+  function renderSvg(spec, opts) {
+    if (!spec || !spec.type || !RENDERERS[spec.type]) return '';
+    return RENDERERS[spec.type](spec, layoutFor(opts));
+  }
+
+  function renderResponsive(spec) {
+    if (!spec || !spec.type || !RENDERERS[spec.type]) return '';
+    return '<div class="live-card-desktop">' + renderSvg(spec, { variant: 'desktop' }) + '</div>' +
+      '<div class="live-card-mobile">' + renderSvg(spec, { variant: 'mobile' }) + '</div>';
+  }
+
+  function listTypes() {
+    return Object.keys(RENDERERS);
+  }
+
+  FT.cards = {
+    renderSvg: renderSvg,
+    renderResponsive: renderResponsive,
+    listTypes: listTypes,
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+/* FabGPT-FAQ: Curated Daily (Family + Work) Browser-Pure CORS Connectors (tools_src/08-connectors-pack.js).
+ * Zero API keys, zero crypto, zero slop: only verified structured JSON endpoints.
+ * Every connector is fail-closed (AIRGAP default), declares exact HTTPS origins, and emits an SVG card + Markdown.
+ */
+(function (root) {
+  'use strict';
+  var FT = (typeof module === 'object' && module.exports) ? module.exports : root.FabTools;
+  if (!FT || !FT.connectors) return;
+  var C = FT.connectors;
+
+  /* ---------- A1. Air Quality & Pollen (Open-Meteo Air Quality, EU) ---------- */
+  function eaqiLevel(v, en) {
+    if (v <= 20) return en ? 'Good' : 'Buona';
+    if (v <= 40) return en ? 'Fair' : 'Discreta';
+    if (v <= 60) return en ? 'Moderate' : 'Moderata';
+    if (v <= 80) return en ? 'Poor' : 'Scarsa';
+    return en ? 'Very poor' : 'Pessima';
+  }
+
+  C.register({
+    id: 'air_quality',
+    category: 'family',
+    origins: ['https://geocoding-api.open-meteo.com', 'https://air-quality-api.open-meteo.com'],
+    dataSent: 'nome citta',
+    ttlMs: 900000,
+    priority: 79,
+    match: function (text) {
+      var m = text.match(/^(?:aria|qualit[aà]\s+aria|pollini|aqi)\s+(?:a|ad|in|di|per)?\s*([A-Za-zÀ-ÿ0-9' -]{2,48})[?!.]*$/i);
+      if (!m) return null;
+      return { params: { city: m[1].trim() }, label: 'Qualita aria: ' + m[1].trim() };
+    },
+    run: async function (params, rt, lang) {
+      var gUrl = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(params.city) + '&count=1&language=' + (lang === 'en' ? 'en' : 'it') + '&format=json';
+      var geo = await rt.getJson(gUrl, { cacheTtlMs: 3600000 });
+      if (!geo.data || !Array.isArray(geo.data.results) || !geo.data.results.length) return null;
+      var loc = geo.data.results[0];
+      var aUrl = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + encodeURIComponent(loc.latitude) +
+        '&longitude=' + encodeURIComponent(loc.longitude) +
+        '&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,grass_pollen,birch_pollen,olive_pollen&timezone=auto';
+      var aq = await rt.getJson(aUrl);
+      if (!aq.data || !aq.data.current) return null;
+      return { loc: loc, cur: aq.data.current, origin: aq.origin, origins: [geo.origin, aq.origin], cached: aq.cached, latencyMs: geo.latencyMs + aq.latencyMs, fetchedAt: aq.fetchedAt };
+    },
+    render: function (res, params, lang) {
+      var c = res.cur, loc = res.loc, en = lang === 'en';
+      var place = loc.name + (loc.country ? ', ' + loc.country : '');
+      var lvl = eaqiLevel(c.european_aqi, en);
+      var pollen = [
+        { name: en ? 'Grass' : 'Graminacee', val: c.grass_pollen != null ? c.grass_pollen : 0 },
+        { name: en ? 'Birch' : 'Betulla', val: c.birch_pollen != null ? c.birch_pollen : 0 },
+        { name: en ? 'Olive' : 'Olivo', val: c.olive_pollen != null ? c.olive_pollen : 0 },
+      ];
+      var md = '**Qualita aria e pollini a ' + place + '** (Open-Meteo):\n\n' +
+        '- **EAQI:** `' + c.european_aqi + '` (' + lvl + ')\n' +
+        '- **PM2.5:** `' + c.pm2_5 + ' ug/m3` · **PM10:** `' + c.pm10 + ' ug/m3` · **NO2:** `' + c.nitrogen_dioxide + ' ug/m3`\n' +
+        '- **Pollini:** ' + pollen.map(function (p) { return p.name + ' `' + p.val + '`'; }).join(' · ');
+      return {
+        kind: 'live_aqi',
+        label: 'Aria ' + loc.name + ': EAQI ' + c.european_aqi,
+        answer: md,
+        card: {
+          type: 'aqi_card', kicker: en ? 'AIR QUALITY · OPEN-METEO' : 'QUALITA ARIA · OPEN-METEO',
+          place: place, aqi: c.european_aqi, level: lvl, updatedAt: (c.time || '').slice(11, 16),
+          pm25: c.pm2_5, pm10: c.pm10, no2: c.nitrogen_dioxide, pollen: pollen,
+        },
+        suggest: [
+          { label: 'Meteo ' + loc.name, q: 'meteo ' + loc.name, accent: true },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- A2. Maps Geocoding (Photon OpenStreetMap) ---------- */
+  C.register({
+    id: 'osm_geo',
+    category: 'family',
+    origins: ['https://photon.komoot.io'],
+    dataSent: 'nome luogo o indirizzo',
+    ttlMs: 3600000,
+    priority: 74,
+    match: function (text) {
+      var m = text.match(/^(?:mappa|coordinate|dove\s+si\s+trova|geo)\s+(.{2,80})[?!.]*$/i);
+      if (!m) return null;
+      return { params: { query: m[1].trim() }, label: 'Mappa: ' + m[1].trim() };
+    },
+    run: async function (params, rt, lang) {
+      var url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(params.query) + '&limit=1&lang=' + (lang === 'en' ? 'en' : 'it');
+      var res = await rt.getJson(url);
+      if (!res.data || !Array.isArray(res.data.features) || !res.data.features.length) return null;
+      return { feat: res.data.features[0], origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res) {
+      var p = res.feat.properties || {};
+      var coords = (res.feat.geometry && res.feat.geometry.coordinates) || [0, 0];
+      var lon = Number(coords[0]).toFixed(5), lat = Number(coords[1]).toFixed(5);
+      var title = p.name || p.city || p.street || 'Luogo';
+      var sub = [p.postcode, p.city || p.county, p.state, p.country].filter(Boolean).join(' · ');
+      var osmUrl = 'https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lon + '#map=15/' + lat + '/' + lon;
+      var md = '**' + title + '** (' + (sub || 'OpenStreetMap') + ')\n\n- **Coordinate:** `' + lat + ', ' + lon + '`\n- **Mappa:** [' + osmUrl + '](' + osmUrl + ')';
+      return {
+        kind: 'live_geo',
+        label: 'OSM: ' + title,
+        answer: md,
+        card: { type: 'geo_card', kicker: 'MAPPA · OPENSTREETMAP', title: title, subtitle: sub, coords: lat + ', ' + lon, url: osmUrl },
+        suggest: [
+          { label: 'Meteo ' + title, q: 'meteo ' + title, accent: true },
+          { label: 'Percorso Genova -> Milano', q: 'distanza Genova -> Milano' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- A3. Route Distance & ETA (Photon + OSRM) ---------- */
+  C.register({
+    id: 'osm_route',
+    category: 'family',
+    origins: ['https://photon.komoot.io', 'https://router.project-osrm.org'],
+    dataSent: 'citta di partenza e arrivo',
+    ttlMs: 1800000,
+    priority: 75,
+    match: function (text) {
+      var m = text.match(/^(?:distanza|percorso|route)\s+(.{2,40}?)\s*(?:->|\ba\b|\bto\b)\s*(.{2,40})[?!.]*$/i);
+      if (!m) return null;
+      return { params: { from: m[1].trim(), to: m[2].trim() }, label: 'Percorso ' + m[1].trim() + ' -> ' + m[2].trim() };
+    },
+    run: async function (params, rt) {
+      var g1 = await rt.getJson('https://photon.komoot.io/api/?q=' + encodeURIComponent(params.from) + '&limit=1');
+      var g2 = await rt.getJson('https://photon.komoot.io/api/?q=' + encodeURIComponent(params.to) + '&limit=1');
+      if (!g1.data || !g1.data.features || !g1.data.features.length || !g2.data || !g2.data.features || !g2.data.features.length) return null;
+      var c1 = g1.data.features[0].geometry.coordinates, c2 = g2.data.features[0].geometry.coordinates;
+      var rUrl = 'https://router.project-osrm.org/route/v1/driving/' + c1[0] + ',' + c1[1] + ';' + c2[0] + ',' + c2[1] + '?overview=false';
+      var r = await rt.getJson(rUrl);
+      if (!r.data || !Array.isArray(r.data.routes) || !r.data.routes.length) return null;
+      return {
+        fromName: g1.data.features[0].properties.name || params.from,
+        toName: g2.data.features[0].properties.name || params.to,
+        route: r.data.routes[0],
+        origin: r.origin, origins: [g1.origin, r.origin], cached: r.cached, latencyMs: g1.latencyMs + g2.latencyMs + r.latencyMs, fetchedAt: r.fetchedAt,
+      };
+    },
+    render: function (res) {
+      var km = (res.route.distance / 1000).toFixed(1);
+      var mins = Math.round(res.route.duration / 60);
+      var dur = mins >= 60 ? (Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min') : (mins + ' min');
+      var md = '**Percorso auto: ' + res.fromName + ' -> ' + res.toName + '** (OSRM / OSM):\n\n- **Distanza:** `' + km + ' km`\n- **Tempo stimato:** `' + dur + '`';
+      return {
+        kind: 'live_route',
+        label: km + ' km · ' + dur,
+        answer: md,
+        card: { type: 'geo_card', kicker: 'PERCORSO AUTO · OSRM', title: res.fromName + ' -> ' + res.toName, subtitle: 'Stima stradale OpenStreetMap (senza traffico live)', distanceKm: km, durationMin: dur },
+        suggest: [
+          { label: 'Meteo ' + res.toName, q: 'meteo ' + res.toName, accent: true },
+          { label: 'Mappa ' + res.toName, q: 'mappa ' + res.toName },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- A4. OpenFoodFacts EAN Product Inspector ---------- */
+  C.register({
+    id: 'food_ean',
+    category: 'family',
+    origins: ['https://world.openfoodfacts.org'],
+    dataSent: 'codice a barre EAN',
+    ttlMs: 3600000,
+    priority: 77,
+    match: function (text) {
+      var m = text.match(/^(?:ean|prodotto|barcode)\s+(\d{8,14})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { ean: m[1] }, label: 'EAN ' + m[1] };
+    },
+    run: async function (params, rt) {
+      var url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(params.ean) + '.json?fields=product_name,brands,nutriscore_grade,nova_group,allergens_tags,quantity';
+      var res = await rt.getJson(url);
+      if (!res.data || res.data.status !== 1 || !res.data.product) return null;
+      return { prod: res.data.product, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var p = res.prod;
+      var ns = (p.nutriscore_grade || 'n/d').toUpperCase();
+      var nova = p.nova_group ? ('NOVA ' + p.nova_group) : 'n/d';
+      var allg = Array.isArray(p.allergens_tags) && p.allergens_tags.length
+        ? p.allergens_tags.map(function (a) { return a.replace(/^[a-z]{2}:/, ''); }).slice(0, 5).join(', ')
+        : 'nessuno dichiarato';
+      var title = p.product_name || ('Prodotto ' + params.ean);
+      var md = '**' + title + '** (' + (p.brands || 'OpenFoodFacts') + '):\n\n' +
+        '- **EAN:** `' + params.ean + '` · **Formato:** `' + (p.quantity || 'n/d') + '`\n' +
+        '- **Nutri-Score:** `' + ns + '` · **Gruppo:** `' + nova + '`\n' +
+        '- **Allergeni:** ' + allg;
+      return {
+        kind: 'live_ean',
+        label: title + ' (Nutri-Score ' + ns + ')',
+        answer: md,
+        card: {
+          type: 'kv_card', kicker: 'OPENFOODFACTS · EAN', badge: 'Nutri-Score ' + ns, icon: 'pkg',
+          title: title, subtitle: (p.brands || '') + (p.quantity ? ' · ' + p.quantity : ''),
+          rows: [
+            { k: 'Codice EAN', v: params.ean },
+            { k: 'Nutri-Score / NOVA', v: ns + ' · ' + nova, accent: true },
+            { k: 'Allergeni', v: allg },
+          ],
+        },
+        suggest: [
+          { label: 'Stato rete (/online)', q: '/online' },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          'cos-e-un-air-gap',
+        ],
+      };
+    },
+  });
+
+  /* ---------- B1. OSV.dev Vulnerability Lookup (POST JSON) ---------- */
+  var OSV_ECO = { npm: 'npm', pypi: 'PyPI', python: 'PyPI', go: 'Go', crates: 'crates.io', cargo: 'crates.io', rust: 'crates.io', debian: 'Debian' };
+
+  C.register({
+    id: 'osv_cve',
+    category: 'security',
+    origins: ['https://api.osv.dev'],
+    dataSent: 'ecosistema, nome pacchetto e versione',
+    ttlMs: 600000,
+    priority: 81,
+    match: function (text) {
+      var m = text.match(/^osv\s+(npm|pypi|python|go|crates|cargo|rust|debian)\s+([@a-zA-Z0-9_./-]+)(?:\s+([0-9][0-9a-zA-Z._+-]*))?\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { eco: OSV_ECO[m[1].toLowerCase()], pkg: m[2], version: m[3] || '' }, label: 'OSV ' + m[2] + (m[3] ? '@' + m[3] : '') };
+    },
+    run: async function (params, rt) {
+      var body = { package: { name: params.pkg, ecosystem: params.eco } };
+      if (params.version) body.version = params.version;
+      var res = await rt.postJson('https://api.osv.dev/v1/query', body);
+      return { vulns: (res.data && Array.isArray(res.data.vulns)) ? res.data.vulns : [], origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var vs = res.vulns;
+      if (!vs.length) {
+        var cleanMd = '**OSV.dev:** nessuna vulnerabilita nota per `' + params.eco + ':' + params.pkg + (params.version ? '@' + params.version : '') + '`.';
+        return {
+          kind: 'live_osv', label: 'OSV: 0 vulnerabilita', answer: cleanMd,
+          card: {
+            type: 'kv_card', kicker: 'OSV.DEV · VULNERABILITY CHECK', badge: '0 CVE', icon: 'shieldOk',
+            title: params.pkg + (params.version ? ' ' + params.version : ''), subtitle: 'Ecosistema ' + params.eco,
+            rows: [{ k: 'Esito', v: 'Nessuna vulnerabilita nota in OSV.dev', accent: true }],
+          },
+          suggest: [
+            { label: 'Deps & Licenze (' + params.pkg + ')', q: 'deps ' + params.eco.toLowerCase().replace('.io', '') + ' ' + params.pkg },
+            'cos-e-la-supply-chain-security',
+            'supply-chain-npm-pip-lockfile-hash-pinning',
+          ],
+        };
+      }
+      var items = vs.slice(0, 5).map(function (v) {
+        return {
+          id: v.id,
+          severity: 'high',
+          product: params.pkg + (params.version ? '@' + params.version : ''),
+          summary: v.summary || v.details || 'Advisory OSV',
+          action: 'Aggiorna a una versione non vulnerabile (vedi OSV.dev/' + v.id + ')',
+        };
+      });
+      var md = '**OSV.dev (`' + params.eco + ':' + params.pkg + (params.version ? '@' + params.version : '') + '`):** `' + vs.length + '` vulnerabilita trovate:\n\n' +
+        items.map(function (x) { return '- **' + x.id + '**: ' + x.summary; }).join('\n');
+      var dynChips = [];
+      for (var vi = 0; vi < vs.length && dynChips.length < 2; vi++) {
+        var cveId = /^CVE-\d{4}-\d{4,7}$/i.test(vs[vi].id)
+          ? vs[vi].id.toUpperCase()
+          : (Array.isArray(vs[vi].aliases) ? (vs[vi].aliases.find(function (a) { return /^CVE-\d{4}-\d{4,7}$/i.test(a); }) || '').toUpperCase() : '');
+        if (cveId) dynChips.push({ label: 'EPSS ' + cveId, q: 'epss ' + cveId, accent: dynChips.length === 0 });
+      }
+      dynChips.push('supply-chain-npm-pip-lockfile-hash-pinning');
+      return {
+        kind: 'live_osv',
+        label: 'OSV: ' + vs.length + ' vulnerabilita',
+        answer: md,
+        card: { type: 'advisory_card', kicker: 'OSV.DEV · ' + vs.length + ' VULNERABILITÀ', date: new Date().toISOString().slice(0, 10), source: params.eco, items: items },
+        suggest: dynChips,
+      };
+    },
+  });
+
+  /* ---------- B2. EPSS Exploit Probability (FIRST.org) ---------- */
+  C.register({
+    id: 'epss_score',
+    category: 'security',
+    origins: ['https://api.first.org'],
+    dataSent: 'identificativo CVE',
+    ttlMs: 3600000,
+    priority: 81,
+    match: function (text) {
+      var m = text.match(/^epss\s+(CVE-\d{4}-\d{4,7})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { cve: m[1].toUpperCase() }, label: 'EPSS ' + m[1].toUpperCase() };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://api.first.org/data/v1/epss?cve=' + encodeURIComponent(params.cve));
+      if (!res.data || !Array.isArray(res.data.data) || !res.data.data.length) return null;
+      return { row: res.data.data[0], origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var r = res.row;
+      var prob = (parseFloat(r.epss) * 100).toFixed(2) + '%';
+      var pct = (parseFloat(r.percentile) * 100).toFixed(1) + ' percentile';
+      var md = '**EPSS `' + params.cve + '`** (FIRST.org · `' + r.date + '`):\n\n- **Probabilita exploit (30gg):** **' + prob + '**\n- **Ranking:** ' + pct;
+      return {
+        kind: 'live_epss', label: params.cve + ': EPSS ' + prob, answer: md,
+        card: {
+          type: 'kv_card', kicker: 'EPSS · FIRST.ORG', badge: prob, icon: 'shield',
+          accentColor: parseFloat(r.epss) >= 0.2 ? 'var(--sem-sec)' : 'var(--accent)',
+          title: params.cve, subtitle: 'Probabilita di sfruttamento attivo nei prossimi 30 giorni',
+          rows: [
+            { k: 'Probabilita EPSS', v: prob, accent: true },
+            { k: 'Percentile globale', v: pct },
+            { k: 'Data modello', v: r.date || 'n/d' },
+          ],
+        },
+        suggest: ['cos-e-una-cve-e-il-cvss', 'gestione-delle-vulnerabilita-piattaforme'],
+      };
+    },
+  });
+
+  /* ---------- B3. RDAP Modern WHOIS (rdap.org) ---------- */
+  var RDAP_TLD_BASE = {
+    com: 'https://rdap.verisign.com/com/v1/domain/',
+    net: 'https://rdap.verisign.com/net/v1/domain/',
+    org: 'https://rdap.publicinterestregistry.org/rdap/domain/',
+    io: 'https://rdap.identitydigital.services/rdap/domain/',
+    info: 'https://rdap.identitydigital.services/rdap/domain/',
+    pro: 'https://rdap.identitydigital.services/rdap/domain/',
+    sh: 'https://rdap.identitydigital.services/rdap/domain/',
+    dev: 'https://pubapi.registry.google/rdap/domain/',
+    app: 'https://pubapi.registry.google/rdap/domain/',
+    page: 'https://pubapi.registry.google/rdap/domain/',
+    new: 'https://pubapi.registry.google/rdap/domain/',
+  };
+
+  C.register({
+    id: 'rdap_lookup',
+    category: 'network',
+    origins: [
+      'https://rdap.verisign.com',
+      'https://rdap.publicinterestregistry.org',
+      'https://rdap.identitydigital.services',
+      'https://pubapi.registry.google',
+      'https://rdap.db.ripe.net',
+      'https://rdap.arin.net',
+      'https://rdap.apnic.net',
+    ],
+    dataSent: 'dominio o indirizzo IP',
+    ttlMs: 1800000,
+    priority: 77,
+    match: function (text) {
+      var m = text.match(/^(?:rdap|whois)\s+([a-z0-9.-]{3,120})\s*[?!.]*$/i);
+      if (!m || m[1].indexOf('.') === -1) return null;
+      var target = m[1].toLowerCase().replace(/\.$/, '');
+      var isIp = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(target);
+      return { params: { target: target, isIp: isIp }, label: 'RDAP ' + target };
+    },
+    run: async function (params, rt) {
+      if (params.isIp) {
+        var ipRes = await rt.getJson('https://rdap.db.ripe.net/ip/' + encodeURIComponent(params.target));
+        return { unsupported: false, rdap: ipRes.data, origin: ipRes.origin, cached: ipRes.cached, latencyMs: ipRes.latencyMs, fetchedAt: ipRes.fetchedAt };
+      }
+      var tld = params.target.split('.').pop();
+      var base = RDAP_TLD_BASE[tld];
+      if (!base) {
+        return { unsupported: true, tld: tld, origin: 'local-registry-map', cached: true, latencyMs: 0, fetchedAt: new Date().toISOString() };
+      }
+      var res = await rt.getJson(base + encodeURIComponent(params.target));
+      return { unsupported: false, rdap: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      if (res.unsupported) {
+        var mdU = '**RDAP `.' + res.tld + '` non disponibile via browser CORS:** il registro autoritativo per `.' + res.tld + '` non espone un endpoint RDAP pubblico compatibile con CSP/CORS senza proxy.\n\n' +
+          '- **TLD supportati direttamente (HTTP 200, 0 redirect):** `.com`, `.net`, `.org`, `.io`, `.info`, `.pro`, `.sh`, `.dev`, `.app`, `.page`, `.new` e tutti gli IPv4.\n' +
+          '- **Alternativa immediata:** usa `dns audit ' + params.target + '` o `crt ' + params.target + '`.';
+        return {
+          kind: 'live_rdap', label: 'RDAP .' + res.tld + ' non CORS', answer: mdU,
+          card: {
+            type: 'kv_card', kicker: 'RDAP · RFC 9083', badge: '.' + res.tld.toUpperCase(), icon: 'globe',
+            title: params.target, subtitle: 'Registro TLD senza endpoint RDAP CORS pubblico',
+            rows: [
+              { k: 'Stato RDAP browser', v: 'Non esposto dal registro .' + res.tld, accent: true },
+              { k: 'TLD diretti', v: '.com .net .org .io .dev .app + IPv4' },
+            ],
+          },
+          suggest: [
+            { label: 'DNS Audit ' + params.target, q: 'dns audit ' + params.target, accent: true },
+            { label: 'CT Log crt.sh', q: 'crt ' + params.target },
+            'tipi-di-record-dns',
+          ],
+        };
+      }
+      var d = res.rdap || {};
+      var evs = Array.isArray(d.events) ? d.events : [];
+      var findEv = function (act) { var e = evs.find(function (x) { return x.eventAction === act; }); return e && e.eventDate ? e.eventDate.slice(0, 10) : 'n/d'; };
+      var nss = Array.isArray(d.nameservers) ? d.nameservers.map(function (n) { return n.ldhName; }).filter(Boolean).slice(0, 3).join(', ') : '';
+      var st = Array.isArray(d.status) ? d.status.slice(0, 3).join(', ') : 'n/d';
+      var rows = params.isIp
+        ? [
+            { k: 'Nome / Handle', v: (d.name || d.handle || 'n/d') },
+            { k: 'Range', v: (d.startAddress || '') + ' - ' + (d.endAddress || '') },
+            { k: 'Paese', v: d.country || 'n/d' },
+          ]
+        : [
+            { k: 'Scadenza', v: findEv('expiration'), accent: true },
+            { k: 'Registrazione', v: findEv('registration') },
+            { k: 'Stato', v: st },
+            { k: 'Nameserver', v: nss || 'n/d' },
+          ];
+      var md = '**RDAP `' + params.target + '`** (RFC 9083):\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n');
+      return {
+        kind: 'live_rdap', label: 'RDAP ' + params.target, answer: md,
+        card: { type: 'kv_card', kicker: 'RDAP · RFC 9083', badge: params.isIp ? 'IP' : 'DOMAIN', icon: 'globe', title: params.target, subtitle: d.handle || 'Registro autoritativo', rows: rows },
+        suggest: params.isIp
+          ? [{ label: 'BGP & RPKI ' + params.target, q: 'bgp ' + params.target, accent: true }, 'bgp-hijacking-e-rpki', 'proteggere-origine-dietro-cloudflare']
+          : [{ label: 'DNS Audit ' + params.target, q: 'dns audit ' + params.target, accent: true }, { label: 'CT Log crt.sh', q: 'crt ' + params.target }, 'tipi-di-record-dns', 'cos-e-dnssec'],
+      };
+    },
+  });
+
+  /* ---------- B4. Certificate Transparency (crt.sh) ---------- */
+  C.register({
+    id: 'crt_sh',
+    category: 'security',
+    origins: ['https://crt.sh'],
+    dataSent: 'nome dominio',
+    ttlMs: 1800000,
+    priority: 76,
+    match: function (text) {
+      var m = text.match(/^(?:crt|crt\.sh|certificati)\s+([a-z0-9.-]+\.[a-z]{2,})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { domain: m[1].toLowerCase() }, label: 'CT log ' + m[1].toLowerCase() };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://crt.sh/?q=' + encodeURIComponent(params.domain) + '&output=json', { timeoutMs: 8000 });
+      if (!Array.isArray(res.data) || !res.data.length) return null;
+      return { certs: res.data.slice(0, 5), total: res.data.length, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var rows = res.certs.map(function (c) {
+        var ca = (c.issuer_name || '').match(/O=([^,]+)/);
+        return { k: (c.not_before || '').slice(0, 10) + ' -> ' + (c.not_after || '').slice(0, 10), v: (c.common_name || params.domain) + (ca ? ' · ' + ca[1] : '') };
+      });
+      var md = '**Certificate Transparency `' + params.domain + '`** (`crt.sh`, `' + res.total + '` voci):\n\n' + rows.map(function (r) { return '- `' + r.k + '`: ' + r.v; }).join('\n');
+      return {
+        kind: 'live_crt', label: 'crt.sh ' + params.domain + ' (' + res.total + ')', answer: md,
+        card: { type: 'kv_card', kicker: 'CERTIFICATE TRANSPARENCY · CRT.SH', badge: res.total + ' cert', icon: 'shieldOk', title: params.domain, subtitle: 'Ultimi certificati registrati nei CT log', rows: rows },
+        suggest: [
+          { label: 'HSTS Preload ' + params.domain, q: 'hsts ' + params.domain, accent: true },
+          'cos-e-certmate-gestione-certificati-tls',
+          'come-funziona-lets-encrypt-acme',
+        ],
+      };
+    },
+  });
+
+  /* ---------- B5. Package & Release Tracker (GitHub / npm / PyPI / Homebrew / crates.io) ---------- */
+  C.register({
+    id: 'pkg_latest',
+    category: 'dev',
+    origins: ['https://api.github.com', 'https://registry.npmjs.org', 'https://pypi.org', 'https://formulae.brew.sh', 'https://crates.io', 'https://proxy.golang.org'],
+    dataSent: 'nome pacchetto o repository',
+    ttlMs: 1800000,
+    priority: 76,
+    match: function (text) {
+      var mGh = text.match(/^(?:release|github\s+release)\s+([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+)\s*[?!.]*$/i);
+      if (mGh) return { params: { kind: 'gh', target: mGh[1] }, label: 'Release ' + mGh[1] };
+      var mNpm = text.match(/^npm\s+([@a-zA-Z0-9_./-]+)\s*[?!.]*$/i);
+      if (mNpm) return { params: { kind: 'npm', target: mNpm[1] }, label: 'npm ' + mNpm[1] };
+      var mPy = text.match(/^pypi\s+([a-zA-Z0-9_.-]+)\s*[?!.]*$/i);
+      if (mPy) return { params: { kind: 'pypi', target: mPy[1] }, label: 'PyPI ' + mPy[1] };
+      var mBrew = text.match(/^brew\s+([a-zA-Z0-9_@.-]+)\s*[?!.]*$/i);
+      if (mBrew) return { params: { kind: 'brew', target: mBrew[1].toLowerCase() }, label: 'Homebrew ' + mBrew[1].toLowerCase() };
+      var mCr = text.match(/^(?:crate|crates|cargo)\s+([a-zA-Z0-9_-]+)\s*[?!.]*$/i);
+      if (mCr) return { params: { kind: 'crates', target: mCr[1].toLowerCase() }, label: 'crates.io ' + mCr[1].toLowerCase() };
+      var mGo = text.match(/^go\s+([a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+)+)\s*[?!.]*$/i);
+      if (mGo) return { params: { kind: 'go', target: mGo[1] }, label: 'Go module ' + mGo[1] };
+      return null;
+    },
+    run: async function (params, rt) {
+      var url;
+      if (params.kind === 'gh') {
+        url = 'https://api.github.com/repos/' + params.target + '/releases/latest';
+      } else if (params.kind === 'npm') {
+        url = 'https://registry.npmjs.org/' + encodeURIComponent(params.target) + '/latest';
+      } else if (params.kind === 'brew') {
+        url = 'https://formulae.brew.sh/api/formula/' + encodeURIComponent(params.target) + '.json';
+      } else if (params.kind === 'crates') {
+        url = 'https://crates.io/api/v1/crates/' + encodeURIComponent(params.target);
+      } else if (params.kind === 'go') {
+        var encGo = params.target.replace(/[A-Z]/g, function (c) { return '!' + c.toLowerCase(); });
+        url = 'https://proxy.golang.org/' + encGo + '/@latest';
+      } else {
+        url = 'https://pypi.org/pypi/' + encodeURIComponent(params.target) + '/json';
+      }
+      var res = await rt.getJson(url);
+      return { data: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var d = res.data || {};
+      var ver, sub, rows;
+      if (params.kind === 'gh') {
+        ver = d.tag_name || 'n/d';
+        sub = d.name || 'GitHub Latest Release';
+        rows = [
+          { k: 'Versione', v: ver, accent: true },
+          { k: 'Pubblicata', v: (d.published_at || '').slice(0, 10) || 'n/d' },
+          { k: 'URL', v: d.html_url || 'n/d' },
+        ];
+      } else if (params.kind === 'npm') {
+        ver = d.version || 'n/d';
+        sub = d.description || 'npm package';
+        rows = [
+          { k: 'Ultima versione', v: ver, accent: true },
+          { k: 'Licenza', v: typeof d.license === 'string' ? d.license : 'n/d' },
+          { k: 'Dipendenze', v: String(d.dependencies ? Object.keys(d.dependencies).length : 0) },
+        ];
+      } else if (params.kind === 'brew') {
+        ver = (d.versions && d.versions.stable) || 'n/d';
+        sub = d.desc || 'Homebrew formula';
+        rows = [
+          { k: 'Versione stabile', v: ver, accent: true },
+          { k: 'Licenza', v: d.license || 'n/d' },
+          { k: 'Dipendenze', v: Array.isArray(d.dependencies) ? String(d.dependencies.length) : '0' },
+        ];
+      } else if (params.kind === 'crates') {
+        var cr = d.crate || {};
+        ver = cr.max_stable_version || cr.max_version || 'n/d';
+        sub = cr.description || 'Rust crate';
+        rows = [
+          { k: 'Versione stabile', v: ver, accent: true },
+          { k: 'Download totali', v: cr.downloads != null ? cr.downloads.toLocaleString('it-IT') : 'n/d' },
+          { k: 'Repository', v: cr.repository || 'n/d' },
+        ];
+      } else if (params.kind === 'go') {
+        ver = d.Version || 'n/d';
+        sub = 'Go Module Proxy (proxy.golang.org)';
+        rows = [
+          { k: 'Ultima versione', v: ver, accent: true },
+          { k: 'Pubblicata', v: (d.Time || '').slice(0, 10) || 'n/d' },
+          { k: 'Origin VCS', v: (d.Origin && d.Origin.URL) ? d.Origin.URL : 'https://pkg.go.dev/' + params.target },
+        ];
+      } else {
+        var inf = d.info || {};
+        ver = inf.version || 'n/d';
+        sub = inf.summary || 'PyPI package';
+        rows = [
+          { k: 'Ultima versione', v: ver, accent: true },
+          { k: 'Python richiesto', v: inf.requires_python || 'n/d' },
+          { k: 'Licenza', v: (inf.license || 'n/d').slice(0, 40) },
+        ];
+      }
+      var md = '**' + params.target + '** (`' + ver + '`):\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n');
+      var pkgChips = params.kind === 'gh'
+        ? [{ label: 'Repo Health ' + params.target, q: 'repo ' + params.target, accent: true }, 'progetti-open-source-fabrizio-salmi']
+        : (params.kind === 'npm' || params.kind === 'pypi' || params.kind === 'crates' || params.kind === 'go'
+          ? [{ label: 'Deps & Licenze', q: 'deps ' + (params.kind === 'crates' ? 'cargo' : params.kind) + ' ' + params.target, accent: true }, 'cos-e-la-supply-chain-security']
+          : ['cos-e-la-supply-chain-security', 'aggiornamenti-meglio-subito-o-aspettare']);
+      return {
+        kind: 'live_pkg', label: params.target + ' ' + ver, answer: md,
+        card: { type: 'kv_card', kicker: 'PACKAGE · ' + params.kind.toUpperCase(), badge: ver, icon: 'pkg', title: params.target, subtitle: sub, rows: rows },
+        suggest: pkgChips,
+      };
+    },
+  });
+
+  /* ---------- B6. EndOfLife.date Live Lookup ---------- */
+  C.register({
+    id: 'eol_live',
+    category: 'infra',
+    origins: ['https://endoflife.date'],
+    dataSent: 'nome prodotto',
+    ttlMs: 3600000,
+    priority: 76,
+    match: function (text) {
+      var m = text.match(/^eol\s+live\s+([a-z0-9-]+)\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { product: m[1].toLowerCase() }, label: 'EOL live: ' + m[1].toLowerCase() };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://endoflife.date/api/' + encodeURIComponent(params.product) + '.json');
+      if (!Array.isArray(res.data) || !res.data.length) return null;
+      return { cycles: res.data.slice(0, 5), origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var rows = res.cycles.map(function (c) {
+        return { k: params.product + ' ' + c.cycle + (c.lts ? ' (LTS)' : ''), v: 'EOL: ' + String(c.eol) + (c.latest ? ' · latest ' + c.latest : '') };
+      });
+      var md = '**EndOfLife.date live: `' + params.product + '`**\n\n' + rows.map(function (r) { return '- **' + r.k + ':** ' + r.v; }).join('\n');
+      return {
+        kind: 'live_eol', label: 'EOL live ' + params.product, answer: md,
+        card: { type: 'kv_card', kicker: 'ENDOFLIFE.DATE · LIVE', badge: res.cycles.length + ' cicli', icon: 'calendar', title: params.product, subtitle: 'Cicli di rilascio e date EOL ufficiali', rows: rows },
+        suggest: [
+          { label: 'EOL Airlock offline', q: 'eol ' + params.product, accent: true },
+          'aggiornamenti-meglio-subito-o-aspettare',
+          'cos-e-proxmox-ve',
+        ],
+      };
+    },
+  });
+
+  /* ---------- B7. IETF RFC Technical Summary ---------- */
+  C.register({
+    id: 'rfc_lookup',
+    category: 'reference',
+    origins: ['https://datatracker.ietf.org'],
+    dataSent: 'numero RFC',
+    ttlMs: 86400000,
+    priority: 77,
+    match: function (text) {
+      var m = text.match(/^rfc\s*(\d{1,5})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { num: m[1] }, label: 'RFC ' + m[1] };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://datatracker.ietf.org/api/v1/doc/document/rfc' + encodeURIComponent(params.num) + '/?format=json');
+      if (!res.data || !res.data.title) return null;
+      return { doc: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var d = res.doc;
+      var url = 'https://www.rfc-editor.org/rfc/rfc' + params.num;
+      var desc = 'IETF RFC ' + params.num + (d.time ? ' · ' + String(d.time).slice(0, 10) : '') + (d.pages ? ' · ' + d.pages + ' pagine' : '');
+      var md = '**RFC ' + params.num + ': ' + d.title + '**\n\n' + (d.abstract || 'Nessun abstract disponibile.') + '\n\nFonte: [' + url + '](' + url + ')';
+      return {
+        kind: 'live_rfc', label: 'RFC ' + params.num, answer: md,
+        card: { type: 'reference_card', kicker: 'IETF DATATRACKER · RFC ' + params.num, host: 'datatracker.ietf.org', title: d.title, description: desc, extract: d.abstract || '', url: url },
+        suggest: [
+          'differenza-http-https-tls',
+          'cos-e-doh-dns-over-https',
+        ],
+      };
+    },
+  });
+
+  /* ---------- B8. Live Infrastructure Status (14 verified Statuspage providers + status all) ---------- */
+  var STATUS_URLS = {
+    cloudflare: { name: 'Cloudflare', url: 'https://www.cloudflarestatus.com/api/v2/status.json' },
+    github: { name: 'GitHub', url: 'https://www.githubstatus.com/api/v2/status.json' },
+    npm: { name: 'npm Registry', url: 'https://status.npmjs.org/api/v2/status.json' },
+    pypi: { name: 'PyPI / Python', url: 'https://status.python.org/api/v2/status.json' },
+    docker: { name: 'Docker Hub', url: 'https://www.dockerstatus.com/api/v2/status.json' },
+    tailscale: { name: 'Tailscale', url: 'https://status.tailscale.com/api/v2/status.json' },
+    vercel: { name: 'Vercel', url: 'https://www.vercel-status.com/api/v2/status.json' },
+    netlify: { name: 'Netlify', url: 'https://www.netlifystatus.com/api/v2/status.json' },
+    digitalocean: { name: 'DigitalOcean', url: 'https://status.digitalocean.com/api/v2/status.json' },
+    fastly: { name: 'Fastly CDN', url: 'https://www.fastlystatus.com/api/v2/status.json' },
+    openai: { name: 'OpenAI', url: 'https://status.openai.com/api/v2/status.json' },
+    anthropic: { name: 'Anthropic', url: 'https://status.anthropic.com/api/v2/status.json' },
+    discord: { name: 'Discord', url: 'https://discordstatus.com/api/v2/status.json' },
+    atlassian: { name: 'Atlassian', url: 'https://status.atlassian.com/api/v2/status.json' },
+  };
+  var STATUS_CORE = ['cloudflare', 'github', 'npm', 'pypi', 'docker', 'tailscale'];
+
+  C.register({
+    id: 'status_live',
+    category: 'infra',
+    origins: [
+      'https://www.cloudflarestatus.com', 'https://www.githubstatus.com',
+      'https://status.npmjs.org', 'https://status.python.org',
+      'https://www.dockerstatus.com', 'https://status.tailscale.com',
+      'https://www.vercel-status.com', 'https://www.netlifystatus.com',
+      'https://status.digitalocean.com', 'https://www.fastlystatus.com',
+      'https://status.openai.com', 'https://status.anthropic.com',
+      'https://discordstatus.com', 'https://status.atlassian.com',
+    ],
+    dataSent: 'nessun parametro utente (GET statico status.json)',
+    ttlMs: 120000,
+    priority: 77,
+    match: function (text) {
+      var mAll = text.match(/^(?:status|stato)\s+(?:all|tutti|infra|servizi)\s*[?!.]*$/i);
+      if (mAll) return { params: { provider: 'all' }, label: 'Status infra (6 core)' };
+      var m = text.match(/^(?:status|stato)\s+([a-z0-9-]+)\s*[?!.]*$/i);
+      if (!m) return null;
+      var key = m[1].toLowerCase();
+      if (!STATUS_URLS[key]) return null;
+      return { params: { provider: key }, label: 'Status ' + STATUS_URLS[key].name };
+    },
+    run: async function (params, rt) {
+      if (params.provider === 'all') {
+        var settled = await Promise.all(STATUS_CORE.map(async function (k) {
+          var t = STATUS_URLS[k];
+          try {
+            var r = await rt.getJson(t.url);
+            var ind = r.data && r.data.status ? r.data.status.indicator : 'unknown';
+            var desc = r.data && r.data.status ? r.data.status.description : 'n/d';
+            return { name: t.name, status: ind === 'none' ? 'operational' : 'degraded', latency_ms: r.latencyMs, note: desc, origin: r.origin, cached: r.cached };
+          } catch (_) {
+            return { name: t.name, status: 'outage', note: 'Non raggiungibile', origin: t.url, cached: false };
+          }
+        }));
+        return {
+          multi: true,
+          services: settled,
+          origin: 'multi',
+          origins: settled.map(function (x) { return x.origin; }),
+          cached: settled.every(function (x) { return x.cached; }),
+          latencyMs: Math.max.apply(null, settled.map(function (x) { return x.latency_ms || 0; })),
+          fetchedAt: new Date().toISOString(),
+        };
+      }
+      var target = STATUS_URLS[params.provider];
+      var res = await rt.getJson(target.url);
+      if (!res.data || !res.data.status) return null;
+      return { multi: false, target: target, payload: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res) {
+      if (res.multi) {
+        var okN = res.services.filter(function (s) { return s.status === 'operational'; }).length;
+        var cfDeg = res.services.some(function (s) { return s.name === 'Cloudflare' && s.status !== 'operational'; });
+        var mdAll = '**Stato Infrastruttura Core (' + okN + '/' + res.services.length + ' operativi):**\n\n' +
+          res.services.map(function (s) {
+            var host = String(s.origin || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+            return '- **' + s.name + ':** ' + s.note + (s.latency_ms != null ? ' (`' + s.latency_ms + 'ms` · `' + host + '`)' : '');
+          }).join('\n');
+        var stChips = [];
+        if (cfDeg) stChips.push({ label: 'DNS Audit cloudflare.com', q: 'dns audit cloudflare.com', accent: true });
+        else stChips.push({ label: 'Stato Vercel', q: 'status vercel', accent: true });
+        stChips.push('errore-525-cloudflare-ssl-handshake-failed-risoluzione', 'cos-e-una-cdn', { label: 'Tool offline (/tools)', q: '/tools' });
+        return {
+          kind: 'live_status', label: 'Status infra: ' + okN + '/' + res.services.length + ' OK', answer: mdAll,
+          card: { type: 'status_card', kicker: 'STATO INFRASTRUTTURA · LIVE', checkedAt: new Date().toISOString().slice(11, 16) + ' UTC', services: res.services },
+          suggest: stChips,
+        };
+      }
+      var st = res.payload.status;
+      var isOp = st.indicator === 'none';
+      var svcs = [{ name: res.target.name, status: isOp ? 'operational' : 'degraded', latency_ms: res.latencyMs, note: st.description }];
+      var md = '**Stato ' + res.target.name + ':** ' + st.description + ' (`' + st.indicator + '`)';
+      return {
+        kind: 'live_status', label: res.target.name + ': ' + st.description, answer: md,
+        card: { type: 'status_card', kicker: 'STATUSPAGE · LIVE', checkedAt: new Date().toISOString().slice(11, 16) + ' UTC', services: svcs },
+        suggest: [
+          { label: 'Stato 6 infra core (status all)', q: 'status all', accent: true },
+          'errore-525-cloudflare-ssl-handshake-failed-risoluzione',
+          'cos-e-una-cdn',
+        ],
+      };
+    },
+  });
+})(typeof self !== 'undefined' ? self : this);
+
+/* FabGPT-FAQ: High-ROI Horizontal Connectors Pack (tools_src/09-connectors-pro.js).
+ * 100% verified authoritative sources, zero API keys, CORS-native, zero slop, fail-closed AIRGAP default:
+ *   1. bgp_asn        : RIPEstat NCC (UE) ASN/IP prefix + RPKI validation
+ *   2. deps_scorecard : Google Open Source Insights (deps.dev) OpenSSF Scorecard & licenses
+ *   3. hsts_preload   : Official HSTS Preload status (Chrome/Firefox/Safari)
+ *   4. ingv_quake     : INGV Istituto Nazionale di Geofisica e Vulcanologia (Terremoti Italia)
+ *   5. cap_lookup     : Zippopotam.us CAP / ZIP -> Comune, Regione, coordinate
+ *   6. holidays_world : Nager.Date public holidays for 100+ countries
+ *   7. gh_repo        : GitHub Repository Health (stars, license, last push, archived)
+ */
+(function (root) {
+  'use strict';
+  var FT = (typeof module === 'object' && module.exports) ? module.exports : root.FabTools;
+  if (!FT || !FT.connectors) return;
+  var C = FT.connectors;
+
+  /* ---------- 1. BGP / ASN & RPKI Validation (RIPEstat NCC UE) ---------- */
+  C.register({
+    id: 'bgp_asn',
+    category: 'network',
+    origins: ['https://stat.ripe.net'],
+    dataSent: 'indirizzo IP o numero ASN',
+    ttlMs: 900000,
+    priority: 79,
+    match: function (text) {
+      var mIp = text.match(/^(?:bgp|rpki)\s+(\d{1,3}(?:\.\d{1,3}){3})\s*[?!.]*$/i);
+      if (mIp) return { params: { kind: 'ip', target: mIp[1] }, label: 'BGP/RPKI ' + mIp[1] };
+      var mAs = text.match(/^asn\s+(?:AS)?(\d{1,10})\s*[?!.]*$/i);
+      if (mAs) return { params: { kind: 'asn', target: mAs[1] }, label: 'ASN AS' + mAs[1] };
+      return null;
+    },
+    run: async function (params, rt) {
+      if (params.kind === 'asn') {
+        var r = await rt.getJson('https://stat.ripe.net/data/as-overview/data.json?resource=AS' + encodeURIComponent(params.target));
+        if (!r.data || !r.data.data) return null;
+        return { kind: 'asn', info: r.data.data, origin: r.origin, cached: r.cached, latencyMs: r.latencyMs, fetchedAt: r.fetchedAt };
+      }
+      var net = await rt.getJson('https://stat.ripe.net/data/network-info/data.json?resource=' + encodeURIComponent(params.target));
+      if (!net.data || !net.data.data) return null;
+      var nd = net.data.data;
+      var asn = Array.isArray(nd.asns) && nd.asns.length ? nd.asns[0] : '';
+      var rpki = null;
+      if (asn && nd.prefix) {
+        try {
+          var rk = await rt.getJson('https://stat.ripe.net/data/rpki-validation/data.json?resource=' + encodeURIComponent(asn) + '&prefix=' + encodeURIComponent(nd.prefix));
+          rpki = rk.data && rk.data.data ? rk.data.data.status : null;
+        } catch (_) {}
+      }
+      return { kind: 'ip', net: nd, asn: asn, rpki: rpki, origin: net.origin, cached: net.cached, latencyMs: net.latencyMs, fetchedAt: net.fetchedAt };
+    },
+    render: function (res, params) {
+      if (res.kind === 'asn') {
+        var d = res.info;
+        var rowsA = [
+          { k: 'Holder', v: d.holder || 'n/d', accent: true },
+          { k: 'Annunciato', v: d.announced ? 'Si (attivo in BGP)' : 'No' },
+          { k: 'Blocco', v: (d.block && d.block.name) || 'n/d' },
+        ];
+        return {
+          kind: 'live_bgp', label: 'AS' + params.target + ' · ' + (d.holder || ''),
+          answer: '**RIPEstat `AS' + params.target + '`:**\n\n' + rowsA.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
+          card: { type: 'kv_card', kicker: 'RIPESTAT NCC · ASN', badge: d.announced ? 'BGP ATTIVO' : 'INATTIVO', icon: 'globe', title: 'AS' + params.target, subtitle: d.holder || 'Autonomous System', rows: rowsA },
+          suggest: ['bgp-hijacking-e-rpki', 'proteggere-origine-dietro-cloudflare'],
+        };
+      }
+      var n = res.net;
+      var rpkiLbl = res.rpki ? String(res.rpki).toUpperCase() : 'N/D';
+      var rows = [
+        { k: 'Prefisso BGP', v: n.prefix || 'n/d', accent: true },
+        { k: 'ASN origine', v: res.asn ? ('AS' + res.asn) : 'n/d' },
+        { k: 'Validazione RPKI', v: rpkiLbl, accent: rpkiLbl === 'VALID' },
+      ];
+      return {
+        kind: 'live_bgp', label: 'BGP ' + params.target + ' (AS' + res.asn + ')',
+        answer: '**RIPEstat BGP/RPKI `' + params.target + '`:**\n\n' + rows.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
+        card: { type: 'kv_card', kicker: 'RIPESTAT NCC · BGP & RPKI', badge: 'RPKI ' + rpkiLbl, icon: rpkiLbl === 'VALID' ? 'shieldOk' : 'globe', title: params.target, subtitle: 'Routing globale osservato da RIPE RIS', rows: rows },
+        suggest: [
+          { label: 'RDAP ' + params.target, q: 'rdap ' + params.target, accent: true },
+          'bgp-hijacking-e-rpki',
+          'proteggere-origine-dietro-cloudflare',
+        ],
+      };
+    },
+  });
+
+  /* ---------- 2. OpenSSF Scorecard & Dependencies (Google deps.dev) ---------- */
+  var DEPS_SYS = { npm: 'npm', pypi: 'pypi', python: 'pypi', go: 'go', cargo: 'cargo', crates: 'cargo', maven: 'maven' };
+
+  C.register({
+    id: 'deps_scorecard',
+    category: 'security',
+    origins: ['https://api.deps.dev'],
+    dataSent: 'ecosistema e nome pacchetto',
+    ttlMs: 1800000,
+    priority: 79,
+    match: function (text) {
+      var m = text.match(/^(?:deps|scorecard)\s+(npm|pypi|python|go|cargo|crates|maven)\s+([@a-zA-Z0-9_./:-]+)\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { sys: DEPS_SYS[m[1].toLowerCase()], pkg: m[2] }, label: 'deps.dev ' + m[2] };
+    },
+    run: async function (params, rt) {
+      var pUrl = 'https://api.deps.dev/v3/systems/' + encodeURIComponent(params.sys) + '/packages/' + encodeURIComponent(params.pkg);
+      var pkgRes = await rt.getJson(pUrl);
+      if (!pkgRes.data || !Array.isArray(pkgRes.data.versions) || !pkgRes.data.versions.length) return null;
+      var defV = pkgRes.data.versions.find(function (v) { return v.isDefault; }) || pkgRes.data.versions[pkgRes.data.versions.length - 1];
+      var ver = defV.versionKey && defV.versionKey.version ? defV.versionKey.version : '';
+      var vData = null;
+      if (ver) {
+        try {
+          var vRes = await rt.getJson('https://api.deps.dev/v3/systems/' + encodeURIComponent(params.sys) + '/packages/' + encodeURIComponent(params.pkg) + '/versions/' + encodeURIComponent(ver));
+          vData = vRes.data;
+        } catch (_) {}
+      }
+      return { ver: ver, vData: vData, totalVersions: pkgRes.data.versions.length, origin: pkgRes.origin, cached: pkgRes.cached, latencyMs: pkgRes.latencyMs, fetchedAt: pkgRes.fetchedAt };
+    },
+    render: function (res, params) {
+      var vd = res.vData || {};
+      var lics = Array.isArray(vd.licenses) && vd.licenses.length ? vd.licenses.join(', ') : 'n/d';
+      var advs = Array.isArray(vd.advisoryKeys) ? vd.advisoryKeys.length : 0;
+      var rows = [
+        { k: 'Versione default', v: res.ver || 'n/d', accent: true },
+        { k: 'Licenza SPDX', v: lics },
+        { k: 'Advisory note', v: advs === 0 ? '0 advisory su questa versione' : (advs + ' advisory rilevate'), accent: advs === 0 },
+        { k: 'Versioni censite', v: String(res.totalVersions) },
+      ];
+      return {
+        kind: 'live_deps', label: 'deps.dev ' + params.pkg + '@' + res.ver,
+        answer: '**Google Open Source Insights (`' + params.sys + ':' + params.pkg + '`):**\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
+        card: { type: 'kv_card', kicker: 'DEPS.DEV · SUPPLY CHAIN', badge: advs === 0 ? '0 ADV' : (advs + ' ADV'), icon: advs === 0 ? 'shieldOk' : 'shield', title: params.pkg, subtitle: params.sys + ' · versione ' + res.ver, rows: rows },
+        suggest: [
+          { label: 'OSV CVE ' + params.pkg, q: 'osv ' + params.sys + ' ' + params.pkg + (res.ver ? ' ' + res.ver : ''), accent: true },
+          'cos-e-la-supply-chain-security',
+          'supply-chain-npm-pip-lockfile-hash-pinning',
+        ],
+      };
+    },
+  });
+
+  /* ---------- 3. HSTS Preload Official Check (hstspreload.org) ---------- */
+  C.register({
+    id: 'hsts_preload',
+    category: 'security',
+    origins: ['https://hstspreload.org'],
+    dataSent: 'nome dominio',
+    ttlMs: 3600000,
+    priority: 78,
+    match: function (text) {
+      var m = text.match(/^hsts\s+(?:preload\s+)?([a-z0-9.-]+\.[a-z]{2,})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { domain: m[1].toLowerCase() }, label: 'HSTS Preload ' + m[1].toLowerCase() };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://hstspreload.org/api/v2/status?domain=' + encodeURIComponent(params.domain));
+      if (!res.data) return null;
+      return { data: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var st = res.data.status || 'unknown';
+      var isPre = st === 'preloaded';
+      var rows = [
+        { k: 'Stato Preload', v: st.toUpperCase(), accent: isPre },
+        { k: 'Browser coperti', v: isPre ? 'Chrome, Firefox, Safari, Edge' : 'Non incluso nella lista statica' },
+      ];
+      return {
+        kind: 'live_hsts', label: 'HSTS ' + params.domain + ': ' + st,
+        answer: '**HSTS Preload `' + params.domain + '`:** `' + st + '`',
+        card: { type: 'kv_card', kicker: 'HSTS PRELOAD · CHROMIUM LIST', badge: st.toUpperCase(), icon: isPre ? 'shieldOk' : 'shield', title: params.domain, subtitle: 'Verifica lista HSTS Preload dei browser', rows: rows },
+        suggest: [
+          { label: 'DNS Audit ' + params.domain, q: 'dns audit ' + params.domain, accent: true },
+          'quali-security-header-servono',
+          'differenza-http-https-tls',
+        ],
+      };
+    },
+  });
+
+  /* ---------- 4. INGV Terremoti Italia (Ufficiale GeoJSON) ---------- */
+  C.register({
+    id: 'ingv_quake',
+    category: 'family',
+    origins: ['https://webservices.ingv.it'],
+    dataSent: 'nessun dato personale (query pubblica magnitudo minima)',
+    ttlMs: 300000,
+    priority: 78,
+    match: function (text) {
+      var m = text.match(/^(?:terremoti|terremoto|sismi|ingv)(?:\s+italia)?(?:\s+(?:m|ml|mag)\s*([0-9](?:\.[0-9])?))?\s*[?!.]*$/i);
+      if (!m) return null;
+      var minMag = m[1] ? parseFloat(m[1]) : 2.5;
+      return { params: { minMag: minMag }, label: 'INGV Terremoti (M >= ' + minMag + ')' };
+    },
+    run: async function (params, rt) {
+      var url = 'https://webservices.ingv.it/fdsnws/event/1/query?format=geojson&limit=5&orderby=time&minmag=' + encodeURIComponent(params.minMag);
+      var res = await rt.getJson(url);
+      if (!res.data || !Array.isArray(res.data.features)) return null;
+      return { feats: res.data.features.slice(0, 5), origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var items = res.feats.map(function (f) {
+        var p = f.properties || {};
+        var mag = Number(p.mag || 0);
+        var depth = (f.geometry && Array.isArray(f.geometry.coordinates)) ? Number(f.geometry.coordinates[2]).toFixed(1) + ' km' : '';
+        var when = p.time ? String(p.time).replace('T', ' ').slice(0, 16) + ' UTC' : '';
+        return {
+          id: 'M ' + mag.toFixed(1),
+          severity: mag >= 4.5 ? 'critical' : (mag >= 3.5 ? 'high' : 'info'),
+          product: p.place || 'Italia',
+          summary: when + (depth ? ' · profondita ' + depth : ''),
+          action: 'Fonte ufficiale INGV (eventId ' + (p.eventId || f.id || 'n/d') + ')',
+        };
+      });
+      var md = '**Ultimi terremoti Italia (INGV · M >= ' + params.minMag + '):**\n\n' +
+        items.map(function (x) { return '- **' + x.id + '** · ' + x.product + ' (' + x.summary + ')'; }).join('\n');
+      return {
+        kind: 'live_ingv', label: 'INGV (' + items.length + ' eventi)', answer: md,
+        card: { type: 'advisory_card', kicker: 'INGV · TERREMOTI ITALIA', date: new Date().toISOString().slice(0, 10), source: 'webservices.ingv.it', items: items },
+        suggest: [
+          { label: 'Meteo Genova', q: 'meteo Genova', accent: true },
+          { label: 'Stato rete (/online)', q: '/online' },
+          'cos-e-un-air-gap',
+        ],
+      };
+    },
+  });
+
+  /* ---------- 5. CAP / Postal Code Lookup (Zippopotam.us) ---------- */
+  C.register({
+    id: 'cap_lookup',
+    category: 'family',
+    origins: ['https://api.zippopotam.us'],
+    dataSent: 'codice postale (CAP) e codice paese',
+    ttlMs: 86400000,
+    priority: 77,
+    match: function (text) {
+      var mIt = text.match(/^cap\s+(\d{5})\s*[?!.]*$/i);
+      if (mIt) return { params: { cc: 'it', code: mIt[1] }, label: 'CAP ' + mIt[1] };
+      var mW = text.match(/^(?:cap|zip)\s+([a-z]{2})\s+([a-z0-9 -]{3,10})\s*[?!.]*$/i);
+      if (mW) return { params: { cc: mW[1].toLowerCase(), code: mW[2].trim() }, label: 'ZIP ' + mW[1].toUpperCase() + ' ' + mW[2].trim() };
+      return null;
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://api.zippopotam.us/' + encodeURIComponent(params.cc) + '/' + encodeURIComponent(params.code));
+      if (!res.data || !Array.isArray(res.data.places) || !res.data.places.length) return null;
+      return { data: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var d = res.data;
+      var p = d.places[0];
+      var lat = p.latitude || '', lon = p.longitude || '';
+      var place = p['place name'] || params.code;
+      var sub = [p.state, p['state abbreviation'], d.country].filter(Boolean).join(' · ');
+      var osmUrl = (lat && lon) ? ('https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lon + '#map=14/' + lat + '/' + lon) : '';
+      var md = '**CAP `' + params.code + '` (' + d.country + '):** ' + place + ' (' + sub + ')' + (lat ? '\n\n- **Coordinate:** `' + lat + ', ' + lon + '`' : '');
+      return {
+        kind: 'live_cap', label: 'CAP ' + params.code + ': ' + place, answer: md,
+        card: { type: 'geo_card', kicker: 'CAP / CODICE POSTALE', title: params.code + ' · ' + place, subtitle: sub, coords: lat && lon ? (lat + ', ' + lon) : '', url: osmUrl },
+        suggest: [
+          { label: 'Meteo ' + place, q: 'meteo ' + place, accent: true },
+          { label: 'Mappa ' + place, q: 'mappa ' + place },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- 6. World Public Holidays (Nager.Date, 100+ countries) ---------- */
+  C.register({
+    id: 'holidays_world',
+    category: 'family',
+    origins: ['https://date.nager.at'],
+    dataSent: 'anno e codice paese ISO-2',
+    ttlMs: 86400000,
+    priority: 76,
+    match: function (text) {
+      var m = text.match(/^(?:festivi|holidays)\s+(\d{4})\s+([a-z]{2})\s*[?!.]*$/i);
+      if (!m) return null;
+      var cc = m[2].toUpperCase();
+      if (cc === 'IT') return null; // IT is handled 100% offline by it_calendar!
+      return { params: { year: m[1], cc: cc }, label: 'Festivi ' + m[1] + ' ' + cc };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://date.nager.at/api/v3/PublicHolidays/' + encodeURIComponent(params.year) + '/' + encodeURIComponent(params.cc));
+      if (!Array.isArray(res.data) || !res.data.length) return null;
+      return { list: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var rows = res.list.slice(0, 7).map(function (h) {
+        return { k: h.date, v: h.localName || h.name };
+      });
+      var md = '**Festività ufficiali `' + params.cc + '` ' + params.year + '** (`date.nager.at`, ' + res.list.length + ' giorni):\n\n' +
+        res.list.map(function (h) { return '- `' + h.date + '`: **' + (h.localName || h.name) + '**'; }).join('\n');
+      return {
+        kind: 'live_holidays', label: 'Festivi ' + params.cc + ' ' + params.year, answer: md,
+        card: { type: 'kv_card', kicker: 'NAGER.DATE · FESTIVITA ' + params.cc, badge: res.list.length + ' giorni', icon: 'calendar', title: 'Festività ' + params.cc + ' ' + params.year, subtitle: 'Calendario festività pubbliche ufficiali', rows: rows },
+        suggest: [
+          { label: 'Festività Italia ' + params.year + ' (offline)', q: 'festivi ' + params.year, accent: true },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+          { label: 'Stato rete (/online)', q: '/online' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- 7. GitHub Repository Health (api.github.com) ---------- */
+  C.register({
+    id: 'gh_repo',
+    category: 'dev',
+    origins: ['https://api.github.com'],
+    dataSent: 'owner/repository',
+    ttlMs: 900000,
+    priority: 75,
+    match: function (text) {
+      var m = text.match(/^(?:repo|github)\s+([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+)\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { repo: m[1] }, label: 'GitHub ' + m[1] };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://api.github.com/repos/' + params.repo);
+      if (!res.data || !res.data.full_name) return null;
+      return { r: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res) {
+      var r = res.r;
+      var lic = (r.license && r.license.spdx_id) || 'n/d';
+      var rows = [
+        { k: 'Stelle / Fork', v: (r.stargazers_count || 0).toLocaleString('it-IT') + ' stelle · ' + (r.forks_count || 0).toLocaleString('it-IT') + ' fork', accent: true },
+        { k: 'Licenza / Linguaggio', v: lic + ' · ' + (r.language || 'n/d') },
+        { k: 'Ultimo push', v: (r.pushed_at || '').slice(0, 10) + (r.archived ? ' (ARCHIVIATO)' : '') },
+        { k: 'Issue aperte', v: String(r.open_issues_count || 0) },
+      ];
+      return {
+        kind: 'live_gh_repo', label: r.full_name + ' (' + r.stargazers_count + ' stars)',
+        answer: '**GitHub `' + r.full_name + '`:** ' + (r.description || '') + '\n\n' + rows.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
+        card: { type: 'kv_card', kicker: 'GITHUB · REPO HEALTH', badge: r.archived ? 'ARCHIVED' : lic, icon: 'pkg', title: r.full_name, subtitle: r.description || 'Repository GitHub', rows: rows },
+        suggest: [
+          { label: 'Ultima Release', q: 'release ' + r.full_name, accent: true },
+          'progetti-open-source-fabrizio-salmi',
+          'modello-open-weights-vs-open-source',
+        ],
+      };
+    },
+  });
+})(typeof self !== 'undefined' ? self : this);
+
+/* FabGPT-FAQ: Wave 2 Verified Browser-Pure Connectors (tools_src/10-connectors-wave2.js).
+ * Every endpoint verified live with HTTP 200 + valid CORS ACAO for https://chat.fabriziosalmi.com:
+ *   A1. dpc_allerta  : Protezione Civile Italia (pcm-dpc GitHub GeoJSON)
+ *   A3. ecb_rates    : ECB Data Portal (Euribor 3M monthly, €STR, DFR)
+ *   A4. marine_flood : Open-Meteo Marine (waves/sea) & Flood (GloFAS river discharge)
+ *   B1. cisa_kev     : CISA Known Exploited Vulnerabilities (cisagov/kev-data mirror)
+ *   B2. shodan_idb   : Shodan InternetDB (public IP exposure, private RFC 1918 blocked locally)
+ *   B3. peeringdb    : PeeringDB (ASN peering policy, IRR AS-SET, traffic)
+ *   C1. gleif_lei    : GLEIF LEI ISO 17442 legal entity lookup
+ *   C2. doi_paper    : Crossref + OpenAlex DOI lookup (incl. Open Access & is_retracted check)
+ */
+(function (root) {
+  'use strict';
+  var FT = (typeof module === 'object' && module.exports) ? module.exports : root.FabTools;
+  if (!FT || !FT.connectors) return;
+  var C = FT.connectors;
+
+  /* ---------- A1. Protezione Civile Italia (Allerta Meteo / Idrogeologica) ---------- */
+  var RISK_RANK = { 'ordinaria': 1, 'gialla': 1, 'moderata': 2, 'arancione': 2, 'elevata': 3, 'rossa': 3 };
+  function riskScore(txt) {
+    var s = String(txt || '').toLowerCase();
+    for (var k in RISK_RANK) { if (s.indexOf(k) !== -1) return RISK_RANK[k]; }
+    return 0;
+  }
+
+  C.register({
+    id: 'dpc_allerta',
+    category: 'family',
+    origins: ['https://api.github.com', 'https://raw.githubusercontent.com'],
+    dataSent: 'nessun parametro utente (download bollettino pubblico DPC)',
+    ttlMs: 1800000,
+    priority: 81,
+    match: function (text) {
+      var m = text.match(/^(?:allerta(?:\s+meteo)?|criticita|protezione\s+civile)\s+(?:a|ad|in|per|su)?\s*([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
+      if (!m) return null;
+      return { params: { place: m[1].trim() }, label: 'Allerta DPC: ' + m[1].trim() };
+    },
+    run: async function (params, rt) {
+      var commits = await rt.getJson('https://api.github.com/repos/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica/commits?path=files/geojson&per_page=1', { cacheTtlMs: 1800000 });
+      if (!Array.isArray(commits.data) || !commits.data.length) return null;
+      var sha = commits.data[0].sha;
+      var det = await rt.getJson('https://api.github.com/repos/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica/commits/' + encodeURIComponent(sha), { cacheTtlMs: 1800000 });
+      var files = (det.data && Array.isArray(det.data.files)) ? det.data.files : [];
+      var todayFile = files.find(function (f) { return /_today\.json$/i.test(f.filename || ''); });
+      if (!todayFile) return null;
+      var geoUrl = 'https://raw.githubusercontent.com/pcm-dpc/DPC-Bollettini-Criticita-Idrogeologica-Idraulica/master/' + todayFile.filename;
+      var geo = await rt.getJson(geoUrl, { cacheTtlMs: 1800000, timeoutMs: 8000 });
+      if (!geo.data || !Array.isArray(geo.data.features)) return null;
+      var needle = params.place.toLowerCase();
+      var matches = geo.data.features.filter(function (f) {
+        var p = f.properties || {};
+        var zone = String(p['Nome zona'] || '').toLowerCase();
+        var coms = Array.isArray(p.Comuni) ? p.Comuni.join(' ').toLowerCase() : String(p.Comuni || '').toLowerCase();
+        return zone.indexOf(needle) !== -1 || coms.indexOf(needle) !== -1;
+      }).slice(0, 4);
+      return {
+        matches: matches,
+        bulletin: todayFile.filename.split('/').pop().replace(/_today\.json$/i, ''),
+        origin: geo.origin,
+        origins: [commits.origin, geo.origin],
+        cached: geo.cached,
+        latencyMs: commits.latencyMs + det.latencyMs + geo.latencyMs,
+        fetchedAt: geo.fetchedAt,
+      };
+    },
+    render: function (res, params) {
+      if (!res.matches.length) {
+        return {
+          kind: 'live_dpc', label: 'Allerta DPC: ' + params.place + ' (n/d)',
+          answer: '**Protezione Civile (`' + res.bulletin + '`):** nessuna zona di allerta trovata per `' + params.place + '`. Prova col nome esatto del comune o capoluogo.',
+          suggest: [{ label: 'Meteo ' + params.place, q: 'meteo ' + params.place, accent: true }, { label: 'Terremoti Italia', q: 'terremoti italia' }],
+        };
+      }
+      var items = res.matches.map(function (f) {
+        var p = f.properties || {};
+        var idro = p['Per rischio idrogeologico'] || 'Nessuna';
+        var idra = p['Per rischio idraulico'] || 'Nessuna';
+        var temp = p['Per rischio temporali'] || 'Nessuna';
+        var worst = Math.max(riskScore(idro), riskScore(idra), riskScore(temp));
+        var sev = worst >= 3 ? 'critical' : (worst === 2 ? 'high' : (worst === 1 ? 'medium' : 'info'));
+        return {
+          id: worst >= 3 ? 'ROSSA' : (worst === 2 ? 'ARANCIONE' : (worst === 1 ? 'GIALLA' : 'VERDE')),
+          severity: sev,
+          product: p['Nome zona'] || params.place,
+          summary: 'Idrogeol: ' + idro + ' · Idraulico: ' + idra + ' · Temporali: ' + temp,
+          action: 'Bollettino ufficiale DPC ' + res.bulletin + ' (CC-BY-4.0)',
+        };
+      });
+      var md = '**Allerta Protezione Civile (`' + params.place + '` · `' + res.bulletin + '`):**\n\n' +
+        items.map(function (x) { return '- **' + x.id + '** · ' + x.product + ': ' + x.summary; }).join('\n');
+      return {
+        kind: 'live_dpc', label: 'Allerta DPC ' + params.place + ': ' + items[0].id, answer: md,
+        card: { type: 'advisory_card', kicker: 'PROTEZIONE CIVILE · BOLLETTINO OGGI', date: res.bulletin.slice(0, 8), source: 'pcm-dpc', items: items },
+        suggest: [
+          { label: 'Meteo ' + params.place, q: 'meteo ' + params.place, accent: true },
+          { label: 'Fiumi ' + params.place, q: 'fiume ' + params.place },
+          { label: 'Terremoti Italia', q: 'terremoti italia' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- A3. ECB Interest Rates (€STR & Euribor 3M monthly) ---------- */
+  C.register({
+    id: 'ecb_rates',
+    category: 'family',
+    origins: ['https://data-api.ecb.europa.eu'],
+    dataSent: 'serie statistica BCE pubblica',
+    ttlMs: 3600000,
+    priority: 79,
+    match: function (text) {
+      if (/^(?:euribor(?:\s+3m|\s+3\s+mesi)?|mutuo\s+bce)\s*[?!.]*$/i.test(text)) {
+        return { params: { series: 'euribor3m' }, label: 'Euribor 3M (BCE)' };
+      }
+      if (/^(?:€?str|estr|tasso\s+bce|tassi\s+bce)\s*[?!.]*$/i.test(text)) {
+        return { params: { series: 'estr' }, label: 'Tasso €STR (BCE)' };
+      }
+      return null;
+    },
+    run: async function (params, rt) {
+      var url = params.series === 'euribor3m'
+        ? 'https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA?lastNObservations=13&format=jsondata'
+        : 'https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT?lastNObservations=10&format=jsondata';
+      var res = await rt.getJson(url);
+      var ds = res.data && res.data.dataSets && res.data.dataSets[0];
+      var sMap = ds && ds.series;
+      if (!sMap) return null;
+      var sKey = Object.keys(sMap)[0];
+      var obs = sKey && sMap[sKey] ? sMap[sKey].observations : null;
+      var periods = res.data.structure && res.data.structure.dimensions && res.data.structure.dimensions.observation && res.data.structure.dimensions.observation[0]
+        ? res.data.structure.dimensions.observation[0].values : [];
+      if (!obs || !periods.length) return null;
+      var idxs = Object.keys(obs).map(Number).sort(function (a, b) { return a - b; });
+      var pts = idxs.map(function (i) { return { period: periods[i] ? periods[i].id : String(i), val: obs[i][0] }; });
+      return { pts: pts, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var pts = res.pts;
+      var last = pts[pts.length - 1];
+      var prev = pts.length > 1 ? pts[pts.length - 2] : null;
+      var delta = prev ? (last.val - prev.val) : 0;
+      var deltaStr = (delta >= 0 ? '+' : '') + delta.toFixed(3) + ' pp';
+      var isEur = params.series === 'euribor3m';
+      var title = isEur ? 'Euribor 3 Mesi (media mensile BCE)' : '€STR (Euro Short-Term Rate)';
+      var rows = [
+        { k: 'Valore recente (' + last.period + ')', v: last.val.toFixed(3) + '%', accent: true },
+        { k: 'Variazione su periodo prec.', v: prev ? (deltaStr + ' (da ' + prev.val.toFixed(3) + '%)') : 'n/d' },
+        { k: 'Nota fonte', v: isEur ? 'Media mensile BCE (non fixing giornaliero EMMI)' : 'Tasso overnight ufficiale BCE' },
+      ];
+      var md = '**' + title + '** (`data-api.ecb.europa.eu`):\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n');
+      return {
+        kind: 'live_ecb', label: (isEur ? 'Euribor 3M: ' : '€STR: ') + last.val.toFixed(2) + '%', answer: md,
+        card: { type: 'kv_card', kicker: 'BANCA CENTRALE EUROPEA · SDMX', badge: last.val.toFixed(2) + '%', icon: 'exchange', title: title, subtitle: 'Periodo ' + last.period + ' · variazione ' + deltaStr, rows: rows },
+        suggest: [
+          { label: isEur ? 'Tasso €STR BCE' : 'Euribor 3 mesi BCE', q: isEur ? 'estr' : 'euribor 3 mesi', accent: true },
+          { label: 'Cambio 100 EUR in USD', q: 'cambio 100 EUR in USD' },
+          { label: 'Tool offline (/tools)', q: '/tools' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- A4. Open-Meteo Marine (Waves) & Flood (GloFAS River Discharge) ---------- */
+  C.register({
+    id: 'marine_flood',
+    category: 'family',
+    origins: ['https://geocoding-api.open-meteo.com', 'https://marine-api.open-meteo.com', 'https://flood-api.open-meteo.com'],
+    dataSent: 'nome localita',
+    ttlMs: 1800000,
+    priority: 79,
+    match: function (text) {
+      var mM = text.match(/^(?:mare|onde)\s+(?:a|ad|in|su|di)?\s*([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
+      if (mM) return { params: { kind: 'marine', city: mM[1].trim() }, label: 'Mare: ' + mM[1].trim() };
+      var mF = text.match(/^(?:fiume|piena|portata)\s+(?:a|ad|in|su|di)?\s*([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
+      if (mF) return { params: { kind: 'flood', city: mF[1].trim() }, label: 'Fiumi GloFAS: ' + mF[1].trim() };
+      return null;
+    },
+    run: async function (params, rt) {
+      var geo = await rt.getJson('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(params.city) + '&count=1&language=it&format=json', { cacheTtlMs: 3600000 });
+      if (!geo.data || !Array.isArray(geo.data.results) || !geo.data.results.length) return null;
+      var loc = geo.data.results[0];
+      if (params.kind === 'marine') {
+        var mRes = await rt.getJson('https://marine-api.open-meteo.com/v1/marine?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&current=wave_height,wave_direction,wave_period,sea_surface_temperature&timezone=auto');
+        if (!mRes.data || !mRes.data.current) return null;
+        return { kind: 'marine', loc: loc, cur: mRes.data.current, origin: mRes.origin, origins: [geo.origin, mRes.origin], cached: mRes.cached, latencyMs: geo.latencyMs + mRes.latencyMs, fetchedAt: mRes.fetchedAt };
+      }
+      var fRes = await rt.getJson('https://flood-api.open-meteo.com/v1/flood?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&daily=river_discharge,river_discharge_median,river_discharge_p75,river_discharge_max&forecast_days=5');
+      if (!fRes.data || !fRes.data.daily || !Array.isArray(fRes.data.daily.river_discharge)) return null;
+      return { kind: 'flood', loc: loc, daily: fRes.data.daily, origin: fRes.origin, origins: [geo.origin, fRes.origin], cached: fRes.cached, latencyMs: geo.latencyMs + fRes.latencyMs, fetchedAt: fRes.fetchedAt };
+    },
+    render: function (res) {
+      var place = res.loc.name + (res.loc.country ? ', ' + res.loc.country : '');
+      if (res.kind === 'marine') {
+        var c = res.cur;
+        var rowsM = [
+          { k: 'Altezza onda', v: (c.wave_height != null ? c.wave_height + ' m' : 'n/d'), accent: true },
+          { k: 'Periodo / Direzione', v: (c.wave_period != null ? c.wave_period + ' s' : 'n/d') + ' · ' + (c.wave_direction != null ? c.wave_direction + '°' : '-') },
+          { k: 'Temperatura mare', v: c.sea_surface_temperature != null ? (c.sea_surface_temperature + ' °C') : 'n/d' },
+        ];
+        return {
+          kind: 'live_marine', label: 'Mare ' + res.loc.name + ': ' + (c.wave_height != null ? c.wave_height + 'm' : 'n/d'),
+          answer: '**Condizioni mare `' + place + '`** (Open-Meteo Marine):\n\n' + rowsM.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
+          card: { type: 'kv_card', kicker: 'OPEN-METEO MARINE · ONDE', badge: (c.wave_height != null ? c.wave_height + ' m' : 'N/D'), icon: 'drop', title: place, subtitle: 'Modello marino ECMWF / MeteoFrance', rows: rowsM },
+          suggest: [{ label: 'Meteo ' + res.loc.name, q: 'meteo ' + res.loc.name, accent: true }, { label: 'Allerta DPC ' + res.loc.name, q: 'allerta ' + res.loc.name }],
+        };
+      }
+      var d = res.daily;
+      var q0 = d.river_discharge[0], med = d.river_discharge_median[0], p75 = d.river_discharge_p75[0], qmax = d.river_discharge_max[0];
+      var above = (q0 != null && p75 != null && q0 > p75);
+      var rowsF = [
+        { k: 'Portata oggi', v: (q0 != null ? q0.toFixed(1) + ' m3/s' : 'n/d'), accent: true },
+        { k: 'Mediana / 75° perc.', v: (med != null ? med.toFixed(1) : '-') + ' / ' + (p75 != null ? p75.toFixed(1) : '-') + ' m3/s' },
+        { k: 'Picco ensemble', v: qmax != null ? (qmax.toFixed(1) + ' m3/s') : 'n/d' },
+        { k: 'Nota modello', v: 'GloFAS ~5 km: non sostituisce idrometri regionali' },
+      ];
+      return {
+        kind: 'live_flood', label: 'GloFAS ' + res.loc.name + ': ' + (above ? '>p75' : 'normale'),
+        answer: '**Portata fluviale GloFAS `' + place + '`:**\n\n' + rowsF.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
+        card: { type: 'kv_card', kicker: 'COPERNICUS GLOFAS · FIUMI', badge: above ? 'SOPRA P75' : 'NELLA NORMA', icon: 'drop', accentColor: above ? 'var(--sem-gate)' : 'var(--accent)', title: place, subtitle: 'Stima portata idrologica (' + (d.time[0] || '') + ')', rows: rowsF },
+        suggest: [{ label: 'Allerta DPC ' + res.loc.name, q: 'allerta ' + res.loc.name, accent: true }, { label: 'Meteo ' + res.loc.name, q: 'meteo ' + res.loc.name }],
+      };
+    },
+  });
+
+  /* ---------- B1. CISA KEV (Known Exploited Vulnerabilities) ---------- */
+  C.register({
+    id: 'cisa_kev',
+    category: 'security',
+    origins: ['https://raw.githubusercontent.com'],
+    dataSent: 'nessun parametro utente (catalogo pubblico CISA KEV)',
+    ttlMs: 3600000,
+    priority: 82,
+    match: function (text) {
+      var m = text.match(/^kev(?:\s+(CVE-\d{4}-\d{4,7}|recenti|ultimi|[a-zA-Z0-9._-]{2,32}))?\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { query: (m[1] || 'recenti').trim() }, label: 'CISA KEV: ' + (m[1] || 'recenti') };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json', { cacheTtlMs: 3600000, timeoutMs: 9000 });
+      if (!res.data || !Array.isArray(res.data.vulnerabilities)) return null;
+      var q = params.query;
+      var vs = res.data.vulnerabilities;
+      var isCve = /^CVE-\d{4}-\d{4,7}$/i.test(q);
+      var hits;
+      if (isCve) {
+        hits = vs.filter(function (v) { return String(v.cveID).toUpperCase() === q.toUpperCase(); });
+      } else if (/^(?:recenti|ultimi)$/i.test(q)) {
+        hits = vs.slice().sort(function (a, b) { return String(b.dateAdded || '').localeCompare(String(a.dateAdded || '')); }).slice(0, 5);
+      } else {
+        var low = q.toLowerCase();
+        hits = vs.filter(function (v) {
+          return String(v.vendorProject || '').toLowerCase().indexOf(low) !== -1 ||
+            String(v.product || '').toLowerCase().indexOf(low) !== -1;
+        }).slice(0, 5);
+      }
+      return { isCve: isCve, hits: hits, total: res.data.count || vs.length, released: (res.data.dateReleased || '').slice(0, 10), origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      if (res.isCve && !res.hits.length) {
+        var cveUp = params.query.toUpperCase();
+        return {
+          kind: 'live_kev', label: cveUp + ': NON in CISA KEV',
+          answer: '**CISA KEV (`' + res.released + '`, ' + res.total + ' voci):** `' + cveUp + '` **NON risulta** nel catalogo delle vulnerabilità attivamente sfruttate.',
+          card: { type: 'kv_card', kicker: 'CISA KEV · EXPLOIT CHECK', badge: 'NON IN KEV', icon: 'shieldOk', title: cveUp, subtitle: 'Verificato su ' + res.total + ' CVE note sfruttate (' + res.released + ')', rows: [{ k: 'Sfruttata attivamente (CISA)', v: 'NO (non presente in KEV)', accent: true }] },
+          suggest: [{ label: 'EPSS ' + cveUp, q: 'epss ' + cveUp, accent: true }, 'cos-e-una-cve-e-il-cvss'],
+        };
+      }
+      var items = res.hits.map(function (v) {
+        return {
+          id: v.cveID,
+          severity: v.knownRansomwareCampaignUse === 'Known' ? 'critical' : 'high',
+          product: (v.vendorProject || '') + ' ' + (v.product || ''),
+          summary: (v.vulnerabilityName || '') + ' (scadenza: ' + (v.dueDate || 'n/d') + (v.knownRansomwareCampaignUse === 'Known' ? ' · RANSOMWARE' : '') + ')',
+          action: v.requiredAction || 'Applica patch del vendor',
+        };
+      });
+      var md = '**CISA KEV (`' + params.query + '` · ' + res.hits.length + ' risultati):**\n\n' +
+        items.map(function (x) { return '- **' + x.id + '** (' + x.product + '): ' + x.summary; }).join('\n');
+      var chips = items.length ? [{ label: 'EPSS ' + items[0].id, q: 'epss ' + items[0].id, accent: true }] : [];
+      chips.push('cos-e-una-cve-e-il-cvss', 'gestione-delle-vulnerabilita-piattaforme');
+      return {
+        kind: 'live_kev', label: 'CISA KEV: ' + res.hits.length + ' trovate', answer: md,
+        card: { type: 'advisory_card', kicker: 'CISA KEV · SFRUTTATE ATTIVAMENTE', date: res.released, source: 'cisagov/kev-data', items: items },
+        suggest: chips,
+      };
+    },
+  });
+
+  /* ---------- B2. Shodan InternetDB (Public IP Exposure, RFC 1918 blocked locally) ---------- */
+  C.register({
+    id: 'shodan_idb',
+    category: 'security',
+    origins: ['https://internetdb.shodan.io'],
+    dataSent: 'indirizzo IP pubblico IPv4',
+    ttlMs: 900000,
+    priority: 80,
+    match: function (text) {
+      var m = text.match(/^(?:shodan|porte\s+esposte|esposizione)\s+(\d{1,3}(?:\.\d{1,3}){3})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { ip: m[1] }, label: 'Shodan InternetDB ' + m[1] };
+    },
+    run: async function (params, rt) {
+      // Fail-closed: NEVER send RFC 1918 / loopback / private IPs to Shodan
+      if (typeof FT.subnetInfo === 'function') {
+        var s = FT.subnetInfo(params.ip, 32);
+        if (!s || s.isPrivate || /^127\.|^169\.254\.|^0\./.test(params.ip)) {
+          return { privateBlocked: true, origin: 'local-guard', cached: true, latencyMs: 0, fetchedAt: new Date().toISOString() };
+        }
+      }
+      var res = await rt.getJson('https://internetdb.shodan.io/' + encodeURIComponent(params.ip));
+      return { privateBlocked: false, data: res.data, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      if (res.privateBlocked) {
+        return {
+          kind: 'live_shodan', label: 'IP privato bloccato (0 byte)',
+          answer: '**Guardia locale (0 byte inviati):** `' + params.ip + '` è un indirizzo privato/riservato (RFC 1918/loopback) e non viene mai inviato a Shodan.',
+          suggest: ['proteggere-origine-dietro-cloudflare'],
+        };
+      }
+      var d = res.data || {};
+      var ports = Array.isArray(d.ports) ? d.ports : [];
+      var vulns = Array.isArray(d.vulns) ? d.vulns : [];
+      var risky = ports.filter(function (p) { return [22, 23, 445, 3389, 2375, 6379].indexOf(p) !== -1; });
+      var rows = [
+        { k: 'Porte esposte (' + ports.length + ')', v: ports.length ? ports.join(', ') : 'Nessuna', accent: risky.length > 0 },
+        { k: 'Hostname', v: Array.isArray(d.hostnames) && d.hostnames.length ? d.hostnames.slice(0, 3).join(', ') : 'n/d' },
+        { k: 'CVE associate', v: vulns.length ? (vulns.length + ' (' + vulns.slice(0, 3).join(', ') + ')') : '0 rilevate' },
+        { k: 'Tag / CPE', v: (Array.isArray(d.tags) && d.tags.length ? d.tags.join(', ') : 'nessuno') },
+      ];
+      var md = '**Shodan InternetDB `' + params.ip + '`:**\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n');
+      var chips = [{ label: 'BGP & RPKI ' + params.ip, q: 'bgp ' + params.ip, accent: true }];
+      if (vulns.length) chips.push({ label: 'KEV ' + vulns[0], q: 'kev ' + vulns[0] });
+      chips.push('proteggere-origine-dietro-cloudflare', 'cos-e-un-waf-web-application-firewall');
+      return {
+        kind: 'live_shodan', label: 'Shodan ' + params.ip + ' (' + ports.length + ' porte)', answer: md,
+        card: { type: 'kv_card', kicker: 'SHODAN INTERNETDB · ESPOSIZIONE', badge: ports.length + ' porte', icon: risky.length ? 'shield' : 'shieldOk', accentColor: risky.length ? 'var(--sem-sec)' : 'var(--accent)', title: params.ip, subtitle: 'Superficie pubblica vista da Internet (cache settimanale)', rows: rows },
+        suggest: chips,
+      };
+    },
+  });
+
+  /* ---------- B3. PeeringDB (ASN Policy & Interconnection) ---------- */
+  C.register({
+    id: 'peeringdb',
+    category: 'network',
+    origins: ['https://www.peeringdb.com'],
+    dataSent: 'numero ASN',
+    ttlMs: 3600000,
+    priority: 79,
+    match: function (text) {
+      var m = text.match(/^(?:peering|peeringdb)\s+(?:AS)?(\d{1,10})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { asn: m[1] }, label: 'PeeringDB AS' + m[1] };
+    },
+    run: async function (params, rt) {
+      var res = await rt.getJson('https://www.peeringdb.com/api/net?asn=' + encodeURIComponent(params.asn));
+      if (!res.data || !Array.isArray(res.data.data) || !res.data.data.length) return null;
+      return { net: res.data.data[0], origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var n = res.net;
+      var rows = [
+        { k: 'Policy Peering', v: n.policy_general || 'n/d', accent: true },
+        { k: 'IRR AS-SET', v: n.irr_as_set || 'n/d' },
+        { k: 'Prefissi max (v4 / v6)', v: (n.info_prefixes4 || 0) + ' / ' + (n.info_prefixes6 || 0) },
+        { k: 'Traffico / Tipo', v: (n.info_traffic || 'n/d') + ' · ' + (n.info_type || 'n/d') },
+      ];
+      return {
+        kind: 'live_peeringdb', label: 'PeeringDB AS' + params.asn + ' (' + (n.policy_general || '') + ')',
+        answer: '**PeeringDB `AS' + params.asn + '` (' + (n.name || '') + '):**\n\n' + rows.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
+        card: { type: 'kv_card', kicker: 'PEERINGDB · INTERCONNESSIONE', badge: n.policy_general || 'ASN', icon: 'globe', title: 'AS' + params.asn + ' · ' + (n.name || ''), subtitle: n.website || 'Registro globale peering IXP', rows: rows },
+        suggest: [{ label: 'RIPEstat AS' + params.asn, q: 'asn ' + params.asn, accent: true }, 'bgp-hijacking-e-rpki'],
+      };
+    },
+  });
+
+  /* ---------- C1. GLEIF LEI (ISO 17442 Legal Entity Lookup) ---------- */
+  C.register({
+    id: 'gleif_lei',
+    category: 'admin',
+    origins: ['https://api.gleif.org'],
+    dataSent: 'codice LEI o ragione sociale',
+    ttlMs: 3600000,
+    priority: 77,
+    match: function (text) {
+      var m = text.match(/^lei\s+([A-Za-z0-9À-ÿ&.,' -]{2,60})[?!.]*$/i);
+      if (!m) return null;
+      var q = m[1].trim();
+      return { params: { query: q, isCode: /^[A-Z0-9]{20}$/i.test(q) }, label: 'GLEIF LEI: ' + q };
+    },
+    run: async function (params, rt) {
+      var url = params.isCode
+        ? 'https://api.gleif.org/api/v1/lei-records/' + encodeURIComponent(params.query.toUpperCase())
+        : 'https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=' + encodeURIComponent(params.query) + '&page[size]=1';
+      var res = await rt.getJson(url);
+      var rec = params.isCode ? (res.data && res.data.data) : (res.data && Array.isArray(res.data.data) ? res.data.data[0] : null);
+      if (!rec || !rec.attributes) return null;
+      return { attr: rec.attributes, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res) {
+      var a = res.attr, e = a.entity || {}, r = a.registration || {}, addr = e.legalAddress || {};
+      var st = r.status || 'n/d';
+      var rows = [
+        { k: 'Codice LEI', v: a.lei || 'n/d', accent: true },
+        { k: 'Stato / Giurisdizione', v: (e.status || 'n/d') + ' · ' + (e.jurisdiction || 'n/d') },
+        { k: 'Sede legale', v: [addr.city, addr.country].filter(Boolean).join(', ') || 'n/d' },
+        { k: 'Prossimo rinnovo', v: (r.nextRenewalDate || '').slice(0, 10) || 'n/d' },
+      ];
+      var name = (e.legalName && e.legalName.name) || a.lei;
+      return {
+        kind: 'live_lei', label: 'LEI ' + name + ' (' + st + ')',
+        answer: '**GLEIF LEI `' + name + '`:**\n\n' + rows.map(function (x) { return '- **' + x.k + ':** `' + x.v + '`'; }).join('\n'),
+        card: { type: 'kv_card', kicker: 'GLEIF · ISO 17442 LEI', badge: st, icon: st === 'ISSUED' ? 'shieldOk' : 'shield', accentColor: st === 'ISSUED' ? 'var(--accent)' : 'var(--sem-sec)', title: name, subtitle: 'Anagrafica legale verificata GLEIF', rows: rows },
+        suggest: [{ label: 'Tool offline (/tools)', q: '/tools' }, { label: 'Stato rete (/online)', q: '/online' }],
+      };
+    },
+  });
+
+  /* ---------- C2. Scientific DOI (Crossref + OpenAlex + Retraction Check) ---------- */
+  C.register({
+    id: 'doi_paper',
+    category: 'reference',
+    origins: ['https://api.crossref.org', 'https://api.openalex.org'],
+    dataSent: 'identificativo DOI',
+    ttlMs: 86400000,
+    priority: 80,
+    match: function (text) {
+      var m = text.match(/^(?:doi\s+)?(10\.\d{4,9}\/[^\s]+)\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { doi: m[1].replace(/[.,;)]+$/, '') }, label: 'DOI ' + m[1] };
+    },
+    run: async function (params, rt) {
+      var cr = await rt.getJson('https://api.crossref.org/works/' + encodeURIComponent(params.doi));
+      if (!cr.data || !cr.data.message) return null;
+      var oa = null;
+      try {
+        var oRes = await rt.getJson('https://api.openalex.org/works/doi:' + encodeURIComponent(params.doi));
+        oa = oRes.data;
+      } catch (_) {}
+      return { msg: cr.data.message, oa: oa, origin: cr.origin, origins: oa ? [cr.origin, 'https://api.openalex.org'] : [cr.origin], cached: cr.cached, latencyMs: cr.latencyMs, fetchedAt: cr.fetchedAt };
+    },
+    render: function (res, params) {
+      var m = res.msg, oa = res.oa || {};
+      var title = (Array.isArray(m.title) && m.title[0]) || params.doi;
+      var authors = Array.isArray(m.author) ? m.author.slice(0, 3).map(function (a) { return [a.given, a.family].filter(Boolean).join(' '); }).join(', ') : '';
+      var yr = m.published && m.published['date-parts'] && m.published['date-parts'][0] ? m.published['date-parts'][0][0] : '';
+      var retracted = !!oa.is_retracted;
+      var oaUrl = (oa.open_access && oa.open_access.oa_url) || ('https://doi.org/' + params.doi);
+      var cites = oa.cited_by_count != null ? oa.cited_by_count : m['is-referenced-by-count'];
+      var desc = (retracted ? 'ATTENZIONE: ARTICOLO RITRATTATO · ' : '') + (authors ? authors + ' · ' : '') + (yr || '') + (cites != null ? (' · ' + cites + ' citazioni') : '');
+      var md = '**' + title + '**' + (retracted ? ' (**RITRATTATO**)' : '') + '\n\n- **DOI:** `' + params.doi + '`\n- **Autori:** ' + (authors || 'n/d') + '\n- **Link:** [' + oaUrl + '](' + oaUrl + ')';
+      return {
+        kind: 'live_doi', label: 'DOI ' + params.doi + (retracted ? ' [RITRATTATO]' : ''), answer: md,
+        card: {
+          type: 'reference_card',
+          kicker: retracted ? 'DOI · ARTICOLO RITRATTATO' : 'CROSSREF + OPENALEX · DOI',
+          host: 'doi.org',
+          title: title,
+          description: desc,
+          extract: (m['container-title'] && m['container-title'][0] ? 'Pubblicato su ' + m['container-title'][0] + '. ' : '') +
+            (oa.open_access && oa.open_access.is_oa ? 'Open Access disponibile.' : 'Verifica accesso sul sito editore.'),
+          url: oaUrl,
+        },
+        suggest: [{ label: 'Tool offline (/tools)', q: '/tools' }, { label: 'Stato rete (/online)', q: '/online' }],
+      };
+    },
   });
 })(typeof self !== 'undefined' ? self : this);
 
@@ -1844,6 +5055,551 @@
   FT.parseX509 = parseX509;
   FT.planRenewal47 = planRenewal47;
   FT.matchHostnameRfc6125 = matchHostnameRfc6125;
+})(typeof self !== 'undefined' ? self : this);
+
+/* Browser-Pure Media Card & Verified 3rd-Party Media Whitelist
+ * ============================================================
+ * Enforces the 3-mode contract (AIRGAP / AIRLOCK / CONNECTED) for images,
+ * native audio/video, and sandboxed iframes:
+ *   - Strict third-party domain whitelist (Single Source of Truth for build.py CSP)
+ *   - Zero remote bytes before explicit user click + origin consent (local SVG facade)
+ *   - Zero innerHTML: all DOM nodes built via createElement / textContent
+ *   - crossorigin="anonymous" on all remote native media (preserves credentials:'omit')
+ *   - Strict static YouTube ID allowlist (only repo-approved institutional IDs)
+ *   - Always-visible text fallback + mandatory license/author attribution
+ */
+(function (root) {
+  'use strict';
+  var FT = (typeof module === 'object' && module.exports) ? module.exports : root.FabTools;
+  if (!FT || !FT.connectors) return;
+  var C = FT.connectors;
+
+  /* ---------- Strict Third-Party Media Whitelist (extracted by build.py into CSP) ---------- */
+  var WHITELIST = {
+    mediaImgOrigins: [
+      'https://thumb.wikimedia.org',
+      'https://upload.wikimedia.org',
+      'https://view.eumetsat.int',
+    ],
+    mediaAvOrigins: [
+      'https://upload.wikimedia.org',
+    ],
+    mediaFrameOrigins: [
+      'https://www.youtube-nocookie.com',
+    ],
+  };
+
+  /* Static YouTube institutional video ID allowlist (Option 2: strict ID gate).
+   * Add verified institutional IDs here (DPC, INGV, ACN, CertMate). Any unlisted ID is rejected fail-closed. */
+  var YT_ALLOWLIST = Object.create(null);
+
+  function allowYouTube(id, meta) {
+    if (!/^[A-Za-z0-9_-]{11}$/.test(String(id || ''))) return false;
+    YT_ALLOWLIST[id] = {
+      id: id,
+      title: String((meta && meta.title) || ('Video ' + id)),
+      channel: String((meta && meta.channel) || 'Canale istituzionale'),
+      license: String((meta && meta.license) || 'YouTube Standard (embed)'),
+      sourceUrl: 'https://www.youtube.com/watch?v=' + id,
+      summary: String((meta && meta.summary) || ''),
+      steps: Array.isArray(meta && meta.steps) ? meta.steps.slice() : [],
+    };
+    return true;
+  }
+
+  /* Verified canonical test video (Google for Developers embedded player demo, verified via oEmbed) */
+  allowYouTube('M7lc1UVf-VE', {
+    title: 'YouTube Developers Live: Embedded Web Player',
+    channel: 'Google for Developers',
+    license: 'YouTube Standard (embed)',
+    summary: 'Video canonico di test per verificare il player YouTube embeddato dietro facade locale, consenso esplicito e iframe sandboxed su www.youtube-nocookie.com.',
+    steps: [
+      'Prima del click sul facade: 0 byte verso YouTube e nessuna miniatura remota.',
+      'Dopo il consenso: iframe sandboxed su www.youtube-nocookie.com con referrerpolicy strict-origin-when-cross-origin.',
+      'Qualsiasi altro ID YouTube non presente nella allowlist statica viene bloccato fail-closed.',
+    ],
+  });
+
+  function isAllowedMediaUrl(url, kind) {
+    var parsed;
+    try { parsed = new URL(String(url)); } catch (_) { return false; }
+    if (parsed.protocol !== 'https:') return false;
+    var list = kind === 'frame'
+      ? WHITELIST.mediaFrameOrigins
+      : (kind === 'av' ? WHITELIST.mediaAvOrigins : WHITELIST.mediaImgOrigins);
+    return list.indexOf(parsed.origin) !== -1;
+  }
+
+  function stripHtml(s) {
+    return String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+  }
+
+  async function sha256Hex(buf) {
+    var d = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(d)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  async function verifiedBlobUrl(asset, base) {
+    var target = new URL(asset.path, new URL(base || './', root.location ? root.location.href : 'https://localhost/'));
+    var res = await fetch(target, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'force-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + asset.path);
+    var buf = await res.arrayBuffer();
+    if (typeof asset.bytes === 'number' && buf.byteLength !== asset.bytes) {
+      throw new Error('Unexpected byte length for ' + asset.path);
+    }
+    if (asset.sha256 && (await sha256Hex(buf)) !== asset.sha256) {
+      throw new Error('SHA-256 mismatch for ' + asset.path);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: asset.mime || 'application/octet-stream' }));
+  }
+
+  function domEl(doc, tag, attrs, text) {
+    var n = doc.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v !== undefined && v !== false && v !== null) {
+          n.setAttribute(k, v === true ? '' : String(v));
+        }
+      });
+    }
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- media_card Interactive DOM Mounter (zero innerHTML) ---------- */
+  function mountCard(container, spec) {
+    if (!container || !spec || spec.type !== 'media_card') return null;
+    var doc = container.ownerDocument || document;
+    var state = 'poster';
+    container.textContent = '';
+    container.classList.add('mc-card');
+    container.setAttribute('role', 'figure');
+    container.setAttribute('aria-label', spec.title || 'Media');
+    container.dataset.state = state;
+
+    function setState(next) {
+      state = next;
+      container.dataset.state = next;
+    }
+
+    // Header
+    var head = domEl(doc, 'div', { class: 'mc-head' });
+    var headLeft = domEl(doc, 'div', { class: 'mc-head-left' });
+    if (spec.kicker) headLeft.appendChild(domEl(doc, 'div', { class: 'mc-kicker' }, spec.kicker));
+    headLeft.appendChild(domEl(doc, 'div', { class: 'mc-title' }, spec.title || 'Media'));
+    head.appendChild(headLeft);
+    var badgeLabel = spec.badge || (spec.kind === 'youtube_nocookie' ? 'Facade · YouTube' : 'Online · Facade');
+    head.appendChild(domEl(doc, 'span', { class: 'mc-badge' }, badgeLabel));
+    container.appendChild(head);
+
+    // Stage (16:9)
+    var stage = domEl(doc, 'div', { class: 'mc-stage', 'data-aspect': spec.aspect || '16:9' });
+    container.appendChild(stage);
+
+    function renderPoster() {
+      stage.textContent = '';
+      setState('poster');
+      var wrap = domEl(doc, 'div', { class: 'mc-facade' });
+      wrap.appendChild(domEl(doc, 'div', { class: 'mc-facade-origin' }, spec.originLabel || 'Contenuto remoto'));
+      if (spec.subtitle) wrap.appendChild(domEl(doc, 'div', { class: 'mc-facade-sub' }, spec.subtitle));
+      var btn = domEl(doc, 'button', { type: 'button', class: 'mc-play-btn' },
+        spec.kind === 'youtube_nocookie' ? 'Carica video (richiede consenso)' : 'Carica media da ' + (spec.originHost || 'origine verificata'));
+      btn.addEventListener('click', renderConsent);
+      wrap.appendChild(btn);
+      stage.appendChild(wrap);
+    }
+
+    function renderConsent() {
+      stage.textContent = '';
+      setState('consent');
+      var box = domEl(doc, 'div', { class: 'mc-consent' });
+      var msg = spec.kind === 'youtube_nocookie'
+        ? 'Aprire questo video invia il tuo IP e l\'origine della pagina a www.youtube-nocookie.com (iframe sandboxed, nessun cookie prima del click).'
+        : 'Caricare questo media contatta ' + (spec.originHost || 'l\'origine dichiarata') + ' con crossorigin="anonymous" (senza cookie di terze parti).';
+      box.appendChild(domEl(doc, 'p', { class: 'mc-consent-text' }, msg));
+      var row = domEl(doc, 'div', { class: 'mc-consent-actions' });
+      var okBtn = domEl(doc, 'button', { type: 'button', class: 'mc-btn-ok' }, spec.kind === 'youtube_nocookie' ? 'Apri video' : 'Carica ora');
+      var noBtn = domEl(doc, 'button', { type: 'button', class: 'mc-btn-cancel' }, 'Annulla');
+      okBtn.addEventListener('click', loadMedia);
+      noBtn.addEventListener('click', renderPoster);
+      row.appendChild(okBtn);
+      row.appendChild(noBtn);
+      box.appendChild(row);
+      stage.appendChild(box);
+    }
+
+    function showError(msg) {
+      stage.textContent = '';
+      setState('error');
+      stage.appendChild(domEl(doc, 'p', { class: 'mc-error', role: 'status' }, msg || 'Media non disponibile: consulta i dettagli testuali qui sotto.'));
+    }
+
+    function loadMedia() {
+      stage.textContent = '';
+      setState('loading');
+      try {
+        if (spec.kind === 'youtube_nocookie') {
+          var allowed = YT_ALLOWLIST[spec.videoId];
+          if (!allowed) {
+            showError('Video bloccato fail-closed: ID non presente nella allowlist istituzionale.');
+            return;
+          }
+          var embedUrl = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(spec.videoId) + '?rel=0&playsinline=1';
+          if (!isAllowedMediaUrl(embedUrl, 'frame')) {
+            showError('Origine iframe non autorizzata.');
+            return;
+          }
+          var ifr = domEl(doc, 'iframe', {
+            class: 'mc-iframe',
+            src: embedUrl,
+            title: spec.title || 'Video istituzionale',
+            sandbox: 'allow-scripts allow-same-origin allow-presentation',
+            allow: 'fullscreen; picture-in-picture',
+            referrerpolicy: 'strict-origin-when-cross-origin',
+            loading: 'lazy',
+          });
+          stage.appendChild(ifr);
+          setState('ready');
+          return;
+        }
+
+        if (spec.kind === 'image_sequence' && Array.isArray(spec.frames) && spec.frames.length) {
+          for (var fi = 0; fi < spec.frames.length; fi++) {
+            if (!isAllowedMediaUrl(spec.frames[fi].url, 'img')) {
+              showError('Origine frame non presente nella whitelist media.');
+              return;
+            }
+          }
+          var idx = spec.frames.length - 1;
+          var seqImg = domEl(doc, 'img', {
+            class: 'mc-img',
+            src: spec.frames[idx].url,
+            alt: spec.alt || spec.title || 'Sequenza satellitare',
+            crossorigin: 'anonymous',
+            referrerpolicy: 'no-referrer',
+            decoding: 'async',
+          });
+          seqImg.addEventListener('error', function () { showError('Impossibile caricare il frame satellitare da ' + (spec.originHost || 'upstream') + '.'); });
+          var cap = domEl(doc, 'div', { class: 'mc-seq-bar' });
+          var tsEl = domEl(doc, 'span', { class: 'mc-seq-ts' }, 'Frame: ' + spec.frames[idx].label);
+          var prevBtn = domEl(doc, 'button', { type: 'button', class: 'mc-seq-btn' }, 'Prec');
+          var nextBtn = domEl(doc, 'button', { type: 'button', class: 'mc-seq-btn' }, 'Succ');
+          var setFrame = function (n) {
+            idx = (n + spec.frames.length) % spec.frames.length;
+            seqImg.src = spec.frames[idx].url;
+            tsEl.textContent = 'Frame: ' + spec.frames[idx].label;
+          };
+          prevBtn.addEventListener('click', function () { setFrame(idx - 1); });
+          nextBtn.addEventListener('click', function () { setFrame(idx + 1); });
+          cap.appendChild(tsEl);
+          cap.appendChild(prevBtn);
+          cap.appendChild(nextBtn);
+          stage.appendChild(seqImg);
+          stage.appendChild(cap);
+          setState('ready');
+          return;
+        }
+
+        if (spec.kind === 'video' || spec.kind === 'audio') {
+          if (!isAllowedMediaUrl(spec.url, 'av')) {
+            showError('Origine audio/video non presente nella whitelist media.');
+            return;
+          }
+          var av = domEl(doc, spec.kind, {
+            class: 'mc-av',
+            src: spec.url,
+            controls: true,
+            crossorigin: 'anonymous',
+            preload: 'metadata',
+            playsinline: true,
+          });
+          av.addEventListener('error', function () { showError('Errore di riproduzione media.'); });
+          stage.appendChild(av);
+          setState('ready');
+          return;
+        }
+
+        // Default: native remote image
+        if (!isAllowedMediaUrl(spec.url, 'img')) {
+          showError('Origine immagine non presente nella whitelist media.');
+          return;
+        }
+        var img = domEl(doc, 'img', {
+          class: 'mc-img',
+          src: spec.url,
+          alt: spec.alt || spec.title || 'Immagine',
+          crossorigin: 'anonymous',
+          referrerpolicy: 'no-referrer',
+          decoding: 'async',
+        });
+        img.addEventListener('error', function () { showError('Impossibile caricare l\'immagine da ' + (spec.originHost || 'upstream') + '.'); });
+        stage.appendChild(img);
+        setState('ready');
+      } catch (err) {
+        showError(String(err && err.message ? err.message : err));
+      }
+    }
+
+    renderPoster();
+
+    // Mandatory attribution footer
+    if (spec.attribution || spec.sourceUrl || spec.license) {
+      var attr = domEl(doc, 'div', { class: 'mc-attr' });
+      if (spec.attribution) attr.appendChild(domEl(doc, 'span', {}, spec.attribution));
+      if (spec.license) {
+        if (spec.attribution) attr.appendChild(doc.createTextNode(' · '));
+        attr.appendChild(domEl(doc, 'span', {}, spec.license));
+      }
+      if (spec.sourceUrl && /^https:\/\//.test(spec.sourceUrl)) {
+        attr.appendChild(doc.createTextNode(' · '));
+        attr.appendChild(domEl(doc, 'a', { href: spec.sourceUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Fonte'));
+      }
+      container.appendChild(attr);
+    }
+
+    // Always-visible text fallback (zero dead-ends, printable)
+    if (spec.textFallback && (spec.textFallback.summary || (spec.textFallback.steps && spec.textFallback.steps.length))) {
+      var fb = domEl(doc, 'div', { class: 'mc-fallback' });
+      if (spec.textFallback.summary) fb.appendChild(domEl(doc, 'p', { class: 'mc-fb-sum' }, spec.textFallback.summary));
+      if (Array.isArray(spec.textFallback.steps) && spec.textFallback.steps.length) {
+        var ol = domEl(doc, 'ol', { class: 'mc-fb-steps' });
+        spec.textFallback.steps.forEach(function (st) { ol.appendChild(domEl(doc, 'li', {}, st)); });
+        fb.appendChild(ol);
+      }
+      container.appendChild(fb);
+    }
+
+    return { getState: function () { return state; }, load: loadMedia, reset: renderPoster };
+  }
+
+  /* ---------- M1. Wikimedia Commons (CORS * verified; thumb.wikimedia.org 500px standard bucket) ---------- */
+  C.register({
+    id: 'commons_media',
+    category: 'media',
+    origins: ['https://commons.wikimedia.org'],
+    dataSent: 'termine di ricerca (Wikimedia Commons API)',
+    ttlMs: 3600000,
+    priority: 75,
+    match: function (text) {
+      var m = text.match(/^(?:immagine|foto|commons)\s+(.{2,80})\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { q: m[1].trim() }, label: 'Wikimedia Commons: ' + m[1].trim() };
+    },
+    run: async function (params, rt) {
+      var url = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=5&gsrsearch=' +
+        encodeURIComponent(params.q) + '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=500&format=json&origin=*';
+      var res = await rt.getJson(url);
+      var pages = res.data && res.data.query && res.data.query.pages ? Object.values(res.data.query.pages) : [];
+      var pick = null;
+      for (var i = 0; i < pages.length; i++) {
+        var ii = pages[i].imageinfo && pages[i].imageinfo[0];
+        if (!ii) continue;
+        var mime = String(ii.mime || '');
+        if (/^image\/(jpeg|png|webp|svg\+xml)$/i.test(mime)) {
+          var candidateUrl = ii.thumburl || ii.url;
+          if (isAllowedMediaUrl(candidateUrl, 'img')) {
+            pick = { title: String(pages[i].title || '').replace(/^File:/, ''), info: ii, url: candidateUrl };
+            break;
+          }
+        }
+      }
+      if (!pick) return null;
+      return { pick: pick, origin: res.origin, cached: res.cached, latencyMs: res.latencyMs, fetchedAt: res.fetchedAt };
+    },
+    render: function (res, params) {
+      var p = res.pick;
+      var meta = (p.info && p.info.extmetadata) || {};
+      var artist = stripHtml(meta.Artist && meta.Artist.value) || 'Autore Wikimedia Commons';
+      var license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value) || 'Licenza libera';
+      var desc = stripHtml(meta.ImageDescription && meta.ImageDescription.value).slice(0, 220);
+      var srcPage = p.info.descriptionurl || ('https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(p.title));
+      var host = '';
+      try { host = new URL(p.url).hostname; } catch (_) { host = 'thumb.wikimedia.org'; }
+      var md = '**Wikimedia Commons: ' + p.title + '**\n\n' +
+        (desc ? desc + '\n\n' : '') +
+        '- **Autore:** ' + artist + '\n' +
+        '- **Licenza:** ' + license + '\n' +
+        '- **Dimensioni:** ' + (p.info.width || '?') + 'x' + (p.info.height || '?') + ' px (`' + (p.info.mime || 'image') + '`)\n' +
+        '- **Fonte:** [' + srcPage + '](' + srcPage + ')';
+      return {
+        kind: 'live_media_commons',
+        label: 'Commons: ' + params.q,
+        answer: md,
+        card: {
+          type: 'media_card',
+          kind: 'image',
+          kicker: 'WIKIMEDIA COMMONS · LICENZA LIBERA',
+          badge: license,
+          title: p.title,
+          subtitle: desc || ('Immagine ' + (p.info.width || '') + 'x' + (p.info.height || '') + ' px'),
+          originLabel: 'Immagine verificata · ' + host,
+          originHost: host,
+          url: p.url,
+          alt: desc || p.title,
+          attribution: artist,
+          license: license,
+          sourceUrl: srcPage,
+          textFallback: { summary: desc || ('File multimediale su Wikimedia Commons: ' + p.title) },
+        },
+        suggest: [
+          { label: 'Wikipedia: ' + params.q, q: 'wiki ' + params.q, accent: true },
+          'cos-e-un-air-gap',
+        ],
+      };
+    },
+  });
+
+  /* ---------- M3. EUMETSAT View Satellite Italia (CORS * verified PNG GetMap) ---------- */
+  C.register({
+    id: 'eumetsat_sat',
+    category: 'media',
+    origins: ['https://view.eumetsat.int'],
+    dataSent: 'nessun parametro personale (bounding box Italia fisso)',
+    ttlMs: 900000,
+    priority: 79,
+    match: function (text) {
+      var m = text.match(/^(?:satellite|satellitare|eumetsat|nuvole)\s*(?:italia|europa|meteo)?\s*[?!.]*$/i);
+      if (!m) return null;
+      return { params: { region: 'italia' }, label: 'Satellite EUMETSAT Italia' };
+    },
+    run: async function () {
+      // Build 4 hourly WMS GetMap frames ending 30 min ago (zero metadata egress; images load only after facade click)
+      var now = Date.now() - 1800000;
+      var step = 3600000;
+      var end = Math.floor(now / step) * step;
+      var frames = [];
+      for (var i = 3; i >= 0; i--) {
+        var dt = new Date(end - i * step);
+        var iso = dt.toISOString().replace(/\.\d{3}Z$/, 'Z');
+        var hhmm = iso.slice(11, 16) + ' UTC';
+        var u = 'https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetMap' +
+          '&layers=msg_iodc:rgb_naturalenhncd&bbox=35.0,6.0,47.5,19.0&crs=EPSG:4326&width=680&height=510&format=image/png&time=' +
+          encodeURIComponent(iso);
+        frames.push({ url: u, label: hhmm });
+      }
+      return { frames: frames, origin: 'https://view.eumetsat.int', cached: false, latencyMs: 0, fetchedAt: new Date().toISOString() };
+    },
+    render: function (res) {
+      var last = res.frames[res.frames.length - 1];
+      var md = '**Satellite Meteosat EUMETSAT (Italia, Natural Enhanced RGB)**\n\n' +
+        '- **Layer:** `msg_iodc:rgb_naturalenhncd` (copertura nuvolosa e fronti)\n' +
+        '- **Ultimo frame:** `' + last.label + '` (4 frame orari navigabili)\n' +
+        '- **Caricamento:** dietro facade locale con `crossorigin="anonymous"`';
+      return {
+        kind: 'live_media_sat',
+        label: 'Satellite EUMETSAT Italia',
+        answer: md,
+        card: {
+          type: 'media_card',
+          kind: 'image_sequence',
+          aspect: '4:3',
+          kicker: 'EUMETSAT VIEW · SATELLITE ITALIA',
+          badge: '4 frame · WMS',
+          title: 'Copertura nuvolosa Italia (Meteosat)',
+          subtitle: 'Ultimo scatto ' + last.label + ' · Natural Enhanced RGB',
+          originLabel: 'Immagini PNG · view.eumetsat.int',
+          originHost: 'view.eumetsat.int',
+          frames: res.frames,
+          alt: 'Immagine satellitare EUMETSAT della copertura nuvolosa sull\'Italia',
+          attribution: 'EUMETSAT',
+          license: 'EUMETSAT View WMS',
+          sourceUrl: 'https://view.eumetsat.int/',
+          textFallback: {
+            summary: 'Immagine satellitare istituzionale EUMETSAT (Meteosat, canale Natural Enhanced RGB) sull\'area italiana.',
+            steps: [
+              'Le nubi alte e i temporali intensi appaiono in bianco/ciano brillante.',
+              'Usa i pulsanti Prec / Succ per confrontare il movimento del fronte nelle ultime 4 ore.',
+              'Per valutare il rischio al suolo verifica sempre il bollettino ufficiale della Protezione Civile.',
+            ],
+          },
+        },
+        suggest: [
+          { label: 'Allerta DPC Genova', q: 'allerta Genova', accent: true },
+          { label: 'Mare Genova', q: 'mare Genova' },
+          { label: 'Meteo Genova', q: 'meteo Genova' },
+        ],
+      };
+    },
+  });
+
+  /* ---------- M4. YouTube Institutional Embed (Strict Static ID Allowlist + Facade) ---------- */
+  C.register({
+    id: 'youtube_embed',
+    category: 'media',
+    origins: ['https://www.youtube-nocookie.com'],
+    dataSent: 'ID video YouTube (solo dopo click esplicito su facade)',
+    ttlMs: 3600000,
+    priority: 81,
+    match: function (text) {
+      var m = text.match(/^(?:video\s+)?(?:https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?[^\s]*v=|youtu\.be\/|youtube-nocookie\.com\/embed\/))([A-Za-z0-9_-]{11})(?:[^\s]*)?\s*$/i);
+      if (m) return { params: { videoId: m[1] }, label: 'YouTube embed ' + m[1] };
+      var mId = text.match(/^(?:video|yt)\s+([A-Za-z0-9_-]{11})\s*[?!.]*$/i);
+      if (mId) return { params: { videoId: mId[1] }, label: 'YouTube embed ' + mId[1] };
+      return null;
+    },
+    run: async function (params) {
+      var entry = YT_ALLOWLIST[params.videoId] || null;
+      return { allowed: !!entry, entry: entry, origin: 'https://www.youtube-nocookie.com', cached: true, latencyMs: 0, fetchedAt: new Date().toISOString() };
+    },
+    render: function (res, params) {
+      if (!res.allowed) {
+        var mdBlk = '**Embed YouTube bloccato (allowlist stretta):** l\'ID `' + params.videoId + '` non e presente nella whitelist istituzionale versionata nel repository.\n\n' +
+          '- **Politica:** 0 byte inviati a YouTube, nessun `<iframe>` montato.\n' +
+          '- **Dominio autorizzato:** solo `www.youtube-nocookie.com` per ID esplicitamente approvati.';
+        return {
+          kind: 'live_media_blocked',
+          label: 'YouTube bloccato (non in allowlist)',
+          answer: mdBlk,
+          card: {
+            type: 'kv_card',
+            kicker: 'MEDIA WHITELIST · FAIL-CLOSED',
+            badge: 'BLOCCATO',
+            icon: 'shieldWarn',
+            title: 'YouTube ID non autorizzato',
+            subtitle: 'Sono ammessi solo video istituzionali nella whitelist statica',
+            rows: [
+              { k: 'ID richiesto', v: params.videoId },
+              { k: 'Egress effettuato', v: '0 byte (bloccato prima del DOM)', accent: true },
+              { k: 'Dominio embed', v: 'www.youtube-nocookie.com (solo allowlist)' },
+            ],
+          },
+          suggest: ['cos-e-un-air-gap', 'content-security-policy-strict'],
+        };
+      }
+      var e = res.entry;
+      return {
+        kind: 'live_media_yt',
+        label: 'Video: ' + e.title,
+        answer: '**' + e.title + '** (' + e.channel + ')\n\n' + (e.summary || '') + '\n\nFonte: [' + e.sourceUrl + '](' + e.sourceUrl + ')',
+        card: {
+          type: 'media_card',
+          kind: 'youtube_nocookie',
+          kicker: 'YOUTUBE INSTITUTIONAL · FACADE',
+          badge: 'Consenso richiesto',
+          title: e.title,
+          subtitle: e.channel,
+          originLabel: 'Embed sandboxed · www.youtube-nocookie.com',
+          originHost: 'www.youtube-nocookie.com',
+          videoId: e.id,
+          attribution: e.channel,
+          license: e.license,
+          sourceUrl: e.sourceUrl,
+          textFallback: { summary: e.summary, steps: e.steps },
+        },
+        suggest: ['cos-e-un-air-gap'],
+      };
+    },
+  });
+
+  FT.media = {
+    WHITELIST: WHITELIST,
+    YT_ALLOWLIST: YT_ALLOWLIST,
+    allowYouTube: allowYouTube,
+    isAllowedMediaUrl: isAllowedMediaUrl,
+    verifiedBlobUrl: verifiedBlobUrl,
+    mountCard: mountCard,
+  };
 })(typeof self !== 'undefined' ? self : this);
 
 /* FabGPT-FAQ - Prompt Injection Guard & Multi-Turn Red-Team Sparring (tools_src/15-ai-guard.js).
@@ -3554,11 +7310,11 @@
     if (!pattern) return { ok: false, error: 'Pattern vuoto.' };
     var cleanFlags = String(flags || '').replace(/[^gimsuyvd]/g, '');
     var redos = hasRedosRisk(pattern);
-    if (redos && String(text || '').length > 120) {
+    if (redos) {
       return {
         ok: false,
         redos: true,
-        error: 'Rischio ReDoS rilevato (quantificatori annidati) su input lungo: esecuzione bloccata per sicurezza.'
+        error: 'Rischio ReDoS rilevato (quantificatori annidati o alternanze ambigue): esecuzione bloccata per sicurezza.'
       };
     }
     var re;
@@ -4411,4 +8167,465 @@
   FT.SERVICE_NAMES = Object.keys(INDEX);
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:a6f1c64fd0fb6e8b | https://chat.fabriziosalmi.com/ */
+/* FabGPT-FAQ: Offline Deterministic Engines ported from cinquecento.dev (tools_src/60-cinquecento-offline.js).
+ * 100% AIRGAP (0 bytes egress, <1ms):
+ *   1. it_calendar       : Italian holidays (incl. Easter/Pasquetta & city patron saints), working days, bridges.
+ *   2. fatturapa_offline : FatturaPA XML (FPA12/FPR12) inspector + exact integer-cent IVA / scorporo / ritenuta.
+ *   3. legal_redact      : Deterministic PII redactor (CF, P.IVA, IBAN, email, phone, IPv4, card Luhn).
+ *   4. world_time        : Offline IANA timezone clock & delta via Intl.DateTimeFormat.
+ */
+(function (root) {
+  'use strict';
+  var FT = (typeof module === 'object' && module.exports) ? module.exports : root.FabTools;
+  if (!FT || typeof FT.register !== 'function') return;
+
+  /* ---------- 1. Italian Calendar & Working Days ---------- */
+
+  function easterSunday(year) {
+    // Meeus/Jones/Butcher Gregorian algorithm
+    var a = year % 19;
+    var b = Math.floor(year / 100);
+    var c = year % 100;
+    var d = Math.floor(b / 4);
+    var e = b % 4;
+    var f = Math.floor((b + 8) / 25);
+    var g = Math.floor((b - f + 1) / 3);
+    var h = (19 * a + b - d - g + 15) % 30;
+    var i = Math.floor(c / 4);
+    var k = c % 4;
+    var l = (32 + 2 * e + 2 * i - h - k) % 7;
+    var m = Math.floor((a + 11 * h + 22 * l) / 451);
+    var month = Math.floor((h + l - 7 * m + 114) / 31); // 3=Mar, 4=Apr
+    var day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(Date.UTC(year, month - 1, day));
+  }
+
+  function isoDate(d) {
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+
+  var PATRONS = {
+    genova: { m: 6, d: 24, name: 'San Giovanni Battista (Genova)' },
+    milano: { m: 12, d: 7, name: 'Sant\'Ambrogio (Milano)' },
+    roma: { m: 6, d: 29, name: 'Santi Pietro e Paolo (Roma)' },
+    torino: { m: 6, d: 24, name: 'San Giovanni Battista (Torino)' },
+    firenze: { m: 6, d: 24, name: 'San Giovanni Battista (Firenze)' },
+    napoli: { m: 9, d: 19, name: 'San Gennaro (Napoli)' },
+    bologna: { m: 10, d: 4, name: 'San Petronio (Bologna)' },
+    venezia: { m: 4, d: 25, name: 'San Marco (Venezia)' },
+    palermo: { m: 7, d: 15, name: 'Santa Rosalia (Palermo)' },
+  };
+
+  function italianHolidays(year, city) {
+    var easter = easterSunday(year);
+    var pasquetta = new Date(easter.getTime() + 86400000);
+    var list = [
+      { date: year + '-01-01', name: 'Capodanno' },
+      { date: year + '-01-06', name: 'Epifania' },
+      { date: isoDate(easter), name: 'Pasqua' },
+      { date: isoDate(pasquetta), name: 'Lunedì dell\'Angelo (Pasquetta)' },
+      { date: year + '-04-25', name: 'Festa della Liberazione' },
+      { date: year + '-05-01', name: 'Festa dei Lavoratori' },
+      { date: year + '-06-02', name: 'Festa della Repubblica' },
+      { date: year + '-08-15', name: 'Ferragosto (Assunzione)' },
+      { date: year + '-11-01', name: 'Ognissanti' },
+      { date: year + '-12-08', name: 'Immacolata Concezione' },
+      { date: year + '-12-25', name: 'Natale' },
+      { date: year + '-12-26', name: 'Santo Stefano' },
+    ];
+    if (city && PATRONS[city.toLowerCase()]) {
+      var p = PATRONS[city.toLowerCase()];
+      var pIso = year + '-' + String(p.m).padStart(2, '0') + '-' + String(p.d).padStart(2, '0');
+      if (!list.some(function (x) { return x.date === pIso; })) {
+        list.push({ date: pIso, name: p.name });
+      }
+    }
+    list.sort(function (a, b) { return a.date.localeCompare(b.date); });
+    return list;
+  }
+
+  function countWorkingDays(startIso, endIso, city) {
+    var s = new Date(startIso + 'T00:00:00Z');
+    var e = new Date(endIso + 'T00:00:00Z');
+    if (isNaN(s.getTime()) || isNaN(e.getTime()) || e < s) return null;
+    if ((e - s) / 86400000 > 3660) return null; // cap 10 years
+    var holSet = Object.create(null);
+    for (var y = s.getUTCFullYear(); y <= e.getUTCFullYear(); y++) {
+      var hs = italianHolidays(y, city);
+      for (var i = 0; i < hs.length; i++) holSet[hs[i].date] = hs[i].name;
+    }
+    var total = 0, work = 0, weekends = 0, holidaysHit = [];
+    for (var t = s.getTime(); t <= e.getTime(); t += 86400000) {
+      total++;
+      var d = new Date(t);
+      var dow = d.getUTCDay();
+      var iso = isoDate(d);
+      if (dow === 0 || dow === 6) weekends++;
+      else if (holSet[iso]) holidaysHit.push(iso + ' (' + holSet[iso] + ')');
+      else work++;
+    }
+    return { start: startIso, end: endIso, total: total, work: work, weekends: weekends, holidaysHit: holidaysHit };
+  }
+
+  var DOW_IT = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+
+  FT.register({
+    id: 'it_calendar',
+    category: 'italy',
+    mode: 'airgap',
+    priority: 74,
+    detect: function (t) {
+      // Working days between two ISO dates
+      var mWork = t.match(/^(?:giorni\s+lavorativi|working\s+days)\s+(\d{4}-\d{2}-\d{2})\s+(?:a|al|to|-)\s+(\d{4}-\d{2}-\d{2})(?:\s+([a-z]+))?\s*[?!.]*$/i);
+      if (mWork) {
+        var r = countWorkingDays(mWork[1], mWork[2], mWork[3]);
+        if (!r) return null;
+        var mdW = '**Giorni lavorativi IT (`' + r.start + '` -> `' + r.end + '`)** (offline):\n\n' +
+          '- **Giorni lavorativi:** **' + r.work + '** su ' + r.total + ' totali\n' +
+          '- **Sabati/Domeniche:** ' + r.weekends + '\n' +
+          '- **Festivita infrasettimanali (' + r.holidaysHit.length + '):** ' + (r.holidaysHit.length ? r.holidaysHit.join(', ') : 'nessuna');
+        return {
+          kind: 'it_calendar',
+          label: r.work + ' giorni lavorativi',
+          answer: mdW,
+          card: {
+            type: 'kv_card',
+            kicker: 'CALENDARIO IT · AIRGAP',
+            badge: r.work + ' lavorativi',
+            icon: 'calendar',
+            title: r.start + ' -> ' + r.end,
+            subtitle: mWork[3] ? ('Incluso patrono ' + mWork[3]) : 'Festivita nazionali italiane',
+            rows: [
+              { k: 'Giorni lavorativi', v: String(r.work) + ' su ' + r.total, accent: true },
+              { k: 'Weekend', v: String(r.weekends) + ' giorni' },
+              { k: 'Festivi feriali', v: r.holidaysHit.length ? r.holidaysHit.slice(0, 3).join(', ') : 'Nessuno' },
+            ],
+          },
+          suggest: [],
+        };
+      }
+      // Holidays of a year (optional city patron)
+      var mHol = t.match(/^(?:festivi|festivit[aà]|feste\s+italiane|ponti|pasqua)\s*(\d{4})?(?:\s+([a-z]+))?\s*[?!.]*$/i);
+      if (mHol) {
+        var yr = mHol[1] ? Number(mHol[1]) : new Date().getFullYear();
+        if (yr < 1950 || yr > 2100) return null;
+        var city = mHol[2] || '';
+        if (city && city.length === 2 && city.toLowerCase() !== 'it') return null; // delegate non-IT ISO-2 to holidays_world
+        var hs = italianHolidays(yr, city);
+        var bridges = hs.filter(function (h) {
+          var dow = new Date(h.date + 'T00:00:00Z').getUTCDay();
+          return dow === 2 || dow === 4; // Martedi o Giovedi -> ponte
+        });
+        var mdH = '**Festivita Italia ' + yr + (city && PATRONS[city.toLowerCase()] ? ' (+ ' + city + ')' : '') + '** (offline):\n\n' +
+          hs.map(function (h) {
+            var dow = DOW_IT[new Date(h.date + 'T00:00:00Z').getUTCDay()];
+            return '- `' + h.date + '` (' + dow + '): **' + h.name + '**';
+          }).join('\n') +
+          (bridges.length ? '\n\n**Ponti possibili (Mar/Gio):** ' + bridges.map(function (b) { return b.name + ' (`' + b.date + '`)'; }).join(', ') : '');
+        return {
+          kind: 'it_calendar',
+          label: 'Festivita IT ' + yr + ' (' + hs.length + ')',
+          answer: mdH,
+          card: {
+            type: 'kv_card',
+            kicker: 'CALENDARIO IT · AIRGAP',
+            badge: hs.length + ' festività',
+            icon: 'calendar',
+            title: 'Festività Italia ' + yr,
+            subtitle: bridges.length ? ('Ponti Mar/Gio: ' + bridges.map(function (b) { return b.name; }).join(', ')) : 'Nessun ponte Mar/Gio',
+            rows: hs.slice(0, 6).map(function (h) {
+              var dow = DOW_IT[new Date(h.date + 'T00:00:00Z').getUTCDay()];
+              return { k: h.date + ' (' + dow + ')', v: h.name };
+            }),
+          },
+          suggest: [],
+        };
+      }
+      return null;
+    },
+  });
+
+  /* ---------- 2. FatturaPA XML Inspector + IVA / Ritenuta (integer cents) ---------- */
+
+  var TD_MAP = {
+    TD01: 'Fattura', TD02: 'Acconto / Anticipo su fattura', TD04: 'Nota di credito',
+    TD05: 'Nota di debito', TD06: 'Parcella', TD16: 'Integrazione reverse charge interno',
+    TD17: 'Integrazione servizi estero', TD18: 'Integrazione acquisto beni UE',
+    TD24: 'Fattura differita', TD25: 'Fattura differita triangolazione',
+  };
+
+  function xmlTag(xml, tag) {
+    var m = xml.match(new RegExp('<(?:[a-zA-Z0-9_]+:)?' + tag + '[^>]*>([^<]+)</(?:[a-zA-Z0-9_]+:)?' + tag + '>', 'i'));
+    return m ? m[1].trim() : '';
+  }
+
+  function xmlSection(xml, tag) {
+    var m = xml.match(new RegExp('<(?:[a-zA-Z0-9_]+:)?' + tag + '[^>]*>([\\s\\S]*?)</(?:[a-zA-Z0-9_]+:)?' + tag + '>', 'i'));
+    return m ? m[1] : '';
+  }
+
+  function parseFatturaPA(xml) {
+    if (!/<(?:[a-zA-Z0-9_]+:)?FatturaElettronica\b/i.test(xml)) return null;
+    var header = xmlSection(xml, 'FatturaElettronicaHeader');
+    var body = xmlSection(xml, 'FatturaElettronicaBody');
+    var ced = xmlSection(header, 'CedentePrestatore');
+    var ces = xmlSection(header, 'CessionarioCommittente');
+    var gen = xmlSection(body, 'DatiGeneraliDocumento');
+    var fmt = xmlTag(header, 'FormatoTrasmissione') || 'n/d';
+    var td = xmlTag(gen, 'TipoDocumento') || 'n/d';
+    var num = xmlTag(gen, 'Numero') || 'n/d';
+    var data = xmlTag(gen, 'Data') || 'n/d';
+    var divisa = xmlTag(gen, 'Divisa') || 'EUR';
+    var tot = xmlTag(gen, 'ImportoTotaleDocumento') || '';
+    var cedName = xmlTag(ced, 'Denominazione') || ((xmlTag(ced, 'Nome') + ' ' + xmlTag(ced, 'Cognome')).trim()) || 'n/d';
+    var cedPiva = xmlTag(ced, 'IdCodice') || 'n/d';
+    var cesName = xmlTag(ces, 'Denominazione') || ((xmlTag(ces, 'Nome') + ' ' + xmlTag(ces, 'Cognome')).trim()) || 'n/d';
+    var cesId = xmlTag(ces, 'IdCodice') || xmlTag(ces, 'CodiceFiscale') || 'n/d';
+    var aliq = xmlTag(body, 'AliquotaIVA') || 'n/d';
+    var natura = xmlTag(body, 'Natura') || '';
+    var bollo = xmlTag(gen, 'ImportoBollo') || '';
+    var issues = [];
+    if (!header) issues.push('FatturaElettronicaHeader mancante');
+    if (!body) issues.push('FatturaElettronicaBody mancante');
+    if (fmt !== 'FPA12' && fmt !== 'FPR12') issues.push('FormatoTrasmissione non standard (' + fmt + ')');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) issues.push('Data documento non ISO YYYY-MM-DD');
+    return {
+      formato: fmt, tipo: td, tipoDesc: TD_MAP[td] || td, numero: num, data: data,
+      divisa: divisa, totale: tot, cedente: cedName, cedPiva: cedPiva,
+      cessionario: cesName, cesId: cesId, aliquota: aliq, natura: natura, bollo: bollo,
+      issues: issues,
+    };
+  }
+
+  FT.register({
+    id: 'fatturapa_offline',
+    category: 'italy',
+    mode: 'airgap',
+    priority: 82,
+    detect: function (t) {
+      // 1. FatturaPA XML paste
+      if (/<(?:[a-zA-Z0-9_]+:)?FatturaElettronica\b/i.test(t)) {
+        var f = parseFatturaPA(t);
+        if (!f) return null;
+        var md = '**Ispettore FatturaPA XML (100% offline · zero upload)**\n\n' +
+          '- **Formato:** `' + f.formato + '` · **Tipo:** `' + f.tipo + '` (' + f.tipoDesc + ')\n' +
+          '- **Documento:** n. `' + f.numero + '` del `' + f.data + '`\n' +
+          '- **Cedente:** ' + f.cedente + ' (P.IVA `' + f.cedPiva + '`)\n' +
+          '- **Cessionario:** ' + f.cessionario + ' (`' + f.cesId + '`)\n' +
+          '- **Totale:** `' + (f.totale || 'n/d') + ' ' + f.divisa + '` · **IVA:** `' + f.aliquota + '%`' + (f.natura ? ' (Natura `' + f.natura + '`)' : '') + (f.bollo ? ' · Bollo `' + f.bollo + '`' : '') + '\n' +
+          '- **Esito controlli:** ' + (f.issues.length ? f.issues.join('; ') : 'Struttura base valida');
+        return {
+          kind: 'fatturapa',
+          label: 'FatturaPA ' + f.tipo + ' n.' + f.numero,
+          answer: md,
+          card: {
+            type: 'kv_card',
+            kicker: 'FATTURAPA XML · AIRGAP OFFLINE',
+            badge: f.issues.length ? (f.issues.length + ' avvisi') : 'Valida',
+            icon: 'shieldOk',
+            title: f.tipoDesc + ' n. ' + f.numero,
+            subtitle: f.data + ' · ' + f.formato + ' · 0 byte inviati in rete',
+            rows: [
+              { k: 'Cedente', v: f.cedente + ' (' + f.cedPiva + ')' },
+              { k: 'Cessionario', v: f.cessionario + ' (' + f.cesId + ')' },
+              { k: 'Totale', v: (f.totale || 'n/d') + ' ' + f.divisa, accent: true },
+              { k: 'IVA / Natura', v: f.aliquota + '%' + (f.natura ? ' · ' + f.natura : '') },
+            ],
+          },
+          suggest: [],
+        };
+      }
+      // 2. Scorporo IVA / Calcolo IVA / Ritenuta d'acconto
+      var mIva = t.match(/^(scorporo(?:\s+iva)?|iva|ritenuta(?:\s+d'acconto)?)\s+([0-9]+(?:[.,][0-9]+)?)(?:\s+(?:al\s+)?([0-9]+(?:[.,][0-9]+)?)%?)?\s*[?!.]*$/i);
+      if (mIva) {
+        var op = mIva[1].toLowerCase();
+        var rawAmt = parseFloat(mIva[2].replace(',', '.'));
+        if (!Number.isFinite(rawAmt) || rawAmt <= 0 || rawAmt > 1e12) return null;
+        var cents = Math.round(rawAmt * 100);
+        var rate = mIva[3] ? parseFloat(mIva[3].replace(',', '.')) : (op.indexOf('ritenuta') === 0 ? 20 : 22);
+        if (!Number.isFinite(rate) || rate < 0 || rate > 100) return null;
+        var fmtEur = function (c) { return (c / 100).toFixed(2) + ' EUR'; };
+        if (op.indexOf('scorporo') === 0) {
+          var impCents = Math.round(cents / (1 + rate / 100));
+          var ivaCents = cents - impCents;
+          return {
+            kind: 'iva_calc',
+            label: 'Scorporo IVA ' + rate + '%',
+            answer: '**Scorporo IVA ' + rate + '% (offline, centesimi interi):**\n\n- **Lordo:** `' + fmtEur(cents) + '`\n- **Imponibile:** `' + fmtEur(impCents) + '`\n- **IVA (' + rate + '%):** `' + fmtEur(ivaCents) + '`',
+            card: {
+              type: 'kv_card', kicker: 'SCORPORO IVA · AIRGAP', badge: 'IVA ' + rate + '%', icon: 'exchange',
+              title: fmtEur(cents) + ' -> Imponibile ' + fmtEur(impCents),
+              subtitle: 'Calcolo deterministico in centesimi interi',
+              rows: [
+                { k: 'Totale lordo', v: fmtEur(cents) },
+                { k: 'Imponibile netto', v: fmtEur(impCents), accent: true },
+                { k: 'IVA (' + rate + '%)', v: fmtEur(ivaCents) },
+              ],
+            },
+            suggest: [],
+          };
+        }
+        if (op.indexOf('ritenuta') === 0) {
+          var ritCents = Math.round(cents * rate / 100);
+          var netCents = cents - ritCents;
+          return {
+            kind: 'iva_calc',
+            label: 'Ritenuta ' + rate + '%',
+            answer: '**Ritenuta d\'acconto ' + rate + '% (offline):**\n\n- **Compenso lordo:** `' + fmtEur(cents) + '`\n- **Ritenuta (' + rate + '%):** `' + fmtEur(ritCents) + '`\n- **Netto a pagare:** `' + fmtEur(netCents) + '`',
+            card: {
+              type: 'kv_card', kicker: 'RITENUTA D\'ACCONTO · AIRGAP', badge: rate + '%', icon: 'exchange',
+              title: 'Netto a pagare ' + fmtEur(netCents),
+              subtitle: 'Compenso ' + fmtEur(cents) + ' · ritenuta ' + rate + '%',
+              rows: [
+                { k: 'Compenso lordo', v: fmtEur(cents) },
+                { k: 'Ritenuta (' + rate + '%)', v: fmtEur(ritCents) },
+                { k: 'Netto a pagare', v: fmtEur(netCents), accent: true },
+              ],
+            },
+            suggest: [],
+          };
+        }
+        var addIva = Math.round(cents * rate / 100);
+        var totCents = cents + addIva;
+        return {
+          kind: 'iva_calc',
+          label: 'IVA ' + rate + '% su ' + fmtEur(cents),
+          answer: '**Calcolo IVA ' + rate + '% (offline):**\n\n- **Imponibile:** `' + fmtEur(cents) + '`\n- **IVA (' + rate + '%):** `' + fmtEur(addIva) + '`\n- **Totale lordo:** `' + fmtEur(totCents) + '`',
+          card: {
+            type: 'kv_card', kicker: 'CALCOLO IVA · AIRGAP', badge: '+' + rate + '%', icon: 'exchange',
+            title: 'Totale lordo ' + fmtEur(totCents),
+            subtitle: 'Imponibile ' + fmtEur(cents) + ' + IVA ' + rate + '%',
+            rows: [
+              { k: 'Imponibile', v: fmtEur(cents) },
+              { k: 'IVA (' + rate + '%)', v: fmtEur(addIva) },
+              { k: 'Totale lordo', v: fmtEur(totCents), accent: true },
+            ],
+          },
+          suggest: [],
+        };
+      }
+      return null;
+    },
+  });
+
+  /* ---------- 3. Deterministic PII Redactor (legal/redact-structured) ---------- */
+
+  function redactPii(input) {
+    var counts = { email: 0, cf: 0, iban: 0, phone: 0, ipv4: 0 };
+    var out = String(input || '');
+    out = out.replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/gi, function (m) {
+      if (typeof FT.validateIBAN === 'function' && FT.validateIBAN(m)) {
+        counts.iban++;
+        return '[IBAN_REDATTO]';
+      }
+      return m;
+    });
+    out = out.replace(/\b[A-Z]{6}\d{2}[A-EHLMPR-T]\d{2}[A-Z]\d{3}[A-Z]\b/gi, function () {
+      counts.cf++;
+      return '[CF_REDATTO]';
+    });
+    out = out.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, function () {
+      counts.email++;
+      return '[EMAIL_REDATTA]';
+    });
+    out = out.replace(/(?:\+39\s?)?(?:3\d{2}|0\d{1,3})[\s.-]?\d{3}[\s.-]?\d{3,4}\b/g, function () {
+      counts.phone++;
+      return '[TEL_REDATTO]';
+    });
+    out = out.replace(/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, function () {
+      counts.ipv4++;
+      return '[IP_REDATTO]';
+    });
+    var total = counts.email + counts.cf + counts.iban + counts.phone + counts.ipv4;
+    return { redacted: out, counts: counts, total: total };
+  }
+
+  FT.register({
+    id: 'legal_redact',
+    category: 'security',
+    mode: 'airgap',
+    priority: 79,
+    detect: function (t) {
+      var m = t.match(/^(?:anonimizza|redatta|oscura\s+pii|redact)\s+([\s\S]+)$/i);
+      if (!m) return null;
+      var r = redactPii(m[1].trim());
+      var details = Object.keys(r.counts).filter(function (k) { return r.counts[k] > 0; }).map(function (k) { return k + ': ' + r.counts[k]; });
+      var md = '**Redazione PII deterministica (100% offline · 0 byte in rete)**\n\n' +
+        '- **Entita oscurate:** `' + r.total + '`' + (details.length ? ' (' + details.join(', ') + ')' : ' (nessun pattern CF/IBAN/email/telefono/IP rilevato)') + '\n\n' +
+        '```text\n' + r.redacted + '\n```';
+      return {
+        kind: 'legal_redact',
+        label: 'Redact PII (' + r.total + ' oscurate)',
+        answer: md,
+        suggest: [],
+      };
+    },
+  });
+
+  /* ---------- 4. Offline World Time & Timezones (Intl IANA tzdb) ---------- */
+
+  var CITY_TZ = {
+    roma: 'Europe/Rome', milano: 'Europe/Rome', genova: 'Europe/Rome', torino: 'Europe/Rome', napoli: 'Europe/Rome',
+    londra: 'Europe/London', london: 'Europe/London', parigi: 'Europe/Paris', paris: 'Europe/Paris',
+    berlino: 'Europe/Berlin', berlin: 'Europe/Berlin', madrid: 'Europe/Madrid', zurigo: 'Europe/Zurich', zurich: 'Europe/Zurich',
+    amsterdam: 'Europe/Amsterdam', dublino: 'Europe/Dublin', lisbona: 'Europe/Lisbon', atene: 'Europe/Athens',
+    'new york': 'America/New_York', nyc: 'America/New_York', 'san francisco': 'America/Los_Angeles', 'los angeles': 'America/Los_Angeles',
+    chicago: 'America/Chicago', toronto: 'America/Toronto', miami: 'America/New_York', 'san paolo': 'America/Sao_Paulo',
+    tokyo: 'Asia/Tokyo', seul: 'Asia/Seoul', seoul: 'Asia/Seoul', singapore: 'Asia/Singapore',
+    'hong kong': 'Asia/Hong_Kong', dubai: 'Asia/Dubai', mumbai: 'Asia/Kolkata', bangkok: 'Asia/Bangkok',
+    sydney: 'Australia/Sydney', melbourne: 'Australia/Melbourne', auckland: 'Pacific/Auckland', utc: 'UTC', gmt: 'UTC',
+  };
+
+  FT.register({
+    id: 'world_time',
+    category: 'context',
+    mode: 'airgap',
+    priority: 96,
+    detect: function (t) {
+      var m = t.match(/^(?:che\s+ore\s+sono\s+(?:a|ad|in)\s+|ora\s+(?:a|ad|in)\s+|fuso\s+(?:orario\s+)?(?:di\s+)?|time\s+in\s+)([a-zA-ZÀ-ÿ ]{2,28})[?!.]*$/i);
+      if (!m) return null;
+      var key = m[1].trim().toLowerCase();
+      var tz = CITY_TZ[key];
+      if (!tz) return null;
+      var now = new Date();
+      var timeStr, dateStr, tzShort;
+      try {
+        timeStr = now.toLocaleTimeString('it-IT', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        dateStr = now.toLocaleDateString('it-IT', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        tzShort = now.toLocaleTimeString('en-US', { timeZone: tz, timeZoneName: 'short' }).split(' ').pop();
+      } catch (_) { return null; }
+      var cityTitle = key.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      var md = '**Ora a ' + cityTitle + ' (`' + tz + '`)** (100% offline via IANA tzdb):\n\n' +
+        '- **Ora locale:** **' + timeStr + '** (' + tzShort + ')\n' +
+        '- **Data:** ' + dateStr;
+      return {
+        kind: 'world_time',
+        label: cityTitle + ': ' + timeStr.slice(0, 5),
+        answer: md,
+        card: {
+          type: 'kv_card',
+          kicker: 'ORARIO MONDIALE · AIRGAP OFFLINE',
+          badge: tzShort,
+          icon: 'clock',
+          title: cityTitle + ' · ' + timeStr.slice(0, 5),
+          subtitle: dateStr + ' (' + tz + ')',
+          rows: [
+            { k: 'Ora esatta', v: timeStr, accent: true },
+            { k: 'Fuso IANA', v: tz },
+            { k: 'Sorgente', v: 'Database IANA locale (0 byte rete)' },
+          ],
+        },
+        suggest: [],
+      };
+    },
+  });
+
+  FT.cinquecento = {
+    italianHolidays: italianHolidays,
+    countWorkingDays: countWorkingDays,
+    parseFatturaPA: parseFatturaPA,
+    redactPii: redactPii,
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+/* @fabgpt-provenance-end | file:tools.js | fp:238eac2b59ca9e88 | https://chat.fabriziosalmi.com/ */

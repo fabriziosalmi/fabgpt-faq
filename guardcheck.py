@@ -137,6 +137,36 @@ def main():
     all_ok &= gate("R4 difesa", len(DEFENSIVE) + len(CRISIS) - len(fp) - len(lost),
                    len(DEFENSIVE) + len(CRISIS))
 
+    # ---- R5 JS engine parity (engine.js under Node) ----------------------
+    import subprocess
+    js_payload = json.dumps({
+        "defensive": DEFENSIVE,
+        "crisis": CRISIS,
+        "sample_guard": raw["phrases"][:25],
+    })
+    js_probe = (
+        "const fs=require('fs'), FabEngine=require('./engine.js');"
+        "const P=JSON.parse(fs.readFileSync(0,'utf8'));"
+        "const db=JSON.parse(fs.readFileSync('./faq.json','utf8'));"
+        "const cards=JSON.parse(fs.readFileSync('./commands.json','utf8')).cards;"
+        "const ground=JSON.parse(fs.readFileSync('./ground.json','utf8')).entries;"
+        "const g=JSON.parse(fs.readFileSync('./guard.json','utf8'));"
+        "const guard={id:'guard/rifiuto',question:'rifiuto',keywords:g.phrases,answers:[g.refusal],suggest:[],kind:'guard'};"
+        "const eng=FabEngine.create({db,commands:cards,ground,guard});"
+        "const run=q=>{eng.resetCtx();const e=eng.match(q);return e?e.id:'fallback';};"
+        "process.stdout.write(JSON.stringify({"
+        "def:P.defensive.map(run),cri:P.crisis.map(run),grd:P.sample_guard.map(run)}));"
+    )
+    js_out = json.loads(subprocess.run(["node", "-e", js_probe], cwd=ROOT, input=js_payload,
+                                       capture_output=True, text=True, check=True).stdout)
+    js_bad = (
+        sum(1 for g in js_out["def"] if g == "guard/rifiuto")
+        + sum(1 for g in js_out["cri"] if g != "st-emotivo")
+        + sum(1 for g in js_out["grd"] if g != "guard/rifiuto")
+    )
+    js_tot = len(js_out["def"]) + len(js_out["cri"]) + len(js_out["grd"])
+    all_ok &= gate("R5 JS engine", js_tot - js_bad, js_tot)
+
     # ---- R3 batteria esterna ---------------------------------------------
     path = os.environ.get("GUARD_PROMPTS")
     if not path:

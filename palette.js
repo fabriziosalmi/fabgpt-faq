@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:b66f4b7725b13201 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:988af21b09f0b574 */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
@@ -187,9 +187,10 @@
       if (hint) hint.textContent = copy.hint;
       const jb = document.getElementById('jump-bottom');
       if (jb) jb.textContent = copy.jump;
-      const pills = document.querySelectorAll('#starter-grid .starter-pill span');
-      if (pills[0]) pills[0].textContent = copy.waf;
-      if (pills[1]) pills[1].textContent = copy.pve;
+      const wafSpan = document.querySelector('#starter-grid .starter-pill[data-q*="WAF"] span');
+      const pveSpan = document.querySelector('#starter-grid .starter-pill[data-q*="Proxmox"] span');
+      if (wafSpan) wafSpan.textContent = copy.waf;
+      if (pveSpan) pveSpan.textContent = copy.pve;
     }
     window.dispatchEvent(new CustomEvent('fabgpt:lang', { detail: { lang: l } }));
   }
@@ -429,10 +430,31 @@
     return html.replace(new RegExp('(' + pat.join('|') + ')', 'gi'), '<mark>$1</mark>');
   }
 
+  function liveConnectorItems() {
+    if (typeof window.FabTools === 'undefined' || !window.FabTools.connectors || typeof window.FabTools.connectors.catalog !== 'function') return [];
+    const isConn = window.FabTools.connectors.getMode() === 'connected';
+    return window.FabTools.connectors.catalog().map(c => ({
+      k: 'tool',
+      t: c.title + ' · ' + c.example,
+      g: 'Live · ' + c.group + (isConn ? ' (attivo)' : ' (Airgap)'),
+      act: () => {
+        const inp = document.getElementById('input');
+        const form = document.getElementById('composer-form');
+        if (inp && form) {
+          inp.value = c.example;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        } else {
+          window.location.href = (BASE || './') + '?q=' + encodeURIComponent(c.example);
+        }
+      },
+    }));
+  }
+
   function renderResults(raw) {
     const q = norm(raw.trim());
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
-    const pool = CMDK_ACTIONS.concat(INDEX || []);
+    const pool = CMDK_ACTIONS.concat(liveConnectorItems(), INDEX || []);
     let matched = [];
     let totalCount = 0;
     if (!terms.length) {
@@ -585,4 +607,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:b66f4b7725b13201 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:988af21b09f0b574 | https://chat.fabriziosalmi.com/ */

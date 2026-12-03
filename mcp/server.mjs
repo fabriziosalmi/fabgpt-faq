@@ -48,18 +48,11 @@ const TOOL_DEFS = [
     inputSchema: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'], additionalProperties: false },
     run: ({ question }) => {
       engine.resetCtx();   // each call stands alone
-      let e = engine.match(question);
-      if (!e || !engine.isConfident(e, question)) {
-        const again = engine.respell(question);
-        const e2 = again && engine.match(again);
-        if (e2 && engine.isConfident(e2, again)) { e = e2; question = again; }
-      }
-      if (!e) return { status: 'none' };
-      if (e.kind === 'guard') return { status: 'refused', answer: e.answers[0] };
-      if (!engine.isConfident(e, question)) {
-        const c = (e.slug || e.kind === 'command') ? engine.candidates(e, question, 3) : [];
-        return c.length ? { status: 'unsure', candidates: c.map(ref) } : { status: 'none' };
-      }
+      const r = engine.resolve(question);
+      if (r.status === 'none') return { status: 'none' };
+      if (r.status === 'refused') return { status: 'refused', answer: r.entry.answers[0] };
+      if (r.status === 'unsure') return { status: 'unsure', candidates: r.candidates.map(ref) };
+      const e = r.entry;
       if (e.slug) return { status: 'answered', ...full(e) };
       if (e.kind === 'command' || e.kind === 'ground') return { status: 'answered', id: e.id, question: e.question, answers: e.answers };
       return { status: 'none' };   // small talk has no use for an agent
@@ -96,13 +89,18 @@ const TOOL_DEFS = [
   },
 ];
 
+const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+
 function handle(msg) {
   const { id, method, params } = msg;
   if (id === undefined) return null;   // notification
   const ok = result => ({ jsonrpc: '2.0', id, result });
   if (method === 'initialize') {
+    const requested = params && typeof params.protocolVersion === 'string' ? params.protocolVersion : '';
+    const negotiated = SUPPORTED_PROTOCOLS.includes(requested) ? requested : SUPPORTED_PROTOCOLS[0];
     return ok({
-      protocolVersion: (params && params.protocolVersion) || '2025-06-18', capabilities: { tools: {} },
+      protocolVersion: negotiated,
+      capabilities: { tools: {} },
       serverInfo: { name: 'fabgpt-faq', version: '1.0.0' },
     });
   }

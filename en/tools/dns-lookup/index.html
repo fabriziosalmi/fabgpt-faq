@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/dns-lookup/index.html | fp:1e11ab3b6e9f976d -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/dns-lookup/index.html | fp:1a5387186e5f05f9 -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-gMs3ztBIZBlQKTkanYeZ38LCkn1DJyQN8Zc2FhLZiyk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-p6UEoE9P0VpXe93sIvKjr9Cy8USzJmjxDiNAtvZ68Lk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -29,7 +29,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/default.png">
-<link rel="stylesheet" href="../../../style.css?v=0f3d8a90">
+<link rel="stylesheet" href="../../../style.css?v=e95970c0">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
@@ -159,13 +159,20 @@
   function values(data, type) {
     return (data.Status || 0) + ':' + (data.Answer || []).map(function (a) { return normData(a.data, type); }).sort().join('|');
   }
+  var dnsCtrl = null;
   async function run() {
     var name = nameEl.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
     var type = document.getElementById('dns-type').value;
     if (!name) return;
+    if (dnsCtrl) { try { dnsCtrl.abort(); } catch (_) {} }
+    dnsCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var myCtrl = dnsCtrl;
     out.innerHTML = '<p class="tool-wait">Interrogo Cloudflare e Google in parallelo…</p>';
     try {
-      var res = await Promise.all([ask('Cloudflare', name, type), ask('Google', name, type)]);
+      var cfReq = ask('Cloudflare', name, type);
+      var ggReq = ask('Google', name, type);
+      var res = await Promise.all([cfReq, ggReq]);
+      if (myCtrl && myCtrl.signal.aborted) return;
       var same = values(res[0], type) === values(res[1], type);
       var badge = same
         ? '<div class="tool-verdict v-ok"><span>Both resolvers return the same answer.</span></div>'
@@ -200,7 +207,7 @@
 <script src="../../../pdf-export.js" defer></script>
 </main>
 <footer class="sitefoot"><div class="sitefoot-in"><span class="sitefoot-brand"><span class="foot-dot">F</span>FabGPT-FAQ <span class="sitefoot-dim">· risposte già scritte, nessun testo generato mentre leggi</span></span><nav class="sitefoot-nav" aria-label="Mappa del sito"><a href="../../../">Chat</a><a href="../../../percorsi/">Percorsi</a><a href="../../../comandi/">Comandi</a><a href="../../../tools/">Tools</a><a href="../../../diagnostica/">Diagnostica</a><a href="../../../porta/">Porte</a><a href="../../../q/">Domande</a><a href="../../../widget/">Widget</a><a href="../../../trasparenza/">Privacy e trasparenza</a><a href="../../../feed.xml">RSS</a><a href="https://github.com/fabriziosalmi" target="_blank" rel="noopener">GitHub</a></nav></div></footer>
-<script src="../../../palette.js?v=b58c31ad" defer></script>
+<script src="../../../palette.js?v=6be154df" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/dns-lookup/index.html | fp:1e11ab3b6e9f976d | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/dns-lookup/index.html | fp:1a5387186e5f05f9 | https://chat.fabriziosalmi.com/ -->
