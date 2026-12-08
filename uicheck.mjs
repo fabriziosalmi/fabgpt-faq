@@ -643,15 +643,176 @@ try {
   const rEn2 = await ev(`(() => {
     localStorage.removeItem('fab-lang');
     const btn = document.getElementById('lang-toggle');
+    const ph = () => document.getElementById('input')?.getAttribute('placeholder') || '';
+    const pillsIn = (lang) => { const p = [...document.querySelectorAll('#starter-grid .starter-pill[data-starter]')];
+      return p.length === 4 && p.every(b => (b.querySelector('code, span')?.textContent || '') === FabStarters.label(b.dataset.starter, lang)); };
+    // Make sure a pill whose label differs between IT and EN is on screen, whatever the day's set is.
+    const hasBilingual = () => [...document.querySelectorAll('#starter-grid .starter-pill[data-starter]')].some(b => FabStarters.label(b.dataset.starter, 'it') !== FabStarters.label(b.dataset.starter, 'en'));
+    for (let i = 0; i < FabStarters.ids.length && !hasBilingual(); i++) FabStarters.step();
     const wBefore = Math.round(btn.getBoundingClientRect().width);
     btn.click();
     const wAfter = Math.round(btn.getBoundingClientRect().width);
     const h1 = document.querySelector('#hero-card h1')?.textContent || '';
     const navs = Array.from(document.querySelectorAll('.topbar-links a')).map(a => a.textContent.trim());
+    const enPh = ph(), enPills = pillsIn('en');
     btn.click(); // restore IT
-    return { wDrift: Math.abs(wBefore - wAfter), enH1: /answering is courtesy/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions') };
+    const itPh = ph(), itPills = pillsIn('it');
+    return { wDrift: Math.abs(wBefore - wAfter), enH1: /answering is courtesy/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions'),
+      enPh, enPills, itPh, itPills };
   })()`);
   check(rEn2.wDrift <= 1 && rEn2.enH1 && rEn2.enNav, 'EN-2 Switcher: 0ms chrome translation (H1 + Nav) with 0px width drift', JSON.stringify(rEn2));
+  check(/^Ask a technical question/.test(rEn2.enPh) && rEn2.enPills && /^Cerca tra le risposte/.test(rEn2.itPh) && rEn2.itPills,
+    'EN-2 Switcher: the composer placeholder and the starter pills follow the language both ways', JSON.stringify(rEn2));
+
+  // A home opened in English stays English after the knowledge base loads (boot must not put back Italian copy).
+  await go('/?lang=en', 'paper', 1280);
+  const rEnBoot = await ev(`(async () => {
+    for (let i = 0; i < 50 && !document.getElementById('composer-note')?.textContent; i++) await new Promise(r => setTimeout(r, 100));
+    await new Promise(r => setTimeout(r, 200));
+    return {
+      booted: !!document.getElementById('composer-note')?.textContent,
+      ph: document.getElementById('input')?.getAttribute('placeholder') || '',
+      pills: (() => { const p = [...document.querySelectorAll('#starter-grid .starter-pill[data-starter]')];
+        return p.length === 4 && p.every(b => (b.querySelector('code, span')?.textContent || '') === FabStarters.label(b.dataset.starter, 'en')); })(),
+      h1: document.querySelector('#hero-card h1')?.textContent || ''
+    };
+  })()`);
+  check(rEnBoot.booted && /^Ask a technical question/.test(rEnBoot.ph) && rEnBoot.pills && /answering is courtesy/i.test(rEnBoot.h1),
+    'EN-2 /?lang=en: placeholder, starter pills and H1 are still English after the knowledge base loads', JSON.stringify(rEnBoot));
+
+  // The chat follows the language switch: the answers already on screen are asked again in the new language.
+  const chatState = `(() => ({
+    bots: [...document.querySelectorAll('.msg-bot .body')].map(b => b.innerText.replace(/\\s+/g, ' ').slice(0, 60)),
+    user: [...document.querySelectorAll('.msg-user')].map(u => u.innerText.replace(/\\s+/g, ' ').slice(0, 60))
+  }))()`;
+  const toggleLang = async () => { await ev(`document.getElementById('lang-toggle').click()`); await sleep(1200); };
+  await go('/?q=cos-e-un-waf-web-application-firewall', 'paper', 1280);
+  await ev(`localStorage.setItem('fab-lang', 'it')`);
+  await go('/?q=cos-e-un-waf-web-application-firewall', 'paper', 1280);
+  await sleep(1200);
+  const cDeepIt = await ev(chatState);
+  await toggleLang();
+  const cDeepEn = await ev(chatState);
+  check(/^Un WAF/.test(cDeepIt.bots[0] || '') && cDeepEn.bots.length === 1 && /^A WAF/.test(cDeepEn.bots[0]) && /^What is a WAF/.test(cDeepEn.user[0] || ''),
+    'Chat language: an answer opened from a /q/ link switches language with the page, no reload', JSON.stringify({ cDeepIt, cDeepEn }));
+  await ev(`localStorage.setItem('fab-lang', 'it'); sessionStorage.clear()`);
+  await go('/', 'paper', 1280);
+  await sleep(1200);
+  for (const q of ["cos'è un waf?", '10.0.0.0/22']) {
+    await ev(`(() => { const f = document.getElementById('composer-form'); f.querySelector('textarea').value = ${JSON.stringify(q)}; f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); })()`);
+    await sleep(1200);
+  }
+  const cIt = await ev(chatState);
+  await toggleLang();
+  const cEn = await ev(chatState);
+  await toggleLang();
+  const cBack = await ev(chatState);
+  check(cIt.bots.length === 2 && /^Un WAF/.test(cIt.bots[0]) && /calcolo deterministico/.test(cIt.bots[1])
+    && cEn.bots.length === 2 && /^A WAF/.test(cEn.bots[0]) && /deterministic calculation/.test(cEn.bots[1])
+    && cBack.bots.length === 2 && /^Un WAF/.test(cBack.bots[0]) && /calcolo deterministico/.test(cBack.bots[1]),
+    'Chat language: typed questions (knowledge base and offline tool) follow the switch both ways', JSON.stringify({ cIt, cEn, cBack }));
+  await ev(`localStorage.setItem('fab-lang', 'en')`);
+  await go('/', 'paper', 1280);
+  await sleep(1500);
+  const cReload = await ev(chatState);
+  check(cReload.bots.length === 2 && /^A WAF/.test(cReload.bots[0]) && /deterministic calculation/.test(cReload.bots[1]),
+    'Chat language: a session saved in Italian comes back in English after a reload in English', JSON.stringify(cReload));
+  await ev(`localStorage.setItem('fab-lang', 'it'); sessionStorage.clear()`);
+
+  // Q&A pages are one reading column: title, answer, ask box and related list share both edges,
+  // and the prose stays within a 75-character line in any font. The site names no web font, so each
+  // platform draws its own: every page is measured with the system stack and again with Arial, whose
+  // narrower digits stand for the Windows and Linux fallbacks (a Mac alone passed where CI measured 81).
+  const colEdges = (font) => `(() => {
+    ${font ? `document.documentElement.style.setProperty('--font-sans', ${JSON.stringify(font)});` : ''}
+    const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; };
+    const p = document.querySelector('.page .answer p');
+    const ch = p ? (() => { const s = document.createElement('span'); s.textContent = '0'.repeat(100); s.style.whiteSpace = 'nowrap'; p.appendChild(s); const w = s.getBoundingClientRect().width / 100; s.remove(); return w; })() : 0;
+    const parts = { h1: r('.page h1'), p: r('.page .answer p'), related: r('.page .related') };
+    const lefts = Object.values(parts).filter(Boolean).map(x => x[0]), rights = Object.values(parts).filter(Boolean).map(x => x[1]);
+    return { parts, aligned: lefts.length === 3 && Math.max(...lefts) - Math.min(...lefts) <= 1 && Math.max(...rights) - Math.min(...rights) <= 1,
+      chars: parts.p ? Math.round((parts.p[1] - parts.p[0]) / ch) : 0 };
+  })()`;
+  const colRes = [];
+  for (const [p, wd] of [['/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/', 1280], ['/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/', 1096], ['/en/q/what-is-a-waf-web-application-firewall/', 1280], ['/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/', 375]]) {
+    await go(p, 'obsidian', wd);
+    for (const font of [null, 'Arial, sans-serif']) colRes.push({ p: p.slice(0, 24), wd, font: font ? 'arial' : 'stack', ...(await ev(colEdges(font))) });
+  }
+  check(colRes.every(c => c.aligned && c.chars <= 75),
+    'Q&A pages: one reading column (title, answer and related share both edges, prose <= 75 characters in the system font and in Arial) at 1280, 1096 and 375 px, IT and EN', JSON.stringify(colRes));
+
+  // Starter pills: the day's 4, then one pill at a time while the home sits idle (app.js, STARTERS).
+  const stCycle = (lang) => ev(`(() => {
+    const grid = document.getElementById('starter-grid');
+    const pills = () => [...grid.querySelectorAll('.starter-pill[data-starter]')];
+    const at = (b) => { const r = b.getBoundingClientRect(); return Math.round(r.left * 2) / 2 + ',' + Math.round(r.top * 2) / 2; };
+    const bad = [], seen = new Set();
+    const start = pills().length;
+    for (let i = 0; i < FabStarters.ids.length + 4; i++) {
+      const before = pills().map(b => ({ id: b.dataset.starter, at: at(b) }));
+      const h = grid.getBoundingClientRect().height;
+      FabStarters.step();
+      const after = pills().map(b => ({ id: b.dataset.starter, at: at(b), over: b.scrollWidth > b.clientWidth + 1, lbl: b.querySelector('code, span')?.textContent || '' }));
+      after.forEach(a => seen.add(a.id));
+      const changed = after.filter((a, k) => a.id !== before[k].id).length;
+      const moved = after.filter((a, k) => a.at !== before[k].at).map(a => a.id);
+      const distinct = new Set(after.map(a => a.id)).size === 4;
+      const wrongLang = after.filter(a => a.lbl !== FabStarters.label(a.id, '${lang}')).map(a => a.id);
+      const grew = grid.getBoundingClientRect().height !== h;
+      const over = after.filter(a => a.over).map(a => a.id);
+      if (changed !== 1 || moved.length || !distinct || wrongLang.length || grew || over.length) bad.push({ i, changed, moved, distinct, wrongLang, grew, over });
+    }
+    return { start, seen: seen.size, total: FabStarters.ids.length, bad: bad.slice(0, 3) };
+  })()`);
+  await go('/', 'paper', 1280);
+  await ev(`localStorage.setItem('fab-lang', 'it'); sessionStorage.clear()`);
+  await go('/', 'paper', 1280);
+  const stIt = await stCycle('it');
+  check(stIt.start === 4 && stIt.seen === stIt.total && stIt.bad.length === 0,
+    'Starter pills @1280 IT: the whole set comes round one pill at a time, in place (others do not move, row keeps its height, no label overflows)', JSON.stringify(stIt));
+  await ev(`document.getElementById('lang-toggle').click()`);
+  await sleep(200);
+  const stEn = await stCycle('en');
+  check(stEn.start === 4 && stEn.seen === stEn.total && stEn.bad.length === 0,
+    'Starter pills @1280 EN: the same, with every label in English', JSON.stringify(stEn));
+  await ev(`localStorage.setItem('fab-lang', 'it')`);
+  await go('/', 'eink', 375);
+  const stMob = await stCycle('it');
+  check(stMob.start === 4 && stMob.seen === stMob.total && stMob.bad.length === 0,
+    'Starter pills @375: the same on a phone (two rows, nothing moves on a swap)', JSON.stringify(stMob));
+
+  await go('/', 'paper', 1280);
+  const stGate = await ev(`(() => {
+    const inp = document.getElementById('input');
+    const grid = document.getElementById('starter-grid');
+    const skin = document.documentElement.dataset.skin;
+    document.documentElement.dataset.skin = 'paper';   // skins set by earlier go() calls pile up: pin one
+    const state = { empty: document.body.classList.contains('is-empty'), vis: document.visibilityState, skin: document.documentElement.dataset.skin,
+      hover: grid.matches(':hover'), focusIn: grid.contains(document.activeElement), typed: inp.value };
+    const idle = FabStarters.canRotate();
+    inp.value = 'x'; const typing = FabStarters.canRotate(); inp.value = '';
+    document.getElementById('starter-grid').querySelector('button').focus(); const focused = FabStarters.canRotate(); inp.focus();
+    document.documentElement.dataset.skin = 'eink'; const eink = FabStarters.canRotate(); document.documentElement.dataset.skin = skin;
+    return { idle, typing, focused, eink, state };
+  })()`);
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  const stReduced = await ev(`FabStarters.canRotate()`);
+  await send('Emulation.setEmulatedMedia', { features: [] });
+  check(stGate.idle === true && stGate.typing === false && stGate.focused === false && stGate.eink === false && stReduced === false,
+    'Starter pills: they turn on the idle home only, and stop while typing, on keyboard focus, on E-Ink and with reduced motion', JSON.stringify({ ...stGate, reduced: stReduced }));
+
+  const stAns = [];
+  for (const id of await ev('FabStarters.ids')) {
+    const q = await ev(`FabStarters.query(${JSON.stringify(id)})`);
+    await ev(`(() => { const f = document.getElementById('composer-form'); f.querySelector('textarea').value = ${JSON.stringify(q)}; f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); })()`);
+    await sleep(600);
+    const last = await ev(`(() => { const b = [...document.querySelectorAll('.msg-bot .body')]; return (b[b.length - 1]?.innerText || '').replace(/\\s+/g, ' ').slice(0, 80); })()`);
+    if (!last || FALLBACK_RE.test(last)) stAns.push({ id, last });
+    await ev(`document.getElementById('brand-home')?.click()`);
+    await sleep(100);
+  }
+  await ev(`sessionStorage.clear()`);
+  check(stAns.length === 0, 'Starter pills: every pill in the set gets an answer offline (no fallback)', JSON.stringify(stAns));
 
   await go('/en/tools/validatore-hostname-san/', 'paper', 1280);
   const rEnTool = await ev(`(() => ({

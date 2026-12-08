@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:7941ec2d286db2fd */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:cb58dc39f7aa6e93 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -549,10 +549,13 @@
   // Track complete dialogue turns for incremental session export & F5 survival
   const sessionTurns = [];
   const SESSION_KEY = 'fabgpt_session_v1';
+  // The language the answers on screen were given in: switching language re-asks them (replayInLanguage).
+  let chatLang = null;
+  const curLang = () => ((document.documentElement.dataset.lang || document.documentElement.lang) === 'en' ? 'en' : 'it');
 
   function saveSession() {
     try {
-      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a, card: t.card || null }));
+      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a, card: t.card || null, id: t.diagramId || null, lang: t.lang || null }));
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(compact));
     } catch (_) {}
   }
@@ -970,7 +973,8 @@
       contentEl.appendChild(r3);
     }
     if (questionText) {
-      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null, card: cardSpec || null });
+      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null, card: cardSpec || null, lang: curLang() });
+      chatLang = curLang();
       saveSession();
       const snapshot = sessionTurns.slice();
       const bar = copyQaAction(questionText, text, snapshot);
@@ -2066,12 +2070,246 @@
     }
   }
 
+  // Forget the conversation on screen and what the engine inferred from it (new chat, language replay).
+  function resetTurnState() {
+    chatEl.querySelectorAll('.msg').forEach(el => el.remove());
+    sessionTurns.length = 0;
+    chatLang = null;
+    injAttempts = 0;
+    ctxEntry = null;
+    engine.resetCtx();
+    _crumbReady = false;
+    lastUserRow = null;
+    lastEntryId = null;
+    activeRunbook = null;
+    askedSlugs.clear();
+    offeredPaths.clear();
+    vertStreak = { v: null, n: 0 };
+    lastFpKind = null;
+    lastFpVal = null;
+    workingMem.stack = null;
+    workingMem.fpKind = null;
+    workingMem.fpVal = null;
+    renderWorkingMem();
+  }
+
+  // Show a saved turn as it was answered: session restore, and the turns a language replay does not ask again.
+  function renderSavedTurn(turn) {
+    addUserMessage(turn.q);
+    const { wrap, body } = addBotRow(curLang() === 'en' ? 'Restored session' : 'Sessione ripristinata');
+    const rSpecs = turn.card ? (Array.isArray(turn.card) ? turn.card : [turn.card]).filter(Boolean) : [];
+    const stack = document.createElement('div');
+    stack.className = 'live-svg-stack';
+    let rMounted = 0;
+    for (const spec of rSpecs) {
+      if (spec.type === 'media_card' && typeof FabTools !== 'undefined' && FabTools.media && typeof FabTools.media.mountCard === 'function') {
+        const fig = document.createElement('figure');
+        fig.className = 'live-svg-card';
+        FabTools.media.mountCard(fig, spec);
+        stack.appendChild(fig);
+        rMounted++;
+      } else if (typeof FabTools !== 'undefined' && FabTools.cards) {
+        const s = FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(spec) : FabTools.cards.renderSvg(spec);
+        if (s) {
+          const fig = document.createElement('figure');
+          fig.className = 'live-svg-card';
+          fig.innerHTML = s;
+          stack.appendChild(fig);
+          rMounted++;
+        }
+      }
+    }
+    if (rMounted) {
+      wrap.insertBefore(stack, body);
+      const det = document.createElement('details');
+      det.className = 'live-card-md';
+      det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(turn.a) + '</div>';
+      body.innerHTML = '';
+      body.appendChild(det);
+    } else {
+      body.innerHTML = renderMd(turn.a);
+    }
+    sessionTurns.push({ q: turn.q, a: turn.a, diagramId: turn.id || turn.diagramId || null, svg: null, card: turn.card || null, lang: turn.lang || null });
+    wrap.appendChild(copyQaAction(turn.q, turn.a, sessionTurns.slice()));
+  }
+
+  // Ask the turns on screen again in the current language, in their order, so the engine rebuilds the same
+  // context. Knowledge-base answers are asked by entry, offline tools by the text typed; anything else (live
+  // data, proposals, fallbacks) is shown as it was, so a language switch never goes to the network.
+  let replaying = false;
+  async function replayInLanguage(turns) {
+    if (replaying || !turns.length || !DB) return;
+    replaying = true;
+    const lang = curLang();
+    try {
+      if (streaming && finishStream) finishStream();
+      if (lang === 'en') { try { await ensureEnPack(); } catch (_) {} }
+      resetTurnState();
+      for (const k of Object.keys(answerCursor)) delete answerCursor[k];
+      for (const k of Object.keys(servedCount)) delete servedCount[k];
+      enterChatMode();
+      for (const t of turns) {
+        const id = t.id || t.diagramId;
+        const entry = id ? DB.entries.find(e => e.id === id && e.question) : null;
+        if (entry) {
+          const en = lang === 'en' && EN_PACK && EN_PACK[entry.id];
+          addUserMessage(en ? en.question : entry.question);
+          await dispatchReply(entry.question, '', ++askSeq);
+        } else if (tryFastPath(t.q)) {
+          addUserMessage(t.q);
+          await dispatchReply(t.q, '', ++askSeq);
+        } else {
+          renderSavedTurn(t);
+        }
+      }
+      chatLang = lang;
+      saveSession();
+      requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
+    } finally {
+      replaying = false;
+    }
+    // The language changed again while the replay ran: follow it.
+    if (curLang() !== lang && sessionTurns.length) replayInLanguage(sessionTurns.slice());
+  }
+
+  window.addEventListener('fabgpt:lang', (e) => {
+    const lang = e && e.detail && e.detail.lang === 'en' ? 'en' : 'it';
+    if (DB && chatLang && lang !== chatLang && sessionTurns.length) replayInLanguage(sessionTurns.slice());
+  });
+
   /* ---------- composer ---------- */
 
   const SEND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>';
   const STOP_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
   const AIRGAP_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
   const ONLINE_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+
+  /* ---------- Starter pills: the day's set of 4, then one pill at a time while the home sits idle ---------- */
+  // Every pill answers offline (uicheck asks each one). Labels are short enough for the fixed pill width
+  // (style.css), so a swap never moves the other pills.
+  const STARTER_ICONS = {
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    server: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/><line x1="7" y1="6.5" x2="7.01" y2="6.5"/><line x1="7" y1="17.5" x2="7.01" y2="17.5"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3"/>',
+    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+  };
+  const STARTERS = [
+    { id: 'cidr', q: '10.0.0.0/22', label: '10.0.0.0/22', code: true, icon: 'grid', title: { it: 'Calcolo subnet CIDR', en: 'CIDR subnet calculator' } },
+    { id: 'cron', q: '*/15 * * * *', label: '*/15 * * * *', code: true, icon: 'clock', title: { it: "Spiega un'espressione cron", en: 'Explain a cron expression' } },
+    { id: 'waf', q: "Cos'è un WAF (Web Application Firewall) e a cosa serve?", label: { it: 'Schema WAF', en: 'WAF Diagram' }, icon: 'shield', title: { it: 'Diagramma interattivo WAF', en: 'Interactive WAF diagram' } },
+    { id: 'pve-lxc', q: "Come funziona l'autoscaling di VM e LXC su Proxmox?", label: 'Proxmox LXC', icon: 'server', title: { it: 'Autoscaling VM e container LXC su Proxmox', en: 'VM and LXC autoscaling on Proxmox' } },
+    { id: 'chmod', q: 'chmod 640', label: 'chmod 640', code: true, icon: 'terminal', title: { it: 'Permessi Unix in chiaro', en: 'Unix permissions explained' } },
+    { id: 'certmate', q: "Cos'è CertMate e come gestisce i certificati TLS/SSL?", label: 'CertMate', icon: 'lock', title: { it: 'Ciclo di vita dei certificati TLS', en: 'TLS certificate lifecycle' } },
+    { id: 'port', q: 'porta 8006', label: { it: 'Porta 8006', en: 'Port 8006' }, icon: 'globe', title: { it: 'A cosa serve una porta TCP', en: 'What a TCP port is for' } },
+    { id: 'slog', q: "Cos'è lo SLOG in ZFS e quando serve per accelerare le scritture sincrone?", label: 'ZFS SLOG', icon: 'db', title: { it: 'Quando serve lo SLOG in ZFS', en: 'When ZFS needs a SLOG' } },
+    { id: 'http', q: 'http 429', label: 'HTTP 429', code: true, icon: 'globe', title: { it: 'Codice di stato HTTP', en: 'HTTP status code' } },
+    { id: 'mcp', q: "Cos'è MCP (Model Context Protocol)?", label: 'MCP', icon: 'chip', title: { it: 'Model Context Protocol', en: 'Model Context Protocol' } },
+    { id: 'tunnel', q: "Cos'è Cloudflare Tunnel e a cosa serve?", label: 'Cloudflare Tunnel', icon: 'globe', title: { it: 'Esporre un servizio senza aprire porte', en: 'Expose a service without opening ports' } },
+    { id: 'epoch', q: '1700000000', label: '1700000000', code: true, icon: 'clock', title: { it: 'Timestamp Unix in data', en: 'Unix timestamp to date' } },
+    { id: 'passkey', q: 'Cosa sono le passkey (e sostituiranno le password)?', label: 'Passkey', icon: 'key', title: { it: 'Login senza password', en: 'Passwordless login' } },
+    { id: 'pitr', q: 'Come funziona il Point-in-Time Recovery (PITR) su PostgreSQL con pgBackRest e WAL?', label: 'PostgreSQL PITR', icon: 'db', title: { it: 'Ripristino point-in-time', en: 'Point-in-time recovery' } },
+    { id: 'nginx', q: 'come riavvio nginx?', label: { it: 'Riavvio nginx', en: 'Restart nginx' }, icon: 'terminal', title: { it: 'Comandi di servizio verificati', en: 'Verified service commands' } },
+    { id: 'vram', q: 'Quanta RAM o VRAM serve per un LLM (7B, 13B, 70B)?', label: { it: 'VRAM per LLM', en: 'VRAM for LLMs' }, icon: 'chip', title: { it: 'Quanta memoria serve a un LLM', en: 'How much memory an LLM needs' } },
+    { id: 'wireguard', q: "Cos'è WireGuard (e le mesh VPN come Tailscale)?", label: 'WireGuard', icon: 'lock', title: { it: 'VPN moderne e mesh', en: 'Modern and mesh VPNs' } },
+    { id: 'iban', q: 'IT60X0542811101000000123456', label: 'IBAN', icon: 'card', title: { it: 'Verifica IBAN offline (Mod-97)', en: 'Offline IBAN check (Mod-97)' } },
+    { id: 'zion', q: "Cos'è Zion, il reverse proxy Rust con WAF integrato?", label: 'Zion', icon: 'shield', title: { it: 'Reverse proxy Rust con WAF', en: 'Rust reverse proxy with a WAF' } },
+    { id: 'dnssec', q: "Cos'è DNSSEC?", label: 'DNSSEC', icon: 'globe', title: { it: 'Firme crittografiche sul DNS', en: 'Cryptographic signatures for DNS' } },
+    { id: 'mtls', q: "Cos'è mTLS (mutual TLS)?", label: 'mTLS', icon: 'lock', title: { it: 'TLS con certificato anche dal client', en: 'TLS with a client certificate too' } },
+    { id: 'pbs', q: "Cos'è Proxmox Backup Server e perché usarlo?", label: 'Proxmox Backup', icon: 'server', title: { it: 'Backup deduplicati per Proxmox', en: 'Deduplicated backups for Proxmox' } },
+    { id: 'ollama', q: "Cos'è Ollama e come si usa?", label: 'Ollama', icon: 'chip', title: { it: 'Un LLM locale in un comando', en: 'A local LLM in one command' } },
+  ];
+  const STARTER_EVERY_MS = 6000;
+  const STARTER_FADE_MS = 250;
+  // The day decides where the cycle starts: each day opens on a different set of 4.
+  const starterOrder = (() => {
+    const n = STARTERS.length;
+    const off = (Math.floor(Date.now() / 86400000) * 4) % n;
+    return STARTERS.map((_, i) => (i + off) % n);
+  })();
+  let starterNext = 4;   // position in starterOrder of the next pill to show
+  let starterSlot = 0;   // which of the 4 pills changes next
+  const starterById = (id) => STARTERS.find(s => s.id === id);
+  const starterLabel = (s, lang) => (typeof s.label === 'string' ? s.label : s.label[lang]);
+
+  function paintStarter(btn, s, lang) {
+    const lbl = escapeHtml(starterLabel(s, lang));
+    btn.dataset.q = s.q;
+    btn.dataset.starter = s.id;
+    btn.title = s.title[lang];
+    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      STARTER_ICONS[s.icon] + '</svg>' + (s.code ? '<code>' + lbl + '</code>' : '<span>' + lbl + '</span>');
+  }
+
+  function renderStarters() {
+    const grid = document.getElementById('starter-grid');
+    if (!grid) return;
+    const lang = curLang();
+    grid.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'starter-pill';
+      paintStarter(b, STARTERS[starterOrder[i]], lang);
+      grid.appendChild(b);
+    }
+  }
+
+  function relabelStarters() {
+    const lang = curLang();
+    document.querySelectorAll('#starter-grid .starter-pill[data-starter]').forEach((b) => {
+      const s = starterById(b.dataset.starter);
+      if (s) paintStarter(b, s, lang);
+    });
+  }
+
+  // Only on the idle home, in a visible tab, with nobody pointing at, focusing or typing near the pills;
+  // never with reduced motion or on E-Ink, and not while Online mode shows its own pills.
+  function starterCanRotate() {
+    const grid = document.getElementById('starter-grid');
+    return !!grid && document.body.classList.contains('is-empty') && document.visibilityState === 'visible'
+      && document.documentElement.dataset.skin !== 'eink'
+      && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      && !!grid.querySelector('.starter-pill[data-starter]') && !grid.matches(':hover') && !grid.contains(document.activeElement)
+      && !(inputEl && inputEl.value.trim());
+  }
+
+  function stepStarters(instant) {
+    const pills = Array.from(document.querySelectorAll('#starter-grid .starter-pill[data-starter]'));
+    if (pills.length !== 4) return false;
+    const shown = new Set(pills.map(b => b.dataset.starter));
+    let s = null;
+    for (let k = 0; k < STARTERS.length && !s; k++) {
+      const cand = STARTERS[starterOrder[starterNext % STARTERS.length]];
+      starterNext++;
+      if (!shown.has(cand.id)) s = cand;
+    }
+    if (!s) return false;
+    const btn = pills[starterSlot % 4];
+    starterSlot++;
+    if (instant) { paintStarter(btn, s, curLang()); return true; }
+    btn.classList.add('is-swapping');
+    setTimeout(() => { paintStarter(btn, s, curLang()); btn.classList.remove('is-swapping'); }, STARTER_FADE_MS);
+    return true;
+  }
+
+  renderStarters();   // before the grid is saved below for coming back from Online mode
+  setInterval(() => { if (starterCanRotate()) stepStarters(false); }, STARTER_EVERY_MS);
+  window.addEventListener('fabgpt:lang', relabelStarters);
+  // Read-only hooks for uicheck.mjs.
+  window.FabStarters = {
+    ids: STARTERS.map(s => s.id),
+    label: (id, lang) => { const s = starterById(id); return s ? starterLabel(s, lang) : null; },
+    query: (id) => { const s = starterById(id); return s ? s.q : null; },
+    step: () => stepStarters(true),
+    canRotate: starterCanRotate,
+  };
 
   const netModeWrap = document.getElementById('net-mode-wrap');
   const netModeBtn = document.getElementById('net-mode-btn');
@@ -2080,6 +2318,9 @@
   let activeLiveCtrl = null;
   let pendingLiveQuery = '';
   let airgapPlaceholder = '';
+  // The network mode the starter grid and placeholder were last drawn for (null: not yet).
+  // They change only when the mode changes: a language change alone leaves them to palette.js and relabelStarters.
+  let lastNetModeUi = null;
   const starterGridEl = document.getElementById('starter-grid');
   const airgapStarterHtml = starterGridEl ? starterGridEl.innerHTML : '';
   const ONLINE_STARTER_HTML =
@@ -2103,20 +2344,26 @@
     netModeBtn.classList.toggle('is-connected', isConn);
     netModeBtn.classList.toggle('is-airgap', !isConn);
     if (netModeIc) netModeIc.innerHTML = isConn ? ONLINE_IC : AIRGAP_IC;
+    const modeChanged = isConn !== lastNetModeUi;
+    const backToAirgap = modeChanged && !isConn && lastNetModeUi === true;
     if (starterGridEl && airgapStarterHtml) {
-      const targetHtml = isConn ? ONLINE_STARTER_HTML : airgapStarterHtml;
-      if (starterGridEl.innerHTML !== targetHtml) starterGridEl.innerHTML = targetHtml;
+      if (modeChanged && isConn) starterGridEl.innerHTML = ONLINE_STARTER_HTML;
+      else if (backToAirgap) starterGridEl.innerHTML = airgapStarterHtml;
     }
     if (inputEl) {
-      if (!airgapPlaceholder && inputEl.placeholder) airgapPlaceholder = inputEl.placeholder;
       if (isConn) {
+        if (modeChanged) airgapPlaceholder = inputEl.placeholder;
         inputEl.placeholder = isEn
           ? 'Online mode · try weather, dns audit, status all, osv, bgp...'
           : 'Modalità Online · prova meteo, dns audit, status all, osv, bgp...';
-      } else if (airgapPlaceholder) {
+      } else if (backToAirgap && airgapPlaceholder) {
         inputEl.placeholder = airgapPlaceholder;
       }
     }
+    lastNetModeUi = isConn;
+    // The restored grid and placeholder were saved in the language of that moment: let palette.js
+    // put the current language back on them (it dispatches fabgpt:lang, which lands here with no mode change).
+    if (backToAirgap && window.FabLang) window.FabLang.apply();
     netModeBtn.setAttribute('aria-label', isEn
       ? (isConn ? 'Network mode: Online (session)' : 'Network mode: Airgap (0 bytes egress)')
       : (isConn ? 'Modalità rete: Online (sessione)' : 'Modalità rete: Airgap (0 byte egress)'));
@@ -2549,13 +2796,16 @@
     document.title = DB.config.botName;
     // R4bis - invito mutevole: rotate honest placeholders deterministically
     // by day ({n} = live entry count); config.placeholder stays the fallback.
+    // These placeholders are Italian only: on an English home keep the one palette.js set.
     const phs = DB.config.placeholders;
     const isNarrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
-    inputEl.placeholder = isNarrow
-      ? 'Chiedi o prova: 8006, 10.0.0.0/22...'
-      : ((phs && phs.length)
-          ? phs[Math.floor(Date.now() / 86400000) % phs.length].replace('{n}', DB.entries.length)
-          : (DB.config.placeholder || ''));
+    if ((document.documentElement.dataset.lang || document.documentElement.lang) !== 'en') {
+      inputEl.placeholder = isNarrow
+        ? 'Chiedi o prova: 8006, 10.0.0.0/22...'
+        : ((phs && phs.length)
+            ? phs[Math.floor(Date.now() / 86400000) % phs.length].replace('{n}', DB.entries.length)
+            : (DB.config.placeholder || ''));
+    }
     noteEl.innerHTML = inlineMd(escapeHtml(DB.config.footerNote || ''));
     // Desktop-only autofocus: zero clicks to start typing on desktop, zero keyboard jitter on mobile
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();
@@ -2576,30 +2826,13 @@
         }
         e.preventDefault();
         if (streaming && finishStream) finishStream();
-        chatEl.querySelectorAll('.msg').forEach(el => el.remove());
         if (heroCard) heroCard.classList.remove('dismissed');
         document.body.classList.add('is-empty');
         const cb = document.getElementById('ctxcrumb');
         if (cb) cb.hidden = true;
         if (jumpBtn) jumpBtn.hidden = true;
-        sessionTurns.length = 0;
-        injAttempts = 0;
-        ctxEntry = null;
-        engine.resetCtx();
+        resetTurnState();
         clearSession();
-        _crumbReady = false;
-        lastUserRow = null;
-        lastEntryId = null;
-        activeRunbook = null;
-        askedSlugs.clear();
-        offeredPaths.clear();
-        vertStreak = { v: null, n: 0 };
-        lastFpKind = null;
-        lastFpVal = null;
-        workingMem.stack = null;
-        workingMem.fpKind = null;
-        workingMem.fpVal = null;
-        renderWorkingMem();
         if (window.location.search) history.replaceState(null, '', window.location.pathname);
         inputEl.value = '';
         inputEl.style.height = 'auto';
@@ -2684,48 +2917,17 @@
     } else if (!qTrim && !isEmbedPage) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '[]');
-        if (Array.isArray(saved) && saved.length) {
-          enterChatMode();
-          for (const turn of saved) {
-            if (!turn || !turn.q || !turn.a) continue;
-            addUserMessage(turn.q);
-            const { wrap, body } = addBotRow('Sessione ripristinata');
-            const rSpecs = turn.card ? (Array.isArray(turn.card) ? turn.card : [turn.card]).filter(Boolean) : [];
-            const stack = document.createElement('div');
-            stack.className = 'live-svg-stack';
-            let rMounted = 0;
-            for (const spec of rSpecs) {
-              if (spec.type === 'media_card' && typeof FabTools !== 'undefined' && FabTools.media && typeof FabTools.media.mountCard === 'function') {
-                const fig = document.createElement('figure');
-                fig.className = 'live-svg-card';
-                FabTools.media.mountCard(fig, spec);
-                stack.appendChild(fig);
-                rMounted++;
-              } else if (typeof FabTools !== 'undefined' && FabTools.cards) {
-                const s = FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(spec) : FabTools.cards.renderSvg(spec);
-                if (s) {
-                  const fig = document.createElement('figure');
-                  fig.className = 'live-svg-card';
-                  fig.innerHTML = s;
-                  stack.appendChild(fig);
-                  rMounted++;
-                }
-              }
-            }
-            if (rMounted) {
-              wrap.insertBefore(stack, body);
-              const det = document.createElement('details');
-              det.className = 'live-card-md';
-              det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(turn.a) + '</div>';
-              body.innerHTML = '';
-              body.appendChild(det);
-            } else {
-              body.innerHTML = renderMd(turn.a);
-            }
-            sessionTurns.push({ q: turn.q, a: turn.a, diagramId: null, svg: null, card: turn.card || null });
-            wrap.appendChild(copyQaAction(turn.q, turn.a, sessionTurns.slice()));
+        const turns = Array.isArray(saved) ? saved.filter(t => t && t.q && t.a) : [];
+        if (turns.length) {
+          // Answers saved in the other language are asked again in this one; the rest is shown as it was.
+          if (turns.some(t => t.lang && t.lang !== curLang())) {
+            await replayInLanguage(turns);
+          } else {
+            enterChatMode();
+            for (const turn of turns) renderSavedTurn(turn);
+            chatLang = (turns.find(t => t.lang) || {}).lang || curLang();
+            requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
           }
-          requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
         }
       } catch (_) {}
     }
@@ -2763,4 +2965,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:7941ec2d286db2fd | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:cb58dc39f7aa6e93 | https://chat.fabriziosalmi.com/ */

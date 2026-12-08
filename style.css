@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:f1c64dc3f8d017f0 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:style.css | fp:946c3a7d8847a06b */
 /* FabGPT-FAQ: editorial light/dark system via <meta name="color-scheme"> + light-dark() + OKLCH. */
 
 :root {
@@ -2076,6 +2076,14 @@ body:not(.is-empty) .starter-grid {
     font-size: 12.5px;
   }
 }
+/* Pills of the rotating set (app.js, STARTERS) share one width, so a swap never moves the others;
+   a swap is a 250ms fade out and in. */
+.starter-pill[data-starter] {
+  width: 10rem;
+  justify-content: center;
+  transition: color var(--t), border-color var(--t), background-color var(--t), opacity 250ms ease;
+}
+.starter-pill.is-swapping { opacity: 0; }
 .starter-card .sc-main {
   display: inline-flex;
   align-items: center;
@@ -3696,4 +3704,17 @@ body.is-empty #export-chat-pdf {
 .mc-fb-sum { margin: 0 0 6px; }
 .mc-fb-steps { margin: 0; padding-left: 18px; line-height: 1.5; }
 
-/* @fabgpt-provenance-end | file:style.css | fp:f1c64dc3f8d017f0 | https://chat.fabriziosalmi.com/ */
+/* Q&A pages (/q/ and /en/q/, the only pages with an <article>): one reading column as wide as the prose,
+   so the title, the answer, the prev/next cards, the ask box and the related list share both edges.
+   The site names no web font, so the width is in ch of the page font: 66ch at 16px is 71 to 73 characters
+   at the answer's 15px in the Mac system font and in Arial, where a fixed 42rem gave 73 and 81.
+   Without :has() the page keeps its old layout. */
+.page:has(> article) { max-width: calc(66ch + 32px); }
+.page:has(> article) .answer,
+.page:has(> article) .answer p,
+.page:has(> article) .answer ul,
+.page:has(> article) .answer ol { max-width: none; }
+/* In the narrower column a prev/next question needs a third line before it is cut. */
+.page:has(> article) .page-nav-card .nav-title { -webkit-line-clamp: 3; }
+
+/* @fabgpt-provenance-end | file:style.css | fp:946c3a7d8847a06b | https://chat.fabriziosalmi.com/ */
