@@ -720,8 +720,11 @@ try {
   await ev(`localStorage.setItem('fab-lang', 'it'); sessionStorage.clear()`);
 
   // Q&A pages are one reading column: title, answer, ask box and related list share both edges,
-  // and the prose stays within a 75-character line.
-  const colEdges = `(() => {
+  // and the prose stays within a 75-character line in any font. The site names no web font, so each
+  // platform draws its own: every page is measured with the system stack and again with Arial, whose
+  // narrower digits stand for the Windows and Linux fallbacks (a Mac alone passed where CI measured 81).
+  const colEdges = (font) => `(() => {
+    ${font ? `document.documentElement.style.setProperty('--font-sans', ${JSON.stringify(font)});` : ''}
     const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; };
     const p = document.querySelector('.page .answer p');
     const ch = p ? (() => { const s = document.createElement('span'); s.textContent = '0'.repeat(100); s.style.whiteSpace = 'nowrap'; p.appendChild(s); const w = s.getBoundingClientRect().width / 100; s.remove(); return w; })() : 0;
@@ -733,10 +736,10 @@ try {
   const colRes = [];
   for (const [p, wd] of [['/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/', 1280], ['/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/', 1096], ['/en/q/what-is-a-waf-web-application-firewall/', 1280], ['/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/', 375]]) {
     await go(p, 'obsidian', wd);
-    colRes.push({ p: p.slice(0, 24), wd, ...(await ev(colEdges)) });
+    for (const font of [null, 'Arial, sans-serif']) colRes.push({ p: p.slice(0, 24), wd, font: font ? 'arial' : 'stack', ...(await ev(colEdges(font))) });
   }
   check(colRes.every(c => c.aligned && c.chars <= 75),
-    'Q&A pages: one reading column (title, answer and related share both edges, prose <= 75 characters) at 1280, 1096 and 375 px, IT and EN', JSON.stringify(colRes));
+    'Q&A pages: one reading column (title, answer and related share both edges, prose <= 75 characters in the system font and in Arial) at 1280, 1096 and 375 px, IT and EN', JSON.stringify(colRes));
 
   // Starter pills: the day's 4, then one pill at a time while the home sits idle (app.js, STARTERS).
   const stCycle = (lang) => ev(`(() => {

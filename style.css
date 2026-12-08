@@ -3706,8 +3706,10 @@ body.is-empty #export-chat-pdf {
 
 /* Q&A pages (/q/ and /en/q/, the only pages with an <article>): one reading column as wide as the prose,
    so the title, the answer, the prev/next cards, the ask box and the related list share both edges.
-   42rem of text is about 73 characters at the answer's 15px. Without :has() the page keeps its old layout. */
-.page:has(> article) { max-width: calc(42rem + 32px); }
+   The site names no web font, so the width is in ch of the page font: 66ch at 16px is 71 to 73 characters
+   at the answer's 15px in the Mac system font and in Arial, where a fixed 42rem gave 73 and 81.
+   Without :has() the page keeps its old layout. */
+.page:has(> article) { max-width: calc(66ch + 32px); }
 .page:has(> article) .answer,
 .page:has(> article) .answer p,
 .page:has(> article) .answer ul,
