@@ -681,7 +681,7 @@
     } catch (_) { return null; }
   }
 
-  /* ---------- Paste-to-Diagnose: SPF, DMARC, CSP, LLM VRAM ---------- */
+  /* ---------- Paste-to-Diagnose: SPF, DMARC, CSP ---------- */
 
   function analyzeSpf(raw) {
     var s = String(raw).replace(/"\s*"/g, '');
@@ -836,58 +836,6 @@
     return md;
   }
 
-  function calcLlmVram(raw) {
-    var s = String(raw).trim();
-    var pm = s.match(/\b(\d+(?:[.,]\d+)?)\s*b\b/i);
-    var qm = s.match(/\b(q[2-8](?:_k(?:_[sml])?|_0)?|fp16|bf16|fp32|int4|int8|4\s*-?\s*bit|6\s*-?\s*bit|8\s*-?\s*bit|16\s*-?\s*bit)\b/i);
-    if (!pm || !qm) return null;
-    var params = parseFloat(pm[1].replace(',', '.'));
-    if (!(params >= 0.5 && params <= 1000)) return null;
-    var qRaw = qm[1].toLowerCase().replace(/[\s-]+/g, '');
-    var bpwMap = {
-      q2: 2.6, q2_k: 2.6, q2_k_s: 2.5, q2_k_l: 2.8,
-      q3: 3.4, q3_k: 3.4, q3_k_s: 3.4, q3_k_m: 3.5, q3_k_l: 3.9,
-      q4: 4.5, q4_0: 4.5, q4_k: 4.8, q4_k_m: 4.8, q4_k_s: 4.6, q4_k_l: 5.0, int4: 4.5, '4bit': 4.5,
-      q5: 5.5, q5_0: 5.5, q5_k: 5.7, q5_k_m: 5.7, q5_k_s: 5.5, q5_k_l: 5.9,
-      q6: 6.6, q6_k: 6.6, '6bit': 6.6,
-      q7: 7.5,
-      q8: 8.5, q8_0: 8.5, int8: 8.5, '8bit': 8.5,
-      fp16: 16.0, bf16: 16.0, '16bit': 16.0, fp32: 32.0,
-    };
-    var bpw = bpwMap[qRaw] || (qRaw.indexOf('q2') === 0 ? 2.6 : qRaw.indexOf('q3') === 0 ? 3.5 : qRaw.indexOf('q4') === 0 ? 4.8 : qRaw.indexOf('q5') === 0 ? 5.7 : qRaw.indexOf('q6') === 0 ? 6.6 : qRaw.indexOf('q7') === 0 ? 7.5 : qRaw.indexOf('q8') === 0 ? 8.5 : 4.8);
-    var cm = s.match(/\b(2|4|8|16|32|64|128)k\b/i);
-    var ctxK = cm ? parseInt(cm[1], 10) : 8;
-    var weightsGb = (params * bpw) / 8;
-    // Practical KV cache + runtime overhead estimate (GQA-8 sublinear scaling for >7B models)
-    var kvGb = 0.85 * Math.sqrt(params / 7) * (ctxK / 8);
-    var runtimeGb = 0.8 + params * 0.015;
-    var totalGb = weightsGb + kvGb + runtimeGb;
-    return {
-      params: params, quant: qm[1].toUpperCase(), bpw: bpw, ctxK: ctxK,
-      weightsGb: weightsGb, kvGb: kvGb, totalGb: totalGb,
-    };
-  }
-
-  function llmVramMd(r) {
-    var tiers = [
-      { name: '16 GB (Mac M4 16GB / RTX 4060 Ti)', cap: 12.5 },
-      { name: '24 GB (RTX 3090 / 4090)', cap: 22.5 },
-      { name: '32 GB (Mac M4 Pro / RTX 5090)', cap: 28.0 },
-      { name: '64 GB (Mac Studio / 2x32GB)', cap: 56.0 },
-      { name: '128 GB (Mac Studio Ultra)', cap: 112.0 },
-    ];
-    var md = '**Calcolo VRAM LLM (offline): `' + r.params + 'B` · `' + r.quant + '` · contesto `' + r.ctxK + 'k`**\n\n';
-    md += '- **Pesi modello:** `~' + r.weightsGb.toFixed(1) + ' GB` (`' + r.bpw + ' bpw`)\n';
-    md += '- **KV cache + overhead (`' + r.ctxK + 'k`):** `~' + (r.totalGb - r.weightsGb).toFixed(1) + ' GB`\n';
-    md += '- **Memoria totale stimata:** **`~' + r.totalGb.toFixed(1) + ' GB`**\n\n';
-    md += '**Compatibilità hardware (con margine OS):**\n';
-    for (var i = 0; i < tiers.length; i++) {
-      var st = r.totalGb <= tiers[i].cap * 0.88 ? 'OK' : (r.totalGb <= tiers[i].cap ? 'Stretto' : 'No');
-      md += '- ' + tiers[i].name + ': **' + st + '**\n';
-    }
-    return md;
-  }
-
   /* ---------- modular 3-mode plugin registry (airgap / airlock / connected) ---------- */
 
   var PLUGINS = [];
@@ -1030,7 +978,7 @@
       return { kind: 'secret', answer: secretMd(sec), suggest: ['supply-chain-npm-pip-lockfile-hash-pinning', 'jwt-sicurezza-alg-none-jwks-rotazione-revoca'], label: 'Secret Scanner (' + sec[0].name + ')' };
     }
 
-    // Paste-to-Diagnose: SPF, DMARC, CSP, LLM VRAM (deterministic, 0ms offline)
+    // Paste-to-Diagnose: SPF, DMARC, CSP (deterministic, 0ms offline). LLM memory: tools_src/12-llm.js
     if (/\bv=spf1\b/i.test(t)) {
       var spf = analyzeSpf(t);
       if (spf) return { kind: 'spf', answer: spfMd(spf), suggest: ['spf-dkim-dmarc', 'spf-limite-10-dns-lookup-flattening', 'perche-email-in-spam'], label: 'SPF Inspector (' + spf.lookups + '/10 · ' + spf.verdict + ')' };
@@ -1042,10 +990,6 @@
     if (/^content-security-policy(?:-report-only)?\s*:/i.test(t) || (/\b(?:default-src|script-src)\b/i.test(t) && t.indexOf(';') !== -1)) {
       var csp = analyzeCsp(t);
       if (csp) return { kind: 'csp', answer: cspMd(csp), suggest: ['csp-content-security-policy-nonce-strict-dynamic', 'agssh-verifica-deterministica-air-gap-siti-statici'], label: 'CSP Grader (' + csp.grade + ' · ' + csp.score + '/100)' };
-    }
-    if (/\b\d+(?:[.,]\d+)?\s*b\b/i.test(t) && /\b(?:q[2-8](?:_k(?:_[sml])?|_0)?|fp16|bf16|fp32|int4|int8|(?:4|6|8|16)\s*-?\s*bit)\b/i.test(t) && t.length <= 90) {
-      var vram = calcLlmVram(t);
-      if (vram) return { kind: 'vram', answer: llmVramMd(vram), suggest: ['quanta-ram-vram-serve-per-un-llm', 'gguf-vs-mlx-vs-awq-quantizzazione-llm'], label: 'VRAM LLM ' + vram.params + 'B ' + vram.quant + ' (~' + vram.totalGb.toFixed(1) + ' GB)' };
     }
 
     // JWT (most specific signature first, supporting whitespace after '{' -> ey[A-Za-z0-9_-])
@@ -1190,7 +1134,7 @@
     explainEpoch: explainEpoch, portMd: portMd, evalArith: evalArith, detect: detect,
     datetimeMd: datetimeMd, detectLang: detectLang, validateCF: validateCF, validatePIVA: validatePIVA,
     validateIBAN: validateIBAN, scanSecrets: scanSecrets, genUuid: genUuid, b64Transform: b64Transform,
-    analyzeSpf: analyzeSpf, analyzeDmarc: analyzeDmarc, analyzeCsp: analyzeCsp, calcLlmVram: calcLlmVram,
+    analyzeSpf: analyzeSpf, analyzeDmarc: analyzeDmarc, analyzeCsp: analyzeCsp,
     register: register, listPlugins: listPlugins,
   };
 });

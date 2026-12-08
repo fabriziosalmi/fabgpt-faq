@@ -2699,6 +2699,7 @@
     iso_time: 'tools/timestamp-unix/',
     zfs: 'tools/calcolatore-zfs/',
     vram: 'tools/calcolatore-vram-llm/',
+    llmcfg: 'tools/calcolatore-vram-llm/',
     docker_compose: 'tools/linter-docker-compose/',
     pem: 'tools/decoder-certificato-pem/',
     renewal: 'tools/calcolatore-rinnovo-47-giorni/',
