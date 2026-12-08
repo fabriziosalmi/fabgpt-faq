@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/calcolatore-vram-llm/index.html | fp:f9d99a12acfeef31 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:tools/calcolatore-vram-llm/index.html | fp:59f0b81220351fe7 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-h1FMvjUZ78Us5TDolBVTPkbgOWpQ6CpKhuLMZwRfvyU='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-6BFRlnozNk7LuIgepvQbWB63AUrrbL7JEdY90S2NdpM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<meta name="fab-index-v" content="93a0e61d">
-<title>Calcolatore VRAM e RAM per LLM locali | FabGPT-FAQ</title>
-<meta name="description" content="Stima memoria reale necessaria per modelli LLM locali (pesi + KV cache) su Apple Silicon e GPU NVIDIA in base a parametri, quantizzazione e context window.">
+<meta name="fab-index-v" content="403c68ea">
+<title>Calcolatore VRAM e velocità per LLM locali | FabGPT-FAQ</title>
+<meta name="description" content="Modello, quantizzazione e macchina: se entra in memoria, dove vanno pesi e KV cache (GPU, RAM o SSD), il tetto di token al secondo e i motori che lo eseguono.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/tools/calcolatore-vram-llm/">
 <link rel="alternate" hreflang="it" href="https://chat.fabriziosalmi.com/tools/calcolatore-vram-llm/">
 <link rel="alternate" hreflang="en" href="https://chat.fabriziosalmi.com/en/tools/calcolatore-vram-llm/">
 <link rel="alternate" hreflang="x-default" href="https://chat.fabriziosalmi.com/tools/calcolatore-vram-llm/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Calcolatore VRAM e RAM per LLM locali">
-<meta property="og:description" content="Stima memoria reale necessaria per modelli LLM locali (pesi + KV cache) su Apple Silicon e GPU NVIDIA in base a parametri, quantizzazione e context window.">
+<meta property="og:title" content="Calcolatore VRAM e velocità per LLM locali">
+<meta property="og:description" content="Modello, quantizzazione e macchina: se entra in memoria, dove vanno pesi e KV cache (GPU, RAM o SSD), il tetto di token al secondo e i motori che lo eseguono.">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/tools/calcolatore-vram-llm/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/default.png">
 <meta property="og:image:width" content="1200">
@@ -33,7 +33,7 @@
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Calcolatore VRAM e RAM per LLM locali", "url": "https://chat.fabriziosalmi.com/tools/calcolatore-vram-llm/", "inLanguage": "it", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (browser)", "description": "Stima memoria reale necessaria per modelli LLM locali (pesi + KV cache) su Apple Silicon e GPU NVIDIA in base a parametri, quantizzazione e context window.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://chat.fabriziosalmi.com/tools/"}, {"@type": "ListItem", "position": 3, "name": "Calcolatore VRAM e RAM per LLM locali", "item": "https://chat.fabriziosalmi.com/tools/calcolatore-vram-llm/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Calcolatore VRAM e velocità per LLM locali", "url": "https://chat.fabriziosalmi.com/tools/calcolatore-vram-llm/", "inLanguage": "it", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (browser)", "description": "Modello, quantizzazione e macchina: se entra in memoria, dove vanno pesi e KV cache (GPU, RAM o SSD), il tetto di token al secondo e i motori che lo eseguono.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://chat.fabriziosalmi.com/tools/"}, {"@type": "ListItem", "position": 3, "name": "Calcolatore VRAM e velocità per LLM locali", "item": "https://chat.fabriziosalmi.com/tools/calcolatore-vram-llm/"}]}]</script>
 <style>
   .page { max-width: 768px; margin: 0 auto; padding: 24px 16px 48px; }
   .page h1 { font-size: clamp(22px, 4.5vw, 27px); line-height: 1.25; letter-spacing: -0.01em; margin: 6px 0 10px; }
@@ -85,17 +85,49 @@
   <nav class="topnav" aria-label="Azioni rapide"><button type="button" class="cmdk-btn" id="cmdk-trigger" aria-label="Cerca in tutto il sito"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><kbd>⌘K</kbd></button><button type="button" class="lang-btn" id="lang-toggle" aria-label="Switch language (IT / EN)" title="Switch to English (EN)">EN</button><button type="button" class="skin-btn" id="theme-toggle" aria-label="Cambia skin (Paper, Obsidian, E-Ink)" title="Tema: Paper (clicca per cambiare)"><span class="skin-ic" id="skin-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span></button></nav>
 </header>
 <main class="page">
-<nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Tools</a> › <span>Calcolatore VRAM e RAM per LLM locali</span></nav>
-<h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="8" y1="18" x2="8" y2="18"/><line x1="12" y1="18" x2="12" y2="18"/></svg> Calcolatore VRAM e RAM per LLM locali</h1>
-<p class="intro">Stima memoria reale necessaria per modelli LLM locali (pesi + KV cache) su Apple Silicon e GPU NVIDIA in base a parametri, quantizzazione e context window.</p>
+<nav class="crumbs" aria-label="Percorso"><a href="../../">FabGPT-FAQ</a> › <a href="../">Tools</a> › <span>Calcolatore VRAM e velocità per LLM locali</span></nav>
+<h1><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="8" y1="18" x2="8" y2="18"/><line x1="12" y1="18" x2="12" y2="18"/></svg> Calcolatore VRAM e velocità per LLM locali</h1>
+<p class="intro">Modello, quantizzazione e macchina: se entra in memoria, dove vanno pesi e KV cache (GPU, RAM o SSD), il tetto di token al secondo e i motori che lo eseguono.</p>
 <div class="tool-box">
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px">
-    <label style="font-size:12.5px;color:var(--text-dim)">Parametri modello (B)<br><input id="llm-b" type="number" min="0.5" max="680" step="0.5" value="8" style="margin-top:4px"></label>
-    <label style="font-size:12.5px;color:var(--text-dim)">Quantizzazione<br><select id="llm-q" style="margin-top:4px;width:100%"><option value="2.0">FP16 / BF16 (16-bit)</option><option value="1.05">Q8_0 / MLX 8-bit</option><option value="0.82">Q6_K (6-bit)</option><option value="0.60" selected>Q4_K_M / MLX 4-bit</option><option value="0.45">Q3_K_M (3-bit)</option></select></label>
-    <label style="font-size:12.5px;color:var(--text-dim)">Context window<br><select id="llm-ctx" style="margin-top:4px;width:100%"><option value="4096">4K token</option><option value="8192" selected>8K token</option><option value="16384">16K token</option><option value="32768">32K token</option><option value="65536">64K token</option><option value="131072">128K token</option></select></label>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+    <label style="grid-column:1/-1;font-size:12.5px;color:var(--text-dim)">Modello<br><select id="llm-model" style="margin-top:4px;width:100%"></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Variante<br><select id="llm-var" style="margin-top:4px;width:100%"></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Contesto (token)<br><select id="llm-ctx" style="margin-top:4px;width:100%"><option value="4096">4k</option><option value="8192">8k</option><option value="16384">16k</option><option value="32768" selected>32k</option><option value="65536">64k</option><option value="131072">128k</option><option value="262144">256k</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">KV cache<br><select id="llm-kv" style="margin-top:4px;width:100%"><option value="f16" selected>16 bit</option><option value="q8">8 bit (q8_0)</option><option value="q4">4 bit (q4_0)</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Macchina<br><select id="llm-mach" style="margin-top:4px;width:100%"></select></label>
+    <label id="llm-mem-l" style="font-size:12.5px;color:var(--text-dim)">Memoria<br><select id="llm-mem" style="margin-top:4px;width:100%"></select></label>
+    <label id="llm-cust-kind" hidden style="font-size:12.5px;color:var(--text-dim)">Tipo di macchina<br><select id="llm-cuni" style="margin-top:4px;width:100%"><option value="mac">Mac (memoria unificata)</option><option value="uni">Altra memoria unificata</option><option value="gpu">GPU con RAM di sistema</option></select></label>
+    <label id="llm-cust-mem" hidden style="font-size:12.5px;color:var(--text-dim)">Memoria GPU o unificata (GB)<br><input id="llm-cmem" type="number" min="4" max="2048" step="1" value="32" style="margin-top:4px"></label>
+    <label id="llm-cust-bw" hidden style="font-size:12.5px;color:var(--text-dim)">Banda di memoria (GB/s)<br><input id="llm-cbw" type="number" min="10" max="10000" step="1" value="256" style="margin-top:4px"></label>
+    <label id="llm-ram-l" hidden style="font-size:12.5px;color:var(--text-dim)">RAM di sistema (GB)<br><input id="llm-ram" type="number" min="0" max="4096" step="1" value="64" style="margin-top:4px"></label>
+    <label id="llm-rambw-l" hidden style="font-size:12.5px;color:var(--text-dim)">Banda della RAM (GB/s)<br><input id="llm-rambw" type="number" min="1" max="2000" step="0.1" value="89.6" style="margin-top:4px"></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Lettura SSD (GB/s)<br><input id="llm-ssd" type="number" min="0.1" max="100" step="0.01" value="2.97" style="margin-top:4px"></label>
   </div>
-  <div class="tool-ex"><button type="button" class="ex" data-b="8" data-q="0.60" data-c="8192">Llama/Qwen 8B Q4</button><button type="button" class="ex" data-b="14" data-q="0.60" data-c="16384">Qwen 14B Q4 16K</button><button type="button" class="ex" data-b="32" data-q="0.60" data-c="16384">Qwen 32B Q4</button><button type="button" class="ex" data-b="70" data-q="0.60" data-c="8192">Llama 70B Q4</button></div>
-  <div id="tool-out" class="tool-out" aria-live="polite"></div>
+  <div class="tool-ex"><button type="button" class="ex" data-m="Qwen/Qwen3.6-35B-A3B" data-q="UD-Q4_K_XL" data-h="m4" data-g="16" data-c="32768" data-k="f16">Qwen3.6-35B-A3B · M4 16 GB</button><button type="button" class="ex" data-m="Qwen/Qwen3.8-27B" data-q="UD-Q4_K_M" data-h="m5pro" data-g="48" data-c="32768" data-k="q8">Qwen3.8-27B · M5 Pro 48 GB</button><button type="button" class="ex" data-m="openai/gpt-oss-120b" data-q="F16" data-h="rtx5090" data-g="32" data-c="32768" data-k="f16">gpt-oss-120b · RTX 5090 32 GB</button><button type="button" class="ex" data-m="deepseek-ai/DeepSeek-V3.1" data-q="Q4_K_M" data-h="m3ultra" data-g="256" data-c="32768" data-k="f16">DeepSeek-V3.1 · M3 Ultra 256 GB</button></div>
+  <p class="tool-privacy">I pesi sono i byte dei file GGUF e safetensors, letti da Hugging Face a un commit fissato; la KV cache viene dal config.json del modello. Il calcolo gira <b>100% nel browser</b>.</p>
+  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Scegli modello e macchina: il calcolo appare qui.</p></div>
+  <details style="margin-top:14px"><summary style="cursor:pointer;font-size:14px">Modello non in catalogo? Incolla il suo config.json</summary>
+    <textarea id="llm-cfg" rows="7" spellcheck="false" placeholder="{ &quot;model_type&quot;: ..., &quot;num_hidden_layers&quot;: ..., ... }" aria-label="config.json del modello" style="margin-top:10px;width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)"></textarea>
+    <div id="llm-cfg-out" class="tool-out" aria-live="polite"></div>
+  </details>
+</div>
+<div class="related">
+  <h2>I cinque modi di caricare un modello</h2>
+  <p><b>Tutto in memoria.</b> Pesi e KV cache stanno nella VRAM della GPU o nella memoria unificata del Mac. È il modo più veloce (llama.cpp con <code>-ngl all</code>, mlx-lm, Splash).</p>
+  <p><b>Layer divisi tra GPU e RAM.</b> Una parte dei layer resta in GPU, il resto in RAM e lo calcola la CPU (llama.cpp con <code>-ngl N</code>).</p>
+  <p><b>Esperti in RAM.</b> In un modello MoE ogni token usa pochi esperti: attenzione e parti dense restano in GPU, gli esperti vanno in RAM (llama.cpp con <code>--n-cpu-moe N</code>, Strata).</p>
+  <p><b>Esperti letti dall'SSD.</b> Gli esperti che non entrano in memoria si leggono dal disco quando servono (colibri; SGLang con <code>--load-format expert_pack</code>, per ora nel ramo di sviluppo).</p>
+  <p><b>mmap.</b> Il file del modello è mappato in memoria e il sistema legge dal disco le pagine che mancano (llama.cpp con <code>--load-mode mmap</code>). Funziona quasi sempre ed è il modo più lento.</p>
+  <h2>La KV cache, esatta</h2>
+  <p>La KV cache si calcola dal <code>config.json</code> del modello, layer per layer. Attenzione GQA: 2 × teste KV × dimensione della testa × byte per valore, per ogni token e ogni layer. Finestra scorrevole: lo stesso, ma al massimo per i token della finestra. MLA (DeepSeek, Kimi, GLM-4.7-Flash): un latente condiviso di <code>kv_lora_rank + qk_rope_head_dim</code> valori per token e layer. Attenzione lineare (Qwen3-Next, Qwen3.5, Qwen3.6, Qwen3.8): uno stato fisso per sequenza, che non cresce con il contesto. Un'architettura con una cache che il calcolatore non sa contare viene rifiutata, non stimata.</p>
+  <h2>Il tetto di velocità</h2>
+  <p>Per generare un token il modello legge una volta i pesi attivi e tutta la KV cache. Il tempo minimo è la somma, per GPU, RAM e SSD, dei byte letti lì divisi per la loro banda; il tetto in token al secondo è l'inverso. In un MoE i pesi attivi sono le parti dense più la quota di esperti che un token usa. Con le misure pubblicate da Splash su un M5 Pro (307 GB/s), pesi UD-Q4_K_M e un prompt breve: per Qwen3.8-27B il tetto è 18,7 tok/s e llama.cpp misura 16; per Qwen3.6-35B-A3B il tetto è 94 tok/s e llama.cpp misura 69. La decodifica speculativa supera il tetto perché verifica più token con una sola lettura dei pesi: Splash misura 74 e 175, llama.cpp con MTP 27 sul 27B.</p>
+  <h2>KV cache su SSD</h2>
+  <p>Salvare la KV cache su SSD (LMCache, Splash con <code>--max-cache-disk</code>, llama.cpp con <code>--slot-save-path</code>) serve a riusare un prompt già letto, non a generare con un contesto più grande della memoria: durante la generazione ogni token rilegge tutta la cache.</p>
+  <h2>Limiti</h2>
+  <p>Il tetto non conta il calcolo, i trasferimenti PCIe, i buffer del motore né la decodifica speculativa. Con gli esperti in RAM o su SSD assume che un token legga da ogni posto la quota di esperti salvata lì; una cache di esperti che impara (Strata, SGLang) fa meglio. Splash richiede un Mac M3 o successivo con macOS 26.4. Il catalogo ha solo modelli di cui il calcolatore conta la cache esatta e varianti di cui sono stati letti i file; per gli altri c'è il config.json.</p>
+  <h2>Non ancora nel catalogo</h2>
+  <ul id="llm-refused"></ul>
 </div>
 <div class="related"><h2>Guide correlate</h2><ul><li><a href="../../q/apple-silicon-o-gpu-nvidia-per-ai/">Apple Silicon o GPU NVIDIA per l&#x27;AI locale?</a></li><li><a href="../../q/quanta-ram-vram-serve-per-un-llm/">Quanta RAM o VRAM serve per un LLM (7B, 13B, 70B)?</a></li><li><a href="../../q/quantizzazione-modelli-gguf/">Cos&#x27;è la quantizzazione di un modello (GGUF, 4-bit)?</a></li><li><a href="../../q/cos-e-ollama/">Cos&#x27;è Ollama e come si usa?</a></li></ul></div>
 <a class="ask" href="../../"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Chiedi in chat</a>
@@ -125,54 +157,173 @@
   .dns-ok { color: var(--accent); font-weight: 600; }
   .dns-diff { font-weight: 600; }
 </style>
+<script src="../../tools.js?v=30d0392e"></script>
 <script>
 (function () {
-  var bEl = document.getElementById('llm-b');
-  var qEl = document.getElementById('llm-q');
-  var cEl = document.getElementById('llm-ctx');
-  var out = document.getElementById('tool-out');
-  function calc() {
-    var b = Math.max(0.5, parseFloat(bEl.value) || 8);
-    var bpp = parseFloat(qEl.value) || 0.6;
-    var ctx = parseInt(cEl.value, 10) || 8192;
-    var weightsGb = b * bpp;
-    // Heuristic KV cache (GQA modern models ~0.12-0.25 MB/token scaled by sqrt(B)) + runtime overhead
-    var kvGb = (ctx / 1024) * 0.045 * Math.sqrt(b);
-    var overheadGb = 0.8 + b * 0.02;
-    var totalGb = weightsGb + kvGb + overheadGb;
-    var macMin = totalGb <= 10.5 ? 'Mac 16 GB (con margine OS)' : totalGb <= 22 ? 'Mac 32 GB' : totalGb <= 48 ? 'Mac 64 GB' : totalGb <= 96 ? 'Mac 128 GB' : 'Cluster / Mac Studio 192+ GB';
-    var gpuMin = totalGb <= 7.5 ? 'GPU 8 GB VRAM' : totalGb <= 11.5 ? 'GPU 12 GB VRAM' : totalGb <= 15.5 ? 'GPU 16 GB VRAM' : totalGb <= 23.5 ? 'GPU 24 GB (RTX 3090/4090)' : totalGb <= 47 ? '2x 24 GB o 48 GB VRAM' : 'Multi-GPU 80+ GB VRAM';
-    var shareH = 'state=' + encodeURIComponent(JSON.stringify({ b: b, q: qEl.value, c: ctx }));
-    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
-    out.innerHTML =
-      '<div class="tool-verdict v-info"><span>VRAM stimata: <b>' + totalGb.toFixed(1) + ' GB</b> (' + b + 'B · ' + (ctx / 1024) + 'K)</span></div>' +
-      '<table class="tool-kv">' +
-      '<tr><th>Peso modello stimato</th><td><b>' + weightsGb.toFixed(1) + ' GB</b></td></tr>' +
-      '<tr><th>KV cache (' + (ctx / 1024) + 'K ctx) + overhead</th><td><b>' + (kvGb + overheadGb).toFixed(1) + ' GB</b></td></tr>' +
-      '<tr><th>Memoria totale richiesta</th><td><b style="color:var(--accent)">' + totalGb.toFixed(1) + ' GB</b></td></tr>' +
-      '<tr><th>Apple Silicon consigliato</th><td>' + macMin + '</td></tr>' +
-      '<tr><th>GPU NVIDIA consigliata</th><td>' + gpuMin + '</td></tr>' +
-      '</table>' +
-      '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">Copia risultato</button><button type="button" class="tool-share-btn" data-share-hash="' + shareH + '">Condividi link</button></div>';
+  var TOOL_LANG = 'it';
+  var FT = FabTools;
+  var T = FT.LLM_TXT[TOOL_LANG === 'en' ? 'en' : 'it'], P = T.page, F = FT.llmFmt;
+  function $(id) { return document.getElementById(id); }
+  var selM = $('llm-model'), selV = $('llm-var'), selC = $('llm-ctx'), selK = $('llm-kv'), selH = $('llm-mach'), selG = $('llm-mem');
+  var selCu = $('llm-cuni'), inCm = $('llm-cmem'), inCb = $('llm-cbw'), inR = $('llm-ram'), inRb = $('llm-rambw'), inS = $('llm-ssd');
+  var out = $('tool-out'), cfgIn = $('llm-cfg'), cfgOut = $('llm-cfg-out');
+  var GIB = 1073741824;
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function opt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
+  function num(el, d) { var n = parseFloat(el.value); return isFinite(n) && n > 0 ? n : d; }
+  function show(id, on) { $(id).hidden = !on; }
+  function verdict(cls, h) { return '<div class="tool-verdict ' + cls + '"><span>' + h + '</span></div>'; }
+  function tr(k, v) { return '<tr><th>' + esc(k) + '</th><td>' + v + '</td></tr>'; }
+  function link(u, t) { return '<a href="' + esc(u) + '" rel="noopener">' + esc(t) + '</a>'; }
+  function gbOr(b) { return b >= 5e7 ? F.gb(b) : '-'; }
+  function machineDef(id) { var r = null; FT.LLM_MACHINES.forEach(function (x) { if (x.id === id) r = x; }); return r; }
+
+  FT.LLM_CATALOG.forEach(function (mdl) { selM.appendChild(opt(mdl.id, FT.llmDescribe(mdl, TOOL_LANG))); });
+  FT.LLM_MACHINES.forEach(function (m) { selH.appendChild(opt(m.id, m.name)); });
+  selH.appendChild(opt('custom', P.custom));
+  selH.value = 'm4';
+
+  function fillVariants(quant) {
+    var mdl = FT.llmModel(selM.value);
+    selV.innerHTML = '';
+    mdl.variants.forEach(function (v, i) {
+      selV.appendChild(opt(String(i), v.quant + ' · ' + v.fmt.toUpperCase() + ' · ' + F.gb(v.bytes)));
+      if (v.quant === quant) selV.value = String(i);
+    });
+    var a = FT.llmArch(mdl.config);
+    for (var i = 0; i < selC.options.length; i++) selC.options[i].disabled = !!(a.maxCtx && +selC.options[i].value > a.maxCtx);
+    if (selC.options[selC.selectedIndex].disabled) {
+      for (var j = selC.options.length - 1; j >= 0; j -= 1) if (!selC.options[j].disabled) { selC.selectedIndex = j; break; }
+    }
   }
-  [bEl, qEl, cEl].forEach(function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
-  document.querySelectorAll('.tool-ex .ex').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      bEl.value = btn.getAttribute('data-b');
-      qEl.value = btn.getAttribute('data-q');
-      cEl.value = btn.getAttribute('data-c');
-      calc();
+  function fillMem(mem) {
+    var cust = selH.value === 'custom', m = machineDef(selH.value);
+    show('llm-mem-l', !cust); show('llm-cust-kind', cust); show('llm-cust-mem', cust); show('llm-cust-bw', cust);
+    if (m) {
+      selG.innerHTML = '';
+      m.mem.forEach(function (g) { selG.appendChild(opt(String(g), g + ' GB')); });
+      if (mem && m.mem.indexOf(+mem) !== -1) selG.value = String(mem);
+    }
+    var pc = cust ? selCu.value === 'gpu' : !m.unified;
+    show('llm-ram-l', pc); show('llm-rambw-l', pc);
+  }
+  function machine() {
+    var D = FT.LLM_DEFAULTS;
+    var extra = { ramGB: num(inR, D.ramGB), ramBw: num(inRb, D.ramBw), ssdBw: num(inS, D.ssdBw) };
+    if (selH.value !== 'custom') return FT.llmMachine(selH.value, +selG.value, extra);
+    extra.custom = true; extra.unified = selCu.value !== 'gpu'; extra.os = selCu.value === 'mac' ? 'mac' : 'pc';
+    extra.bw = num(inCb, 256); extra.name = P.custom;
+    return FT.llmMachine(null, num(inCm, 32), extra);
+  }
+
+  function render() {
+    var mdl = FT.llmModel(selM.value), v = mdl.variants[+selV.value] || mdl.variants[0];
+    var ctx = +selC.value, kv = selK.value, m = machine();
+    var p = FT.llmPlan(mdl, v, m, ctx, kv);
+    if (p.error) { out.innerHTML = verdict('v-crit', esc(T.uncounted)); return; }
+    function name(r) { return r.mode === 'resident' && m.unified ? T.mode.resident_u : T.mode[r.mode]; }
+    var rows = p.rows, best = p.best, html, spec = false;
+    if (best && best === rows[0]) html = verdict('v-ok', esc(P.fit) + ' · ' + esc(P.ceilAt) + ' ~' + F.tps(best.tps) + ' tok/s');
+    else if (best) html = verdict('v-warn', esc(P.alt) + ' <b>' + esc(name(best)) + '</b> · ' + esc(P.ceilAt) + ' ~' + F.tps(best.tps) + ' tok/s');
+    else if (rows.some(function (r) { return r.fits; })) html = verdict('v-warn', esc(P.fmtNo));
+    else html = verdict('v-crit', esc(P.none));
+    html += '<table class="tool-kv">';
+    html += tr(P.weights, '<b>' + F.gb(p.weights) + '</b> · <code>' + esc(v.quant) + '</code> (' + esc(T.measured) + ')');
+    html += tr(P.kvAt + ' ' + F.ctx(ctx), '<b>' + F.bytes(p.kv) + '</b> · ' + esc(FT.llmArchLine(p.arch, TOOL_LANG)));
+    if (p.kvExpanded) html += tr(P.expanded, F.bytes(p.kvExpanded));
+    html += tr(P.total, '<b>' + F.gb(p.weights + p.kv) + '</b>');
+    html += tr(P.usable, '<b>' + F.gb(p.usable) + '</b> (' + Math.round(m.gpuUse * 100) + '% ' + P.of + ' ' + m.gpuGB + ' GiB)');
+    if (!m.unified) html += tr(P.ramUse, F.gb(m.ramGB * GIB * m.ramUse) + ' (' + Math.round(m.ramUse * 100) + '% ' + P.of + ' ' + m.ramGB + ' GiB)');
+    html += '</table>';
+    html += '<div style="overflow-x:auto"><table><tr><th>' + esc(P.mode) + '</th><th>' + esc(P.fits) + '</th><th>' + esc(m.unified ? T.mem : P.gpu) + '</th>' + (m.unified ? '' : '<th>' + esc(P.ram) + '</th>') + '<th>' + esc(P.ssd) + '</th><th>' + esc(P.tps) + '</th><th>' + esc(P.engines) + '</th></tr>';
+    var used = [];
+    rows.forEach(function (r) {
+      var eng = r.engines.length ? r.engines.map(function (e) {
+        if (!used.some(function (u) { return u.id === e.id; })) used.push(e);
+        if (e.spec) spec = true;
+        return esc(e.name) + (e.flag ? ' <code>' + esc(e.flag) + '</code>' : '') + (e.dev ? ' (' + esc(P.dev) + ')' : '') + (e.spec ? ' *' : '');
+      }).join('<br>') : '<span style="color:var(--text-dim)">' + esc(P.noEngine) + '</span>';
+      var label = r === best ? '<b>' + esc(name(r)) + '</b>' : esc(name(r));
+      html += '<tr><td>' + label + '</td><td>' + (r.fits ? P.yes : P.no) + '</td><td>' + gbOr(r.gpu) + '</td>' + (m.unified ? '' : '<td>' + gbOr(r.ram) + '</td>') + '<td>' + gbOr(r.ssd) + '</td><td>' + (r.fits ? F.tps(r.tps) : '-') + '</td><td>' + eng + '</td></tr>';
+    });
+    html += '</table></div>';
+    if (spec) html += '<p class="tool-privacy">* ' + esc(P.spec) + '</p>';
+    html += '<h3>' + esc(P.cmds) + '</h3><table class="tool-kv">';
+    html += tr(P.cmdHf, '<code>' + esc(FT.llmLmgetCmd(v)) + '</code>');
+    html += tr(v.fmt === 'gguf' ? P.cmdLms : P.cmdOmlx, '<code>' + esc(FT.llmLmgetCmd(v, v.fmt === 'gguf' ? 'lmstudio' : 'omlx')) + '</code>');
+    html += '</table>';
+    html += '<h3>' + esc(P.assumptions) + '</h3><ul><li>' + esc(P.a1) + '</li><li>' + esc(P.a2) + '</li><li>' + esc(P.a3) + '</li><li>' + esc(P.a4) + '</li></ul>';
+    html += '<h3>' + esc(P.sources) + '</h3><ul>';
+    html += '<li>' + esc(P.modelSrc) + ': ' + link('https://huggingface.co/' + mdl.id + '/tree/' + mdl.sha, mdl.id) + ', ' + esc(P.commit) + ' <code>' + esc(mdl.sha.slice(0, 12)) + '</code>, ' + esc(P.read) + ' ' + esc(mdl.read) + '</li>';
+    html += '<li>' + esc(P.variant) + ': ' + link('https://huggingface.co/' + v.repo + '/tree/' + v.sha, v.repo) + (v.include ? ' <code>' + esc(v.include) + '</code>' : '') + ', ' + esc(P.commit) + ' <code>' + esc(v.sha.slice(0, 12)) + '</code></li>';
+    if (m.src) html += '<li>' + esc(P.machSrc) + ': ' + link(m.src, m.name) + '</li>';
+    if (used.length) html += '<li>' + esc(P.engineSrc) + ': ' + used.map(function (e) { return link(e.src, e.name); }).join(', ') + '</li>';
+    html += '</ul>';
+    var st = { m: mdl.id, q: v.quant, c: ctx, k: kv, h: selH.value, g: selG.value, r: inR.value, rb: inRb.value, s: inS.value, cu: selCu.value, cm: inCm.value, cb: inCb.value };
+    var shareH = 'state=' + encodeURIComponent(JSON.stringify(st));
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = html + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">' + esc(P.copy) + '</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">' + esc(P.share) + '</button></div>';
+  }
+
+  function renderCfg() {
+    var t = cfgIn.value.trim();
+    if (!t) { cfgOut.innerHTML = '<p class="tool-empty">' + esc(P.cfgEmpty) + '</p>'; return; }
+    var cfg = null;
+    try { cfg = JSON.parse(t); } catch (_) {}
+    if (!cfg || typeof cfg !== 'object') { cfgOut.innerHTML = verdict('v-crit', esc(P.cfgBad)); return; }
+    var a = FT.llmArch(cfg);
+    if (a.error === 'config' || a.error === 'fields') { cfgOut.innerHTML = verdict('v-crit', esc(T.fieldsMissing)); return; }
+    if (a.error) { cfgOut.innerHTML = verdict('v-warn', esc(T.uncounted) + ' (<code>' + esc(a.field || a.type) + '</code>).'); return; }
+    var K = FT.LLM_KV_TYPES;
+    var html = verdict('v-info', '<code>' + esc(a.type) + '</code> · ' + a.layers + ' ' + esc(T.layers) + ' · ' + esc(T.kv) + ' ' + esc(T.perTok) + ' <b>' + F.bytes(FT.llmKvPerToken(a, K.f16)) + '</b> (16 bit)');
+    html += '<p>' + esc(FT.llmArchLine(a, TOOL_LANG)) + (a.linState ? ' · ' + esc(T.state) + ' ' + F.bytes(a.linState) : '') + '</p>';
+    html += '<table><tr><th>' + esc(T.ctx) + '</th><th>16 bit</th><th>8 bit</th><th>4 bit</th></tr>';
+    [8192, 32768, 131072, a.maxCtx > 131072 ? a.maxCtx : 0].forEach(function (n) {
+      if (!n || (a.maxCtx && n > a.maxCtx)) return;
+      html += '<tr><td>' + F.ctx(n) + '</td><td>' + F.bytes(FT.llmKvBytes(a, n, K.f16)) + '</td><td>' + F.bytes(FT.llmKvBytes(a, n, K.q8)) + '</td><td>' + F.bytes(FT.llmKvBytes(a, n, K.q4)) + '</td></tr>';
+    });
+    html += '</table>';
+    if (a.mla) html += '<p>' + esc(P.expanded) + ' ' + F.bytes(FT.llmKvExpanded(a, 32768, K.f16)) + ' (32k, 16 bit).</p>';
+    cfgOut.innerHTML = html + '<p>' + esc(T.cfgNoWeights) + '</p>';
+  }
+
+  function apply(st) {
+    if (st.m && FT.llmModel(st.m)) selM.value = st.m;
+    if (st.c) selC.value = String(st.c);
+    fillVariants(st.q);
+    if (st.k && FT.LLM_KV_TYPES[st.k]) selK.value = st.k;
+    if (st.h && (st.h === 'custom' || machineDef(st.h))) selH.value = st.h;
+    if (st.cu) selCu.value = st.cu;
+    if (st.cm) inCm.value = st.cm;
+    if (st.cb) inCb.value = st.cb;
+    if (st.r) inR.value = st.r;
+    if (st.rb) inRb.value = st.rb;
+    if (st.s) inS.value = st.s;
+    fillMem(st.g);
+    render();
+  }
+
+  selM.addEventListener('change', function () { fillVariants(); render(); });
+  selH.addEventListener('change', function () { fillMem(); render(); });
+  selCu.addEventListener('change', function () { fillMem(); render(); });
+  [selV, selC, selK, selG].forEach(function (el) { el.addEventListener('change', render); });
+  [inCm, inCb, inR, inRb, inS].forEach(function (el) { el.addEventListener('input', render); });
+  cfgIn.addEventListener('input', renderCfg);
+  Array.prototype.forEach.call(document.querySelectorAll('.tool-ex .ex'), function (b) {
+    b.addEventListener('click', function () {
+      apply({ m: b.getAttribute('data-m'), q: b.getAttribute('data-q'), h: b.getAttribute('data-h'), g: b.getAttribute('data-g'), c: b.getAttribute('data-c'), k: b.getAttribute('data-k') });
     });
   });
-  if (location.hash.indexOf('#state=') === 0) {
-    try {
-      var st = JSON.parse(decodeURIComponent(location.hash.slice(7)));
-      if (st.b) bEl.value = st.b;
-      if (st.q) qEl.value = st.q;
-      if (st.c) cEl.value = st.c;
-    } catch (_) {}
+  var ref = $('llm-refused');
+  if (ref && FT.LLM_REFUSED) ref.innerHTML = FT.LLM_REFUSED.map(function (r) { return '<li><code>' + esc(r.id) + '</code>: ' + esc(TOOL_LANG === 'en' ? r.why_en : r.why_it) + '</li>'; }).join('');
+  function hashState() {
+    if (location.hash.indexOf('#state=') !== 0) return null;
+    try { return JSON.parse(decodeURIComponent(location.hash.slice(7))) || null; } catch (_) { return null; }
   }
-  calc();
+  // A shared link opened in a tab that already shows the calculator changes only the hash.
+  window.addEventListener('hashchange', function () { var st = hashState(); if (st) apply(st); });
+  apply(hashState() || {});
+  renderCfg();
 })();
 </script>
 <script src="../../pdf-export.js" defer></script>
@@ -181,4 +332,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:tools/calcolatore-vram-llm/index.html | fp:f9d99a12acfeef31 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:tools/calcolatore-vram-llm/index.html | fp:59f0b81220351fe7 | https://chat.fabriziosalmi.com/ -->
