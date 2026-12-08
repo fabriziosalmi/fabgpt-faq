@@ -675,6 +675,45 @@ try {
   check(rEnBoot.booted && /^Ask a technical question/.test(rEnBoot.ph) && rEnBoot.waf === 'WAF Diagram' && /answering is courtesy/i.test(rEnBoot.h1),
     'EN-2 /?lang=en: placeholder, starter pills and H1 are still English after the knowledge base loads', JSON.stringify(rEnBoot));
 
+  // The chat follows the language switch: the answers already on screen are asked again in the new language.
+  const chatState = `(() => ({
+    bots: [...document.querySelectorAll('.msg-bot .body')].map(b => b.innerText.replace(/\\s+/g, ' ').slice(0, 60)),
+    user: [...document.querySelectorAll('.msg-user')].map(u => u.innerText.replace(/\\s+/g, ' ').slice(0, 60))
+  }))()`;
+  const toggleLang = async () => { await ev(`document.getElementById('lang-toggle').click()`); await sleep(1200); };
+  await go('/?q=cos-e-un-waf-web-application-firewall', 'paper', 1280);
+  await ev(`localStorage.setItem('fab-lang', 'it')`);
+  await go('/?q=cos-e-un-waf-web-application-firewall', 'paper', 1280);
+  await sleep(1200);
+  const cDeepIt = await ev(chatState);
+  await toggleLang();
+  const cDeepEn = await ev(chatState);
+  check(/^Un WAF/.test(cDeepIt.bots[0] || '') && cDeepEn.bots.length === 1 && /^A WAF/.test(cDeepEn.bots[0]) && /^What is a WAF/.test(cDeepEn.user[0] || ''),
+    'Chat language: an answer opened from a /q/ link switches language with the page, no reload', JSON.stringify({ cDeepIt, cDeepEn }));
+  await ev(`localStorage.setItem('fab-lang', 'it'); sessionStorage.clear()`);
+  await go('/', 'paper', 1280);
+  await sleep(1200);
+  for (const q of ["cos'è un waf?", '10.0.0.0/22']) {
+    await ev(`(() => { const f = document.getElementById('composer-form'); f.querySelector('textarea').value = ${JSON.stringify(q)}; f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); })()`);
+    await sleep(1200);
+  }
+  const cIt = await ev(chatState);
+  await toggleLang();
+  const cEn = await ev(chatState);
+  await toggleLang();
+  const cBack = await ev(chatState);
+  check(cIt.bots.length === 2 && /^Un WAF/.test(cIt.bots[0]) && /calcolo deterministico/.test(cIt.bots[1])
+    && cEn.bots.length === 2 && /^A WAF/.test(cEn.bots[0]) && /deterministic calculation/.test(cEn.bots[1])
+    && cBack.bots.length === 2 && /^Un WAF/.test(cBack.bots[0]) && /calcolo deterministico/.test(cBack.bots[1]),
+    'Chat language: typed questions (knowledge base and offline tool) follow the switch both ways', JSON.stringify({ cIt, cEn, cBack }));
+  await ev(`localStorage.setItem('fab-lang', 'en')`);
+  await go('/', 'paper', 1280);
+  await sleep(1500);
+  const cReload = await ev(chatState);
+  check(cReload.bots.length === 2 && /^A WAF/.test(cReload.bots[0]) && /deterministic calculation/.test(cReload.bots[1]),
+    'Chat language: a session saved in Italian comes back in English after a reload in English', JSON.stringify(cReload));
+  await ev(`localStorage.setItem('fab-lang', 'it'); sessionStorage.clear()`);
+
   await go('/en/tools/validatore-hostname-san/', 'paper', 1280);
   const rEnTool = await ev(`(() => ({
     lang: document.documentElement.lang,

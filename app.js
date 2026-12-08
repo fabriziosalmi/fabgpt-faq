@@ -549,10 +549,13 @@
   // Track complete dialogue turns for incremental session export & F5 survival
   const sessionTurns = [];
   const SESSION_KEY = 'fabgpt_session_v1';
+  // The language the answers on screen were given in: switching language re-asks them (replayInLanguage).
+  let chatLang = null;
+  const curLang = () => ((document.documentElement.dataset.lang || document.documentElement.lang) === 'en' ? 'en' : 'it');
 
   function saveSession() {
     try {
-      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a, card: t.card || null }));
+      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a, card: t.card || null, id: t.diagramId || null, lang: t.lang || null }));
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(compact));
     } catch (_) {}
   }
@@ -970,7 +973,8 @@
       contentEl.appendChild(r3);
     }
     if (questionText) {
-      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null, card: cardSpec || null });
+      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null, card: cardSpec || null, lang: curLang() });
+      chatLang = curLang();
       saveSession();
       const snapshot = sessionTurns.slice();
       const bar = copyQaAction(questionText, text, snapshot);
@@ -2066,6 +2070,113 @@
     }
   }
 
+  // Forget the conversation on screen and what the engine inferred from it (new chat, language replay).
+  function resetTurnState() {
+    chatEl.querySelectorAll('.msg').forEach(el => el.remove());
+    sessionTurns.length = 0;
+    chatLang = null;
+    injAttempts = 0;
+    ctxEntry = null;
+    engine.resetCtx();
+    _crumbReady = false;
+    lastUserRow = null;
+    lastEntryId = null;
+    activeRunbook = null;
+    askedSlugs.clear();
+    offeredPaths.clear();
+    vertStreak = { v: null, n: 0 };
+    lastFpKind = null;
+    lastFpVal = null;
+    workingMem.stack = null;
+    workingMem.fpKind = null;
+    workingMem.fpVal = null;
+    renderWorkingMem();
+  }
+
+  // Show a saved turn as it was answered: session restore, and the turns a language replay does not ask again.
+  function renderSavedTurn(turn) {
+    addUserMessage(turn.q);
+    const { wrap, body } = addBotRow(curLang() === 'en' ? 'Restored session' : 'Sessione ripristinata');
+    const rSpecs = turn.card ? (Array.isArray(turn.card) ? turn.card : [turn.card]).filter(Boolean) : [];
+    const stack = document.createElement('div');
+    stack.className = 'live-svg-stack';
+    let rMounted = 0;
+    for (const spec of rSpecs) {
+      if (spec.type === 'media_card' && typeof FabTools !== 'undefined' && FabTools.media && typeof FabTools.media.mountCard === 'function') {
+        const fig = document.createElement('figure');
+        fig.className = 'live-svg-card';
+        FabTools.media.mountCard(fig, spec);
+        stack.appendChild(fig);
+        rMounted++;
+      } else if (typeof FabTools !== 'undefined' && FabTools.cards) {
+        const s = FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(spec) : FabTools.cards.renderSvg(spec);
+        if (s) {
+          const fig = document.createElement('figure');
+          fig.className = 'live-svg-card';
+          fig.innerHTML = s;
+          stack.appendChild(fig);
+          rMounted++;
+        }
+      }
+    }
+    if (rMounted) {
+      wrap.insertBefore(stack, body);
+      const det = document.createElement('details');
+      det.className = 'live-card-md';
+      det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(turn.a) + '</div>';
+      body.innerHTML = '';
+      body.appendChild(det);
+    } else {
+      body.innerHTML = renderMd(turn.a);
+    }
+    sessionTurns.push({ q: turn.q, a: turn.a, diagramId: turn.id || turn.diagramId || null, svg: null, card: turn.card || null, lang: turn.lang || null });
+    wrap.appendChild(copyQaAction(turn.q, turn.a, sessionTurns.slice()));
+  }
+
+  // Ask the turns on screen again in the current language, in their order, so the engine rebuilds the same
+  // context. Knowledge-base answers are asked by entry, offline tools by the text typed; anything else (live
+  // data, proposals, fallbacks) is shown as it was, so a language switch never goes to the network.
+  let replaying = false;
+  async function replayInLanguage(turns) {
+    if (replaying || !turns.length || !DB) return;
+    replaying = true;
+    const lang = curLang();
+    try {
+      if (streaming && finishStream) finishStream();
+      if (lang === 'en') { try { await ensureEnPack(); } catch (_) {} }
+      resetTurnState();
+      for (const k of Object.keys(answerCursor)) delete answerCursor[k];
+      for (const k of Object.keys(servedCount)) delete servedCount[k];
+      enterChatMode();
+      for (const t of turns) {
+        const id = t.id || t.diagramId;
+        const entry = id ? DB.entries.find(e => e.id === id && e.question) : null;
+        if (entry) {
+          const en = lang === 'en' && EN_PACK && EN_PACK[entry.id];
+          addUserMessage(en ? en.question : entry.question);
+          await dispatchReply(entry.question, '', ++askSeq);
+        } else if (tryFastPath(t.q)) {
+          addUserMessage(t.q);
+          await dispatchReply(t.q, '', ++askSeq);
+        } else {
+          renderSavedTurn(t);
+        }
+      }
+      chatLang = lang;
+      saveSession();
+      requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
+    } finally {
+      replaying = false;
+    }
+    // The language changed again while the replay ran: follow it.
+    if (curLang() !== lang && sessionTurns.length) replayInLanguage(sessionTurns.slice());
+  }
+
+  window.addEventListener('fabgpt:lang', (e) => {
+    const lang = e && e.detail && e.detail.lang === 'en' ? 'en' : 'it';
+    if (DB && chatLang && lang !== chatLang && sessionTurns.length) replayInLanguage(sessionTurns.slice());
+  });
+
   /* ---------- composer ---------- */
 
   const SEND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>';
@@ -2588,30 +2699,13 @@
         }
         e.preventDefault();
         if (streaming && finishStream) finishStream();
-        chatEl.querySelectorAll('.msg').forEach(el => el.remove());
         if (heroCard) heroCard.classList.remove('dismissed');
         document.body.classList.add('is-empty');
         const cb = document.getElementById('ctxcrumb');
         if (cb) cb.hidden = true;
         if (jumpBtn) jumpBtn.hidden = true;
-        sessionTurns.length = 0;
-        injAttempts = 0;
-        ctxEntry = null;
-        engine.resetCtx();
+        resetTurnState();
         clearSession();
-        _crumbReady = false;
-        lastUserRow = null;
-        lastEntryId = null;
-        activeRunbook = null;
-        askedSlugs.clear();
-        offeredPaths.clear();
-        vertStreak = { v: null, n: 0 };
-        lastFpKind = null;
-        lastFpVal = null;
-        workingMem.stack = null;
-        workingMem.fpKind = null;
-        workingMem.fpVal = null;
-        renderWorkingMem();
         if (window.location.search) history.replaceState(null, '', window.location.pathname);
         inputEl.value = '';
         inputEl.style.height = 'auto';
@@ -2696,48 +2790,17 @@
     } else if (!qTrim && !isEmbedPage) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '[]');
-        if (Array.isArray(saved) && saved.length) {
-          enterChatMode();
-          for (const turn of saved) {
-            if (!turn || !turn.q || !turn.a) continue;
-            addUserMessage(turn.q);
-            const { wrap, body } = addBotRow('Sessione ripristinata');
-            const rSpecs = turn.card ? (Array.isArray(turn.card) ? turn.card : [turn.card]).filter(Boolean) : [];
-            const stack = document.createElement('div');
-            stack.className = 'live-svg-stack';
-            let rMounted = 0;
-            for (const spec of rSpecs) {
-              if (spec.type === 'media_card' && typeof FabTools !== 'undefined' && FabTools.media && typeof FabTools.media.mountCard === 'function') {
-                const fig = document.createElement('figure');
-                fig.className = 'live-svg-card';
-                FabTools.media.mountCard(fig, spec);
-                stack.appendChild(fig);
-                rMounted++;
-              } else if (typeof FabTools !== 'undefined' && FabTools.cards) {
-                const s = FabTools.cards.renderResponsive ? FabTools.cards.renderResponsive(spec) : FabTools.cards.renderSvg(spec);
-                if (s) {
-                  const fig = document.createElement('figure');
-                  fig.className = 'live-svg-card';
-                  fig.innerHTML = s;
-                  stack.appendChild(fig);
-                  rMounted++;
-                }
-              }
-            }
-            if (rMounted) {
-              wrap.insertBefore(stack, body);
-              const det = document.createElement('details');
-              det.className = 'live-card-md';
-              det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(turn.a) + '</div>';
-              body.innerHTML = '';
-              body.appendChild(det);
-            } else {
-              body.innerHTML = renderMd(turn.a);
-            }
-            sessionTurns.push({ q: turn.q, a: turn.a, diagramId: null, svg: null, card: turn.card || null });
-            wrap.appendChild(copyQaAction(turn.q, turn.a, sessionTurns.slice()));
+        const turns = Array.isArray(saved) ? saved.filter(t => t && t.q && t.a) : [];
+        if (turns.length) {
+          // Answers saved in the other language are asked again in this one; the rest is shown as it was.
+          if (turns.some(t => t.lang && t.lang !== curLang())) {
+            await replayInLanguage(turns);
+          } else {
+            enterChatMode();
+            for (const turn of turns) renderSavedTurn(turn);
+            chatLang = (turns.find(t => t.lang) || {}).lang || curLang();
+            requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
           }
-          requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
         }
       } catch (_) {}
     }
