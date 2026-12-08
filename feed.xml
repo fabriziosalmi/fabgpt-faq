@@ -8,6 +8,48 @@
   <language>it-IT</language>
   <lastBuildDate>Sat, 28 Nov 2026 12:00:00 +0000</lastBuildDate>
   <item>
+    <title>Cloudflare Universal SSL (WE1) e Chrome 2027: il mio sito è colpito dalla regola P-256?</title>
+    <link>https://chat.fabriziosalmi.com/q/cloudflare-universal-ssl-we1-regola-p256-chrome/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/cloudflare-universal-ssl-we1-regola-p256-chrome/</guid>
+    <description>Se il certificato del tuo sito è firmato da WE1, sì. WE1 è un&#x27;intermedia di Google Trust Services con chiave ECDSA P-256, e dal 15 marzo 2027 Chrome mostra un avviso a pagina intera per le chain che la contengono. Misurato l&#x27;8 dicembre 2026 su siti con Universal SSL: la chain servita è WE1 → GTS Root R4. Come vedi chi </description>
+  </item>
+  <item>
+    <title>Zion avvisa se il certificato servito ha una CA P-256 bloccata da Chrome?</title>
+    <link>https://chat.fabriziosalmi.com/q/zion-avviso-chain-ca-p256-chrome/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/zion-avviso-chain-ca-p256-chrome/</guid>
+    <description>Sì, dalla 0.20.0. All&#x27;avvio e a ogni reload di un certificato servito (file watcher, rinnovo ACME), zion costruisce il percorso della chain fino a una root della lista di Mozilla (webpki-roots, che fa le veci del Chrome Root Store) e legge la chiave di ogni intermedia e della root. Colpito: un WARN che nomina il file e</description>
+  </item>
+  <item>
+    <title>Come trova CertMate i certificati colpiti dalla regola P-256 di Chrome?</title>
+    <link>https://chat.fabriziosalmi.com/q/certmate-report-ca-p256-chrome/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certmate-report-ca-p256-chrome/</guid>
+    <description>Con il report di prontezza crittografica: dalla 2.62.0 applica la regola, dalla 2.63.0 ne esclude le CA private e i certificati sostituiti. Per ogni certificato, gestito o scoperto in rete, elenca le CA con chiave P-256 nella chain vista più di recente e conta i colpiti. curl -H &quot;Authorization: Bearer $CERTMATE_TOKEN&quot; </description>
+  </item>
+  <item>
+    <title>15 marzo 2027: cosa cambia per i certificati TLS?</title>
+    <link>https://chat.fabriziosalmi.com/q/15-marzo-2027-cosa-cambia-certificati-tls/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/15-marzo-2027-cosa-cambia-certificati-tls/</guid>
+    <description>Lo stesso giorno arrivano due cambiamenti diversi. 1. Durata massima a 100 giorni (CA/Browser Forum, SC-081). I certificati pubblici emessi dal 15 marzo 2027 durano al massimo 100 giorni (oggi 200); dal 15 marzo 2029 si scende a 47. È una regola per le CA sui certificati nuovi: quelli già emessi restano validi fino all</description>
+  </item>
+  <item>
+    <title>Certbot usa chiavi ECDSA P-256: Chrome bloccherà il mio certificato nel 2027?</title>
+    <link>https://chat.fabriziosalmi.com/q/certbot-chiave-p256-chrome-2027/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/certbot-chiave-p256-chrome-2027/</guid>
+    <description>Non per la chiave del tuo certificato. La regola di Chrome del 15 marzo 2027 guarda le chiavi delle CA della chain, non quella del certificato finale (leaf) che genera certbot: ECDSA P-256 (secp256r1) di default dalla versione 2.0.0. Quello che decide è chi lo firma. Con Let&#x27;s Encrypt, le intermedie ECDSA viste l&#x27;8 dic</description>
+  </item>
+  <item>
+    <title>Come verifico se il mio certificato è colpito dalla regola P-256 di Chrome?</title>
+    <link>https://chat.fabriziosalmi.com/q/verificare-certificato-colpito-regola-p256-chrome/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/verificare-certificato-colpito-regola-p256-chrome/</guid>
+    <description>Serve la chain che il server invia, non solo il certificato: la regola guarda le chiavi delle CA sopra il tuo certificato. Il modo rapido: prendi la chain e incollala nella [verifica P-256 offline](tools/verifica-ca-p256-chrome/) o direttamente in chat. La segue per identificativo di chiave fino a una root del Chrome R</description>
+  </item>
+  <item>
+    <title>Chrome blocca le CA con chiave P-256 dal 15 marzo 2027: cosa cambia?</title>
+    <link>https://chat.fabriziosalmi.com/q/chrome-blocca-ca-p256-15-marzo-2027/</link>
+    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/chrome-blocca-ca-p256-15-marzo-2027/</guid>
+    <description>Il 3 dicembre 2026 Google ha annunciato che dal 15 marzo 2027, 00:00 UTC Chrome smette di fidarsi delle CA con chiave ECDSA P-256 (secp256r1). Chi visita un sito la cui chain passa da una di queste CA vede un avviso a pagina intera; l&#x27;annuncio del Chrome Root Program alla lista CCADB indica Chrome 164 e successivi. Cos</description>
+  </item>
+  <item>
     <title>Come si aggiorna Debian a una nuova versione maggiore (da 12 a 13)?</title>
     <link>https://chat.fabriziosalmi.com/q/aggiornare-debian-a-una-nuova-versione/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/aggiornare-debian-a-una-nuova-versione/</guid>
@@ -204,48 +246,6 @@
     <link>https://chat.fabriziosalmi.com/q/awesome-compliance-as-code-catalogo-oscal-sbom-pac/</link>
     <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/awesome-compliance-as-code-catalogo-oscal-sbom-pac/</guid>
     <description>Awesome Compliance-as-Code (awesome-compliance-as-code) è un catalogo curato di specifiche open-source, motori di policy e verificatori automatizzabili con una regola secca di inclusione: se un requisito non è validabile via CLI, interrogabile via API o applicabile in CI/CD, non entra nella lista.</description>
-  </item>
-  <item>
-    <title>Come funziona AIMP (AI Mesh Protocol) in Rust tra Merkle-CRDT, verifica formale TLA+, Epistemic Layer e SimHash?</title>
-    <link>https://chat.fabriziosalmi.com/q/aimp-protocollo-merkle-crdt-tla-plus-epistemic-layer/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/aimp-protocollo-merkle-crdt-tla-plus-epistemic-layer/</guid>
-    <description>AIMP (AI Mesh Protocol) (Rust, MIT, singolo binario statico senza dipendenze, 4 paper su ResearchGate) è un protocollo serverless P2P per sincronizzare stato e credenze tra agenti autonomi su reti edge frammentate. Combina Merkle-DAG CRDT (AP, sempre scrivibile), firme Ed25519 + BLAKE3, trasporto cifrato Noise Protocol</description>
-  </item>
-  <item>
-    <title>Quali 10 principi, case study TMDB e trade-off architetturali documenta You-Know-What-AI-Mean sull&#x27;etica AI?</title>
-    <link>https://chat.fabriziosalmi.com/q/you-know-what-ai-mean-10-principi-tmdb-trade-off/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/you-know-what-ai-mean-10-principi-tmdb-trade-off/</guid>
-    <description>You Know What AI Mean è una guida pratica all&#x27;etica e responsabilità AI nata da un incidente reale del 4 ottobre 2023 (un plugin ChatGPT 4 collegato a TMDB che restituì contenuti espliciti in una conversazione normale). La tesi centrale è che la maggior parte dei fallimenti AI avviene ai confini di composizione tra sis</description>
-  </item>
-  <item>
-    <title>Cos&#x27;è DevGPT (Code Together) e quali comandi slash (/project, /complete, /dim, /improve) mette a disposizione?</title>
-    <link>https://chat.fabriziosalmi.com/q/devgpt-code-together-prompt-pack-comandi-slash/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/devgpt-code-together-prompt-pack-comandi-slash/</guid>
-    <description>Code Together (già DevGPT, licenza GPL-3.0) non è un pacchetto software da installare: è un prompt-pack / custom GPT per assistenza al coding usabile direttamente su ChatGPT (inclusa una variante dedicata a pipeline ML) o su OpenWebUI con modelli locali e cloud (Llama-3-8B, Mistral, Stable-Code-3B, GPT-4o).</description>
-  </item>
-  <item>
-    <title>Come sono stati addestrati e misurati Qwen3.5-2B/0.8B-ita-agent-MLX-8bit su due Mac mini M4 con harness MCP e test congelato?</title>
-    <link>https://chat.fabriziosalmi.com/q/qwen35-ita-agent-mlx-harness-benchmark-ring-2-mac/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/qwen35-ita-agent-mlx-harness-benchmark-ring-2-mac/</guid>
-    <description>qwen3.5-ita-agent-mlx (Apache-2.0, uv + Python 3.12 + MLX) addestra e valuta due piccoli agenti italiani per strumenti MCP e terminale (Qwen3.5-2B-ita-agent-MLX-8bit e 0.8B) interamente su due Mac mini M4 16 GB in ring MLX (scripts/ring.sh), usando solo un teacher open Apache-2.0 (Qwen3.5 &lt;= 4B, zero output di modelli </description>
-  </item>
-  <item>
-    <title>Come funziona Occam Observer con gateway Go (porta 9999), SQLite WAL, 20 tool MCP e file claim multi-agente?</title>
-    <link>https://chat.fabriziosalmi.com/q/occam-observer-telemetria-git-gateway-go-mcp-20-tool/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/occam-observer-telemetria-git-gateway-go-mcp-20-tool/</guid>
-    <description>Occam Observer (v0.3.0) osserva un repository Git dall&#x27;esterno (telemetry_observer.sh + fswatch/inotifywait, debounce 400 ms) producendo health score, verdetti di severità (critical|high|medium|low), violazioni per riga con git blame e finding da analyzer pluggabili (analyzers/, es. AST Python, Semgrep). Espone tre int</description>
-  </item>
-  <item>
-    <title>Come valuta nis2-model applicabilità, 16 obblighi e sanzioni Art. 34 in Rust/WASM e quali limiti normativi dichiara?</title>
-    <link>https://chat.fabriziosalmi.com/q/nis2-model-motore-rust-wasm-16-obblighi-limiti/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/nis2-model-motore-rust-wasm-16-obblighi-limiti/</guid>
-    <description>NIS2 Compliance Assistant (nis2-model) (Rust 2024 Edition, licenza EUPL-1.2, 7 crate nel workspace con 61 test) unisce un motore a regole booleane deterministiche (nis2-rules) per Direttiva NIS2 (UE 2022/2555) e DORA (UE 2022/2554) a una Web UI VitePress che gira localmente nel browser via WebAssembly senza inviare dat</description>
-  </item>
-  <item>
-    <title>Come verifica lmget hash, header safetensors/GGUF e blocca pickle malevoli prima di collegare i modelli nello store?</title>
-    <link>https://chat.fabriziosalmi.com/q/lmget-download-modelli-verificati-content-checks-lockfile/</link>
-    <guid isPermaLink="true">https://chat.fabriziosalmi.com/q/lmget-download-modelli-verificati-content-checks-lockfile/</guid>
-    <description>lmget (lmget.org, Go, disponibile via script POSIX/PowerShell, uv tool install lmget, Scoop, Docker distroless e GitHub Action con build provenance) scarica modelli aperti da Hugging Face, ModelScope, Ollama registry, OCI (ghcr.io, Docker Hub ai/) e URL HTTPS con plan preventivo, download paralleli resumable (--conns 8</description>
   </item>
 </channel>
 </rss>

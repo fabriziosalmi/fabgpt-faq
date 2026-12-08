@@ -621,6 +621,7 @@ TOOLS = [
   <textarea id="pem-in" rows="8" placeholder="Incolla qui uno o più blocchi PEM (BEGIN CERTIFICATE ... END CERTIFICATE)" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)" aria-label="Certificato PEM"></textarea>
   <div class="tool-ex"><button type="button" class="ex" id="pem-sample">Carica certificato di esempio</button></div>
   <p class="tool-privacy">Parsing ASN.1 DER + Web Crypto SHA-256 eseguiti <b>100% nel tuo browser</b>: nessun certificato o chiave lascia il dispositivo.</p>
+  <p class="tool-privacy">Regola Chrome del 15 marzo 2027: <a href="../verifica-ca-p256-chrome/">controlla se la chain ha una CA con chiave P-256</a>.</p>
   <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Incolla un certificato PEM o una chain per validare la busta e ispezionare campi, SAN e scadenza.</p></div>
 </div>""",
         "custom_js": """(function () {
@@ -795,6 +796,169 @@ TOOLS = [
   }
   inp.addEventListener('input', run);
   document.getElementById('pem-sample').addEventListener('click', function () { inp.value = SAMPLE_PEM; run(); });
+  if (location.hash.indexOf('#q=') === 0) {
+    try { inp.value = decodeURIComponent(location.hash.slice(3)); run(); } catch (_) {}
+  }
+})();""",
+    },
+    {
+        "slug": "verifica-ca-p256-chrome", "fn": "custom", "icon": "lock", "needs_tools_js": True,
+        "title": "Verifica CA P-256 per Chrome (15 marzo 2027)",
+        "tagline": "Incolla la chain del tuo sito: dice se Chrome la bloccherà dal 15 marzo 2027 perché una CA ha una chiave ECDSA P-256. Gira nel browser, nessun upload.",
+        "related": ["chrome-blocca-ca-p256-15-marzo-2027", "verificare-certificato-colpito-regola-p256-chrome", "certbot-chiave-p256-chrome-2027", "cloudflare-universal-ssl-we1-regola-p256-chrome"],
+        "custom_html": """<div class="tool-box">
+  <textarea id="p256-in" rows="9" placeholder="Incolla la chain PEM del sito (certificato e CA intermedie), per esempio l'output di openssl s_client -showcerts" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text)" aria-label="Chain PEM da verificare"></textarea>
+  <div class="tool-ex"><button type="button" class="ex" id="p256-ex-hit">Esempio colpito: WE1 (Cloudflare)</button><button type="button" class="ex" id="p256-ex-ok">Esempio non colpito: YE1 (Let's Encrypt)</button></div>
+  <p class="tool-privacy">Per prendere la chain: <code>openssl s_client -connect tuosito.it:443 -servername tuosito.it -showcerts &lt;/dev/null</code>. L'analisi gira <b>100% nel browser</b>: nessun certificato lascia il dispositivo.</p>
+  <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Incolla una chain per sapere se Chrome la bloccherà dal 15 marzo 2027.</p></div>
+</div>
+<div class="related">
+  <h2>La regola di Chrome</h2>
+  <p>Dal 15 marzo 2027, 00:00 UTC, Chrome smette di fidarsi delle CA con chiave ECDSA P-256 (annuncio di Google del 3 dicembre 2026): chi visita un sito la cui chain passa da una di queste CA vede un avviso a pagina intera. Conta la chiave di ogni CA della chain fino alla root del Chrome Root Store, anche per i certificati già emessi. Non conta la chiave del certificato del sito (leaf), e le CA private sono fuori dalla regola.</p>
+  <h2>Come decide lo strumento</h2>
+  <p>Segue la chain per identificativo di chiave (AKI e SKI) e si ferma alla prima CA che è nel Chrome Root Store, come fa Chrome: un cross-certificate sopra quella root non conta. Una root che il server non invia la cerca nel Chrome Root Store ufficiale; un'intermedia mancante la cerca tra quelle che Chrome elenca e tra quelle lette da chain servite.</p>
+  <h2>Limiti</h2>
+  <p>Il confronto è per identificativo di chiave, non per firma: lo strumento non valida la chain, dice quali chiavi ci sono sopra il tuo certificato. Se il server manda chain diverse a client diversi (per esempio RSA ed ECDSA), controllale entrambe.</p>
+</div>""",
+        "custom_js": """(function () {
+  var TOOL_LANG = 'it';
+  var L = FabTools.P256_TXT[TOOL_LANG === 'en' ? 'en' : 'it'];
+  var inp = document.getElementById('p256-in');
+  var out = document.getElementById('tool-out');
+  var NL = String.fromCharCode(10);
+  var D5 = '-'.repeat(5);
+  function pem(lines) { return D5 + 'BEGIN CERTIFICATE' + D5 + NL + lines.join(NL) + NL + D5 + 'END CERTIFICATE' + D5; }
+  var SAMPLE_HIT = [
+    pem([
+      'MIICnzCCAiWgAwIBAgIQf/MZd5csIkp2FV0TttaF4zAKBggqhkjOPQQDAzBHMQsw',
+      'CQYDVQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2VzIExMQzEU',
+      'MBIGA1UEAxMLR1RTIFJvb3QgUjQwHhcNMjMxMjEzMDkwMDAwWhcNMjkwMjIwMTQw',
+      'MDAwWjA7MQswCQYDVQQGEwJVUzEeMBwGA1UEChMVR29vZ2xlIFRydXN0IFNlcnZp',
+      'Y2VzMQwwCgYDVQQDEwNXRTEwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARvzTr+',
+      'Z1dHTCEDhUDCR127WEcPQMFcF4XGGTfn1XzthkubgdnXGhOlCgP4mMTG6J7/EFmP',
+      'LCaY9eYmJbsPAvpWo4H+MIH7MA4GA1UdDwEB/wQEAwIBhjAdBgNVHSUEFjAUBggr',
+      'BgEFBQcDAQYIKwYBBQUHAwIwEgYDVR0TAQH/BAgwBgEB/wIBADAdBgNVHQ4EFgQU',
+      'kHeSNWfE/6jMqeZ72YB5e8yT+TgwHwYDVR0jBBgwFoAUgEzW63T/STaj1dj8tT7F',
+      'avCUHYwwNAYIKwYBBQUHAQEEKDAmMCQGCCsGAQUFBzAChhhodHRwOi8vaS5wa2ku',
+      'Z29vZy9yNC5jcnQwKwYDVR0fBCQwIjAgoB6gHIYaaHR0cDovL2MucGtpLmdvb2cv',
+      'ci9yNC5jcmwwEwYDVR0gBAwwCjAIBgZngQwBAgEwCgYIKoZIzj0EAwMDaAAwZQIx',
+      'AOcCq1HW90OVznX+0RGU1cxAQXomvtgM8zItPZCuFQ8jSBJSjz5keROv9aYsAm5V',
+      'sQIwJonMaAFi54mrfhfoFNZEfuNMSQ6/bIBiNLiyoX46FohQvKeIoJ99cx7sUkFN',
+      '7uJW'
+    ]),
+    pem([
+      'MIIDejCCAmKgAwIBAgIQf+UwvzMTQ77dghYQST2KGzANBgkqhkiG9w0BAQsFADBX',
+      'MQswCQYDVQQGEwJCRTEZMBcGA1UEChMQR2xvYmFsU2lnbiBudi1zYTEQMA4GA1UE',
+      'CxMHUm9vdCBDQTEbMBkGA1UEAxMSR2xvYmFsU2lnbiBSb290IENBMB4XDTIzMTEx',
+      'NTAzNDMyMVoXDTI4MDEyODAwMDA0MlowRzELMAkGA1UEBhMCVVMxIjAgBgNVBAoT',
+      'GUdvb2dsZSBUcnVzdCBTZXJ2aWNlcyBMTEMxFDASBgNVBAMTC0dUUyBSb290IFI0',
+      'MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE83Rzp2iLYK5DuDXFgTB7S0md+8Fhzube',
+      'Rr1r1WEYNa5A3XP3iZEwWus87oV8okB2O6nGuEfYKueSkWpz6bFyOZ8pn6KY019e',
+      'WIZlD6GEZQbR3IvJx3PIjGov5cSr0R2Ko4H/MIH8MA4GA1UdDwEB/wQEAwIBhjAd',
+      'BgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwDwYDVR0TAQH/BAUwAwEB/zAd',
+      'BgNVHQ4EFgQUgEzW63T/STaj1dj8tT7FavCUHYwwHwYDVR0jBBgwFoAUYHtmGkUN',
+      'l8qJUC99BM00qP/8/UswNgYIKwYBBQUHAQEEKjAoMCYGCCsGAQUFBzAChhpodHRw',
+      'Oi8vaS5wa2kuZ29vZy9nc3IxLmNydDAtBgNVHR8EJjAkMCKgIKAehhxodHRwOi8v',
+      'Yy5wa2kuZ29vZy9yL2dzcjEuY3JsMBMGA1UdIAQMMAowCAYGZ4EMAQIBMA0GCSqG',
+      'SIb3DQEBCwUAA4IBAQAYQrsPBtYDh5bjP2OBDwmkoWhIDDkic574y04tfzHpn+cJ',
+      'odI2D4SseesQ6bDrarZ7C30ddLibZatoKiws3UL9xnELz4ct92vID24FfVbiI1hY',
+      '+SW6FoVHkNeWIP0GCbaM4C6uVdF5dTUsMVs/ZbzNnIdCp5Gxmx5ejvEau8otR/Cs',
+      'kGN+hr/W5GvT1tMBjgWKZ1i4//emhA1JG1BbPzoLJQvyEotc03lXjTaCzv8mEbep',
+      '8RqZ7a2CPsgRbuvTPBwcOMBBmuFeU88+FSBX6+7iP0il8b4Z0QFqIwwMHfs/L6K1',
+      'vepuoxtGzi4CZ68zJpiq1UvSqTbFJjtbD4seiMHl'
+    ])
+  ].join(NL);
+  var SAMPLE_OK = [
+    pem([
+      'MIICizCCAhGgAwIBAgIQXd1w3TH4AchcGGp6BLgK/jAKBggqhkjOPQQDAzAuMQsw',
+      'CQYDVQQGEwJVUzENMAsGA1UEChMESVNSRzEQMA4GA1UEAxMHUm9vdCBZRTAeFw0y',
+      'NTA5MDMwMDAwMDBaFw0yODA5MDIyMzU5NTlaMDMxCzAJBgNVBAYTAlVTMRYwFAYD',
+      'VQQKEw1MZXQncyBFbmNyeXB0MQwwCgYDVQQDEwNZRTEwdjAQBgcqhkjOPQIBBgUr',
+      'gQQAIgNiAAQHZVB1/mimla2hfSurylScjPMZaOJXLz/NnAc2sylm8WDyhU9Ccp+z',
+      'ASQi5vSwGGJjSGklkD9fdPR8GpyDIOIjCEfrnbt/v+ZSEPLLEGbaM6EccDbN7p9x',
+      'teIm2Avf+ryjge4wgeswDgYDVR0PAQH/BAQDAgGGMBMGA1UdJQQMMAoGCCsGAQUF',
+      'BwMBMBIGA1UdEwEB/wQIMAYBAf8CAQAwHQYDVR0OBBYEFLsgykcL/tflnPmPCSqj',
+      'jDdFsbzYMB8GA1UdIwQYMBaAFKPIJlqOoUzQNWP8myPIOq5W809WMDIGCCsGAQUF',
+      'BwEBBCYwJDAiBggrBgEFBQcwAoYWaHR0cDovL3llLmkubGVuY3Iub3JnLzATBgNV',
+      'HSAEDDAKMAgGBmeBDAECATAnBgNVHR8EIDAeMBygGqAYhhZodHRwOi8veWUuYy5s',
+      'ZW5jci5vcmcvMAoGCCqGSM49BAMDA2gAMGUCMQDgjUEahFT/h3DRakqiPZpLvPgf',
+      'Zwkt6K2EOMmh1nvEzl83eMLYcod4GCl3b0J1Nn0CMBNYmEQJb4CEG5WoOe7aRn/L',
+      'VKu6saHmHEynI7ysIPd8zQsK1HdmhlHKlw9Z5GpGvA=='
+    ]),
+    pem([
+      'MIICpjCCAiugAwIBAgIRAIchZfw0tuX7qK3Vs3BftTowCgYIKoZIzj0EAwMwTzEL',
+      'MAkGA1UEBhMCVVMxKTAnBgNVBAoTIEludGVybmV0IFNlY3VyaXR5IFJlc2VhcmNo',
+      'IEdyb3VwMRUwEwYDVQQDEwxJU1JHIFJvb3QgWDIwHhcNMjYwNTEzMDAwMDAwWhcN',
+      'MzIwOTAyMjM1OTU5WjAuMQswCQYDVQQGEwJVUzENMAsGA1UEChMESVNSRzEQMA4G',
+      'A1UEAxMHUm9vdCBZRTB2MBAGByqGSM49AgEGBSuBBAAiA2IABDwS/6vhrcVqcbBo',
+      '+wgdI3fwn9x7DNJJOY/lTOti0vkwuRN87RhEhTH17E7XyFjWsPYhIPt/wzOqxTd2',
+      'b+4ZJNy9ID04YywF9U5zasDVyGSNErVNtz8uSGh5izW87j77GaOB6zCB6DAOBgNV',
+      'HQ8BAf8EBAMCAQYwEwYDVR0lBAwwCgYIKwYBBQUHAwEwDwYDVR0TAQH/BAUwAwEB',
+      '/zAdBgNVHQ4EFgQUo8gmWo6hTNA1Y/ybI8g6rlbzT1YwHwYDVR0jBBgwFoAUfEKW',
+      'rt5LSDv6kviejM9ti6lyN5UwMgYIKwYBBQUHAQEEJjAkMCIGCCsGAQUFBzAChhZo',
+      'dHRwOi8veDIuaS5sZW5jci5vcmcvMBMGA1UdIAQMMAowCAYGZ4EMAQIBMCcGA1Ud',
+      'HwQgMB4wHKAaoBiGFmh0dHA6Ly94Mi5jLmxlbmNyLm9yZy8wCgYIKoZIzj0EAwMD',
+      'aQAwZgIxAMU19WCtmxVND8UHBZRoma49Z7jPs64Dma0eTu1OChVbB/2J7GV3nvYK',
+      'Ax54uk1G9QIxAO0miLVJu8PLNiXXXkiE/gsK3CTRTF/aeo4bMX42Zw40csRU6AC2',
+      '6hSW1/IWaas6dg=='
+    ]),
+    pem([
+      'MIIEcDCCAligAwIBAgIQbI8dxyfHEX97r4U6yYD5zTANBgkqhkiG9w0BAQsFADBP',
+      'MQswCQYDVQQGEwJVUzEpMCcGA1UEChMgSW50ZXJuZXQgU2VjdXJpdHkgUmVzZWFy',
+      'Y2ggR3JvdXAxFTATBgNVBAMTDElTUkcgUm9vdCBYMTAeFw0yNjA1MTMwMDAwMDBa',
+      'Fw0zMjA5MDIyMzU5NTlaME8xCzAJBgNVBAYTAlVTMSkwJwYDVQQKEyBJbnRlcm5l',
+      'dCBTZWN1cml0eSBSZXNlYXJjaCBHcm91cDEVMBMGA1UEAxMMSVNSRyBSb290IFgy',
+      'MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEzZvVn4CDCuwJSvMWSj5cz3es3mcFDR0H',
+      'ttwW+1qLFNvicWDEukWVEYmO6gbf9yoWHKS5xcUy4APgHoIYOIvXRdgKam7mAHf7',
+      'AlF9ItgKbppbd9/w+kHsOdx1ymgHDB/qo4H1MIHyMA4GA1UdDwEB/wQEAwIBBjAd',
+      'BgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwDwYDVR0TAQH/BAUwAwEB/zAd',
+      'BgNVHQ4EFgQUfEKWrt5LSDv6kviejM9ti6lyN5UwHwYDVR0jBBgwFoAUebRZ5nu2',
+      '5eQBc4AIiMgaWPbpm24wMgYIKwYBBQUHAQEEJjAkMCIGCCsGAQUFBzAChhZodHRw',
+      'Oi8veDEuaS5sZW5jci5vcmcvMBMGA1UdIAQMMAowCAYGZ4EMAQIBMCcGA1UdHwQg',
+      'MB4wHKAaoBiGFmh0dHA6Ly94MS5jLmxlbmNyLm9yZy8wDQYJKoZIhvcNAQELBQAD',
+      'ggIBAD2/e9frmMxNpCV03qUHegg+MV2wz9644YoXdqtH8RyWYcBO7xfjjGEXdU1e',
+      '/o0OkEFiynUCOSIk/vLLo7ttz6CPAeNlWfC0XNkoGeWgK6jjXvozBaGuGH5n0Ufo',
+      'shMeWTuURqNN5G00sSXDTBrpp2+mgvdZQjb8K11TYMA25QA+YHNfbIEL0BniAhKS',
+      '2gsnJjSzrdZLI+EZ7SEyqdR2rkjd1KutLDU+n3TFyxjniZVGur4YlhMP3mY/dV95',
+      'IruAkkjOZier6hGBdEgZXXvaCz9u9iVEadsIE75pAGL8oHV5vxdARDiotRpul1IN',
+      '/UZwzAbrfUFcw1HkAcYD/mlZfnQ2ieCF2MS7j3Vhv7JPDKp45fmykmzYNSrumRW0',
+      'upFFKDBOoF7hsOb7oLyHS+Uft6jOUfOrogj8YUx38hKb2K20r42OgsSdDdxdeYWc',
+      'MS3Sb6mwJeSZEYxJ2gaXnDSPaKhhrNkYwljyVQyr4Nq+MEJytXNTnHqaAcrNwZlV',
+      'pcJL1KBnMrMjP7eanvUwL3FYj3cF17jtboLt7gLoi4+2rWZFvn+w54jmd/FIuhhZ',
+      'cEaU/wvU6BUNMtcVquVGHp7itQeDth5j+XL3j4WJ2SABwzUl6OeYdgpIt/ITZa+p',
+      'TT0mQ/r5XyA4MEAiabn7XJjvCERlF2dcn2wqJw+CreTkkQ2R'
+    ])
+  ].join(NL);
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function inline(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>'); }
+  function run() {
+    var v = inp.value.trim();
+    if (!v) { out.innerHTML = '<p class="tool-empty">' + esc(L.empty) + '</p>'; return; }
+    var r = FabTools.chromeP256(v);
+    if (!r) { out.innerHTML = '<div class="tool-verdict v-crit"><span>' + esc(L.noCert) + '</span></div>'; return; }
+    var cls = r.verdict === 'caught' ? 'v-crit' : r.verdict === 'unknown' ? 'v-warn' : 'v-ok';
+    var html = '<div class="tool-verdict ' + cls + '"><span><b>' + esc(L[r.verdict]) + '</b>: ' + inline(FabTools.chromeP256Why(r, TOOL_LANG)) + '.</span></div>';
+    html += '<table class="tool-kv"><tr><th>#</th><th>' + esc(L.colCert) + '</th><th>' + esc(L.colKey) + '</th><th>' + esc(L.colRole) + '</th></tr>';
+    r.path.forEach(function (p, i) {
+      var role = p.leaf ? L.roleLeaf : p.store ? L.chromeRoot : L.roleCa;
+      if (p.src === 'store') role += ', ' + L.notSent;
+      if (p.src === 'table') role += ', ' + (p.from === 'c' ? L.chromeKnown : L.table + ' ' + (r.store && r.store.casDate));
+      var hot = p.ca && p.key === 'ECDSA P-256';
+      html += '<tr><td>' + (i + 1) + '</td><td><code>' + esc(p.name) + '</code></td><td>' + (hot ? '<b>' + esc(p.key) + '</b> (' + esc(L.p256Mark) + ')' : esc(p.key)) + '</td><td>' + esc(role) + '</td></tr>';
+    });
+    html += '</table><ul>';
+    if (r.leafP256) html += '<li>' + inline(L.leafNote) + '</li>';
+    if (r.verdict === 'caught') html += '<li>' + inline(L.fix) + '</li>';
+    if (r.unlinked > 0) html += '<li>' + inline(L.unlinked(r.unlinked)) + '</li>';
+    if (r.store) html += '<li>' + inline(L.limit(r.store)) + '</li>';
+    html += '</ul>';
+    var shareH = 'q=' + encodeURIComponent(v);
+    try { history.replaceState(null, '', '#' + shareH); } catch (_) {}
+    out.innerHTML = html + '<div class="tool-out-actions"><button type="button" class="tool-copy-btn">' + esc(L.copy) + '</button><button type="button" class="tool-share-btn" data-share-hash="' + esc(shareH) + '">' + esc(L.share) + '</button></div>';
+  }
+  inp.addEventListener('input', run);
+  document.getElementById('p256-ex-hit').addEventListener('click', function () { inp.value = SAMPLE_HIT; run(); });
+  document.getElementById('p256-ex-ok').addEventListener('click', function () { inp.value = SAMPLE_OK; run(); });
   if (location.hash.indexOf('#q=') === 0) {
     try { inp.value = decodeURIComponent(location.hash.slice(3)); run(); } catch (_) {}
   }

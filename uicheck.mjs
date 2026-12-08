@@ -1214,8 +1214,8 @@ try {
     const visPki = [...document.querySelectorAll('.tl-card')].filter(c => !c.hidden).length;
     return { total, visX509, visPki };
   })()`);
-  check(rToolsUx.total === 27 && rToolsUx.visX509 === 1 && rToolsUx.visPki === 4,
-    'v1.18.2 /tools/ landing: 27 cards, instant search (x509 -> 1) and category tab (pki -> 4)',
+  check(rToolsUx.total === 28 && rToolsUx.visX509 === 1 && rToolsUx.visPki === 5,
+    'v1.18.2 /tools/ landing: 28 cards, instant search (x509 -> 1) and category tab (pki -> 5)',
     JSON.stringify(rToolsUx));
 
   await go('/en/tools/', 'paper', 1280);
@@ -1224,8 +1224,8 @@ try {
     total: document.querySelectorAll('.tl-card').length,
     hasSearch: !!document.getElementById('tools-search'),
   }))()`);
-  check(rEnToolsUx.lang === 'en' && rEnToolsUx.total === 27 && rEnToolsUx.hasSearch,
-    'v1.18.2 /en/tools/ landing: lang=en, 27 cards and instant search',
+  check(rEnToolsUx.lang === 'en' && rEnToolsUx.total === 28 && rEnToolsUx.hasSearch,
+    'v1.18.2 /en/tools/ landing: lang=en, 28 cards and instant search',
     JSON.stringify(rEnToolsUx));
 
   await go('/porta/', 'paper', 1280);
