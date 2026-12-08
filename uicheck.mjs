@@ -714,6 +714,25 @@ try {
     'Chat language: a session saved in Italian comes back in English after a reload in English', JSON.stringify(cReload));
   await ev(`localStorage.setItem('fab-lang', 'it'); sessionStorage.clear()`);
 
+  // Q&A pages are one reading column: title, answer, ask box and related list share both edges,
+  // and the prose stays within a 75-character line.
+  const colEdges = `(() => {
+    const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; };
+    const p = document.querySelector('.page .answer p');
+    const ch = p ? (() => { const s = document.createElement('span'); s.textContent = '0'.repeat(100); s.style.whiteSpace = 'nowrap'; p.appendChild(s); const w = s.getBoundingClientRect().width / 100; s.remove(); return w; })() : 0;
+    const parts = { h1: r('.page h1'), p: r('.page .answer p'), related: r('.page .related') };
+    const lefts = Object.values(parts).filter(Boolean).map(x => x[0]), rights = Object.values(parts).filter(Boolean).map(x => x[1]);
+    return { parts, aligned: lefts.length === 3 && Math.max(...lefts) - Math.min(...lefts) <= 1 && Math.max(...rights) - Math.min(...rights) <= 1,
+      chars: parts.p ? Math.round((parts.p[1] - parts.p[0]) / ch) : 0 };
+  })()`;
+  const colRes = [];
+  for (const [p, wd] of [['/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/', 1280], ['/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/', 1096], ['/en/q/what-is-a-waf-web-application-firewall/', 1280], ['/q/orchestrare-piu-llm-frontier-e-locali-portfolio-repo/', 375]]) {
+    await go(p, 'obsidian', wd);
+    colRes.push({ p: p.slice(0, 24), wd, ...(await ev(colEdges)) });
+  }
+  check(colRes.every(c => c.aligned && c.chars <= 75),
+    'Q&A pages: one reading column (title, answer and related share both edges, prose <= 75 characters) at 1280, 1096 and 375 px, IT and EN', JSON.stringify(colRes));
+
   await go('/en/tools/validatore-hostname-san/', 'paper', 1280);
   const rEnTool = await ev(`(() => ({
     lang: document.documentElement.lang,
