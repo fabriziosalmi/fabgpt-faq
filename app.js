@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:cb58dc39f7aa6e93 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:7bbc357bb4081e91 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -2699,6 +2699,7 @@
     iso_time: 'tools/timestamp-unix/',
     zfs: 'tools/calcolatore-zfs/',
     vram: 'tools/calcolatore-vram-llm/',
+    llmcfg: 'tools/calcolatore-vram-llm/',
     docker_compose: 'tools/linter-docker-compose/',
     pem: 'tools/decoder-certificato-pem/',
     renewal: 'tools/calcolatore-rinnovo-47-giorni/',
@@ -2965,4 +2966,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:cb58dc39f7aa6e93 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:7bbc357bb4081e91 | https://chat.fabriziosalmi.com/ */

@@ -67,7 +67,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 
 | Gate | Command | Scope |
 |---|---|---|
-| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->402<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
+| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->446<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
 | Routing battery | `python3 qa.py` | <!--n:tests-->1,225<!--/n--> IT + <!--n:tests_en-->30<!--/n--> EN bridge + <!--n:en-->79<!--/n--> EN pack tests plus shared-keyword collision report |
 | SEO, AEO, EN i18n & topics (S1-S6) | `python3 seocheck.py` | JSON-LD (<!--n:entries-->1,179<!--/n-->), meta descriptions, sitemap (<!--n:sitemap-->1,424<!--/n-->), `llms*.txt`, EN reciprocal `hreflang` and zero IT leaks |
 | Benchmark (G1-G5) | `python3 bench.py` | Structural integrity, canonical questions (100%), typo mutations (`>= 90%`), battery (100%), negatives (100%) |
@@ -80,7 +80,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | Typography (T12) | `python3 dashcheck.py` | Zero long dashes in user-visible text |
 | Scenes | `python3 scenecheck.py` | Integrity of `scenes.json` and generated SVG output |
 | Snippet syntax (T14) | `python3 snippetcheck.py` | Syntax validation of fenced `bash`, `python`, `json` and `yaml` code blocks |
-| Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | <!--n:ui-->171<!--/n--> headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
+| Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | <!--n:ui-->175<!--/n--> headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
 | References (T15) | `python3 factcheck.py` | Every checkable claim is recorded in `facts.json` and exists at the source (`--refresh` looks them up again; weekly job) |
 | Blind routing (T16) | `node blindcheck.mjs` | <!--n:blind-->644<!--/n--> held-out questions on the data the browser loads, floors may only be raised (the one exception is recorded in `blind.json`) |
 | Real sessions | `node sessioncheck.mjs` | Conversations a person had with the chat, replayed turn by turn (100% required) |

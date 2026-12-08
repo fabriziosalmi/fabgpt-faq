@@ -365,6 +365,26 @@ try {
   })()`);
   check(rDiag.spfOk && rDiag.vramOk, 'Home Paste-to-Diagnose: SPF Inspector + LLM VRAM omnibar 0ms', JSON.stringify(rDiag));
 
+  // The chat renders paragraphs, lists and code but no markdown tables: the LLM answer must read as a list.
+  const rVramChat = await ev(`(async () => {
+    const before = document.querySelectorAll('.msg-bot').length;
+    const inp = document.getElementById('input');
+    inp.value = 'qwen 32b q4 16k';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('composer-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      if (document.querySelectorAll('.msg-bot').length > before) break;
+    }
+    const bodies = document.querySelectorAll('.msg-bot .body');
+    const last = bodies[bodies.length - 1];
+    const t = last ? last.innerText : '';
+    return { pipes: (t.match(/[|]/g) || []).length, items: last ? Array.from(last.querySelectorAll('li')).filter(li => /tok[/]s/.test(li.textContent)).length : 0,
+      lmget: !!(last && Array.from(last.querySelectorAll('code')).some(c => /^lmget unsloth[/]Qwen3-32B-GGUF/.test(c.textContent))) };
+  })()`);
+  check(rVramChat.pipes === 0 && rVramChat.items >= 4 && rVramChat.lmget,
+    'Home chat "qwen 32b q4 16k": the LLM answer lists the machines with their ceiling and the lmget command, no raw table pipes', JSON.stringify(rVramChat));
+
   // Interactive regression test 11: New PKI & Security /tools/ pages (RFC 6125 + 47-day + SPF/DMARC)
   await go('/tools/validatore-hostname-san/', 'obsidian', 1280);
   const rSan = await ev(`(() => {
@@ -379,6 +399,47 @@ try {
     return { ok: /SC-081v3/i.test(t) && /Rinnova entro/i.test(t) };
   })()`);
   check(rRen.ok, 'Tools /tools/calcolatore-rinnovo-47-giorni/: SC-081v3 schedule renders', JSON.stringify(rRen));
+
+  // LLM memory calculator: catalog menus, an example that does not fit, a shared state, the English page.
+  await go('/tools/calcolatore-vram-llm/', 'obsidian', 390);
+  const rLlm = await ev(`(async () => {
+    const out = document.getElementById('tool-out');
+    const first = out.querySelector('.tool-verdict').className;
+    const models = document.querySelectorAll('#llm-model option').length;
+    const refused = document.querySelectorAll('#llm-refused li').length;
+    const ex = Array.from(document.querySelectorAll('.tool-ex .ex')).find(b => /M4 16 GB/.test(b.textContent));
+    ex.click();
+    await new Promise(r => setTimeout(r, 50));
+    const t = out.innerText;
+    return { first, models, refused, warn: out.querySelector('.tool-verdict').className,
+      ssd: /Esperti letti dall'SSD/.test(t) && /colibri/.test(t), cmd: t.indexOf("lmget unsloth/Qwen3.6-35B-A3B-GGUF --include 'Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf'") !== -1,
+      hash: /^#state=/.test(location.hash), overflow: document.documentElement.scrollWidth - innerWidth };
+  })()`);
+  check(/v-ok/.test(rLlm.first) && rLlm.models === 14 && rLlm.refused === 6 && /v-warn/.test(rLlm.warn) && rLlm.ssd && rLlm.cmd && rLlm.hash && rLlm.overflow <= 0,
+    'Tools /tools/calcolatore-vram-llm/: 14 catalog models, Qwen3.6-35B-A3B on a 16 GB M4 reads experts from the SSD, lmget command, no overflow at 390px', JSON.stringify(rLlm));
+
+  await go('/tools/calcolatore-vram-llm/#state=' + encodeURIComponent(JSON.stringify({ m: 'openai/gpt-oss-120b', q: 'F16', h: 'rtx5090', g: '32', c: 32768, k: 'f16', r: '64' })), 'paper', 1280);
+  const rLlmSt = await ev(`(() => {
+    const t = document.getElementById('tool-out').textContent;
+    return { model: document.getElementById('llm-model').value, ramShown: !document.getElementById('llm-ram-l').hidden,
+      best: /Esperti in RAM, il resto in GPU/.test(document.querySelector('#tool-out .tool-verdict').innerText), ramRow: /RAM usabile/.test(t) };
+  })()`);
+  check(rLlmSt.model === 'openai/gpt-oss-120b' && rLlmSt.ramShown && rLlmSt.best && rLlmSt.ramRow,
+    'Tools /tools/calcolatore-vram-llm/#state=: a shared link restores gpt-oss-120b on an RTX 5090 with experts in RAM', JSON.stringify(rLlmSt));
+
+  await go('/en/tools/calcolatore-vram-llm/', 'paper', 1280);
+  const rLlmEn = await ev(`(async () => {
+    const cfg = document.getElementById('llm-cfg');
+    cfg.value = JSON.stringify({ model_type: 'qwen3', num_hidden_layers: 36, hidden_size: 4096, num_attention_heads: 32, num_key_value_heads: 8, head_dim: 128, max_position_embeddings: 40960 });
+    cfg.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 50));
+    const own = document.querySelector('.tool-box').textContent + ' ' + document.getElementById('llm-refused').closest('.related').textContent;
+    return { lang: document.documentElement.lang, fit: /It all fits in memory/.test(document.getElementById('tool-out').innerText),
+      cfg: document.getElementById('llm-cfg-out').textContent.indexOf('147.5 KB') !== -1,
+      leaks: ['Modello', 'Macchina', 'Contesto', 'Memoria', 'Incolla', 'Ipotesi', 'Fonti', 'Esperti', 'Limiti', 'modi di'].filter(w => own.indexOf(w) !== -1) };
+  })()`);
+  check(rLlmEn.lang === 'en' && rLlmEn.fit && rLlmEn.cfg && rLlmEn.leaks.length === 0,
+    'Tools /en/tools/calcolatore-vram-llm/: English result, a pasted config.json gives 147.5 KB per token, no Italian left', JSON.stringify(rLlmEn));
 
   // Interactive regression test 12: PKI Plugins in Home Omnibar (RFC 6125 + SC-081v3)
   await go('/', 'obsidian', 1280);
