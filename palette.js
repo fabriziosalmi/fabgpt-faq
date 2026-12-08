@@ -103,18 +103,14 @@
       sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare e infrastruttura.',
       placeholder: 'Cerca tra le risposte curate o incolla CIDR, cron, PEM, JSON, curl -sI…',
       hint: 'Invio invia · Shift+Invio a capo · ↑ modifica ultimo · ⌘K cerca tutto',
-      jump: '↓ Torna in basso',
-      waf: 'Schema WAF',
-      pve: 'Proxmox LXC'
+      jump: '↓ Torna in basso'
     },
     en: {
       h1: 'Asking is fair, <em>answering is courtesy.</em>',
       sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare, and infrastructure.',
       placeholder: 'Ask a technical question or paste CIDR, cron, PEM, JSON, curl -sI…',
       hint: 'Enter sends · Shift+Enter newline · ↑ edit last · ⌘K search all',
-      jump: '↓ Jump to bottom',
-      waf: 'WAF Diagram',
-      pve: 'Proxmox LXC'
+      jump: '↓ Jump to bottom'
     }
   };
 
@@ -187,10 +183,7 @@
       if (hint) hint.textContent = copy.hint;
       const jb = document.getElementById('jump-bottom');
       if (jb) jb.textContent = copy.jump;
-      const wafSpan = document.querySelector('#starter-grid .starter-pill[data-q*="WAF"] span');
-      const pveSpan = document.querySelector('#starter-grid .starter-pill[data-q*="Proxmox"] span');
-      if (wafSpan) wafSpan.textContent = copy.waf;
-      if (pveSpan) pveSpan.textContent = copy.pve;
+      // The starter pills relabel themselves on fabgpt:lang (app.js, STARTERS).
     }
     window.dispatchEvent(new CustomEvent('fabgpt:lang', { detail: { lang: l } }));
   }

@@ -644,20 +644,24 @@ try {
     localStorage.removeItem('fab-lang');
     const btn = document.getElementById('lang-toggle');
     const ph = () => document.getElementById('input')?.getAttribute('placeholder') || '';
-    const waf = () => document.querySelector('#starter-grid .starter-pill[data-q*="WAF"] span')?.textContent || '';
+    const pillsIn = (lang) => { const p = [...document.querySelectorAll('#starter-grid .starter-pill[data-starter]')];
+      return p.length === 4 && p.every(b => (b.querySelector('code, span')?.textContent || '') === FabStarters.label(b.dataset.starter, lang)); };
+    // Make sure a pill whose label differs between IT and EN is on screen, whatever the day's set is.
+    const hasBilingual = () => [...document.querySelectorAll('#starter-grid .starter-pill[data-starter]')].some(b => FabStarters.label(b.dataset.starter, 'it') !== FabStarters.label(b.dataset.starter, 'en'));
+    for (let i = 0; i < FabStarters.ids.length && !hasBilingual(); i++) FabStarters.step();
     const wBefore = Math.round(btn.getBoundingClientRect().width);
     btn.click();
     const wAfter = Math.round(btn.getBoundingClientRect().width);
     const h1 = document.querySelector('#hero-card h1')?.textContent || '';
     const navs = Array.from(document.querySelectorAll('.topbar-links a')).map(a => a.textContent.trim());
-    const enPh = ph(), enWaf = waf();
+    const enPh = ph(), enPills = pillsIn('en');
     btn.click(); // restore IT
-    const itPh = ph(), itWaf = waf();
+    const itPh = ph(), itPills = pillsIn('it');
     return { wDrift: Math.abs(wBefore - wAfter), enH1: /answering is courtesy/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions'),
-      enPh, enWaf, itPh, itWaf };
+      enPh, enPills, itPh, itPills };
   })()`);
   check(rEn2.wDrift <= 1 && rEn2.enH1 && rEn2.enNav, 'EN-2 Switcher: 0ms chrome translation (H1 + Nav) with 0px width drift', JSON.stringify(rEn2));
-  check(/^Ask a technical question/.test(rEn2.enPh) && rEn2.enWaf === 'WAF Diagram' && /^Cerca tra le risposte/.test(rEn2.itPh) && rEn2.itWaf === 'Schema WAF',
+  check(/^Ask a technical question/.test(rEn2.enPh) && rEn2.enPills && /^Cerca tra le risposte/.test(rEn2.itPh) && rEn2.itPills,
     'EN-2 Switcher: the composer placeholder and the starter pills follow the language both ways', JSON.stringify(rEn2));
 
   // A home opened in English stays English after the knowledge base loads (boot must not put back Italian copy).
@@ -668,11 +672,12 @@ try {
     return {
       booted: !!document.getElementById('composer-note')?.textContent,
       ph: document.getElementById('input')?.getAttribute('placeholder') || '',
-      waf: document.querySelector('#starter-grid .starter-pill[data-q*="WAF"] span')?.textContent || '',
+      pills: (() => { const p = [...document.querySelectorAll('#starter-grid .starter-pill[data-starter]')];
+        return p.length === 4 && p.every(b => (b.querySelector('code, span')?.textContent || '') === FabStarters.label(b.dataset.starter, 'en')); })(),
       h1: document.querySelector('#hero-card h1')?.textContent || ''
     };
   })()`);
-  check(rEnBoot.booted && /^Ask a technical question/.test(rEnBoot.ph) && rEnBoot.waf === 'WAF Diagram' && /answering is courtesy/i.test(rEnBoot.h1),
+  check(rEnBoot.booted && /^Ask a technical question/.test(rEnBoot.ph) && rEnBoot.pills && /answering is courtesy/i.test(rEnBoot.h1),
     'EN-2 /?lang=en: placeholder, starter pills and H1 are still English after the knowledge base loads', JSON.stringify(rEnBoot));
 
   // The chat follows the language switch: the answers already on screen are asked again in the new language.
@@ -732,6 +737,79 @@ try {
   }
   check(colRes.every(c => c.aligned && c.chars <= 75),
     'Q&A pages: one reading column (title, answer and related share both edges, prose <= 75 characters) at 1280, 1096 and 375 px, IT and EN', JSON.stringify(colRes));
+
+  // Starter pills: the day's 4, then one pill at a time while the home sits idle (app.js, STARTERS).
+  const stCycle = (lang) => ev(`(() => {
+    const grid = document.getElementById('starter-grid');
+    const pills = () => [...grid.querySelectorAll('.starter-pill[data-starter]')];
+    const at = (b) => { const r = b.getBoundingClientRect(); return Math.round(r.left * 2) / 2 + ',' + Math.round(r.top * 2) / 2; };
+    const bad = [], seen = new Set();
+    const start = pills().length;
+    for (let i = 0; i < FabStarters.ids.length + 4; i++) {
+      const before = pills().map(b => ({ id: b.dataset.starter, at: at(b) }));
+      const h = grid.getBoundingClientRect().height;
+      FabStarters.step();
+      const after = pills().map(b => ({ id: b.dataset.starter, at: at(b), over: b.scrollWidth > b.clientWidth + 1, lbl: b.querySelector('code, span')?.textContent || '' }));
+      after.forEach(a => seen.add(a.id));
+      const changed = after.filter((a, k) => a.id !== before[k].id).length;
+      const moved = after.filter((a, k) => a.at !== before[k].at).map(a => a.id);
+      const distinct = new Set(after.map(a => a.id)).size === 4;
+      const wrongLang = after.filter(a => a.lbl !== FabStarters.label(a.id, '${lang}')).map(a => a.id);
+      const grew = grid.getBoundingClientRect().height !== h;
+      const over = after.filter(a => a.over).map(a => a.id);
+      if (changed !== 1 || moved.length || !distinct || wrongLang.length || grew || over.length) bad.push({ i, changed, moved, distinct, wrongLang, grew, over });
+    }
+    return { start, seen: seen.size, total: FabStarters.ids.length, bad: bad.slice(0, 3) };
+  })()`);
+  await go('/', 'paper', 1280);
+  await ev(`localStorage.setItem('fab-lang', 'it'); sessionStorage.clear()`);
+  await go('/', 'paper', 1280);
+  const stIt = await stCycle('it');
+  check(stIt.start === 4 && stIt.seen === stIt.total && stIt.bad.length === 0,
+    'Starter pills @1280 IT: the whole set comes round one pill at a time, in place (others do not move, row keeps its height, no label overflows)', JSON.stringify(stIt));
+  await ev(`document.getElementById('lang-toggle').click()`);
+  await sleep(200);
+  const stEn = await stCycle('en');
+  check(stEn.start === 4 && stEn.seen === stEn.total && stEn.bad.length === 0,
+    'Starter pills @1280 EN: the same, with every label in English', JSON.stringify(stEn));
+  await ev(`localStorage.setItem('fab-lang', 'it')`);
+  await go('/', 'eink', 375);
+  const stMob = await stCycle('it');
+  check(stMob.start === 4 && stMob.seen === stMob.total && stMob.bad.length === 0,
+    'Starter pills @375: the same on a phone (two rows, nothing moves on a swap)', JSON.stringify(stMob));
+
+  await go('/', 'paper', 1280);
+  const stGate = await ev(`(() => {
+    const inp = document.getElementById('input');
+    const grid = document.getElementById('starter-grid');
+    const skin = document.documentElement.dataset.skin;
+    document.documentElement.dataset.skin = 'paper';   // skins set by earlier go() calls pile up: pin one
+    const state = { empty: document.body.classList.contains('is-empty'), vis: document.visibilityState, skin: document.documentElement.dataset.skin,
+      hover: grid.matches(':hover'), focusIn: grid.contains(document.activeElement), typed: inp.value };
+    const idle = FabStarters.canRotate();
+    inp.value = 'x'; const typing = FabStarters.canRotate(); inp.value = '';
+    document.getElementById('starter-grid').querySelector('button').focus(); const focused = FabStarters.canRotate(); inp.focus();
+    document.documentElement.dataset.skin = 'eink'; const eink = FabStarters.canRotate(); document.documentElement.dataset.skin = skin;
+    return { idle, typing, focused, eink, state };
+  })()`);
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  const stReduced = await ev(`FabStarters.canRotate()`);
+  await send('Emulation.setEmulatedMedia', { features: [] });
+  check(stGate.idle === true && stGate.typing === false && stGate.focused === false && stGate.eink === false && stReduced === false,
+    'Starter pills: they turn on the idle home only, and stop while typing, on keyboard focus, on E-Ink and with reduced motion', JSON.stringify({ ...stGate, reduced: stReduced }));
+
+  const stAns = [];
+  for (const id of await ev('FabStarters.ids')) {
+    const q = await ev(`FabStarters.query(${JSON.stringify(id)})`);
+    await ev(`(() => { const f = document.getElementById('composer-form'); f.querySelector('textarea').value = ${JSON.stringify(q)}; f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); })()`);
+    await sleep(600);
+    const last = await ev(`(() => { const b = [...document.querySelectorAll('.msg-bot .body')]; return (b[b.length - 1]?.innerText || '').replace(/\\s+/g, ' ').slice(0, 80); })()`);
+    if (!last || FALLBACK_RE.test(last)) stAns.push({ id, last });
+    await ev(`document.getElementById('brand-home')?.click()`);
+    await sleep(100);
+  }
+  await ev(`sessionStorage.clear()`);
+  check(stAns.length === 0, 'Starter pills: every pill in the set gets an answer offline (no fallback)', JSON.stringify(stAns));
 
   await go('/en/tools/validatore-hostname-san/', 'paper', 1280);
   const rEnTool = await ev(`(() => ({

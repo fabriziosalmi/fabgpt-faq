@@ -2184,6 +2184,133 @@
   const AIRGAP_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
   const ONLINE_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
 
+  /* ---------- Starter pills: the day's set of 4, then one pill at a time while the home sits idle ---------- */
+  // Every pill answers offline (uicheck asks each one). Labels are short enough for the fixed pill width
+  // (style.css), so a swap never moves the other pills.
+  const STARTER_ICONS = {
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    server: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/><line x1="7" y1="6.5" x2="7.01" y2="6.5"/><line x1="7" y1="17.5" x2="7.01" y2="17.5"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3"/>',
+    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+  };
+  const STARTERS = [
+    { id: 'cidr', q: '10.0.0.0/22', label: '10.0.0.0/22', code: true, icon: 'grid', title: { it: 'Calcolo subnet CIDR', en: 'CIDR subnet calculator' } },
+    { id: 'cron', q: '*/15 * * * *', label: '*/15 * * * *', code: true, icon: 'clock', title: { it: "Spiega un'espressione cron", en: 'Explain a cron expression' } },
+    { id: 'waf', q: "Cos'è un WAF (Web Application Firewall) e a cosa serve?", label: { it: 'Schema WAF', en: 'WAF Diagram' }, icon: 'shield', title: { it: 'Diagramma interattivo WAF', en: 'Interactive WAF diagram' } },
+    { id: 'pve-lxc', q: "Come funziona l'autoscaling di VM e LXC su Proxmox?", label: 'Proxmox LXC', icon: 'server', title: { it: 'Autoscaling VM e container LXC su Proxmox', en: 'VM and LXC autoscaling on Proxmox' } },
+    { id: 'chmod', q: 'chmod 640', label: 'chmod 640', code: true, icon: 'terminal', title: { it: 'Permessi Unix in chiaro', en: 'Unix permissions explained' } },
+    { id: 'certmate', q: "Cos'è CertMate e come gestisce i certificati TLS/SSL?", label: 'CertMate', icon: 'lock', title: { it: 'Ciclo di vita dei certificati TLS', en: 'TLS certificate lifecycle' } },
+    { id: 'port', q: 'porta 8006', label: { it: 'Porta 8006', en: 'Port 8006' }, icon: 'globe', title: { it: 'A cosa serve una porta TCP', en: 'What a TCP port is for' } },
+    { id: 'slog', q: "Cos'è lo SLOG in ZFS e quando serve per accelerare le scritture sincrone?", label: 'ZFS SLOG', icon: 'db', title: { it: 'Quando serve lo SLOG in ZFS', en: 'When ZFS needs a SLOG' } },
+    { id: 'http', q: 'http 429', label: 'HTTP 429', code: true, icon: 'globe', title: { it: 'Codice di stato HTTP', en: 'HTTP status code' } },
+    { id: 'mcp', q: "Cos'è MCP (Model Context Protocol)?", label: 'MCP', icon: 'chip', title: { it: 'Model Context Protocol', en: 'Model Context Protocol' } },
+    { id: 'tunnel', q: "Cos'è Cloudflare Tunnel e a cosa serve?", label: 'Cloudflare Tunnel', icon: 'globe', title: { it: 'Esporre un servizio senza aprire porte', en: 'Expose a service without opening ports' } },
+    { id: 'epoch', q: '1700000000', label: '1700000000', code: true, icon: 'clock', title: { it: 'Timestamp Unix in data', en: 'Unix timestamp to date' } },
+    { id: 'passkey', q: 'Cosa sono le passkey (e sostituiranno le password)?', label: 'Passkey', icon: 'key', title: { it: 'Login senza password', en: 'Passwordless login' } },
+    { id: 'pitr', q: 'Come funziona il Point-in-Time Recovery (PITR) su PostgreSQL con pgBackRest e WAL?', label: 'PostgreSQL PITR', icon: 'db', title: { it: 'Ripristino point-in-time', en: 'Point-in-time recovery' } },
+    { id: 'nginx', q: 'come riavvio nginx?', label: { it: 'Riavvio nginx', en: 'Restart nginx' }, icon: 'terminal', title: { it: 'Comandi di servizio verificati', en: 'Verified service commands' } },
+    { id: 'vram', q: 'Quanta RAM o VRAM serve per un LLM (7B, 13B, 70B)?', label: { it: 'VRAM per LLM', en: 'VRAM for LLMs' }, icon: 'chip', title: { it: 'Quanta memoria serve a un LLM', en: 'How much memory an LLM needs' } },
+    { id: 'wireguard', q: "Cos'è WireGuard (e le mesh VPN come Tailscale)?", label: 'WireGuard', icon: 'lock', title: { it: 'VPN moderne e mesh', en: 'Modern and mesh VPNs' } },
+    { id: 'iban', q: 'IT60X0542811101000000123456', label: 'IBAN', icon: 'card', title: { it: 'Verifica IBAN offline (Mod-97)', en: 'Offline IBAN check (Mod-97)' } },
+    { id: 'zion', q: "Cos'è Zion, il reverse proxy Rust con WAF integrato?", label: 'Zion', icon: 'shield', title: { it: 'Reverse proxy Rust con WAF', en: 'Rust reverse proxy with a WAF' } },
+    { id: 'dnssec', q: "Cos'è DNSSEC?", label: 'DNSSEC', icon: 'globe', title: { it: 'Firme crittografiche sul DNS', en: 'Cryptographic signatures for DNS' } },
+    { id: 'mtls', q: "Cos'è mTLS (mutual TLS)?", label: 'mTLS', icon: 'lock', title: { it: 'TLS con certificato anche dal client', en: 'TLS with a client certificate too' } },
+    { id: 'pbs', q: "Cos'è Proxmox Backup Server e perché usarlo?", label: 'Proxmox Backup', icon: 'server', title: { it: 'Backup deduplicati per Proxmox', en: 'Deduplicated backups for Proxmox' } },
+    { id: 'ollama', q: "Cos'è Ollama e come si usa?", label: 'Ollama', icon: 'chip', title: { it: 'Un LLM locale in un comando', en: 'A local LLM in one command' } },
+  ];
+  const STARTER_EVERY_MS = 6000;
+  const STARTER_FADE_MS = 250;
+  // The day decides where the cycle starts: each day opens on a different set of 4.
+  const starterOrder = (() => {
+    const n = STARTERS.length;
+    const off = (Math.floor(Date.now() / 86400000) * 4) % n;
+    return STARTERS.map((_, i) => (i + off) % n);
+  })();
+  let starterNext = 4;   // position in starterOrder of the next pill to show
+  let starterSlot = 0;   // which of the 4 pills changes next
+  const starterById = (id) => STARTERS.find(s => s.id === id);
+  const starterLabel = (s, lang) => (typeof s.label === 'string' ? s.label : s.label[lang]);
+
+  function paintStarter(btn, s, lang) {
+    const lbl = escapeHtml(starterLabel(s, lang));
+    btn.dataset.q = s.q;
+    btn.dataset.starter = s.id;
+    btn.title = s.title[lang];
+    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      STARTER_ICONS[s.icon] + '</svg>' + (s.code ? '<code>' + lbl + '</code>' : '<span>' + lbl + '</span>');
+  }
+
+  function renderStarters() {
+    const grid = document.getElementById('starter-grid');
+    if (!grid) return;
+    const lang = curLang();
+    grid.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'starter-pill';
+      paintStarter(b, STARTERS[starterOrder[i]], lang);
+      grid.appendChild(b);
+    }
+  }
+
+  function relabelStarters() {
+    const lang = curLang();
+    document.querySelectorAll('#starter-grid .starter-pill[data-starter]').forEach((b) => {
+      const s = starterById(b.dataset.starter);
+      if (s) paintStarter(b, s, lang);
+    });
+  }
+
+  // Only on the idle home, in a visible tab, with nobody pointing at, focusing or typing near the pills;
+  // never with reduced motion or on E-Ink, and not while Online mode shows its own pills.
+  function starterCanRotate() {
+    const grid = document.getElementById('starter-grid');
+    return !!grid && document.body.classList.contains('is-empty') && document.visibilityState === 'visible'
+      && document.documentElement.dataset.skin !== 'eink'
+      && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      && !!grid.querySelector('.starter-pill[data-starter]') && !grid.matches(':hover') && !grid.contains(document.activeElement)
+      && !(inputEl && inputEl.value.trim());
+  }
+
+  function stepStarters(instant) {
+    const pills = Array.from(document.querySelectorAll('#starter-grid .starter-pill[data-starter]'));
+    if (pills.length !== 4) return false;
+    const shown = new Set(pills.map(b => b.dataset.starter));
+    let s = null;
+    for (let k = 0; k < STARTERS.length && !s; k++) {
+      const cand = STARTERS[starterOrder[starterNext % STARTERS.length]];
+      starterNext++;
+      if (!shown.has(cand.id)) s = cand;
+    }
+    if (!s) return false;
+    const btn = pills[starterSlot % 4];
+    starterSlot++;
+    if (instant) { paintStarter(btn, s, curLang()); return true; }
+    btn.classList.add('is-swapping');
+    setTimeout(() => { paintStarter(btn, s, curLang()); btn.classList.remove('is-swapping'); }, STARTER_FADE_MS);
+    return true;
+  }
+
+  renderStarters();   // before the grid is saved below for coming back from Online mode
+  setInterval(() => { if (starterCanRotate()) stepStarters(false); }, STARTER_EVERY_MS);
+  window.addEventListener('fabgpt:lang', relabelStarters);
+  // Read-only hooks for uicheck.mjs.
+  window.FabStarters = {
+    ids: STARTERS.map(s => s.id),
+    label: (id, lang) => { const s = starterById(id); return s ? starterLabel(s, lang) : null; },
+    query: (id) => { const s = starterById(id); return s ? s.q : null; },
+    step: () => stepStarters(true),
+    canRotate: starterCanRotate,
+  };
+
   const netModeWrap = document.getElementById('net-mode-wrap');
   const netModeBtn = document.getElementById('net-mode-btn');
   const netModeIc = document.getElementById('net-mode-ic');
@@ -2192,7 +2319,7 @@
   let pendingLiveQuery = '';
   let airgapPlaceholder = '';
   // The network mode the starter grid and placeholder were last drawn for (null: not yet).
-  // They change only when the mode changes: a language change alone leaves them to palette.js.
+  // They change only when the mode changes: a language change alone leaves them to palette.js and relabelStarters.
   let lastNetModeUi = null;
   const starterGridEl = document.getElementById('starter-grid');
   const airgapStarterHtml = starterGridEl ? starterGridEl.innerHTML : '';
