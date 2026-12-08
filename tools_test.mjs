@@ -395,8 +395,8 @@ const faqEn = JSON.parse(readFileSync('./faq-en.json', 'utf8')).entries || {};
 const enIds = Object.keys(faqEn);
 const itById = new Set(faqIdx.entries.map(e => e.id));
 const enSlugs = new Set(enIds.map(id => faqEn[id].slug));
-ok(enIds.length === 75, 'EN-4: faq-en.json has 75 pillar entries', enIds.length);
-ok(enIds.every(id => itById.has(id)), 'EN-4: all 75 English IDs exist in faq-index.json');
+ok(enIds.length === 79, 'EN-4: faq-en.json has 79 pillar entries', enIds.length);
+ok(enIds.every(id => itById.has(id)), 'EN-4: all 79 English IDs exist in faq-index.json');
 ok(enSlugs.size === enIds.length, 'EN-3: all English slugs are unique');
 ok(enIds.every(id => !/[\u2014\u2013]/.test(faqEn[id].answer + faqEn[id].question)), 'EN-3: zero em/en dashes in English copy');
 const eqWafEn = eng.query('what is a waf?');
@@ -889,6 +889,37 @@ ok(satRes && satRes.kind === 'live_media_sat' && satRes.card?.type === 'media_ca
 const imgSrc = (cspLine.match(/img-src\s+([^;]+)/) || [])[1] || '';
 const frameSrc = (cspLine.match(/frame-src\s+([^;]+)/) || [])[1] || '';
 ok(imgSrc.includes('https://thumb.wikimedia.org') && imgSrc.includes('https://view.eumetsat.int') && frameSrc.includes('https://www.youtube-nocookie.com') && !cspLine.includes('*'), 'media CSP: index.html declares exact img-src & frame-src whitelist (zero wildcard)');
+
+// Chrome P-256 CA rule (tools_src/10-pki.js chromeP256, data in 10-pki-roots.js).
+// Fixtures: chains servers sent on 2026-12-08, one Chrome root, and a throwaway private CA.
+const fx = (n) => readFileSync(new URL('./fixtures/p256/' + n, import.meta.url), 'utf8');
+const CR = T.CHROME_ROOTS;
+ok(CR && CR.meta.count === CR.roots.length && CR.roots.length === 95 && CR.meta.p256 === 3, 'p256 data: 95 Chrome roots, 3 with a P-256 key, as counted');
+ok(JSON.stringify(CR.roots.filter(r => r[1] === 'ECDSA P-256').map(r => r[2]).sort()) === JSON.stringify(['Amazon Root CA 3', 'GlobalSign ECC Root CA - R4', 'e-Szigno Root CA 2017']), 'p256 data: the P-256 roots are Amazon Root CA 3, GlobalSign ECC Root CA - R4, e-Szigno Root CA 2017');
+ok(CR.roots.find(r => r[2] === 'ISRG Root X1')?.[1] === 'RSA 4096' && CR.roots.find(r => r[2] === 'Amazon Root CA 1')?.[1] === 'RSA 2048', 'p256 data: RSA key sizes read from the modulus (ISRG Root X1 4096, Amazon Root CA 1 2048)');
+const rootIds = new Set(CR.roots.map(r => r[0]));
+ok(CR.cas.every(c => /^[0-9a-f]{16}$/.test(c[0]) && !rootIds.has(c[0]) && Array.isArray(c[3]) && (c[4] === 'c' || c[4] === 'm')) && new Set(CR.cas.map(c => c[0])).size === CR.cas.length, 'p256 data: CA key ids are unique, 16 hex, never a root, with an issuer list and a source');
+const pCf = T.chromeP256(fx('cloudflare-we1-chain.pem'));
+ok(pCf.verdict === 'caught' && pCf.caught.join() === 'WE1' && pCf.anchor.name === 'GTS Root R4' && pCf.leafP256, 'p256: Cloudflare Universal SSL chain is caught through WE1, under GTS Root R4');
+ok(pCf.path.length === 3 && pCf.path[2].store, 'p256: the path stops at the cross-signed GTS Root R4, a Chrome root, and leaves its signer out');
+const cfRev = fx('cloudflare-we1-chain.pem').match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g).reverse().join('\n');
+ok(T.chromeP256(cfRev).verdict === 'caught' && T.chromeP256(cfRev).path[0].name === 'www.cloudflare.com', 'p256: pasted root-first, the same chain starts at its leaf and is caught');
+const pLe = T.chromeP256(fx('letsencrypt-ye1-chain.pem'));
+ok(pLe.verdict === 'clear' && pLe.caught.length === 0 && pLe.leafP256 && pLe.anchor.name === 'ISRG Root X2', 'p256: a P-256 leaf under Let\'s Encrypt YE1 (P-384) is not caught: the leaf key does not count');
+const pHa = T.chromeP256(fx('harica-leaf.pem'));
+ok(pHa.verdict === 'clear' && pHa.anchor?.name === 'HARICA TLS ECC Root CA 2021' && pHa.path[1].src === 'table' && pHa.path[1].from === 'c', 'p256: a leaf alone reaches its Chrome root through a cross-certified intermediate Chrome lists');
+const pGh = T.chromeP256(fx('github-leaf.pem'));
+ok(pGh.verdict === 'caught' && pGh.caught[0] === 'Sectigo Public Server Authentication CA DV E36' && pGh.usedTable && pGh.path[1].from === 'm', 'p256: a leaf alone is caught through a measured P-256 intermediate (Sectigo DV E36)');
+const pAm = T.chromeP256(fx('amazon-root-ca-3.pem'));
+ok(pAm.verdict === 'caught' && pAm.anchor.name === 'Amazon Root CA 3' && pAm.anchor.key === 'ECDSA P-256', 'p256: a Chrome root with a P-256 key is itself caught');
+const pPr = T.chromeP256(fx('private-p256-chain.pem'));
+ok(pPr.verdict === 'private' && pPr.anchor === null && pPr.caught.length === 2, 'p256: a private P-256 CA is named but not affected');
+ok(T.chromeP256(fx('private-p256-no-root.pem')).verdict === 'unknown', 'p256: a chain whose root cannot be found is not judged');
+ok(T.chromeP256('-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----') === null, 'p256: no certificate, no verdict');
+const hCf = T.detect(fx('cloudflare-we1-chain.pem'));
+ok(hCf?.kind === 'pem' && /\*\*COLPITA\*\*/.test(hCf.answer) && /`WE1`/.test(hCf.answer) && /tools\/verifica-ca-p256-chrome\//.test(hCf.answer) && hCf.answer.indexOf('Regola Chrome P-256') < hCf.answer.indexOf('Certificato #1'), 'p256 chat: a pasted chain gets the P-256 verdict before the decoded certificates');
+const hEn = T.detect(fx('letsencrypt-ye1-chain.pem'), { lang: 'en' });
+ok(/\*\*NOT AFFECTED\*\*/.test(hEn.answer) && /Blocks found/.test(hEn.answer) && !/Regola Chrome/.test(hEn.answer), 'p256 chat: the English chat answers in English');
 
 const stated = Number((readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/<!--n:unit-->([\d,]+)/) || [])[1]?.replace(/,/g, ''));
 if (stated !== pass + fail) { fail++; console.log(`  README.md states ${stated} unit tests, ${pass + fail - 1} ran`); }

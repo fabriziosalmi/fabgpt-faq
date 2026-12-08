@@ -998,7 +998,10 @@
     ['JSON valido', 'Valid JSON'],
     ['JSON non valido', 'Invalid JSON'],
     ['Decodifica JWT', 'JWT Decode'],
-    ['Data e ora', 'Date & time']
+    ['Data e ora', 'Date & time'],
+    ['**Blocchi rilevati:**', '**Blocks found:**'],
+    ['**Chiave:**', '**Key:**'],
+    ['Apri Decoder PEM completo', 'Open the full PEM decoder']
   ];
 
   function localizeHitEn(hit) {

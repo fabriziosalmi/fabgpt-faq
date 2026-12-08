@@ -28202,6 +28202,200 @@
         "apt-bloccato-e-aggiornamenti-automatici",
         "debian-ubuntu-server-o-rocky-linux-quale-scegliere"
       ]
+    },
+    {
+      "id": "chrome-p256-ca",
+      "slug": "chrome-blocca-ca-p256-15-marzo-2027",
+      "question": "Chrome blocca le CA con chiave P-256 dal 15 marzo 2027: cosa cambia?",
+      "vertical": "security",
+      "keywords": [
+        "chrome p-256",
+        "chrome p256",
+        "ca p-256",
+        "ca p256",
+        "ca ecdsa p-256",
+        "chiavi p-256 delle ca",
+        "regola p-256",
+        "blocco p-256",
+        "secp256r1 chrome",
+        "chrome 164",
+        "chrome root program p-256",
+        "chrome 15 marzo 2027",
+        "smetterà di funzionare su chrome"
+      ],
+      "answers": [
+        "Il **3 dicembre 2026** Google ha annunciato che dal **15 marzo 2027, 00:00 UTC** Chrome smette di fidarsi delle **CA con chiave ECDSA P-256** (`secp256r1`). Chi visita un sito la cui chain passa da una di queste CA vede un **avviso a pagina intera**; l'annuncio del Chrome Root Program alla lista CCADB indica Chrome 164 e successivi.\n\n**Cosa conta:** la chiave di ogni CA della chain, fino alla root del Chrome Root Store: root, intermedia o cross-certificate. Vale anche per i certificati già emessi.\n\n**Cosa non conta:** la chiave del certificato del sito (leaf): un leaf P-256 sotto CA P-384 o RSA resta valido. Le CA private, la cui root non è nel Chrome Root Store, sono fuori dal programma.\n\n**Chi è colpito**, misurato l'8 dicembre 2026 sulle chain che i server inviano: Google Trust Services **WE1** (quella di Cloudflare Universal SSL) e **WE2**, **ZeroSSL ECC DV SSL CA 2**, **Sectigo Public Server Authentication CA DV E36**. Non colpite: Let's Encrypt (YE1 e YE2 sono P-384, YR2 è RSA), Actalis, DigiCert, GlobalSign R46, Amazon RSA. Nel Chrome Root Store ci sono 3 root P-256 su 95: Amazon Root CA 3, GlobalSign ECC Root CA - R4 ed e-Szigno Root CA 2017.\n\n**Cosa fare:** controlla la chain con la [verifica P-256 offline](tools/verifica-ca-p256-chrome/). Se è colpita, serve un certificato nuovo da una CA senza chiavi P-256 (Google suggerisce una conforme a CNSA 1.0) prima del 15 marzo 2027: rinnovare con la stessa CA riporta la stessa chain.",
+        "In una riga: dal 15 marzo 2027 Chrome rifiuta le chain che contengono una CA con chiave ECDSA P-256; la chiave del tuo certificato non conta, quelle delle CA sopra di lui sì.\n\nSe gestisci molti certificati, **CertMate** (dalla 2.62.0) li elenca nel report di prontezza crittografica e **zion** (dalla 0.20.0) avvisa all'avvio e a ogni reload per ogni certificato servito. Per un sito solo basta incollare la chain in chat o nella [verifica P-256](tools/verifica-ca-p256-chrome/).\n\nFonti: il post \"Keeping HTTPS connections safe in Chrome\" del blog Google e l'annuncio del Chrome Root Program alla lista CCADB, entrambi del 3 dicembre 2026. Il post non dà una motivazione tecnica specifica: inquadra la scelta nel passaggio alla crittografia post-quantistica, insieme ai Merkle Tree Certificates e allo scambio di chiavi ibrido `X25519MLKEM768`."
+      ],
+      "suggest": [
+        "verificare-certificato-colpito-regola-p256-chrome",
+        "certbot-chiave-p256-chrome-2027",
+        "cloudflare-universal-ssl-we1-regola-p256-chrome",
+        "15-marzo-2027-cosa-cambia-certificati-tls"
+      ],
+      "ref3p": {
+        "label": "Google: Keeping HTTPS connections safe in Chrome (3 dicembre 2026)",
+        "url": "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+      }
+    },
+    {
+      "id": "chrome-p256-verifica",
+      "slug": "verificare-certificato-colpito-regola-p256-chrome",
+      "question": "Come verifico se il mio certificato è colpito dalla regola P-256 di Chrome?",
+      "vertical": "security",
+      "keywords": [
+        "verificare p-256",
+        "verifica p-256",
+        "verifica p256",
+        "controllare chain p-256",
+        "chain p-256",
+        "mio certificato p-256",
+        "colpito p-256",
+        "check p-256 chrome",
+        "openssl p-256",
+        "nist curve p-256",
+        "controllo ca p-256",
+        "chain con ca p-256",
+        "controllare la chain"
+      ],
+      "answers": [
+        "Serve la **chain che il server invia**, non solo il certificato: la regola guarda le chiavi delle CA sopra il tuo certificato.\n\n**Il modo rapido:** prendi la chain e incollala nella [verifica P-256 offline](tools/verifica-ca-p256-chrome/) o direttamente in chat. La segue per identificativo di chiave fino a una root del Chrome Root Store e dice se una CA ha chiave P-256; se incolli solo il certificato del sito, cerca le CA sopra di lui tra le intermedie che Chrome conosce.\n\n```bash\nopenssl s_client -connect tuosito.it:443 -servername tuosito.it -showcerts </dev/null\n```\n\n**A mano**, un file per certificato e, per ognuno, curva e ruolo:\n\n```bash\nopenssl s_client -connect tuosito.it:443 -servername tuosito.it -showcerts </dev/null 2>/dev/null \\\n  | awk '/BEGIN CERTIFICATE/{n++; p=1} p{print > (\"chain-\" n \".pem\")} /END CERTIFICATE/{p=0}'\nfor f in chain-*.pem; do\n  openssl x509 -in \"$f\" -noout -subject\n  openssl x509 -in \"$f\" -noout -text | grep -E 'NIST CURVE|CA:'\ndone\n```\n\nColpito vuol dire una riga `NIST CURVE: P-256` su un certificato con `CA:TRUE`. Il primo certificato (`CA:FALSE`) è il tuo: la sua curva non conta. Due trappole: la root spesso **non è inviata** dal server (va cercata nel Chrome Root Store), e un certificato inviato **sopra** una root del Chrome Root Store non fa parte del percorso che Chrome costruisce.",
+        "Per tanti certificati conviene un inventario invece del controllo a mano. **CertMate** (dalla 2.62.0) espone `GET /api/inventory/crypto-report`, che per ogni certificato elenca le CA P-256 della chain in `p256_ca_in_chain` e conta i colpiti in `chrome_p256_ca`. **zion** (dalla 0.20.0) controlla ogni certificato servito all'avvio e a ogni reload, e `zion doctor` ha una riga per la chain P-256. Per un sito solo: incolla l'output di `openssl s_client -showcerts` nella [verifica P-256](tools/verifica-ca-p256-chrome/)."
+      ],
+      "suggest": [
+        "chrome-blocca-ca-p256-15-marzo-2027",
+        "certmate-report-ca-p256-chrome",
+        "zion-avviso-chain-ca-p256-chrome"
+      ]
+    },
+    {
+      "id": "chrome-p256-leaf",
+      "slug": "certbot-chiave-p256-chrome-2027",
+      "question": "Certbot usa chiavi ECDSA P-256: Chrome bloccherà il mio certificato nel 2027?",
+      "vertical": "security",
+      "keywords": [
+        "certbot p-256",
+        "certbot p256",
+        "certbot ecdsa",
+        "chiave del certificato p-256",
+        "leaf p-256",
+        "chiave leaf p-256",
+        "elliptic-curve secp384r1",
+        "passare a p-384",
+        "certbot secp256r1",
+        "certificato ecdsa p-256",
+        "ecdsa p-256 let's encrypt"
+      ],
+      "answers": [
+        "**Non per la chiave del tuo certificato.** La regola di Chrome del 15 marzo 2027 guarda le chiavi delle **CA** della chain, non quella del certificato finale (leaf) che genera certbot: ECDSA P-256 (`secp256r1`) di default dalla versione 2.0.0.\n\nQuello che decide è **chi lo firma**. Con Let's Encrypt, le intermedie ECDSA viste l'8 dicembre 2026 (YE1 e YE2, sotto Root YE e ISRG Root X2) hanno chiave P-384: non colpite. Con un'altra CA ACME può andare diversamente: ZeroSSL, per esempio, firma i certificati ECDSA con ZeroSSL ECC DV SSL CA 2, che ha chiave P-256 ed è colpita. La [verifica P-256](tools/verifica-ca-p256-chrome/) te lo dice dalla chain.\n\n**Conviene comunque passare a P-384?** Google, nello stesso annuncio, incoraggia a spostare anche le chiavi dei server via da P-256, e Let's Encrypt (3 dicembre 2026) raccomanda ai client ACME P-384 o RSA 3072 come default. Non è un obbligo per il 15 marzo 2027, ma costa un flag:\n\n```bash\nsudo certbot renew --cert-name tuosito.it --key-type ecdsa --elliptic-curve secp384r1 --force-renewal\n```\n\nPer tutti i rinnovi futuri, nel file di configurazione di certbot: `elliptic-curve = secp384r1`.",
+        "In breve: no. La regola colpisce le CA con chiave P-256 nella chain, e la chiave del leaf è esclusa in modo esplicito. Vale per ogni client ACME che genera chiavi P-256: certbot di default, e anche zion, che per i certificati ACME usa una chiave P-256 generata da rcgen. Cambia invece se la CA che firma ha un'intermedia P-256: controllalo con la [verifica P-256](tools/verifica-ca-p256-chrome/)."
+      ],
+      "suggest": [
+        "chrome-blocca-ca-p256-15-marzo-2027",
+        "come-funziona-lets-encrypt-acme",
+        "verificare-certificato-colpito-regola-p256-chrome"
+      ]
+    },
+    {
+      "id": "tls-15-marzo-2027",
+      "slug": "15-marzo-2027-cosa-cambia-certificati-tls",
+      "question": "15 marzo 2027: cosa cambia per i certificati TLS?",
+      "vertical": "security",
+      "keywords": [
+        "15 marzo 2027",
+        "marzo 2027 certificati",
+        "marzo 2027 tls",
+        "certificati 2027",
+        "scadenze tls 2027",
+        "certificati 100 giorni",
+        "durata massima 100 giorni"
+      ],
+      "answers": [
+        "Lo stesso giorno arrivano **due cambiamenti** diversi.\n\n**1. Durata massima a 100 giorni** (CA/Browser Forum, SC-081). I certificati pubblici emessi dal 15 marzo 2027 durano al massimo 100 giorni (oggi 200); dal 15 marzo 2029 si scende a 47. È una regola per le CA sui certificati **nuovi**: quelli già emessi restano validi fino alla scadenza. Con un rinnovo automatico (ACME, meglio con ARI) non cambia nulla; con un rinnovo a mano vuol dire rifarlo ogni tre mesi circa. [Calcola la finestra di rinnovo](tools/calcolatore-rinnovo-47-giorni/).\n\n**2. Chrome smette di fidarsi delle CA P-256.** Da quel giorno Chrome 164 e successivi mostrano un avviso a pagina intera per i siti la cui chain contiene una CA con chiave ECDSA P-256. È una regola del browser sulle chain **esistenti**: tocca anche i certificati emessi prima, e rinnovare con la stessa CA non basta. [Verifica la tua chain](tools/verifica-ca-p256-chrome/).\n\nIn pratica: per il primo automatizza il rinnovo, per il secondo controlla chi firma il tuo certificato. Un certificato Let's Encrypt rinnovato in automatico li passa entrambi (misurato l'8 dicembre 2026); uno di Cloudflare Universal SSL firmato da WE1 è colpito dal secondo.",
+        "Due date che coincidono: i certificati nuovi durano al massimo 100 giorni (SC-081), e Chrome blocca le chain con una CA a chiave P-256. Il primo si risolve automatizzando il rinnovo; il secondo cambiando CA, se la tua è colpita. Gli strumenti: [calcolatore rinnovo](tools/calcolatore-rinnovo-47-giorni/) e [verifica P-256](tools/verifica-ca-p256-chrome/)."
+      ],
+      "suggest": [
+        "chrome-blocca-ca-p256-15-marzo-2027",
+        "certmate-certificati-47-giorni-e-ari",
+        "come-funziona-lets-encrypt-acme"
+      ]
+    },
+    {
+      "id": "repo-certmate-p256",
+      "slug": "certmate-report-ca-p256-chrome",
+      "question": "Come trova CertMate i certificati colpiti dalla regola P-256 di Chrome?",
+      "vertical": "security",
+      "keywords": [
+        "certmate p-256",
+        "certmate p256",
+        "certmate chrome 2027",
+        "certmate crypto report",
+        "report prontezza crittografica",
+        "p256 ca in chain",
+        "chrome p256 ca"
+      ],
+      "answers": [
+        "Con il **report di prontezza crittografica**: dalla **2.62.0** applica la regola, dalla **2.63.0** ne esclude le CA private e i certificati sostituiti. Per ogni certificato, gestito o scoperto in rete, elenca le CA con chiave P-256 nella chain vista più di recente e conta i colpiti.\n\n```bash\ncurl -H \"Authorization: Bearer $CERTMATE_TOKEN\" \\\n  http://localhost:8000/api/inventory/crypto-report\ncurl -H \"Authorization: Bearer $CERTMATE_TOKEN\" \\\n  \"http://localhost:8000/api/inventory/crypto-report?format=csv\" -o crypto-report.csv\n```\n\n- `p256_ca_in_chain`: le CA P-256 sopra il certificato (`[]` se nessuna);\n- `chrome_p256_ca`: quanti certificati sono colpiti;\n- `chrome_p256_ca_unknown`: quanti non hanno una chain vista, quindi non giudicabili;\n- `chrome_p256_ca_private`: quanti hanno CA P-256 sotto una root privata, fuori dalla regola.\n\n**Da dove legge la chain:** per un certificato che gestisce, il `chain.pem` che conserva; per uno scoperto, la chain che il server ha inviato. Una root che il server non invia non viene letta. Le CA private, comprese quelle di CertMate, restano fuori: ogni CA della chain è confrontata, per firma, con le root di Mozilla (certifi)."
+      ],
+      "suggest": [
+        "chrome-blocca-ca-p256-15-marzo-2027",
+        "cos-e-certmate-gestione-certificati-tls",
+        "zion-avviso-chain-ca-p256-chrome",
+        "15-marzo-2027-cosa-cambia-certificati-tls"
+      ]
+    },
+    {
+      "id": "repo-zion-p256",
+      "slug": "zion-avviso-chain-ca-p256-chrome",
+      "question": "Zion avvisa se il certificato servito ha una CA P-256 bloccata da Chrome?",
+      "vertical": "security",
+      "keywords": [
+        "zion p-256",
+        "zion p256",
+        "zion chrome 2027",
+        "zion tls chain p256 ca",
+        "zion doctor p-256",
+        "zion chain p-256"
+      ],
+      "answers": [
+        "Sì, dalla **0.20.0**. All'avvio e a ogni reload di un certificato servito (file watcher, rinnovo ACME), zion costruisce il percorso della chain fino a una root della lista di Mozilla (`webpki-roots`, che fa le veci del Chrome Root Store) e legge la chiave di ogni intermedia e della root.\n\n- **Colpito:** un `WARN` che nomina il file e ogni CA P-256 della chain, e diventa `ERROR` dal 15 marzo 2027;\n- **Non verificabile** (CA privata, chain incompleta, certificato scaduto): una riga `INFO` con il motivo;\n- **Metriche:** `zion_tls_chain_p256_ca{cert_path}` vale `1` quando la chain è colpita, `zion_tls_chain_verifiable{cert_path}` dice se è stata verificata;\n- **`zion doctor`:** una riga di avviso per la chain P-256.\n\nzion serve il certificato in ogni caso: l'avviso serve a cambiarlo prima della data. Un'allerta minima in Prometheus:\n\n```yaml\n- alert: ChromeP256CA\n  expr: zion_tls_chain_p256_ca == 1\n  annotations:\n    summary: \"{{ $labels.cert_path }}: una CA della chain ha chiave P-256 (Chrome la blocca dal 15 marzo 2027)\"\n```\n\nLa chiave del certificato stesso non conta: per i certificati ACME zion genera una chiave P-256, e va bene così."
+      ],
+      "suggest": [
+        "cos-e-zion-reverse-proxy-rust",
+        "chrome-blocca-ca-p256-15-marzo-2027",
+        "certmate-report-ca-p256-chrome"
+      ]
+    },
+    {
+      "id": "cloudflare-p256",
+      "slug": "cloudflare-universal-ssl-we1-regola-p256-chrome",
+      "question": "Cloudflare Universal SSL (WE1) e Chrome 2027: il mio sito è colpito dalla regola P-256?",
+      "vertical": "cloudflare",
+      "keywords": [
+        "cloudflare p-256",
+        "cloudflare p256",
+        "universal ssl p-256",
+        "universal ssl chrome 2027",
+        "we1 google trust services",
+        "we1 p-256",
+        "gts we1",
+        "cloudflare we1",
+        "cloudflare bloccato da chrome",
+        "cloudflare chrome 2027",
+        "certificato cloudflare bloccato"
+      ],
+      "answers": [
+        "**Se il certificato del tuo sito è firmato da WE1, sì.** WE1 è un'intermedia di Google Trust Services con chiave ECDSA P-256, e dal 15 marzo 2027 Chrome mostra un avviso a pagina intera per le chain che la contengono. Misurato l'8 dicembre 2026 su siti con Universal SSL: la chain servita è `WE1` → `GTS Root R4`.\n\n**Come vedi chi firma:**\n\n```bash\nopenssl s_client -connect tuosito.it:443 -servername tuosito.it -showcerts </dev/null 2>/dev/null | grep ' i:'\n```\n\noppure incolla l'output completo nella [verifica P-256](tools/verifica-ca-p256-chrome/).\n\n**Cosa puoi fare:**\n\n- con **Universal SSL** la CA la sceglie Cloudflare, come dice la sua documentazione: se e quando cambierà intermedia prima della data lo decide Cloudflare. Ricontrolla la chain a febbraio 2027;\n- con **Advanced Certificate Manager** (a pagamento) scegli tu la CA tra Let's Encrypt, Google Trust Services e SSL.com: dopo il cambio, ricontrolla la chain;\n- sui piani **Business** ed **Enterprise** puoi caricare un certificato tuo, emesso da una CA senza chiavi P-256.\n\nIl certificato tra Cloudflare e la tua origine (Origin CA) non è toccato dalla regola: Chrome non lo vede."
+      ],
+      "suggest": [
+        "chrome-blocca-ca-p256-15-marzo-2027",
+        "verificare-certificato-colpito-regola-p256-chrome",
+        "configurare-dominio-su-cloudflare"
+      ],
+      "ref3p": {
+        "label": "Cloudflare: certificate authorities per tipo di certificato",
+        "url": "https://developers.cloudflare.com/ssl/reference/certificate-authorities/"
+      }
     }
   ],
   "fallbacks": [
