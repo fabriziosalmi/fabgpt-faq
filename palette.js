@@ -196,6 +196,8 @@
   }
 
   applyLang(getLang(), false);
+  // app.js calls this after it puts back copy saved in another language (leaving Online mode).
+  window.FabLang = { get: getLang, apply: () => applyLang(getLang(), false) };
 
   document.addEventListener('click', (e) => {
     const lb = e.target.closest('#lang-toggle');

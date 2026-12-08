@@ -2080,6 +2080,9 @@
   let activeLiveCtrl = null;
   let pendingLiveQuery = '';
   let airgapPlaceholder = '';
+  // The network mode the starter grid and placeholder were last drawn for (null: not yet).
+  // They change only when the mode changes: a language change alone leaves them to palette.js.
+  let lastNetModeUi = null;
   const starterGridEl = document.getElementById('starter-grid');
   const airgapStarterHtml = starterGridEl ? starterGridEl.innerHTML : '';
   const ONLINE_STARTER_HTML =
@@ -2103,20 +2106,26 @@
     netModeBtn.classList.toggle('is-connected', isConn);
     netModeBtn.classList.toggle('is-airgap', !isConn);
     if (netModeIc) netModeIc.innerHTML = isConn ? ONLINE_IC : AIRGAP_IC;
+    const modeChanged = isConn !== lastNetModeUi;
+    const backToAirgap = modeChanged && !isConn && lastNetModeUi === true;
     if (starterGridEl && airgapStarterHtml) {
-      const targetHtml = isConn ? ONLINE_STARTER_HTML : airgapStarterHtml;
-      if (starterGridEl.innerHTML !== targetHtml) starterGridEl.innerHTML = targetHtml;
+      if (modeChanged && isConn) starterGridEl.innerHTML = ONLINE_STARTER_HTML;
+      else if (backToAirgap) starterGridEl.innerHTML = airgapStarterHtml;
     }
     if (inputEl) {
-      if (!airgapPlaceholder && inputEl.placeholder) airgapPlaceholder = inputEl.placeholder;
       if (isConn) {
+        if (modeChanged) airgapPlaceholder = inputEl.placeholder;
         inputEl.placeholder = isEn
           ? 'Online mode · try weather, dns audit, status all, osv, bgp...'
           : 'Modalità Online · prova meteo, dns audit, status all, osv, bgp...';
-      } else if (airgapPlaceholder) {
+      } else if (backToAirgap && airgapPlaceholder) {
         inputEl.placeholder = airgapPlaceholder;
       }
     }
+    lastNetModeUi = isConn;
+    // The restored grid and placeholder were saved in the language of that moment: let palette.js
+    // put the current language back on them (it dispatches fabgpt:lang, which lands here with no mode change).
+    if (backToAirgap && window.FabLang) window.FabLang.apply();
     netModeBtn.setAttribute('aria-label', isEn
       ? (isConn ? 'Network mode: Online (session)' : 'Network mode: Airgap (0 bytes egress)')
       : (isConn ? 'Modalità rete: Online (sessione)' : 'Modalità rete: Airgap (0 byte egress)'));
@@ -2549,13 +2558,16 @@
     document.title = DB.config.botName;
     // R4bis - invito mutevole: rotate honest placeholders deterministically
     // by day ({n} = live entry count); config.placeholder stays the fallback.
+    // These placeholders are Italian only: on an English home keep the one palette.js set.
     const phs = DB.config.placeholders;
     const isNarrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
-    inputEl.placeholder = isNarrow
-      ? 'Chiedi o prova: 8006, 10.0.0.0/22...'
-      : ((phs && phs.length)
-          ? phs[Math.floor(Date.now() / 86400000) % phs.length].replace('{n}', DB.entries.length)
-          : (DB.config.placeholder || ''));
+    if ((document.documentElement.dataset.lang || document.documentElement.lang) !== 'en') {
+      inputEl.placeholder = isNarrow
+        ? 'Chiedi o prova: 8006, 10.0.0.0/22...'
+        : ((phs && phs.length)
+            ? phs[Math.floor(Date.now() / 86400000) % phs.length].replace('{n}', DB.entries.length)
+            : (DB.config.placeholder || ''));
+    }
     noteEl.innerHTML = inlineMd(escapeHtml(DB.config.footerNote || ''));
     // Desktop-only autofocus: zero clicks to start typing on desktop, zero keyboard jitter on mobile
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();

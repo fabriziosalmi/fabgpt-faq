@@ -80,7 +80,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | Typography (T12) | `python3 dashcheck.py` | Zero long dashes in user-visible text |
 | Scenes | `python3 scenecheck.py` | Integrity of `scenes.json` and generated SVG output |
 | Snippet syntax (T14) | `python3 snippetcheck.py` | Syntax validation of fenced `bash`, `python`, `json` and `yaml` code blocks |
-| Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | <!--n:ui-->160<!--/n--> headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
+| Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | <!--n:ui-->162<!--/n--> headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
 | References (T15) | `python3 factcheck.py` | Every checkable claim is recorded in `facts.json` and exists at the source (`--refresh` looks them up again; weekly job) |
 | Blind routing (T16) | `node blindcheck.mjs` | <!--n:blind-->644<!--/n--> held-out questions on the data the browser loads, floors may only be raised (the one exception is recorded in `blind.json`) |
 | Real sessions | `node sessioncheck.mjs` | Conversations a person had with the chat, replayed turn by turn (100% required) |

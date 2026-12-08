@@ -643,15 +643,37 @@ try {
   const rEn2 = await ev(`(() => {
     localStorage.removeItem('fab-lang');
     const btn = document.getElementById('lang-toggle');
+    const ph = () => document.getElementById('input')?.getAttribute('placeholder') || '';
+    const waf = () => document.querySelector('#starter-grid .starter-pill[data-q*="WAF"] span')?.textContent || '';
     const wBefore = Math.round(btn.getBoundingClientRect().width);
     btn.click();
     const wAfter = Math.round(btn.getBoundingClientRect().width);
     const h1 = document.querySelector('#hero-card h1')?.textContent || '';
     const navs = Array.from(document.querySelectorAll('.topbar-links a')).map(a => a.textContent.trim());
+    const enPh = ph(), enWaf = waf();
     btn.click(); // restore IT
-    return { wDrift: Math.abs(wBefore - wAfter), enH1: /answering is courtesy/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions') };
+    const itPh = ph(), itWaf = waf();
+    return { wDrift: Math.abs(wBefore - wAfter), enH1: /answering is courtesy/i.test(h1), enNav: navs.includes('Paths') && navs.includes('Questions'),
+      enPh, enWaf, itPh, itWaf };
   })()`);
   check(rEn2.wDrift <= 1 && rEn2.enH1 && rEn2.enNav, 'EN-2 Switcher: 0ms chrome translation (H1 + Nav) with 0px width drift', JSON.stringify(rEn2));
+  check(/^Ask a technical question/.test(rEn2.enPh) && rEn2.enWaf === 'WAF Diagram' && /^Cerca tra le risposte/.test(rEn2.itPh) && rEn2.itWaf === 'Schema WAF',
+    'EN-2 Switcher: the composer placeholder and the starter pills follow the language both ways', JSON.stringify(rEn2));
+
+  // A home opened in English stays English after the knowledge base loads (boot must not put back Italian copy).
+  await go('/?lang=en', 'paper', 1280);
+  const rEnBoot = await ev(`(async () => {
+    for (let i = 0; i < 50 && !document.getElementById('composer-note')?.textContent; i++) await new Promise(r => setTimeout(r, 100));
+    await new Promise(r => setTimeout(r, 200));
+    return {
+      booted: !!document.getElementById('composer-note')?.textContent,
+      ph: document.getElementById('input')?.getAttribute('placeholder') || '',
+      waf: document.querySelector('#starter-grid .starter-pill[data-q*="WAF"] span')?.textContent || '',
+      h1: document.querySelector('#hero-card h1')?.textContent || ''
+    };
+  })()`);
+  check(rEnBoot.booted && /^Ask a technical question/.test(rEnBoot.ph) && rEnBoot.waf === 'WAF Diagram' && /answering is courtesy/i.test(rEnBoot.h1),
+    'EN-2 /?lang=en: placeholder, starter pills and H1 are still English after the knowledge base loads', JSON.stringify(rEnBoot));
 
   await go('/en/tools/validatore-hostname-san/', 'paper', 1280);
   const rEnTool = await ev(`(() => ({
