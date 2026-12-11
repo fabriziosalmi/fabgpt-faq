@@ -685,8 +685,11 @@ ok(!syncBad.ok && /SHA-256 mismatch/.test(syncBad.error), 'connectors break-test
 const idxHtml = readFileSync('./index.html', 'utf8');
 const cspLine = (idxHtml.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/) || [])[1] || '';
 const connectSrc = (cspLine.match(/connect-src\s+([^;]+)/) || [])[1] || '';
-const builtinOrigins = ['https://api.frankfurter.app', 'https://api.open-meteo.com', 'https://cloudflare-dns.com', 'https://en.wikipedia.org', 'https://geocoding-api.open-meteo.com', 'https://it.wikipedia.org'];
-ok(builtinOrigins.every(o => connectSrc.includes(o)) && !connectSrc.includes('*'), 'connectors: index.html CSP connect-src declares exact connector origins (zero wildcard)');
+// Every origin a registered connector declares, not a hand-kept list: a moved API (frankfurter.app
+// to frankfurter.dev) must show up here, not in production as a blocked fetch.
+const builtinOrigins = C.declaredOrigins().filter((o) => !/\.(?:test|example)$/.test(o));   // RFC 2606 names of test connectors
+const missingCsp = builtinOrigins.filter((o) => !connectSrc.split(/\s+/).includes(o));
+ok(builtinOrigins.length >= 30 && missingCsp.length === 0 && !connectSrc.includes('*'), 'connectors: index.html CSP connect-src declares every connector origin, exactly (zero wildcard)', missingCsp.join(' '));
 
 /* 17. Theme-aware SVG Card Renderer (tools_src/07-cards-svg.js) */
 const SVGC = T.cards;
@@ -1021,6 +1024,84 @@ ok(/\*\*NOT AFFECTED\*\*/.test(hEn.answer) && /Blocks found/.test(hEn.answer) &&
   ok(cfgHit?.kind === 'llmcfg' && /64\.9 MB/.test(cfgHit.answer) && /10 layer con attenzione piena/.test(cfgHit.answer) && /^- 128k: `/m.test(cfgHit.answer) && !/\|/.test(cfgHit.answer), 'llm chat: a pasted config.json gets its exact KV cache, before the JSON validator');
   const cfgNo = T.detect(JSON.stringify({ model_type: 'deepseek_v32', num_hidden_layers: 61, hidden_size: 7168, num_attention_heads: 128, kv_lora_rank: 512, qk_rope_head_dim: 64, index_topk: 2048 }));
   ok(cfgNo?.kind === 'llmcfg' && /non conta ancora/.test(cfgNo.answer) && /`index_topk`/.test(cfgNo.answer), 'llm chat: a config with an uncounted cache says so and names the field');
+}
+
+/* intents named without their argument (tools_src/13-intents.js) */
+{
+  const I = T.intents;
+  const PORTS = JSON.parse(readFileSync(new URL('./ports.json', import.meta.url), 'utf8')).ports;
+  const route = (q) => {
+    const c = T.connectors.match(q, { lang: 'it' });
+    if (c) return c.id;
+    const d = T.detect(q, { ports: PORTS });
+    return d ? d.kind : null;
+  };
+  const lands = (it, q) => [].concat(it.target).includes(route(q));
+  const sample = (x) => (x[0] === '@' ? readFileSync(new URL('./' + x.slice(1), import.meta.url), 'utf8') : x);
+  let words = 0, owned = [], handled = [], missed = [];
+  for (const it of I.list()) {
+    for (const w of it.words.concat(it.en || [])) {
+      words++;
+      const b = I.bare(w);
+      if (!b || b.id !== it.id) owned.push(it.id + ':' + w);
+      if (route(w)) handled.push(it.id + ':' + w + '->' + route(w));
+    }
+    if (it.alias) { if (!lands(it, it.alias)) missed.push(it.id + ':' + it.alias); continue; }
+    const xs = it.ex.concat(it.probe || []).map(sample);
+    if (!xs.length) missed.push(it.id + ': no example');
+    for (const x of xs) {
+      const q = I.fill(it.id, x) || x;
+      if (!lands(it, q)) missed.push(it.id + ':' + x.slice(0, 30) + ' -> ' + q.slice(0, 40) + ' = ' + route(q));
+    }
+  }
+  ok(words > 300 && owned.length === 0, 'intents: every trigger word names its own intent', owned.join(', '));
+  const shared = I.list().flatMap((it) => it.words).filter((w) => I.bare(w).lang !== null);
+  ok(shared.length === 0, 'intents: a word shared by both languages follows the page language, even when an English phrase normalizes to it', shared.join(', '));
+  ok(handled.length === 0, 'intents: no trigger word is one the router already answers (it would never reach the intent)', handled.join(', '));
+  ok(missed.length === 0, 'intents: every example, once completed, reaches the connector or tool the intent names', missed.join(' | '));
+  const covered = new Set(I.list().flatMap((it) => [].concat(it.target, it.tool || [])));
+  const ex = I.exempt();
+  const ids = T.connectors.catalog().map((c) => c.id).concat(T.listPlugins().map((p) => p.id)).filter((id) => !id.startsWith('_test'));
+  const bare = ids.filter((id) => !covered.has(id) && !ex[id]);
+  ok(bare.length === 0, 'intents: every connector and offline tool has an intent or a written reason not to', bare.join(', '));
+  const stale = Object.keys(ex).filter((id) => !ids.includes(id));
+  ok(stale.length === 0, 'intents: every exemption names a connector or tool that exists', stale.join(', '));
+
+  ok(I.bare('meteo')?.id === 'weather' && I.bare('Che tempo fa domani?')?.id === 'weather' && I.bare('dimmi il meteo per favore')?.id === 'weather' && I.bare('meteo Genova') === null,
+    'intents: "meteo", with a time word or polite words around it, is the bare weather intent; with a town it is not');
+  ok(I.bare('weather')?.lang === 'en' && I.bare('meteo')?.lang === null && I.bare('jwt')?.lang === null, 'intents: an English-only word asks in English, a shared word follows the page language');
+  ok(I.fill('weather', 'Genova') === 'meteo Genova' && I.fill('weather', 'a Perugia') === 'meteo Perugia' && I.fill('route', 'da Genova a Milano') === 'distanza Genova -> Milano',
+    'intents: the next message completes the query');
+  ok(I.fill('deps', 'npm react') === 'deps npm react' && I.fill('renewal', '2027-03-15') === 'scadenza 2027-03-15' && I.fill('weather', 'meteo Genova') === null && I.fill('weather', 'come funziona un waf') === null && I.fill('weather', 'e poi') === null && I.fill('weather', 'aria') === null && I.fill('port', 'chmod 755') === null,
+    'intents: a new request, a question or another intent is not taken as the missing argument');
+  ok(I.direct('cambio euro dollaro') === 'cambio 1 EUR in USD' && route(I.direct('cambio 100 sterline in euro')) === 'fx_rate' && route(I.direct('quanto dista Genova da Milano?')) === 'osm_route' && I.direct('earthquakes') === 'terremoti italia',
+    'intents: a phrase that already holds its argument in other words goes straight to the connector');
+
+  const city = (q) => (T.connectors.match(q)?.params || {});
+  ok(city('meteo Ancona').city === 'Ancona' && city('meteo Perugia').city === 'Perugia' && city('aria di Perugia').city === 'Perugia' && city('mare Alassio').city === 'Alassio' && city('fiume Arno').city === 'Arno' && city('allerta Sulmona').place === 'Sulmona',
+    'connectors: a town that starts like a preposition keeps its first letters (Ancona, not ncona)');
+  ok(T.connectors.match('weather forecast') === null && T.connectors.match('allerta arancione') === null && T.connectors.match('mare mosso') === null && T.connectors.match('meteo domani') === null,
+    'connectors: a word that is not a place is not looked up as a town');
+
+  ok(I.geoQuery('weather', 44.4056, 8.9463) === 'meteo 44.41,8.95' && I.geoQuery('sea', -33.8688, 151.2093) === 'mare -33.87,151.21' && I.geoQuery('weather', 91, 0) === null && I.geoQuery('alert', 44.4, 8.9) === null,
+    'intents: "La mia posizione" sends coordinates rounded to two decimals, and only for Open-Meteo intents');
+  const g = T.connectors.match('meteo 44.41,8.95');
+  ok(g?.id === 'weather' && g.params.lat === 44.41 && g.params.lon === 8.95 && T.connectors.match('aria 44.41, 8.95')?.params.lat === 44.41 && T.connectors.match('fiume 44.41,8.95')?.params.kind === 'flood',
+    'connectors: weather, air and sea read rounded coordinates');
+  let geocoded = false;
+  const where = await T.connectors.locate({ city: '44.41,8.95', lat: 44.41, lon: 8.95 }, { getJson: async () => { geocoded = true; return {}; } }, 'it');
+  ok(!geocoded && where.geo === null && where.loc.latitude === 44.41 && where.loc.q === '44.41,8.95', 'connectors: coordinates skip the geocoding request, and follow-up chips carry them');
+
+  const pa = I.prompt('weather', { lang: 'it', connected: false, geo: true, lastPlace: 'Savona' });
+  ok(/^\*\*Meteo: per quale città\?\*\*/.test(pa.md) && /consenso/.test(pa.md) && pa.chips[0].geo === 'weather' && pa.chips[1].label === 'Savona' && pa.chips[1].q === 'meteo Savona' && pa.chips.length === 4,
+    'intents: the weather question offers my location, the last town of this tab, then examples; in airgap it says consent comes first');
+  const pb = I.prompt('weather', { lang: 'en', connected: true, geo: false, lastPlace: '' });
+  ok(/for which city/.test(pb.md) && !/consent/.test(pb.md) && !pb.chips.some((c) => c.geo) && pb.label === 'Needs input · Weather', 'intents: in English, online, without geolocation: no consent line and no location chip');
+  T.connectors.setConnected(false);
+  const consent = await T.connectors.execute('meteo Genova', { lang: 'it' });
+  ok(consent?.consentRequired && consent.answer.startsWith('Richiesta: `Meteo: Genova`'), 'connectors: the airgap consent names the request it would send');
+  const pc = I.prompt('jwt', { lang: 'en', base: '/' });
+  ok(/nothing leaves/.test(pc.md) && /\]\(\/en\/tools\/decodifica-jwt\/\)/.test(pc.md) && pc.chips.length === 0, 'intents: an offline tool says nothing leaves and links its page in the page language');
 }
 
 const stated = Number((readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/<!--n:unit-->([\d,]+)/) || [])[1]?.replace(/,/g, ''));

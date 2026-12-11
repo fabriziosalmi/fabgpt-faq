@@ -422,7 +422,12 @@
     var allowed = !!(o.allowConnected || o.oneShot || sessionConnected);
 
     if (!allowed) {
-      return c.fallback('airgap', hit.params, lang, c);
+      var fb = c.fallback('airgap', hit.params, lang, c);
+      // Say what the consent is for: after "meteo" then "Genova", the request is "Meteo: Genova".
+      if (fb && fb.consentRequired && hit.label && typeof fb.answer === 'string') {
+        fb.answer = (lang === 'en' ? 'Request: ' : 'Richiesta: ') + '`' + hit.label + '`\n\n' + fb.answer;
+      }
+      return fb;
     }
 
     // Pre-egress anti-leak check on serialized params
@@ -521,25 +526,55 @@
     95: 'Thunderstorm', 96: 'Thunderstorm with slight hail', 99: 'Thunderstorm with heavy hail',
   };
 
+  // Words a place-taking grammar would read as a town: "weather forecast", "mare mosso",
+  // "allerta rossa". A query whose place is one of these is the bare intent (13-intents.js).
+  var NOT_PLACE = /^(?:oggi|domani|adesso|ora|stasera|qui|qua|now|today|tomorrow|tonight|here|forecast|forecasts|alert|alerts|meteo|previsioni|tempo|allerta|allerte|mosso|calmo|agitato|fiume|fiumi|livello|rossa|arancione|gialla|verde|news|report)$/i;
+  function notPlace(s) { return NOT_PLACE.test(String(s || '').trim()); }
+
+  // "La mia posizione" sends coordinates already rounded to two decimals (13-intents.js): the
+  // place connectors take them as they are and skip the geocoding request.
+  var COORD_RE = /^(-?\d{1,2}(?:\.\d{1,4})?)\s*,\s*(-?\d{1,3}(?:\.\d{1,4})?)$/;
+  function coordParams(s) {
+    var m = String(s || '').trim().match(COORD_RE);
+    if (!m) return null;
+    var lat = +m[1], lon = +m[2];
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    return { city: m[1] + ',' + m[2], lat: lat, lon: lon };
+  }
+  // The place to forecast: the coordinates given, or the first Open-Meteo geocoding result.
+  // loc.q is what a follow-up query should carry (the coordinates, or the town name).
+  async function locate(params, rt, lang) {
+    if (params.lat != null) {
+      return { loc: { name: params.lat.toFixed(2) + ', ' + params.lon.toFixed(2), q: params.city, latitude: params.lat, longitude: params.lon, country: '' }, geo: null };
+    }
+    var geo = await rt.getJson('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(params.city) + '&count=1&language=' + (lang === 'en' ? 'en' : 'it') + '&format=json', { cacheTtlMs: 3600000 });
+    if (!geo.data || !Array.isArray(geo.data.results) || !geo.data.results.length) return null;
+    var loc = geo.data.results[0];
+    loc.q = loc.name;
+    return { loc: loc, geo: geo };
+  }
+
   register({
     id: 'weather',
     category: 'context',
     origins: ['https://geocoding-api.open-meteo.com', 'https://api.open-meteo.com'],
-    dataSent: 'nome citta',
+    dataSent: 'nome citta, oppure coordinate arrotondate a 2 decimali se premi La mia posizione',
     ttlMs: 600000,
     priority: 80,
     match: function (text) {
-      var m = text.match(/^(?:(?:che\s+)?meteo\s+(?:fa\s+)?(?:a|ad|in|su|per)?\s*|che\s+tempo\s+fa\s+(?:a|ad|in)\s+|weather\s+(?:in|for|at)?\s*)([A-Za-zÀ-ÿ0-9' -]{2,48})[?!.]*$/i);
+      var mc = text.match(/^(?:meteo|weather)\s+(\S+\s*,\s*\S+)$/i);
+      var cp = mc && coordParams(mc[1]);
+      if (cp) return { params: cp, label: 'Meteo: ' + cp.city };
+      var m = text.match(/^(?:(?:che\s+)?meteo\s+(?:fa\s+)?(?:(?:a|ad|in|su|per)\s+)?|che\s+tempo\s+fa\s+(?:a|ad|in)\s+|weather\s+(?:(?:in|for|at)\s+)?)([A-Za-zÀ-ÿ0-9' -]{2,48})[?!.]*$/i);
       if (!m) return null;
       var city = m[1].trim().replace(/\s+/g, ' ');
-      if (!city || /^(oggi|domani|qui|now|today)$/i.test(city)) return null;
+      if (!city || notPlace(city)) return null;
       return { params: { city: city }, label: 'Meteo: ' + city };
     },
     run: async function (params, rt, lang) {
-      var gUrl = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(params.city) + '&count=1&language=' + (lang === 'en' ? 'en' : 'it') + '&format=json';
-      var geo = await rt.getJson(gUrl, { cacheTtlMs: 3600000 });
-      if (!geo.data || !Array.isArray(geo.data.results) || !geo.data.results.length) return null;
-      var loc = geo.data.results[0];
+      var where = await locate(params, rt, lang);
+      if (!where) return null;
+      var loc = where.loc, geo = where.geo;
       var fUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(loc.latitude) +
         '&longitude=' + encodeURIComponent(loc.longitude) +
         '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code' +
@@ -573,9 +608,9 @@
         daily: daily,
         timezone: fc.data && fc.data.timezone ? fc.data.timezone : '',
         origin: fc.origin,
-        origins: [geo.origin, fc.origin],
+        origins: geo ? [geo.origin, fc.origin] : [fc.origin],
         cached: fc.cached,
-        latencyMs: geo.latencyMs + fc.latencyMs,
+        latencyMs: (geo ? geo.latencyMs : 0) + fc.latencyMs,
         fetchedAt: fc.fetchedAt,
       };
     },
@@ -620,7 +655,7 @@
           en: en,
         },
         suggest: [
-          { label: 'Qualità aria e pollini (' + loc.name + ')', q: 'aria ' + loc.name, accent: true },
+          { label: 'Qualità aria e pollini (' + loc.name + ')', q: 'aria ' + loc.q, accent: true },
           { label: 'Terremoti Italia (INGV)', q: 'terremoti italia' },
           { label: 'Tool offline (/tools)', q: '/tools' },
         ],
@@ -815,7 +850,7 @@
   register({
     id: 'fx_rate',
     category: 'context',
-    origins: ['https://api.frankfurter.app'],
+    origins: ['https://api.frankfurter.dev'],
     dataSent: 'importo e coppia valute',
     ttlMs: 1800000,
     priority: 76,
@@ -830,7 +865,8 @@
       return { params: { amount: amount, from: from, to: to }, label: 'Cambio ' + amount + ' ' + from + ' -> ' + to };
     },
     run: async function (params, rt) {
-      var url = 'https://api.frankfurter.app/latest?amount=' + encodeURIComponent(params.amount) +
+      // api.frankfurter.app answers 301 to api.frankfurter.dev/v1, an origin the CSP did not list.
+      var url = 'https://api.frankfurter.dev/v1/latest?amount=' + encodeURIComponent(params.amount) +
         '&from=' + encodeURIComponent(params.from) + '&to=' + encodeURIComponent(params.to);
       var res = await rt.getJson(url);
       if (!res.data || !res.data.rates || typeof res.data.rates[params.to] !== 'number') return null;
@@ -995,6 +1031,9 @@
     getMode: getMode,
     setConnected: setConnected,
     match: match,
+    notPlace: notPlace,
+    coordParams: coordParams,
+    locate: locate,
     detectEntity: detectEntity,
     execute: execute,
     syncAirlock: syncAirlock,

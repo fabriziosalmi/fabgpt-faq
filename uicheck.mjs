@@ -385,6 +385,78 @@ try {
   check(rVramChat.pipes === 0 && rVramChat.items >= 4 && rVramChat.lmget,
     'Home chat "qwen 32b q4 16k": the LLM answer lists the machines with their ceiling and the lmget command, no raw table pipes', JSON.stringify(rVramChat));
 
+  // A tool named without its argument asks for it (tools_src/13-intents.js); the next message completes it.
+  await go('/', 'paper', 1280);
+  await sleep(350);
+  const CHAT_ASK = `window.__ask = async (q, chipLabel) => {
+    const before = document.querySelectorAll('.msg-bot').length;
+    if (chipLabel) {
+      const chip = [...document.querySelectorAll('.msg-bot .chip')].reverse().find((c) => c.textContent.trim() === chipLabel);
+      if (!chip) return { text: '', chips: [], user: '', missing: chipLabel };
+      chip.click();
+    } else {
+      const inp = document.getElementById('input');
+      inp.value = q;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('composer-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }
+    let last = null, prev = '', still = 0;
+    for (let i = 0; i < 80 && still < 3; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      const rows = document.querySelectorAll('.msg-bot');
+      if (rows.length <= before) continue;
+      last = rows[rows.length - 1];
+      const t = last.innerText;
+      still = t === prev ? still + 1 : 0;
+      prev = t;
+    }
+    const users = document.querySelectorAll('.msg-user');
+    return { text: last ? last.innerText : '', chips: last ? [...last.querySelectorAll('.chip')].map((c) => c.textContent.trim()) : [],
+      user: users.length ? users[users.length - 1].innerText.trim() : '' };
+  }; true`;
+  await ev(CHAT_ASK);
+  const rMeteo = await ev(`__ask('meteo')`);
+  const rGenova = await ev(`__ask('Genova')`);
+  check(/per quale città/.test(rMeteo.text) && rMeteo.chips[0] === 'La mia posizione' && rMeteo.chips.includes('Milano') && !FALLBACK_RE.test(rMeteo.text)
+    && /Consenso richiesto/.test(rGenova.text) && /Genova/.test(rGenova.text) && rGenova.chips.some((c) => /1-shot/.test(c)),
+    'Home chat "meteo" asks the city with my location first; "Genova" then completes the query and, in airgap, asks consent before any request',
+    JSON.stringify({ m: rMeteo.text.slice(0, 120), c: rMeteo.chips, g: rGenova.text.slice(0, 160) }));
+
+  await send('Browser.grantPermissions', { origin: base, permissions: ['geolocation'] });
+  await send('Emulation.setGeolocationOverride', { latitude: 44.4056, longitude: 8.9463, accuracy: 30 });
+  await ev(`__ask('che tempo fa')`);
+  const rGeo = await ev(`__ask(null, 'La mia posizione')`);
+  check(rGeo.user === 'meteo 44.41,8.95' && /Consenso richiesto/.test(rGeo.text),
+    'Home chat "La mia posizione": the query shows coordinates rounded to two decimals, and the connector still asks consent in airgap', JSON.stringify({ u: rGeo.user, t: rGeo.text.slice(0, 120) }));
+  await send('Browser.resetPermissions', {});
+  await send('Browser.setPermission', { origin: base, permission: { name: 'geolocation' }, setting: 'denied' });
+  await ev(`__ask('aria')`);
+  const rGeoNo = await ev(`__ask(null, 'La mia posizione')`);
+  const rGeoNoCity = await ev(`__ask('Torino')`);
+  check(/Posizione non disponibile/.test(rGeoNo.text) && /Consenso richiesto/.test(rGeoNoCity.text) && /Torino/.test(rGeoNoCity.text),
+    'Home chat: a refused location says so and the next message still completes the query', JSON.stringify({ n: rGeoNo.text.slice(0, 100), c: rGeoNoCity.text.slice(0, 100) }));
+  await send('Browser.resetPermissions', {});
+  await send('Emulation.clearGeolocationOverride', {});
+
+  const rCron = await ev(`__ask('cron')`);
+  const rCronTool = await ev(`__ask(null, 'Usa lo strumento: Spiega cron')`);
+  const rCronDone = await ev(`__ask('*/5 * * * *')`);
+  check(/cinque campi/.test(rCron.text) && /Quale espressione cron/.test(rCronTool.text) && /ogni 5 minut/.test(rCronDone.text),
+    'Home chat "cron": the runbook stays, its tool chip asks for the expression, the expression is explained', JSON.stringify({ a: rCron.chips, b: rCronTool.text.slice(0, 80), c: rCronDone.text.slice(0, 80) }));
+
+  const rFx = await ev(`__ask('cambio euro dollaro')`);
+  check(/Ho letto: cambio 1 EUR in USD/.test(rFx.text) && /Consenso richiesto/.test(rFx.text),
+    'Home chat "cambio euro dollaro": currency names become the ECB query', rFx.text.slice(0, 160));
+
+  // Every intent's first word, in one conversation: none falls back, none is read as the previous answer.
+  const sweepWords = JSON.parse(await ev(`JSON.stringify(FabTools.intents.list().filter((it) => !it.alias).map((it) => it.words[0] || it.en[0]))`));
+  const sweepBad = [];
+  for (const w of sweepWords) {
+    const r = await ev(`__ask(${JSON.stringify(w)})`);
+    if (FALLBACK_RE.test(r.text) || !(/Serve un dato|Runbook|Command Card/.test(r.text))) sweepBad.push(w + ': ' + r.text.slice(0, 60).replace(/\s+/g, ' '));
+  }
+  check(sweepWords.length > 50 && sweepBad.length === 0, `Home chat: the ${sweepWords.length} intents named alone each ask for their argument or answer with a runbook, in one conversation`, sweepBad.join(' | '));
+
   // Interactive regression test 11: New PKI & Security /tools/ pages (RFC 6125 + 47-day + SPF/DMARC)
   await go('/tools/validatore-hostname-san/', 'obsidian', 1280);
   const rSan = await ev(`(() => {
