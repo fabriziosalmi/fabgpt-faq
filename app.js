@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:7bbc357bb4081e91 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:726e448d28d219a2 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -479,7 +479,7 @@
     if (!suggest || !suggest.length || !bySlug) return;
     const picks = [];
     for (const item of suggest) {
-      if (item && typeof item === 'object' && item.label && item.q) {
+      if (item && typeof item === 'object' && item.label && (item.q || item.geo || item.intent)) {
         picks.push(item);
         if (picks.length >= 7) break;
         continue;
@@ -504,7 +504,11 @@
         if (streaming && finishStream) finishStream();
         // once used, the whole chip row is spent: remove it
         wrap.remove();
-        ask(item.q);
+        // a chip carries a complete query: it never fills a question left open
+        pendingIntent = null;
+        if (item.geo) askWithLocation(item.geo, item.label);
+        else if (item.intent) { forcedIntent = item.intent; ask(item.label); }
+        else ask(item.q);
       });
       wrap.appendChild(chip);
     }
@@ -1865,6 +1869,7 @@
           const badge = meta.cached
             ? 'Live · ' + srcLabel + ' · cache'
             : ('Live · ' + srcLabel + (typeof meta.latencyMs === 'number' ? ' · ' + meta.latencyMs + 'ms' : '') + (meta.oneShot ? ' · 1-shot' : ''));
+          if (out.kind !== 'connector_error') rememberPlace(cHit.params);
           streamAnswer(readNote + out.answer, null, out.suggest || [], null, text, out.kind === 'connector_error' ? out.label : badge, null, out.card || null);
           return true;
         }
@@ -1945,6 +1950,13 @@
       crumbForEntry(entry);
       streamAnswer(entry.answers[idx], null, entry.suggest, entry.id, entry.question, layerLabelFor(entry));
       return;
+    }
+    // A tool named without its argument: a runbook that answers the word stays (with the tool one
+    // tap away); otherwise, or when the intent says the runbooks miss it, the tool asks.
+    const bareIntent = (!readNote && typeof FabTools !== 'undefined' && FabTools.intents) ? FabTools.intents.bare(text) : null;
+    const bareTool = bareIntent && FabTools.intents.get(bareIntent.id);
+    if (bareTool && !(bareTool.kb && entry && (entry.slug || entry.kind === 'command') && engine.isConfident(entry, text))) {
+      if (showIntentPrompt(bareIntent.id, text, bareIntent.lang)) return true;
     }
     if (!readNote && (!entry || !engine.isConfident(entry, text))) {
       const again = secondReading(text, !!(entry && (entry.slug || entry.kind === 'command') && engine.candidates(entry, text, 3).length));
@@ -2049,15 +2061,19 @@
         }
       }
     }
+    const toolChips = (bareTool && entry && entry.id !== undefined)
+      ? [{ label: (curLang() === 'en' ? 'Use the tool: ' : 'Usa lo strumento: ') + (curLang() === 'en' ? bareTool.name.en : bareTool.name.it), intent: bareTool.id, accent: true }]
+      : [];
     const ansLayer = enEntry
       ? 'Runbook · EN'
       : (mediatedIt ? 'Runbook · IT (EN mediated)' : (codingBridge ? 'Confine di scope · FabGPT-coder' : layerLabelFor(entry)));
-    streamAnswer(answer, null, chips, entry && entry.id, qLabel, ansLayer, disambig);
+    streamAnswer(answer, null, toolChips.concat(chips || []), entry && entry.id, qLabel, ansLayer, disambig);
     return true;
   }
 
   const REPLY_HANDLERS = [
     async function handleGuidedReply(text) { return !!(await tryGuidedFlow(text)); },
+    handleIntentReply,
     handleFastPathReply,
     handleGuardReply,
     handleConnectorReply,
@@ -2317,6 +2333,85 @@
   const netModeMenu = document.getElementById('net-mode-menu');
   let activeLiveCtrl = null;
   let pendingLiveQuery = '';
+  // A tool named without its argument (tools_src/13-intents.js) asks for it; the next message
+  // completes the query, once. forcedIntent: a chip that opens a tool's question directly.
+  let pendingIntent = null;
+  let forcedIntent = null;
+  const LAST_PLACE_KEY = 'fabgpt-last-place';
+
+  function lastPlace() {
+    try { return sessionStorage.getItem(LAST_PLACE_KEY) || ''; } catch (_) { return ''; }
+  }
+  // The last town a place connector answered for, kept only for this tab (sessionStorage).
+  function rememberPlace(params) {
+    const p = params && (params.city || params.place);
+    if (!p || params.lat != null || typeof FabTools === 'undefined' || !FabTools.intents.place(p)) return;
+    try { sessionStorage.setItem(LAST_PLACE_KEY, p); } catch (_) {}
+  }
+  function geoAvailable() {
+    return !!(navigator.geolocation && window.isSecureContext && !document.body.classList.contains('is-embed'));
+  }
+
+  function showIntentPrompt(id, text, lang) {
+    const I = FabTools.intents;
+    const en = lang === 'en' || (lang !== 'it' && curLang() === 'en');
+    const p = I.prompt(id, {
+      lang: en ? 'en' : 'it',
+      connected: FabTools.connectors.getMode() === 'connected',
+      lastPlace: lastPlace(),
+      geo: geoAvailable(),
+      base: BASE,
+    });
+    if (!p) return false;
+    let md = p.md;
+    const see = p.see && bySlug && bySlug[p.see];
+    if (see) md += '\n\n' + (en ? 'If you were after the explanation: ' : 'Se cercavi la spiegazione: ') + '[' + see.question + '](q/' + see.slug + '/)';
+    pendingIntent = id;
+    streamAnswer(md, null, p.chips, null, text, p.label);
+    return true;
+  }
+
+  // "La mia posizione": the browser asks for permission; only the rounded coordinates are sent,
+  // as a visible query ("meteo 44.41,8.93"), and only to the connector of this intent.
+  function askWithLocation(id, label) {
+    const en = curLang() === 'en';
+    const fail = () => {
+      enterChatMode();
+      addUserMessage(label);
+      pendingIntent = id;
+      streamAnswer(en
+        ? '**Location not available** (permission denied or no fix): type the city instead.'
+        : '**Posizione non disponibile** (permesso negato o nessun segnale): scrivi la città.', null, [], null, label, en ? 'Location · not shared' : 'Posizione · non condivisa');
+    };
+    if (!geoAvailable()) { fail(); return; }
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const q = FabTools.intents.geoQuery(id, pos.coords.latitude, pos.coords.longitude);
+      if (q) ask(q); else fail();
+    }, fail, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+  }
+
+  async function handleIntentReply(text, readNote, mySeq) {
+    if (typeof FabTools === 'undefined' || !FabTools.intents) return false;
+    const I = FabTools.intents;
+    const pend = pendingIntent, forced = forcedIntent;
+    pendingIntent = null;
+    forcedIntent = null;
+    if (readNote) return false;
+    if (forced) return showIntentPrompt(forced, text, null);
+    const filled = pend ? I.fill(pend, text) : null;
+    if (filled) {
+      await dispatchReply(filled, '', mySeq);
+      return true;
+    }
+    // A phrase that holds its argument in words the connector grammar does not read.
+    const direct = I.direct(text);
+    if (direct) {
+      const en = curLang() === 'en';
+      await dispatchReply(direct, (en ? '*I read it as: ' : '*Ho letto: ') + direct + '*\n\n', mySeq);
+      return true;
+    }
+    return false;
+  }
   let airgapPlaceholder = '';
   // The network mode the starter grid and placeholder were last drawn for (null: not yet).
   // They change only when the mode changes: a language change alone leaves them to palette.js and relabelStarters.
@@ -2966,4 +3061,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:7bbc357bb4081e91 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:726e448d28d219a2 | https://chat.fabriziosalmi.com/ */

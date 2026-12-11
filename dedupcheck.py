@@ -95,6 +95,7 @@ def main() -> int:
     checks = [
         ("st-matematica", "Non faccio calcoli"),
         ("st-meteo-ora", "Non ho orologio"),
+        ("st-meteo-ora", "Non ho sensori meteo"),
         ("st-cultura-generale", "Domanda da enciclopedia, e io non lo sono"),
         ("st-lingua", "written in Italian; ask in Italian"),
     ]

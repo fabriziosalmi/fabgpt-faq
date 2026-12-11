@@ -21,25 +21,27 @@
     id: 'air_quality',
     category: 'family',
     origins: ['https://geocoding-api.open-meteo.com', 'https://air-quality-api.open-meteo.com'],
-    dataSent: 'nome citta',
+    dataSent: 'nome citta, oppure coordinate arrotondate a 2 decimali se premi La mia posizione',
     ttlMs: 900000,
     priority: 79,
     match: function (text) {
-      var m = text.match(/^(?:aria|qualit[aà]\s+aria|pollini|aqi)\s+(?:a|ad|in|di|per)?\s*([A-Za-zÀ-ÿ0-9' -]{2,48})[?!.]*$/i);
-      if (!m) return null;
+      var mc = text.match(/^(?:aria|pollini|aqi)\s+(\S+\s*,\s*\S+)$/i);
+      var cp = mc && FT.connectors.coordParams(mc[1]);
+      if (cp) return { params: cp, label: 'Qualita aria: ' + cp.city };
+      var m = text.match(/^(?:aria|qualit[aà]\s+aria|pollini|aqi)\s+(?:(?:a|ad|in|di|per)\s+)?([A-Za-zÀ-ÿ0-9' -]{2,48})[?!.]*$/i);
+      if (!m || FT.connectors.notPlace(m[1])) return null;
       return { params: { city: m[1].trim() }, label: 'Qualita aria: ' + m[1].trim() };
     },
     run: async function (params, rt, lang) {
-      var gUrl = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(params.city) + '&count=1&language=' + (lang === 'en' ? 'en' : 'it') + '&format=json';
-      var geo = await rt.getJson(gUrl, { cacheTtlMs: 3600000 });
-      if (!geo.data || !Array.isArray(geo.data.results) || !geo.data.results.length) return null;
-      var loc = geo.data.results[0];
+      var where = await FT.connectors.locate(params, rt, lang);
+      if (!where) return null;
+      var loc = where.loc, geo = where.geo;
       var aUrl = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + encodeURIComponent(loc.latitude) +
         '&longitude=' + encodeURIComponent(loc.longitude) +
         '&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,grass_pollen,birch_pollen,olive_pollen&timezone=auto';
       var aq = await rt.getJson(aUrl);
       if (!aq.data || !aq.data.current) return null;
-      return { loc: loc, cur: aq.data.current, origin: aq.origin, origins: [geo.origin, aq.origin], cached: aq.cached, latencyMs: geo.latencyMs + aq.latencyMs, fetchedAt: aq.fetchedAt };
+      return { loc: loc, cur: aq.data.current, origin: aq.origin, origins: geo ? [geo.origin, aq.origin] : [aq.origin], cached: aq.cached, latencyMs: (geo ? geo.latencyMs : 0) + aq.latencyMs, fetchedAt: aq.fetchedAt };
     },
     render: function (res, params, lang) {
       var c = res.cur, loc = res.loc, en = lang === 'en';
@@ -64,7 +66,7 @@
           pm25: c.pm2_5, pm10: c.pm10, no2: c.nitrogen_dioxide, pollen: pollen,
         },
         suggest: [
-          { label: 'Meteo ' + loc.name, q: 'meteo ' + loc.name, accent: true },
+          { label: 'Meteo ' + loc.name, q: 'meteo ' + loc.q, accent: true },
           { label: 'Tool offline (/tools)', q: '/tools' },
           { label: 'Stato rete (/online)', q: '/online' },
         ],

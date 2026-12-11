@@ -31,8 +31,8 @@
     ttlMs: 1800000,
     priority: 81,
     match: function (text) {
-      var m = text.match(/^(?:allerta(?:\s+meteo)?|criticita|protezione\s+civile)\s+(?:a|ad|in|per|su)?\s*([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
-      if (!m) return null;
+      var m = text.match(/^(?:allerta(?:\s+meteo)?|criticita|protezione\s+civile)\s+(?:(?:a|ad|in|per|su)\s+)?([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
+      if (!m || FT.connectors.notPlace(m[1])) return null;
       return { params: { place: m[1].trim() }, label: 'Allerta DPC: ' + m[1].trim() };
     },
     run: async function (params, rt) {
@@ -165,28 +165,35 @@
     id: 'marine_flood',
     category: 'family',
     origins: ['https://geocoding-api.open-meteo.com', 'https://marine-api.open-meteo.com', 'https://flood-api.open-meteo.com'],
-    dataSent: 'nome localita',
+    dataSent: 'nome localita, oppure coordinate arrotondate a 2 decimali se premi La mia posizione',
     ttlMs: 1800000,
     priority: 79,
     match: function (text) {
-      var mM = text.match(/^(?:mare|onde)\s+(?:a|ad|in|su|di)?\s*([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
-      if (mM) return { params: { kind: 'marine', city: mM[1].trim() }, label: 'Mare: ' + mM[1].trim() };
-      var mF = text.match(/^(?:fiume|piena|portata)\s+(?:a|ad|in|su|di)?\s*([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
-      if (mF) return { params: { kind: 'flood', city: mF[1].trim() }, label: 'Fiumi GloFAS: ' + mF[1].trim() };
+      var mc = text.match(/^(mare|onde|fiume|piena|portata)\s+(\S+\s*,\s*\S+)$/i);
+      var cp = mc && FT.connectors.coordParams(mc[2]);
+      if (cp) {
+        cp.kind = /^(?:mare|onde)$/i.test(mc[1]) ? 'marine' : 'flood';
+        return { params: cp, label: (cp.kind === 'marine' ? 'Mare: ' : 'Fiumi GloFAS: ') + cp.city };
+      }
+      var mM = text.match(/^(?:mare|onde)\s+(?:(?:a|ad|in|su|di)\s+)?([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
+      if (mM && !FT.connectors.notPlace(mM[1])) return { params: { kind: 'marine', city: mM[1].trim() }, label: 'Mare: ' + mM[1].trim() };
+      var mF = text.match(/^(?:fiume|piena|portata)\s+(?:(?:a|ad|in|su|di)\s+)?([A-Za-zÀ-ÿ' -]{2,40})[?!.]*$/i);
+      if (mF && !FT.connectors.notPlace(mF[1])) return { params: { kind: 'flood', city: mF[1].trim() }, label: 'Fiumi GloFAS: ' + mF[1].trim() };
       return null;
     },
     run: async function (params, rt) {
-      var geo = await rt.getJson('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(params.city) + '&count=1&language=it&format=json', { cacheTtlMs: 3600000 });
-      if (!geo.data || !Array.isArray(geo.data.results) || !geo.data.results.length) return null;
-      var loc = geo.data.results[0];
+      var where = await FT.connectors.locate(params, rt, 'it');
+      if (!where) return null;
+      var loc = where.loc, geo = where.geo;
+      var geoOrigins = geo ? [geo.origin] : [], geoMs = geo ? geo.latencyMs : 0;
       if (params.kind === 'marine') {
         var mRes = await rt.getJson('https://marine-api.open-meteo.com/v1/marine?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&current=wave_height,wave_direction,wave_period,sea_surface_temperature&timezone=auto');
         if (!mRes.data || !mRes.data.current) return null;
-        return { kind: 'marine', loc: loc, cur: mRes.data.current, origin: mRes.origin, origins: [geo.origin, mRes.origin], cached: mRes.cached, latencyMs: geo.latencyMs + mRes.latencyMs, fetchedAt: mRes.fetchedAt };
+        return { kind: 'marine', loc: loc, cur: mRes.data.current, origin: mRes.origin, origins: geoOrigins.concat(mRes.origin), cached: mRes.cached, latencyMs: geoMs + mRes.latencyMs, fetchedAt: mRes.fetchedAt };
       }
       var fRes = await rt.getJson('https://flood-api.open-meteo.com/v1/flood?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&daily=river_discharge,river_discharge_median,river_discharge_p75,river_discharge_max&forecast_days=5');
       if (!fRes.data || !fRes.data.daily || !Array.isArray(fRes.data.daily.river_discharge)) return null;
-      return { kind: 'flood', loc: loc, daily: fRes.data.daily, origin: fRes.origin, origins: [geo.origin, fRes.origin], cached: fRes.cached, latencyMs: geo.latencyMs + fRes.latencyMs, fetchedAt: fRes.fetchedAt };
+      return { kind: 'flood', loc: loc, daily: fRes.data.daily, origin: fRes.origin, origins: geoOrigins.concat(fRes.origin), cached: fRes.cached, latencyMs: geoMs + fRes.latencyMs, fetchedAt: fRes.fetchedAt };
     },
     render: function (res) {
       var place = res.loc.name + (res.loc.country ? ', ' + res.loc.country : '');
@@ -201,7 +208,7 @@
           kind: 'live_marine', label: 'Mare ' + res.loc.name + ': ' + (c.wave_height != null ? c.wave_height + 'm' : 'n/d'),
           answer: '**Condizioni mare `' + place + '`** (Open-Meteo Marine):\n\n' + rowsM.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
           card: { type: 'kv_card', kicker: 'OPEN-METEO MARINE · ONDE', badge: (c.wave_height != null ? c.wave_height + ' m' : 'N/D'), icon: 'drop', title: place, subtitle: 'Modello marino ECMWF / MeteoFrance', rows: rowsM },
-          suggest: [{ label: 'Meteo ' + res.loc.name, q: 'meteo ' + res.loc.name, accent: true }, { label: 'Allerta DPC ' + res.loc.name, q: 'allerta ' + res.loc.name }],
+          suggest: [{ label: 'Meteo ' + res.loc.name, q: 'meteo ' + res.loc.q, accent: true }].concat(res.loc.q === res.loc.name ? [{ label: 'Allerta DPC ' + res.loc.name, q: 'allerta ' + res.loc.name }] : []),
         };
       }
       var d = res.daily;
@@ -217,7 +224,7 @@
         kind: 'live_flood', label: 'GloFAS ' + res.loc.name + ': ' + (above ? '>p75' : 'normale'),
         answer: '**Portata fluviale GloFAS `' + place + '`:**\n\n' + rowsF.map(function (r) { return '- **' + r.k + ':** `' + r.v + '`'; }).join('\n'),
         card: { type: 'kv_card', kicker: 'COPERNICUS GLOFAS · FIUMI', badge: above ? 'SOPRA P75' : 'NELLA NORMA', icon: 'drop', accentColor: above ? 'var(--sem-gate)' : 'var(--accent)', title: place, subtitle: 'Stima portata idrologica (' + (d.time[0] || '') + ')', rows: rowsF },
-        suggest: [{ label: 'Allerta DPC ' + res.loc.name, q: 'allerta ' + res.loc.name, accent: true }, { label: 'Meteo ' + res.loc.name, q: 'meteo ' + res.loc.name }],
+        suggest: (res.loc.q === res.loc.name ? [{ label: 'Allerta DPC ' + res.loc.name, q: 'allerta ' + res.loc.name, accent: true }] : []).concat({ label: 'Meteo ' + res.loc.name, q: 'meteo ' + res.loc.q }),
       };
     },
   });
