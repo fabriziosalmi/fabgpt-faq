@@ -178,6 +178,12 @@ To roll back to a previous version: `git revert <bad-commit>` (or checkout the p
 
 Release notes are published as [GitHub Releases](https://github.com/fabriziosalmi/fabgpt-faq/releases).
 
+`CITATION.cff` is the one file that states the version, and the tag takes its name from it:
+
+1. In the pull request: `python3 release.py bump X.Y.Z` writes the version and the day.
+2. On `main`, once merged: `python3 release.py tag "what the release is"` creates the annotated tag. It refuses another branch, a `main` that differs from the one of origin, a version already released and a day that is not today (UTC).
+3. `git push origin vX.Y.Z` publishes the tag. A workflow then fails if the tag and `CITATION.cff` name different versions, which covers a tag made by hand.
+
 ## License
 
 [MIT](LICENSE)
