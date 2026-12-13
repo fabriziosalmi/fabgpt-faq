@@ -217,7 +217,7 @@
   function buildSvg(scene, compact, onNodeClick, onNodeHover) {
     const L = layout(scene, compact);
     const svg = el('svg', {
-      class: 'scene-svg',
+      class: 'scene-svg' + (compact ? ' is-column' : ''),
       viewBox: `0 0 ${L.W} ${L.H}`,
       width: '100%',
       role: 'img',

@@ -935,6 +935,19 @@ try {
   }
   check(colRes.every(c => c.aligned && c.chars <= 75),
     'Q&A pages: one reading column (title, answer and related share both edges, prose <= 75 characters in the system font and in Arial) at 1280, 1096 and 375 px, IT and EN', JSON.stringify(colRes));
+  // Diagrams on static pages: one drawing at a time, and the copy button never sits on its text.
+  const dgRes = [];
+  for (const wd of [360, 1280]) {
+    await go('/q/cos-e-cloudflare-tunnel/', 'eink', wd);
+    dgRes.push(await ev(`(() => {
+      const shown = [...document.querySelectorAll('.diagram svg.diagram-svg')].filter(s => s.getBoundingClientRect().width > 0);
+      const b = document.querySelector('.copy-diagram-btn').getBoundingClientRect();
+      const hit = shown.flatMap(s => [...s.querySelectorAll('text')]).filter(t => { const r = t.getBoundingClientRect(); return Math.min(b.right, r.right) - Math.max(b.left, r.left) > 0 && Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 2; });
+      return { wd: innerWidth, shown: shown.map(s => s.getAttribute('class')), hit: hit.map(t => t.textContent) };
+    })()`));
+  }
+  check(dgRes.every(r => r.shown.length === 1 && !r.hit.length) && /narrow/.test(dgRes[0].shown[0]) && /wide/.test(dgRes[1].shown[0]),
+    'Q&A pages: a diagram is a column on a phone and a row on a desktop, and its copy button covers no text', JSON.stringify(dgRes));
 
   // Starter pills: the day's 4, then one pill at a time while the home sits idle (app.js, STARTERS).
   const stCycle = (lang) => ev(`(() => {
