@@ -31,6 +31,7 @@ check-fast:
 	python3 guardcheck.py
 	python3 dashcheck.py
 	python3 scenecheck.py
+	node scenecheck.mjs
 	python3 snippetcheck.py
 	python3 seocheck.py
 	python3 dedupcheck.py

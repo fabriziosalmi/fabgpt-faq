@@ -77,7 +77,7 @@
   }
 
   var CUR = {
-    euro: 'EUR', euri: 'EUR', eur: 'EUR', dollaro: 'USD', dollari: 'USD', dollar: 'USD', dollars: 'USD', usd: 'USD',
+    euro: 'EUR', euros: 'EUR', euri: 'EUR', eur: 'EUR', dollaro: 'USD', dollari: 'USD', dollar: 'USD', dollars: 'USD', usd: 'USD',
     sterlina: 'GBP', sterline: 'GBP', pound: 'GBP', pounds: 'GBP', gbp: 'GBP', franco: 'CHF', franchi: 'CHF', chf: 'CHF',
     yen: 'JPY', jpy: 'JPY', yuan: 'CNY', cny: 'CNY', 'franco svizzero': 'CHF', 'dollaro canadese': 'CAD', cad: 'CAD',
     'dollaro australiano': 'AUD', aud: 'AUD', corona: 'SEK', sek: 'SEK', zloty: 'PLN', pln: 'PLN',
@@ -546,6 +546,8 @@
     netmask_split: 'same tool page as subnet, reached from the subnet intent',
     eol_live: 'reached as eol live <product>; the eol intent answers offline from the airlock snapshot first',
     iso_time: 'part of the epoch tool',
+    everyday: 'units, bases, VAT, draws: every question carries its own numbers',
+    dates: 'che giorno è oggi already answers with the date; the other questions carry their own day',
   };
 
   var BY_ID = {};
@@ -583,6 +585,11 @@
     if (b && BY_ID[b.id].alias) return BY_ID[b.id].alias;
     var fx = s.match(/^(?:cambio|tasso di cambio|cambio valuta|converti|exchange rate|convert)\s+(.+)$/);
     if (fx) { var q = fxPair(fx[1]); if (q) return q; }
+    // Without "cambio" both words have to be currencies we know: "100 euro in dollari", "quanti dollari sono 50 euro".
+    var fx2 = s.match(/^(?:(?:quanto|quanti)\s+(?:sono|fanno|valgono|vale|fa)\s+|how\s+much\s+(?:is|are)\s+|what\s+is\s+)?(\d+(?:[.,]\d+)?)\s*([a-z ]+?)\s+(?:in|a|to)\s+([a-z ]+)$/);
+    var fx3 = !fx2 && s.match(/^(?:quant[ie]|how\s+many)\s+([a-z ]+?)\s+(?:sono|are|fanno)\s+(\d+(?:[.,]\d+)?)\s*([a-z ]+)$/);
+    if (fx3) fx2 = [0, fx3[2], fx3[3], fx3[1]];
+    if (fx2 && CUR[fx2[2]] && CUR[fx2[3]]) { var q3 = fxPair(fx2[1] + ' ' + fx2[2] + ' in ' + fx2[3]); if (q3) return q3; }
     var r = raw.replace(/[?!.]+$/, '').match(/^(?:quanto\s+dista|quanti\s+km\s+(?:ci\s+sono\s+)?(?:da|tra|fra)|distanza\s+(?:da|tra|fra)|percorso\s+da|how\s+far\s+is|distance\s+(?:from|between))\s+(.+)$/i);
     if (r) { var q2 = route(r[1].replace(/^(?:da|from)\s+/i, '')); if (q2) return q2; }
     return null;
@@ -595,7 +602,9 @@
     var s = String(t || '').trim();
     // A message the router already understands is a new request, not the missing argument; an
     // intent marked own takes arguments that read like other commands ("npm react", a date).
-    if (!s || bare(s) || direct(s)) return null;
+    if (!s || bare(s)) return null;
+    var d = direct(s);
+    if (d) return it.fill(s) === d ? d : null;   // "100 EUR in USD" is both a request and the answer to "which currencies?"
     if (!it.own && FT.connectors && FT.connectors.match(s)) return null;
     if (!it.own && typeof FT.detect === 'function' && FT.detect(s, {})) return null;
     return it.fill(s) || null;

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:406a4a8921f5ff32 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:132baf49ca4091a3 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1669,13 +1669,14 @@
 
   // What a question becomes when its words were typed without spaces or with a
   // slip, if that reading leads somewhere. Only asked when the first one did not.
-  function secondReading(text, hadCandidates) {
+  // Only a rewrite that leads to an answer is shown. The unsure ones proposed runbooks for pizza and train timetables.
+  function secondReading(text) {
     const again = engine.respell(text);
     if (!again) return null;
     if (typeof FabTools !== 'undefined' && FabTools.detect(again, { ports: PORTS })) return again;
     const e = match(again);
     if (!e) return null;
-    return engine.isConfident(e, again) || (!hadCandidates && (e.slug || e.kind === 'command') && engine.candidates(e, again, 3).length) ? again : null;
+    return engine.isConfident(e, again) ? again : null;
   }
 
   async function ask(text, seq) {
@@ -1969,7 +1970,7 @@
       if (showIntentPrompt(bareIntent.id, text, bareIntent.lang)) return true;
     }
     if (!readNote && (!entry || !engine.isConfident(entry, text))) {
-      const again = secondReading(text, !!(entry && (entry.slug || entry.kind === 'command') && engine.candidates(entry, text, 3).length));
+      const again = secondReading(text);
       if (again) {
         const enUi = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
         return dispatchReply(again, (enUi ? '*I read it as: ' : '*Ho letto: ') + again + '*\n\n');
@@ -3073,4 +3074,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:406a4a8921f5ff32 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:132baf49ca4091a3 | https://chat.fabriziosalmi.com/ */
