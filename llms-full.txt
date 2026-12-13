@@ -252,7 +252,7 @@ https://chat.fabriziosalmi.com/q/errore-502-bad-gateway/
 Il 502 lo emette un reverse proxy che non è riuscito a farsi rispondere dall'applicazione dietro di lui. Il proxy è vivo; è l'upstream che manca. Diagnosi in ordine:
 
 - l'applicazione è giù o sta riavviando (il classico deploy): guarda i suoi log, non quelli del proxy
-- timeout: la risposta arriva ma troppo tardi: si vede nei log del proxy come upstream timed out
+- se nel log di nginx trovi upstream timed out, il codice è un [504](q/errore-504-gateway-timeout/), non un 502: l'app c'è ma è lenta o irraggiungibile
 - porta o socket sbagliati nella configurazione del proxy
 - l'app satura risorse (RAM, connessioni al database) e rifiuta connessioni
 
@@ -263,6 +263,32 @@ Se il proxy è Caddy/Nginx in casa tua, il monitoraggio esterno ti avvisa prima 
 ss -tlnp | grep -E ':8000|:8080|:3000'
 journalctl -u caddy -u nginx --since '5 min ago' --no-pager | tail -n 30
 ```
+
+## Errore 504 Gateway Timeout: cause e soluzioni
+https://chat.fabriziosalmi.com/q/errore-504-gateway-timeout/
+
+Il 504 lo emette il reverse proxy quando l'applicazione dietro di lui non risponde in tempo. Il [502](q/errore-502-bad-gateway/) è diverso: lì la connessione viene rifiutata o si interrompe. In nginx lo distingui dal log:
+
+- upstream timed out ... while reading response header: l'app ha accettato la richiesta ma è lenta. È il caso più comune
+- upstream timed out ... while connecting: l'app non è raggiungibile, di solito per un firewall o un IP sbagliato
+- connect() failed (111: Connection refused): è un 502, l'app è spenta o la porta è sbagliata
+
+```bash
+# L'app è lenta anche senza il proxy?
+curl -s -o /dev/null -w '%{http_code} %{time_total}s\n' http://127.0.0.1:8000/percorso
+sudo tail -n 50 /var/log/nginx/error.log | grep 'timed out'
+```
+
+Se è lenta anche così, il problema è nell'app: query senza indice, API esterna che non risponde, processi tutti occupati. Alzare il timeout non la rende più veloce. Ha senso solo per le operazioni lunghe per natura, e solo sul loro percorso:
+
+```nginx
+location /export/ {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_read_timeout 300s;   # predefinito: 60s tra due letture
+}
+```
+
+Per i lavori da minuti rispondi subito e falli in background. Caddy non mette un limite all'attesa della risposta, quindi dà 504 solo se imposti response_header_timeout. Se invece non riesce a connettersi, risponde 502. Dietro Cloudflare l'errore simile è il [524](q/errore-524-cloudflare-timeout-100-secondi-risoluzione/).
 
 ## Errore 429 Too Many Requests: cosa significa e cosa fare?
 https://chat.fabriziosalmi.com/q/errore-429-too-many-requests/
@@ -376,6 +402,28 @@ https://chat.fabriziosalmi.com/q/cos-e-un-honeypot/
 Un honeypot è un bersaglio finto messo lì apposta: un servizio SSH fasullo, un database civetta, un file "password.xlsx" che nessuno dovrebbe aprire. Non ha traffico legittimo, quindi qualsiasi interazione è un segnale d'allarme quasi privo di falsi positivi; il contrario dei log normali, dove il segnale annega nel rumore.
 
 Varianti utili anche in piccolo: gli honeytoken (credenziali finte sparse nei posti giusti: se qualcuno le usa, sai che è entrato e da dove), porte civetta che alimentano i ban automatici, e honeypot di ricerca per studiare gli attaccanti. Due cautele: l'honeypot va isolato (non deve diventare un trampolino verso i sistemi veri) e monitorato. Un allarme che nessuno ascolta è arredamento.
+
+## Cos'è un tarpit e quando serve?
+https://chat.fabriziosalmi.com/q/cos-e-un-tarpit/
+
+Un tarpit ("pozzo di catrame") non rifiuta chi attacca: lo fa aspettare. Accetta la connessione e risponde lentissimo, così un bot resta bloccato invece di passare al bersaglio successivo.
+
+L'esempio classico è endlessh, per SSH. Prima del login il protocollo permette al server di inviare righe di testo libere: endlessh ne manda una a caso ogni 10 secondi, senza mai finire. Costa pochissimo: in una prova con 300 connessioni aperte, il processo usava 1,6 MB di memoria.
+
+Prima sposta il vero SSH su un'altra porta e verifica di riuscire a entrare. Poi:
+
+```bash
+sudo apt install endlessh   # ascolta sulla 2222
+sudo iptables -t nat -I PREROUTING -p tcp --dport 22 -j REDIRECT --to-ports 2222
+```
+
+Tre limiti:
+
+- Non è una difesa: un client con un timeout di 5 secondi se ne va dopo 5 secondi. Chi ti ha scelto come bersaglio trova la porta vera. Prima vengono [le chiavi e la configurazione di SSH](q/mettere-in-sicurezza-ssh/)
+- Può ritorcersi contro di te: se ogni connessione trattenuta occupa un processo dell'applicazione, finisci le risorse prima di chi attacca. Serve sempre un numero massimo
+- Non dice chi è entrato: per scoprire un'intrusione serve un [honeypot](q/cos-e-un-honeypot/)
+
+Per l'HTTP, [zion](q/cos-e-zion-reverse-proxy-rust/) può trattenere le richieste già segnalate, 10 secondi e 128 alla volta, prima di rispondere 403. È spento di default e richiede una compilazione con le liste geografiche. Per bloccare e basta, usa [fail2ban](q/fail2ban-e-alternative/).
 
 ## Cos'è un SOC (Security Operations Center)?
 https://chat.fabriziosalmi.com/q/cos-e-un-soc-security-operations-center/
@@ -1704,6 +1752,36 @@ La sfida moderna è che quasi tutto il traffico è cifrato; non puoi leggerne il
 - rilevamento di anomalie rispetto al normale della rete
 
 Gli strumenti open source: Zeek (l'analizzatore di rete per eccellenza), Suricata ([anche IDS/IPS](q/cosa-sono-ids-e-ips/)), e i dati che confluiscono nel [SIEM](q/differenza-siem-soar-xdr/) per la correlazione con endpoint e identità. È il pezzo che risponde alla domanda "cosa sta uscendo dalla mia rete che non dovrebbe?"; parente del [controllo dell'egress](q/secure-web-gateway-self-hosted/), ma in chiave di rilevamento invece che di blocco.
+
+## Impronte TLS JA3 e JA4: riconoscono un client dietro un NAT?
+https://chat.fabriziosalmi.com/q/impronte-tls-ja3-ja4-dietro-nat/
+
+Riconoscono il programma, non la persona. Quando un client apre una connessione HTTPS, elenca in chiaro versioni, cifrari ed estensioni che supporta. JA3 e JA4 riassumono quell'elenco in un codice.
+
+Il NAT cambia l'indirizzo IP ma non tocca quell'elenco. Quindi, dietro lo stesso IP:
+
+- programmi diversi si distinguono: curl e Python hanno impronte diverse
+- programmi uguali no: due computer con lo stesso browser nella stessa versione possono avere la stessa impronta
+
+Meglio JA4. Chrome mescola l'ordine delle estensioni a ogni connessione: in 16 connessioni abbiamo visto 16 JA3 diversi e un solo JA4, perché JA4 le riordina prima di calcolare il codice.
+
+Per vederle sul tuo server (provato con tshark 4.4):
+
+```bash
+sudo tshark -i eth0 -Y 'tls.handshake.type == 1' -T fields -e ip.src -e tls.handshake.ja4
+```
+
+A cosa servono:
+
+- Scoprire chi mente: se lo User-Agent dice Chrome ma l'impronta è quella di curl, è un bot. Cambiare lo User-Agent non cambia l'impronta
+- Limitare con più precisione: IP più impronta colpisce meno innocenti del solo IP, utile dietro un [CGNAT](q/cos-e-il-cgnat-e-come-uscirne/)
+
+I limiti:
+
+- Si possono imitare: usale come indizio, mai come unica prova
+- Dietro un proxy o una CDN vedi l'impronta del proxy, non del client. Cloudflare fornisce quella originale solo ai clienti Enterprise con Bot Management
+
+Per cercare malware nel traffico cifrato con la stessa tecnica c'è l'[NDR](q/cos-e-ndr-network-detection-response/).
 
 ## Cosa sono le metriche SOC MTTD e MTTR (e come si migliorano)?
 https://chat.fabriziosalmi.com/q/metriche-soc-mttd-mttr/
@@ -5049,6 +5127,29 @@ curl -H "Authorization: Bearer $CERTMATE_TOKEN" \
 - chrome_p256_ca_private: quanti hanno CA P-256 sotto una root privata, fuori dalla regola.
 
 Da dove legge la chain: per un certificato che gestisce, il chain.pem che conserva; per uno scoperto, la chain che il server ha inviato. Una root che il server non invia non viene letta. Le CA private, comprese quelle di CertMate, restano fuori: ogni CA della chain è confrontata, per firma, con le root di Mozilla (certifi).
+
+## CertMate supporta la crittografia post-quantistica?
+https://chat.fabriziosalmi.com/q/certmate-crittografia-post-quantistica/
+
+In parte: sì per le sue connessioni in uscita e per le CA private, non ancora per i certificati pubblici. Quest'ultimo limite non dipende da CertMate: le regole delle CA pubbliche ammettono solo chiavi RSA ed ECDSA.
+
+- Scambio di chiavi: l'immagine Docker propone X25519MLKEM768 in uscita, ma decide il server. A dicembre 2026 l'API di Cloudflare lo accetta, quella di Let's Encrypt usa ancora X25519
+- CA private: dalla 2.61.0 la CA dei certificati client e il [server ACME interno](q/certmate-server-acme-interno-mtls/) possono firmare con ML-DSA
+- Interfaccia web: è HTTP dietro il tuo reverse proxy, quindi lì lo scambio post-quantistico dipende dal proxy
+- Inventario: il report in /inventory/crypto-report segnala come vulnerabili RSA, ECDSA ed EdDSA. Un certificato è considerato sicuro solo se sono ML-DSA sia la chiave sia la firma
+
+```bash
+# Nel file .env, prima di creare le CA
+CERTMATE_CLIENT_CA_KEY_ALGORITHM=ml-dsa-65
+CERTMATE_ACME_CA_KEY_ALGORITHM=ml-dsa-65
+```
+
+Prima di attivarlo:
+
+- La scelta vale alla creazione: una CA esistente mantiene la sua chiave. Quella dei client si può ricreare, distribuendo la nuova radice a tutti i dispositivi. Quella del server ACME per ora non si può sostituire
+- Chi verifica deve conoscere ML-DSA: OpenSSL dalla 3.5 sì, i browser no. Usalo tra servizi e dispositivi che controlli tu
+
+Il default resta RSA 4096, ed è giusto così per la maggior parte dei casi. Per capire quanto è urgente: [crittografia post-quantistica](q/cos-e-la-crittografia-post-quantistica/) e [Harvest Now, Decrypt Later](q/harvest-now-decrypt-later/).
 
 ## Zion avvisa se il certificato servito ha una CA P-256 bloccata da Chrome?
 https://chat.fabriziosalmi.com/q/zion-avviso-chain-ca-p256-chrome/
@@ -10771,6 +10872,30 @@ https://chat.fabriziosalmi.com/q/podman-vs-docker-rootless/
 
 Podman è il motore container senza demone: ogni container è un processo figlio dell'utente, rootless di default, niente servizio con privilegi di root sempre acceso. La compatibilità con Docker è quasi totale: stesse immagini OCI, stessi Dockerfile, e alias docker=podman copre la gran parte dei comandi; podman compose esegue i normali file compose. Conviene quando la priorità è la sicurezza (un container bucato non regala root all'host), su RHEL/Fedora dove è il default, e per l'integrazione con systemd tramite Quadlet, che trasforma i container in servizi dichiarativi. Su desktop, Podman Desktop evita i costi di licenza di Docker Desktop in azienda. La trappola: i tool che si aspettano il socket Docker (Traefik, Portainer, molti stack compose) falliscono in silenzio: attiva il socket compatibile con systemctl --user enable --now podman.socket e punta lì.
 
+## Come si ripristina un singolo file da Time Machine, anche da un NAS?
+https://chat.fabriziosalmi.com/q/ripristinare-un-file-da-time-machine-anche-da-nas/
+
+Non serve ripristinare tutto il Mac:
+
+- apri nel Finder la cartella dove si trovava il file
+- apri Time Machine da Spotlight, oppure dalla sua icona nella barra dei menu con Sfoglia i backup di Time Machine
+- con le frecce accanto alle finestre torna a una data in cui il file c'era
+- selezionalo e premi Ripristina: torna nella posizione originale
+
+Se il file c'è ancora ma vuoi una versione precedente, in molte app basta File > Ripristina a > Sfoglia tutte le versioni.
+
+Se il backup è su un NAS i passaggi sono gli stessi, ma il Mac deve raggiungerlo: stessa rete, oppure VPN. Per un altro disco di backup, clicca l'icona di Time Machine, premi Opzione e scegli Sfoglia altri dischi di backup. Se l'icona non c'è, si attiva da Impostazioni di Sistema > Centro di Controllo > Time Machine.
+
+Attenzione ai NAS vecchi: da macOS 27 i backup via AFP non sono più supportati. Il NAS deve offrire Time Machine via SMB.
+
+Se il disco non è collegato, prova lo stesso: il Mac tiene istantanee locali, circa una all'ora per 24 ore. Per vederle:
+
+```bash
+tmutil listlocalsnapshots /
+```
+
+Sono sullo stesso disco del Mac, quindi [non sostituiscono un backup](q/differenza-snapshot-e-backup/). E ogni tanto ripristina un file per prova: è l'unico modo per sapere che il [backup](q/backup-3-2-1/) funziona.
+
 ## File o foto cancellati per sbaglio: si possono recuperare?
 https://chat.fabriziosalmi.com/q/recuperare-file-e-foto-cancellati/
 
@@ -10796,6 +10921,43 @@ sudo sh -c 'iptables-save > /root/fw.ok; (sleep 120 && iptables-restore < /root/
 ```
 
 se la nuova regola ti taglia fuori, dopo due minuti torna tutto com'era; se funziona, uccidi il processo e salvi. Gli strumenti moderni ce l'hanno di serie: nmcli no, ma firewalld ha --timeout sulle regole ricche; [e se sul server convivono entrambi, è un problema a parte](q/firewalld-o-iptables-chi-comanda/).
+
+## Come si blocca un IP con iptables o nftables?
+https://chat.fabriziosalmi.com/q/bloccare-un-ip-con-iptables-o-nftables/
+
+Con iptables conta l'ordine: vince la prima regola che corrisponde. Usa -I, che la mette in cima. Con -A finisce in fondo, dopo un eventuale "accetta la porta 80", e non blocca niente.
+
+```bash
+sudo iptables -I INPUT -s 203.0.113.7 -j DROP
+sudo iptables -L INPUT -n -v --line-numbers   # i contatori devono salire
+sudo iptables -D INPUT -s 203.0.113.7 -j DROP # per toglierla
+```
+
+Se gli IP sono più di uno, usa nftables con un set: aggiungi e togli indirizzi senza toccare le regole, anche a tempo.
+
+```bash
+sudo nft -f - <<'EOF'
+table inet blocklist {
+  set v4 { type ipv4_addr; flags interval, timeout; }
+  set v6 { type ipv6_addr; flags interval, timeout; }
+  chain early {
+    type filter hook prerouting priority raw; policy accept;
+    ip saddr @v4 counter drop
+    ip6 saddr @v6 counter drop
+  }
+}
+EOF
+sudo nft add element inet blocklist v4 '{ 203.0.113.7 timeout 1h }'
+sudo nft delete element inet blocklist v4 '{ 203.0.113.7 }'
+```
+
+Tre trappole:
+
+- Docker: il traffico verso le porte pubblicate non passa da INPUT, quindi la prima regola non lo ferma. Con iptables usa DOCKER-USER al posto di INPUT. La tabella nftables qui sopra funziona in entrambi i casi, perché agisce prima
+- Proxy o CDN davanti: il server vede l'IP del proxy. Se blocchi quello, blocchi tutti: il filtro va messo sul proxy
+- Riavvio: queste regole spariscono. Salvale, ma attento a flush ruleset in /etc/nftables.conf: cancella anche le regole di Docker, e i container restano senza Internet finché non riavvii Docker
+
+Prima di toccare il firewall da remoto, [prepara il ritorno automatico](q/iptables-tagliato-fuori-dal-server/). Per bloccare in automatico chi insiste c'è [fail2ban](q/fail2ban-e-alternative/).
 
 ## firewalld o iptables? Sul server ci sono tutti e due e non si capisce chi comanda
 https://chat.fabriziosalmi.com/q/firewalld-o-iptables-chi-comanda/
@@ -11962,6 +12124,37 @@ net.ipv4.tcp_tw_reuse = 1
 ```
 
 Verifica anche ulimit -n / LimitNOFILE del servizio per non saturare prima i file descriptor.
+
+## Quante connessioni regge un server? Il limite per IP e il mito dei 65.535
+https://chat.fabriziosalmi.com/q/quante-connessioni-regge-un-server-limite-per-ip/
+
+65.535 non è il massimo di connessioni di un server. Una connessione è identificata da quattro valori: IP e porta di chi chiama, IP e porta di chi risponde. Un server sulla 443 usa sempre la stessa porta, quindi il limite vale per ogni client verso quella destinazione. Il tetto vero del server sono la memoria e i file aperti (ulimit -n).
+
+Il limite delle porte lo incontra chi apre le connessioni, come un reverse proxy verso un solo backend: Linux usa di default le porte da 32768 a 60999, cioè 28.232. Lì la soluzione è il keepalive: [porte effimere e TIME_WAIT](q/linux-tcp-time-wait-porte-effimere/).
+
+Per limitare quante connessioni può tenere aperte un singolo IP, in nginx:
+
+```nginx
+limit_conn_zone $binary_remote_addr zone=perip:10m;
+server {
+    location /download/ {
+        limit_conn perip 10;
+        limit_conn_status 429;   # predefinito: 503
+    }
+}
+```
+
+Nel firewall, prima che arrivino all'applicazione:
+
+```bash
+sudo iptables -I INPUT -p tcp --syn --dport 443 -m connlimit --connlimit-above 50 -j REJECT --reject-with tcp-reset
+```
+
+Tre avvertenze:
+
+- Non stringere troppo: dietro un [CGNAT](q/cos-e-il-cgnat-e-come-uscirne/) o un ufficio ci sono molte persone con lo stesso IP
+- HTTP/2 e HTTP/3: nginx conta ogni richiesta contemporanea come una connessione, e un browser ne apre molte insieme
+- Dietro un proxy: senza l'IP reale del client, il limite conta tutti come uno solo
 
 ## Cos'è un Path MTU Discovery (PMTUD) blackhole e come si diagnostica con `ping -M do`?
 https://chat.fabriziosalmi.com/q/linux-path-mtu-discovery-blackhole/

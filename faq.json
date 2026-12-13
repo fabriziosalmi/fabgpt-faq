@@ -894,12 +894,38 @@
         "sito non risponde 502"
       ],
       "answers": [
-        "Il **502** lo emette un reverse proxy che non è riuscito a farsi rispondere dall'applicazione dietro di lui. Il proxy è vivo; è l'**upstream** che manca. Diagnosi in ordine:\n\n- l'applicazione è giù o sta riavviando (il classico deploy): guarda i suoi log, non quelli del proxy\n- **timeout**: la risposta arriva ma troppo tardi: si vede nei log del proxy come `upstream timed out`\n- porta o socket sbagliati nella configurazione del proxy\n- l'app satura risorse (RAM, connessioni al database) e rifiuta connessioni\n\nSe il proxy è Caddy/Nginx in casa tua, il monitoraggio esterno ti avvisa prima degli utenti: [websites-monitor](https://github.com/fabriziosalmi/websites-monitor) o [DomainMate](https://github.com/fabriziosalmi/domainmate). E un'ondata di 502 generati da scanner molesti è il caso d'uso da manuale di [caddy-mib](https://github.com/fabriziosalmi/caddy-mib).\n\n```bash\n# Triage 502 Bad Gateway: il backend e in ascolto e cosa dicono i log del proxy?\nss -tlnp | grep -E ':8000|:8080|:3000'\njournalctl -u caddy -u nginx --since '5 min ago' --no-pager | tail -n 30\n```"
+        "Il **502** lo emette un reverse proxy che non è riuscito a farsi rispondere dall'applicazione dietro di lui. Il proxy è vivo; è l'**upstream** che manca. Diagnosi in ordine:\n\n- l'applicazione è giù o sta riavviando (il classico deploy): guarda i suoi log, non quelli del proxy\n- se nel log di nginx trovi `upstream timed out`, il codice è un [504](q/errore-504-gateway-timeout/), non un 502: l'app c'è ma è lenta o irraggiungibile\n- porta o socket sbagliati nella configurazione del proxy\n- l'app satura risorse (RAM, connessioni al database) e rifiuta connessioni\n\nSe il proxy è Caddy/Nginx in casa tua, il monitoraggio esterno ti avvisa prima degli utenti: [websites-monitor](https://github.com/fabriziosalmi/websites-monitor) o [DomainMate](https://github.com/fabriziosalmi/domainmate). E un'ondata di 502 generati da scanner molesti è il caso d'uso da manuale di [caddy-mib](https://github.com/fabriziosalmi/caddy-mib).\n\n```bash\n# Triage 502 Bad Gateway: il backend e in ascolto e cosa dicono i log del proxy?\nss -tlnp | grep -E ':8000|:8080|:3000'\njournalctl -u caddy -u nginx --since '5 min ago' --no-pager | tail -n 30\n```"
       ],
       "suggest": [
         "errore-err-cert-authority-invalid",
         "errore-429-too-many-requests",
-        "bloccare-crawler-ai-gptbot"
+        "bloccare-crawler-ai-gptbot",
+        "errore-504-gateway-timeout"
+      ]
+    },
+    {
+      "id": "errore-504",
+      "slug": "errore-504-gateway-timeout",
+      "question": "Errore 504 Gateway Timeout: cause e soluzioni",
+      "vertical": "security",
+      "keywords": [
+        "504",
+        "errore 504",
+        "gateway timeout",
+        "504 gateway timeout",
+        "upstream timed out",
+        "proxy_read_timeout",
+        "timeout del proxy",
+        "504 nginx",
+        "504 caddy"
+      ],
+      "answers": [
+        "Il **504** lo emette il reverse proxy quando l'applicazione dietro di lui **non risponde in tempo**. Il [502](q/errore-502-bad-gateway/) è diverso: lì la connessione viene rifiutata o si interrompe. In nginx lo distingui dal log:\n\n- `upstream timed out ... while reading response header`: l'app ha accettato la richiesta ma è lenta. È il caso più comune\n- `upstream timed out ... while connecting`: l'app non è raggiungibile, di solito per un firewall o un IP sbagliato\n- `connect() failed (111: Connection refused)`: è un 502, l'app è spenta o la porta è sbagliata\n\n```bash\n# L'app è lenta anche senza il proxy?\ncurl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' http://127.0.0.1:8000/percorso\nsudo tail -n 50 /var/log/nginx/error.log | grep 'timed out'\n```\n\nSe è lenta anche così, il problema è nell'app: query senza indice, API esterna che non risponde, processi tutti occupati. **Alzare il timeout non la rende più veloce.** Ha senso solo per le operazioni lunghe per natura, e solo sul loro percorso:\n\n```nginx\nlocation /export/ {\n    proxy_pass http://127.0.0.1:8000;\n    proxy_read_timeout 300s;   # predefinito: 60s tra due letture\n}\n```\n\nPer i lavori da minuti rispondi subito e falli in background. **Caddy** non mette un limite all'attesa della risposta, quindi dà 504 solo se imposti `response_header_timeout`. Se invece non riesce a connettersi, risponde 502. Dietro Cloudflare l'errore simile è il [524](q/errore-524-cloudflare-timeout-100-secondi-risoluzione/)."
+      ],
+      "suggest": [
+        "errore-502-bad-gateway",
+        "errore-524-cloudflare-timeout-100-secondi-risoluzione",
+        "codici-stato-http-2xx-3xx-4xx-5xx"
       ]
     },
     {
@@ -966,7 +992,8 @@
       "suggest": [
         "come-aggiungere-un-waf-a-caddy",
         "bannare-ip-brute-force-caddy",
-        "cos-e-il-mixed-content"
+        "cos-e-il-mixed-content",
+        "bloccare-un-ip-con-iptables-o-nftables"
       ]
     },
     {
@@ -1410,7 +1437,8 @@
       "suggest": [
         "cos-e-proxmox-backup-server",
         "perche-usare-zfs-su-proxmox",
-        "cluster-proxmox-e-quorum"
+        "cluster-proxmox-e-quorum",
+        "ripristinare-un-file-da-time-machine-anche-da-nas"
       ]
     },
     {
@@ -2023,7 +2051,31 @@
       "suggest": [
         "cos-e-un-ransomware",
         "cos-e-un-soc-security-operations-center",
-        "cos-e-il-phishing"
+        "cos-e-il-phishing",
+        "cos-e-un-tarpit"
+      ]
+    },
+    {
+      "id": "tarpit",
+      "slug": "cos-e-un-tarpit",
+      "question": "Cos'è un tarpit e quando serve?",
+      "vertical": "security",
+      "keywords": [
+        "tarpit",
+        "endlessh",
+        "tarpit ssh",
+        "rallentare i bot",
+        "rallentare gli attaccanti",
+        "far perdere tempo ai bot"
+      ],
+      "answers": [
+        "Un **tarpit** (\"pozzo di catrame\") non rifiuta chi attacca: **lo fa aspettare**. Accetta la connessione e risponde lentissimo, così un bot resta bloccato invece di passare al bersaglio successivo.\n\nL'esempio classico è **endlessh**, per SSH. Prima del login il protocollo permette al server di inviare righe di testo libere: endlessh ne manda una a caso ogni 10 secondi, senza mai finire. Costa pochissimo: in una prova con 300 connessioni aperte, il processo usava 1,6 MB di memoria.\n\nPrima **sposta il vero SSH su un'altra porta** e verifica di riuscire a entrare. Poi:\n\n```bash\nsudo apt install endlessh   # ascolta sulla 2222\nsudo iptables -t nat -I PREROUTING -p tcp --dport 22 -j REDIRECT --to-ports 2222\n```\n\nTre limiti:\n\n- **Non è una difesa**: un client con un timeout di 5 secondi se ne va dopo 5 secondi. Chi ti ha scelto come bersaglio trova la porta vera. Prima vengono [le chiavi e la configurazione di SSH](q/mettere-in-sicurezza-ssh/)\n- **Può ritorcersi contro di te**: se ogni connessione trattenuta occupa un processo dell'applicazione, finisci le risorse prima di chi attacca. Serve sempre un numero massimo\n- **Non dice chi è entrato**: per scoprire un'intrusione serve un [honeypot](q/cos-e-un-honeypot/)\n\nPer l'HTTP, [zion](q/cos-e-zion-reverse-proxy-rust/) può trattenere le richieste già segnalate, 10 secondi e 128 alla volta, prima di rispondere 403. È spento di default e richiede una compilazione con le liste geografiche. Per bloccare e basta, usa [fail2ban](q/fail2ban-e-alternative/)."
+      ],
+      "suggest": [
+        "cos-e-un-honeypot",
+        "mettere-in-sicurezza-ssh",
+        "fail2ban-e-alternative",
+        "bloccare-un-ip-con-iptables-o-nftables"
       ]
     },
     {
@@ -8170,7 +8222,8 @@
       "suggest": [
         "harvest-now-decrypt-later",
         "cos-e-l-hashing",
-        "chiavi-di-sicurezza-hardware-yubikey"
+        "chiavi-di-sicurezza-hardware-yubikey",
+        "certmate-crittografia-post-quantistica"
       ]
     },
     {
@@ -10007,7 +10060,33 @@
         "differenza-edr-xdr-antivirus",
         "cos-e-pass-the-hash",
         "metriche-soc-mttd-mttr",
-        "cos-e-una-botnet"
+        "cos-e-una-botnet",
+        "impronte-tls-ja3-ja4-dietro-nat"
+      ]
+    },
+    {
+      "id": "ja3-ja4",
+      "slug": "impronte-tls-ja3-ja4-dietro-nat",
+      "question": "Impronte TLS JA3 e JA4: riconoscono un client dietro un NAT?",
+      "vertical": "security",
+      "keywords": [
+        "ja3",
+        "ja4",
+        "impronta tls",
+        "fingerprint tls",
+        "tls fingerprinting",
+        "ja3 ja4 differenza",
+        "riconoscere client dietro nat",
+        "clienthello"
+      ],
+      "answers": [
+        "**Riconoscono il programma, non la persona.** Quando un client apre una connessione HTTPS, elenca in chiaro versioni, cifrari ed estensioni che supporta. JA3 e JA4 riassumono quell'elenco in un codice.\n\nIl NAT cambia l'indirizzo IP ma non tocca quell'elenco. Quindi, dietro lo stesso IP:\n\n- **programmi diversi si distinguono**: curl e Python hanno impronte diverse\n- **programmi uguali no**: due computer con lo stesso browser nella stessa versione possono avere la stessa impronta\n\n**Meglio JA4.** Chrome mescola l'ordine delle estensioni a ogni connessione: in 16 connessioni abbiamo visto 16 JA3 diversi e **un solo JA4**, perché JA4 le riordina prima di calcolare il codice.\n\nPer vederle sul tuo server (provato con tshark 4.4):\n\n```bash\nsudo tshark -i eth0 -Y 'tls.handshake.type == 1' -T fields -e ip.src -e tls.handshake.ja4\n```\n\nA cosa servono:\n\n- **Scoprire chi mente**: se lo User-Agent dice Chrome ma l'impronta è quella di curl, è un bot. Cambiare lo User-Agent non cambia l'impronta\n- **Limitare con più precisione**: IP più impronta colpisce meno innocenti del solo IP, utile dietro un [CGNAT](q/cos-e-il-cgnat-e-come-uscirne/)\n\nI limiti:\n\n- **Si possono imitare**: usale come indizio, mai come unica prova\n- **Dietro un proxy o una CDN** vedi l'impronta del proxy, non del client. Cloudflare fornisce quella originale solo ai clienti Enterprise con Bot Management\n\nPer cercare malware nel traffico cifrato con la stessa tecnica c'è l'[NDR](q/cos-e-ndr-network-detection-response/)."
+      ],
+      "suggest": [
+        "cos-e-ndr-network-detection-response",
+        "cos-e-il-cgnat-e-come-uscirne",
+        "bloccare-crawler-ai-gptbot",
+        "quante-connessioni-regge-un-server-limite-per-ip"
       ]
     },
     {
@@ -17423,7 +17502,32 @@
         "backup-3-2-1",
         "backup-cifrati-restic-borg",
         "budget-sicurezza-pmi-da-dove-partire",
-        "piano-di-disaster-recovery-minimo"
+        "piano-di-disaster-recovery-minimo",
+        "ripristinare-un-file-da-time-machine-anche-da-nas"
+      ]
+    },
+    {
+      "id": "time-machine-singolo-file",
+      "slug": "ripristinare-un-file-da-time-machine-anche-da-nas",
+      "question": "Come si ripristina un singolo file da Time Machine, anche da un NAS?",
+      "vertical": "tools",
+      "keywords": [
+        "time machine",
+        "ripristinare file time machine",
+        "recuperare file mac",
+        "backup mac",
+        "time machine nas",
+        "versione precedente file mac",
+        "istantanee locali mac",
+        "tmutil"
+      ],
+      "answers": [
+        "Non serve ripristinare tutto il Mac:\n\n- apri nel Finder la cartella dove si trovava il file\n- apri **Time Machine** da Spotlight, oppure dalla sua icona nella barra dei menu con **Sfoglia i backup di Time Machine**\n- con le frecce accanto alle finestre torna a una data in cui il file c'era\n- selezionalo e premi **Ripristina**: torna nella posizione originale\n\nSe il file c'è ancora ma vuoi una **versione precedente**, in molte app basta File > Ripristina a > Sfoglia tutte le versioni.\n\n**Se il backup è su un NAS** i passaggi sono gli stessi, ma il Mac deve raggiungerlo: stessa rete, oppure VPN. Per un altro disco di backup, clicca l'icona di Time Machine, premi **Opzione** e scegli **Sfoglia altri dischi di backup**. Se l'icona non c'è, si attiva da Impostazioni di Sistema > Centro di Controllo > Time Machine.\n\nAttenzione ai NAS vecchi: **da macOS 27 i backup via AFP non sono più supportati**. Il NAS deve offrire Time Machine via **SMB**.\n\n**Se il disco non è collegato**, prova lo stesso: il Mac tiene istantanee locali, circa una all'ora per 24 ore. Per vederle:\n\n```bash\ntmutil listlocalsnapshots /\n```\n\nSono sullo stesso disco del Mac, quindi [non sostituiscono un backup](q/differenza-snapshot-e-backup/). E ogni tanto ripristina un file per prova: è l'unico modo per sapere che il [backup](q/backup-3-2-1/) funziona."
+      ],
+      "suggest": [
+        "backup-3-2-1",
+        "differenza-snapshot-e-backup",
+        "backup-su-nas-basta-o-serve-il-cloud"
       ]
     },
     {
@@ -18069,7 +18173,8 @@
       "suggest": [
         "backup-3-2-1",
         "sostituire-google-foto-immich-photoprism",
-        "il-server-non-pinga-triage-rete"
+        "il-server-non-pinga-triage-rete",
+        "ripristinare-un-file-da-time-machine-anche-da-nas"
       ]
     },
     {
@@ -18196,7 +18301,35 @@
       "suggest": [
         "firewalld-o-iptables-chi-comanda",
         "dns-non-risolve-triage",
-        "il-server-non-pinga-triage-rete"
+        "il-server-non-pinga-triage-rete",
+        "bloccare-un-ip-con-iptables-o-nftables"
+      ]
+    },
+    {
+      "id": "bloccare-ip-firewall",
+      "slug": "bloccare-un-ip-con-iptables-o-nftables",
+      "question": "Come si blocca un IP con iptables o nftables?",
+      "vertical": "tools",
+      "keywords": [
+        "bloccare un ip",
+        "bloccare ip iptables",
+        "bloccare ip nftables",
+        "iptables drop ip",
+        "sbloccare un ip",
+        "docker-user iptables",
+        "bloccare una subnet",
+        "bannare un ip linux",
+        "togliere blocco ip",
+        "bloccare un indirizzo"
+      ],
+      "answers": [
+        "Con **iptables** conta l'ordine: vince la prima regola che corrisponde. Usa `-I`, che la mette in cima. Con `-A` finisce in fondo, dopo un eventuale \"accetta la porta 80\", e non blocca niente.\n\n```bash\nsudo iptables -I INPUT -s 203.0.113.7 -j DROP\nsudo iptables -L INPUT -n -v --line-numbers   # i contatori devono salire\nsudo iptables -D INPUT -s 203.0.113.7 -j DROP # per toglierla\n```\n\nSe gli IP sono più di uno, usa **nftables** con un set: aggiungi e togli indirizzi senza toccare le regole, anche a tempo.\n\n```bash\nsudo nft -f - <<'EOF'\ntable inet blocklist {\n  set v4 { type ipv4_addr; flags interval, timeout; }\n  set v6 { type ipv6_addr; flags interval, timeout; }\n  chain early {\n    type filter hook prerouting priority raw; policy accept;\n    ip saddr @v4 counter drop\n    ip6 saddr @v6 counter drop\n  }\n}\nEOF\nsudo nft add element inet blocklist v4 '{ 203.0.113.7 timeout 1h }'\nsudo nft delete element inet blocklist v4 '{ 203.0.113.7 }'\n```\n\nTre trappole:\n\n- **Docker**: il traffico verso le porte pubblicate non passa da `INPUT`, quindi la prima regola non lo ferma. Con iptables usa `DOCKER-USER` al posto di `INPUT`. La tabella nftables qui sopra funziona in entrambi i casi, perché agisce prima\n- **Proxy o CDN davanti**: il server vede l'IP del proxy. Se blocchi quello, blocchi tutti: il filtro va messo sul proxy\n- **Riavvio**: queste regole spariscono. Salvale, ma attento a `flush ruleset` in `/etc/nftables.conf`: cancella anche le regole di Docker, e i container restano senza Internet finché non riavvii Docker\n\nPrima di toccare il firewall da remoto, [prepara il ritorno automatico](q/iptables-tagliato-fuori-dal-server/). Per bloccare in automatico chi insiste c'è [fail2ban](q/fail2ban-e-alternative/)."
+      ],
+      "suggest": [
+        "iptables-tagliato-fuori-dal-server",
+        "fail2ban-e-alternative",
+        "nftables-avanzato-sets-rate-limiting-nat",
+        "cosa-sono-le-blacklists-threat-intelligence"
       ]
     },
     {
@@ -18711,7 +18844,8 @@
       "suggest": [
         "errore-522-cloudflare-connection-timed-out-risoluzione",
         "errore-525-cloudflare-ssl-handshake-failed-risoluzione",
-        "errore-521-cloudflare-web-server-down-risoluzione"
+        "errore-521-cloudflare-web-server-down-risoluzione",
+        "errore-504-gateway-timeout"
       ]
     },
     {
@@ -21685,7 +21819,36 @@
       "suggest": [
         "linux-conntrack-table-full-tuning",
         "kernel-sysctl-somaxconn-backlog",
-        "pgbouncer-connection-pooling-postgresql"
+        "pgbouncer-connection-pooling-postgresql",
+        "quante-connessioni-regge-un-server-limite-per-ip"
+      ]
+    },
+    {
+      "id": "connessioni-per-ip",
+      "slug": "quante-connessioni-regge-un-server-limite-per-ip",
+      "question": "Quante connessioni regge un server? Il limite per IP e il mito dei 65.535",
+      "vertical": "tools",
+      "keywords": [
+        "limitare connessioni per ip",
+        "connessioni per ip",
+        "limite 65535 connessioni",
+        "65535 connessioni tcp",
+        "massimo connessioni server",
+        "limit_conn nginx",
+        "connlimit iptables",
+        "connessioni contemporanee",
+        "massimo connessioni tcp",
+        "piu di 65535 connessioni",
+        "troppe connessioni stesso ip"
+      ],
+      "answers": [
+        "**65.535 non è il massimo di connessioni di un server.** Una connessione è identificata da quattro valori: IP e porta di chi chiama, IP e porta di chi risponde. Un server sulla 443 usa sempre la stessa porta, quindi il limite vale **per ogni client verso quella destinazione**. Il tetto vero del server sono la memoria e i file aperti (`ulimit -n`).\n\nIl limite delle porte lo incontra **chi apre le connessioni**, come un reverse proxy verso un solo backend: Linux usa di default le porte da 32768 a 60999, cioè 28.232. Lì la soluzione è il keepalive: [porte effimere e TIME_WAIT](q/linux-tcp-time-wait-porte-effimere/).\n\nPer limitare quante connessioni può tenere aperte **un singolo IP**, in nginx:\n\n```nginx\nlimit_conn_zone $binary_remote_addr zone=perip:10m;\nserver {\n    location /download/ {\n        limit_conn perip 10;\n        limit_conn_status 429;   # predefinito: 503\n    }\n}\n```\n\nNel firewall, prima che arrivino all'applicazione:\n\n```bash\nsudo iptables -I INPUT -p tcp --syn --dport 443 -m connlimit --connlimit-above 50 -j REJECT --reject-with tcp-reset\n```\n\nTre avvertenze:\n\n- **Non stringere troppo**: dietro un [CGNAT](q/cos-e-il-cgnat-e-come-uscirne/) o un ufficio ci sono molte persone con lo stesso IP\n- **HTTP/2 e HTTP/3**: nginx conta ogni richiesta contemporanea come una connessione, e un browser ne apre molte insieme\n- **Dietro un proxy**: senza l'IP reale del client, il limite conta tutti come uno solo"
+      ],
+      "suggest": [
+        "linux-tcp-time-wait-porte-effimere",
+        "configurare-rate-limiting-web-server",
+        "cos-e-il-cgnat-e-come-uscirne",
+        "handshake-tcp-e-syn-flood"
       ]
     },
     {
@@ -25192,7 +25355,8 @@
       "suggest": [
         "certmate-certificati-47-giorni-e-ari",
         "certmate-server-mcp-agenti-ai",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "certmate-crittografia-post-quantistica"
       ],
       "ref3p": {
         "label": "RFC 8555: Automatic Certificate Management Environment (ACME)",
@@ -28348,6 +28512,30 @@
         "cos-e-certmate-gestione-certificati-tls",
         "zion-avviso-chain-ca-p256-chrome",
         "15-marzo-2027-cosa-cambia-certificati-tls"
+      ]
+    },
+    {
+      "id": "certmate-pqc",
+      "slug": "certmate-crittografia-post-quantistica",
+      "question": "CertMate supporta la crittografia post-quantistica?",
+      "vertical": "security",
+      "keywords": [
+        "certmate post quantistica",
+        "certmate post quantum",
+        "certmate pqc",
+        "certmate ml-dsa",
+        "certmate quantum",
+        "x25519mlkem768",
+        "ca privata ml-dsa"
+      ],
+      "answers": [
+        "**In parte: sì per le sue connessioni in uscita e per le CA private, non ancora per i certificati pubblici.** Quest'ultimo limite non dipende da CertMate: le regole delle CA pubbliche ammettono solo chiavi RSA ed ECDSA.\n\n- **Scambio di chiavi**: l'immagine Docker propone `X25519MLKEM768` in uscita, ma decide il server. A dicembre 2026 l'API di Cloudflare lo accetta, quella di Let's Encrypt usa ancora X25519\n- **CA private**: dalla **2.61.0** la CA dei certificati client e il [server ACME interno](q/certmate-server-acme-interno-mtls/) possono firmare con **ML-DSA**\n- **Interfaccia web**: è HTTP dietro il tuo reverse proxy, quindi lì lo scambio post-quantistico dipende dal proxy\n- **Inventario**: il report in `/inventory/crypto-report` segnala come vulnerabili RSA, ECDSA ed EdDSA. Un certificato è considerato sicuro solo se sono ML-DSA **sia la chiave sia la firma**\n\n```bash\n# Nel file .env, prima di creare le CA\nCERTMATE_CLIENT_CA_KEY_ALGORITHM=ml-dsa-65\nCERTMATE_ACME_CA_KEY_ALGORITHM=ml-dsa-65\n```\n\nPrima di attivarlo:\n\n- **La scelta vale alla creazione**: una CA esistente mantiene la sua chiave. Quella dei client si può ricreare, distribuendo la nuova radice a tutti i dispositivi. Quella del server ACME per ora non si può sostituire\n- **Chi verifica deve conoscere ML-DSA**: OpenSSL dalla 3.5 sì, i browser no. Usalo tra servizi e dispositivi che controlli tu\n\nIl default resta RSA 4096, ed è giusto così per la maggior parte dei casi. Per capire quanto è urgente: [crittografia post-quantistica](q/cos-e-la-crittografia-post-quantistica/) e [Harvest Now, Decrypt Later](q/harvest-now-decrypt-later/)."
+      ],
+      "suggest": [
+        "cos-e-la-crittografia-post-quantistica",
+        "certmate-server-acme-interno-mtls",
+        "certmate-report-ca-p256-chrome",
+        "harvest-now-decrypt-later"
       ]
     },
     {
