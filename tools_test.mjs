@@ -755,6 +755,69 @@ ok(redHit && redHit.kind === 'legal_redact' && /\[EMAIL_REDATTA\]/.test(redHit.a
 const wtHit = T.detect('che ore sono a Tokyo?');
 ok(wtHit && wtHit.kind === 'world_time' && /Asia\/Tokyo/.test(wtHit.answer) && wtHit.card?.type === 'kv_card', 'cinquecento offline: world_time IANA offline');
 
+/* Redactor (tools_src/60-cinquecento-offline.js): what it must mask, what it must leave, and what it says it misses. */
+{
+  const red = (s) => T.cinquecento.redactPii(s);
+  const P = 'Tr0ub4' + 'dor&3'; // fake password, split so that secret scanners skip this file
+  const ghp = 'ghp_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8', aws = 'AKIA' + 'ABCDEFGHIJKLMNOP';
+  const jwt = 'eyJ' + 'hbGciOiJIUzI1NiJ9.' + 'eyJ' + 'zdWIiOiIxMjM0In0.' + 'c2lnbmF0dXJl';
+  const pem = '-----BEGIN ' + 'PRIVATE KEY-----\nMIIEfakefake\nfakefake\n-----END ' + 'PRIVATE KEY-----';
+  // [text, the parts that must not survive]
+  const MASK = [
+    [`password=${P}`, [P]], [`DB_PASSWORD: "${P} x"`, [P, ' x"']], [`{"api_key":"${P}","user":"bob"}`, [P]],
+    [`{\\"password\\":\\"${P}\\"}`, [P]], [`DB_PASS='${P}'`, [P]], [`clientSecret => ${P}`, [P]],
+    [`mytool --password ${P} --force`, [P]], [`mytool --api-key=${P}`, [P]], [`curl -u admin:${P} https://example.com`, [P]],
+    [`sshpass -p ${P} ssh root@host`, [P]], [`mysql -u root -p${P} db`, [P]], [`<password>${P}</password>`, [P]],
+    [`la password è ${P}.`, [P]], [`the password is ${P}`, [P]],
+    [`postgres://app:${P}@db.example.com/x`, [P, 'app']], [`postgres://app:p@ss@db.example.com/x`, ['p@ss', 'ss@']], [`https://${ghp}@github.com/a/b`, [ghp]],
+    [`Authorization: Bearer abc.def-123`, ['abc.def-123']], [`-H "Authorization: Basic YWRtaW46eA=="`, ['YWRtaW46eA']], [`Cookie: sid=abc123; theme=dark`, ['abc123', 'dark']],
+    [`push with ${ghp} and ${aws}`, [ghp, aws]], [`${ghp} ${ghp}`, [ghp]], [`id ${jwt} ok`, [jwt, 'c2lnbmF0dXJl']],
+    [`key:\n${pem}\nend`, ['MIIE', 'fakefake']], [pem.slice(0, 45), ['MIIE']],
+    ['password for root: hunter2', ['hunter2']], ['password:\n  hunter2\nuser: x', ['hunter2']], ['psw: pippo1 / pwd pippo2 / parola d\'ordine: pippo3', ['pippo1', 'pippo2', 'pippo3']],
+    ['PIN 12345, OTP: 998877', ['12345', '998877']], ['smtp_pass: abcd efgh ijkl mnop', ['abcd', 'mnop']], ['https://hooks.slack.com/' + 'services/T00/B00/XXXXXXXX', ['B00']],
+    ['k?X-Amz-Signature=deadbeef', ['deadbeef']], ['redis://:p4ss@redis:6379/0', ['p4ss']], ['jdbc:mysql://db:3306/app?user=root&password=s3cret', ['s3cret']], ['001a.2b3c.4d5e', ['2b3c']],
+    ['sent bearer abcdefghijklmnopqrst', ['abcdefgh']], ['mytool --password correcthorse --force', ['correcthorse']],
+    ['IBAN IT 60 X 05428 11101 000000123456', ['05428', '123456']], ['DE89370400440532013000', ['3704']],
+    ...['gho_' + 'a1'.repeat(18), 'glpat-' + 'a1'.repeat(10), 'AIza' + 'a1'.repeat(17) + 'b', 'hf_' + 'aB'.repeat(17), 'npm_' + 'a1'.repeat(18), 'sk_' + 'live_' + 'a1'.repeat(12),
+      'discord.com/api/' + 'webhooks/123/abcDEF', '123456789:' + 'aB'.repeat(17) + 'c'].map((t) => [`got ${t} here`, [t]]),
+    ['mario@example.com', ['mario']], ['cf RSSMRA85T10A562S', ['RSSMRA']], ['cf RSSMRA85T10A56NS', ['RSSMRA']],
+    ['IT60X0542811101000000123456', ['0542811101']], ['IBAN IT60 X054 2811 1010 0000 0123 456 intestato', ['X054', '0123', '456']], ['DE89 3704 0044 0532 0130 00 bank', ['3704', '0130']],
+    ['IT61X0542811101000000123456', ['0542811101']], ['carta 4111 1111 1111 1111', ['4111']], ['card 5555-5555-5555-4444.', ['5555']], ['P.IVA 12345678903', ['12345678903']],
+    ['tel 347 1234567', ['1234567']], ['tel 347 12 34 567', ['567']], ['+39 010 1234567', ['1234567']], ['02 1234 5678', ['5678']], ['+44 20 7946 0958', ['0958']],
+    ['from 10.1.2.3:22', ['10.1.2.3']], ['peer 2001:db8::1, up', ['2001:db8']], ['[fe80::1%eth0]:443', ['fe80', 'eth0']], ['::ffff:192.168.1.9', ['192.168', 'ffff']], ['2001:db8::1/64', ['db8']],
+    ['aa:bb:cc:dd:ee:ff', ['aa:bb']], ['ping nas.home.arpa e db01.prod.internal', ['nas.', 'db01']],
+  ];
+  const leaks = MASK.filter(([s, parts]) => { const r = red(s); return !r.total || parts.some((p) => r.redacted.includes(p)); }).map(([s]) => s + ' -> ' + red(s).redacted);
+  ok(!leaks.length, `redactor: ${MASK.length} secrets, personal data and internal addresses do not survive` + (leaks.length ? ': ' + leaks.join(' | ') : ''));
+  const KEEP = [
+    '2026-12-13T10:30:45Z INFO started in 1234 ms', 'at 10:30:45 pid 33445', 'epoch 1733912345 and 1733912345678', 'max_tokens=4096', 'secrets: inherit',
+    'std::string and Vec::new()', 'uuid 550e8400-e29b-41d4-a716-446655440000', 'sha256 7e40ba4ac0560b2d7c364561cff3ca2392de8012a46563a123517df3ee0889b0',
+    'nginx 1.28.0, debian 12', 'order 4111 1111 1111 1112', 'Failed password for invalid user admin', 'error: token expired: retry', 'Tokyo token ring', 'secret:\n  name: db', 'password dimenticata, password? boh', 'the password is wrong', 'la password è scaduta', 'password=null', 'password: ${DB_PASSWORD}', 'docker run -u 1000:1000 alpine',
+    'GET https://example.com:8080/a/@user 200', 'settings.local.json', 'docker login --password-stdin registry.example.com', 'data 13/12/2026 10:30', 'Mario Rossi abita a Genova',
+  ];
+  const broken = KEEP.filter((s) => red(s).redacted !== s).map((s) => s + ' -> ' + red(s).redacted);
+  ok(!broken.length, `redactor: ${KEEP.length} ordinary log lines come back unchanged` + (broken.length ? ': ' + broken.join(' | ') : ''));
+  ok(red('peer 2001:db8::1: down, then ::1.').redacted === 'peer [IP_REDATTO]: down, then [IP_REDATTO].', 'redactor: the punctuation after an IPv6 address is not part of it');
+  const again = MASK.filter(([s]) => { const o = red(s).redacted; return red(o).redacted !== o; }).map(([s]) => s);
+  ok(!again.length, 'redactor: redacting twice changes nothing' + (again.length ? ': ' + again.join(' | ') : ''));
+
+  const tok = T.detect(`anonimizza riga uno ${ghp}\nriga due 10.1.2.3`);
+  ok(tok?.kind === 'legal_redact' && tok.answer.includes('riga due [IP_REDATTO]') && !tok.answer.includes(ghp) && /revocali e ruotali/.test(tok.answer), 'redactor: a text with a known token comes back clean, with the advice to rotate it, not as a bare alarm');
+  ok(T.detect('anonimizza ' + pem)?.kind === 'legal_redact' && T.detect(ghp)?.kind === 'secret', 'redactor: it wins over the PEM decoder when asked; a bare token still raises the alarm');
+  const names = T.detect('anonimizza Mario Rossi, mario@example.com').answer;
+  const ask = T.intents.get('redact').ask;
+  ok(names.includes('Mario Rossi') && /Non riconosco:\*\* nomi di persona e utente/.test(names) && /nomi di persona no/.test(ask.it) && /Not people's names/.test(ask.en), 'redactor: names are not masked, and the question and the answer say so');
+  ok(/^\*\*Redacted text/.test(T.detect('redact a@example.com').answer) && /^\*\*Redacted text/.test(T.detect('anonimizza a@example.com', { lang: 'en' }).answer), 'redactor: answers in English when asked in English');
+  ok((T.detect('anonimizza a@example.com\n```\nx\n```').answer.match(/```/g) || []).length === 2, 'redactor: a fence in the pasted text does not close the answer block');
+  const I = T.intents;
+  ok(I.fill('redact', `uno\ndue ${ghp}`) === `anonimizza uno\ndue ${ghp}` && I.fill('redact', 'meteo Genova') === null && I.fill('redact', 'Mario Rossi abita qui') === 'anonimizza Mario Rossi abita qui', 'redactor: after the question, a pasted log with many lines or a token is the argument; a new request is not');
+  ok(T.detect('anonimizza un file csv') === null, 'redactor: a request about the topic is left to the knowledge base');
+  const slow = ['a'.repeat(2e5), 'password'.repeat(25000), '-'.repeat(2e5), 'a.'.repeat(1e5), '1 '.repeat(1e5), 'mysql '.repeat(33000), '<a'.repeat(1e5), 'a:'.repeat(1e5), 'http://'.repeat(28000), '-----BEGIN PRIVATE KEY-----'.repeat(7000), 'IT60 '.repeat(40000), '"password":"\\'.repeat(15000)]
+    .map((s) => { const t0 = performance.now(); red(s); return [s.slice(0, 12), Math.round(performance.now() - t0)]; }).sort((a, b) => b[1] - a[1]);
+  ok(slow[0][1] < 2000, 'redactor: 200 KB of hostile input stays under 2 s (worst: ' + slow[0].join(' ') + ' ms)');
+  if (process.env.RED_DEBUG) console.log(slow);
+}
+
 /* 20. Vertical Deepening + Horizontal Pro Pack (tools_src/09-connectors-pro.js) */
 ok(C.list().length >= 23, 'connectors pro: >=23 verified CORS-native connectors registered');
 ok(C.match('status all')?.params?.provider === 'all', 'connectors vertical: status all matches 6-core parallel');
