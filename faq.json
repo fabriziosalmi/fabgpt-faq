@@ -7396,7 +7396,9 @@
         "merge",
         "rebase",
         "git per iniziare",
-        "stash"
+        "stash",
+        "annullare commit",
+        "annullare l ultimo commit"
       ],
       "answers": [
         "Git ha centocinquanta comandi; la vita quotidiana ne usa dieci:\n\n- il ciclo: `git status` (sempre, prima di tutto) → `git add -p` (a pezzi, rileggendo) → `git commit -m \"...\"` → `git push` / `git pull`\n- i rami: `git switch -c feature-x` per aprirne uno, `git merge` per riportarlo, `git log --oneline --graph` per capire dove sei\n- i salvataggi: `git stash` quando serve cambiare contesto a mani sporche, `git restore file` per buttare modifiche locali\n- il pentimento: `git revert` annulla *con un nuovo commit* (sicuro, sempre), `git reset` riscrive (solo su ciò che non hai ancora condiviso); **rebase vs merge** in una riga: rebase riordina la storia locale prima di pubblicarla, merge preserva ciò che è già pubblico\n\nLe abitudini che ripagano più dei comandi: commit **piccoli e tematici** con messaggi che spiegano il *perché*, [mai segreti nel repository](q/come-gestire-i-secrets/), e [le firme sui commit](q/come-si-firma-il-codice/) dove conta. Git è anche un ottimo backup distribuito gratuito: [i tuoi appunti](q/app-note-markdown-local-first/), la configurazione, [l'infrastruttura](q/cos-e-gitops/): tutto ciò che è testo merita un repository.\n\n```bash\ngit status -sb\ngit log --oneline --graph -n 15\ngit diff --stat\ngit switch -c feat/nuova-funzione\n```"
@@ -20768,7 +20770,10 @@
         "eviction policy redis",
         "allkeys-lru",
         "volatile-lru",
-        "noeviction redis"
+        "noeviction redis",
+        "redis usa troppa ram",
+        "redis usa troppa memoria",
+        "redis memory"
       ],
       "answers": [
         "Senza un limite **`maxmemory`** esplicito, [Redis/Valkey](q/redis-cache-valkey/) cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall'[OOM killer](q/oom-killer-ha-ucciso-un-processo/). Imposta sempre `maxmemory` lasciando almeno il 25–30% di margine libero sull'host (specie se usi RDB/AOF).\n\nLe eviction policy che contano davvero:\n- **`noeviction`** (default): rifiuta le nuove scritture con errore `OOM` quando pieno. Corretta per code/broker (Celery, BullMQ) dove **non devi mai perdere** un task silenziosamente.\n- **`allkeys-lru`** o **`allkeys-lfu`**: rimuove le chiavi meno usate di recente (o meno frequenti) tra tutte. Scelta standard per una **cache pura**.\n- **`volatile-lru`**: rimuove solo chiavi che hanno un `TTL` impostato.\n\n```bash\nredis-cli CONFIG SET maxmemory 2gb\nredis-cli CONFIG SET maxmemory-policy allkeys-lfu\n```\n\nRegola d'oro: non mescolare mai cache volatile e code persistenti nella stessa istanza Redis."
@@ -24705,7 +24710,8 @@
         "http status codes",
         "401 vs 403",
         "301 vs 308",
-        "502 vs 503 vs 504"
+        "502 vs 503 vs 504",
+        "errore 504"
       ],
       "answers": [
         "Scegliere (e leggere) il codice HTTP giusto dimezza i tempi di debug:\n- **`2xx` (Successo)**: `200 OK`, `201 Created` (nuova risorsa creata), `204 No Content` (DELETE/aggiornamento senza body).\n- **`3xx` (Redirect)**: `301`/`308` permanenti (308 preserva metodo `POST`), `302`/`307` temporanei, `304 Not Modified` (cache valida).\n- **`4xx` (Errore client)**: `400` sintassi invalida, **`401 Unauthorized`** (non autenticato: manca/scaduto token), **`403 Forbidden`** (autenticato ma senza permessi), `404` non trovato, `409` conflitto stato, `422` validazione semantica fallita, `429` rate limit.\n- **`5xx` (Errore server)**: `500` crash applicativo, `502 Bad Gateway` (proxy non raggiunge il backend), `503` sovraccarico/manutenzione, `504 Gateway Timeout` (backend troppo lento).\n\n```bash\n# Controllare codice HTTP e catena redirect senza scaricare il body\ncurl -sIL -o /dev/null -w '%{http_code} -> %{url_effective}\\n' https://esempio.it\n```"

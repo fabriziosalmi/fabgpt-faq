@@ -366,7 +366,10 @@
         "cpu ram container",
         "quanta memoria usa un container",
         "consumo dei container",
-        "uso cpu container"
+        "uso cpu container",
+        "container memory",
+        "troppa memoria container",
+        "container uses too much memory"
       ],
       "cmd": "docker stats",
       "note": "Vista live di tutti i container; il limite di memoria mostrato è quello imposto, non la RAM dell'host.",
@@ -490,7 +493,8 @@
         "container in loop",
         "container in restart loop",
         "si riavvia in continuazione",
-        "continua a riavviarsi"
+        "continua a riavviarsi",
+        "container keeps restarting"
       ],
       "cmd": "docker logs --tail 50 <nome>\ndocker inspect --format 'restarts={{.RestartCount}} exit={{.State.ExitCode}}' <nome>",
       "note": "L'errore è quasi sempre nelle prime righe di log dopo l'avvio; exit code 1 = errore applicativo, non di Docker.",
@@ -1401,7 +1405,8 @@
         "spazio disco rimasto",
         "quanto spazio ho",
         "spazio libero sul disco",
-        "quanto spazio libero"
+        "quanto spazio libero",
+        "disk is full"
       ],
       "cmd": "df -h",
       "note": "Guarda `Use%` e il mountpoint giusto: il 100% su `/` spegne i servizi in modi creativi.",
@@ -2081,7 +2086,10 @@
         "trovare pid su porta",
         "chi sta usando la porta",
         "chi usa la porta",
-        "cosa usa la porta"
+        "cosa usa la porta",
+        "listening on port",
+        "using port",
+        "chi ascolta sulla porta"
       ],
       "cmd": "ss -tlnp | grep :8080\n# oppure con lsof: sudo lsof -nP -iTCP:8080 -sTCP:LISTEN",
       "note": "Il PID è tra parentesi nell'output di ss; da lì `ps -fp <pid>` dice chi è davvero.",
@@ -2226,7 +2234,10 @@
         "aprire porta solo per un ip",
         "ufw da ip specifico",
         "apro la porta",
-        "con ufw"
+        "con ufw",
+        "open port firewall",
+        "allow port firewall",
+        "aprire porta firewall"
       ],
       "cmd": "ufw allow 443/tcp\nufw allow from 192.168.1.50 to any port 5432 proto tcp",
       "note": "La forma `from ... to any port ...` è il minimo privilegio applicato al firewall: apri a CHI serve, non al mondo.",
@@ -2310,7 +2321,11 @@
         "ssh non si connette",
         "debug ssh",
         "ssh -vvv",
-        "permission denied publickey"
+        "permission denied publickey",
+        "ssh does not work",
+        "ssh not working",
+        "ssh non funziona",
+        "cannot connect with ssh"
       ],
       "cmd": "ssh -vvv mario@server\n# lato server: journalctl -u ssh -e",
       "note": "In `-vvv` cerca quale chiave sta offrendo; `Permission denied (publickey)` = chiave non in authorized_keys o permessi sbagliati (600/700).",
@@ -2561,7 +2576,10 @@
         "cron fallisce in silenzio",
         "debug del crontab",
         "funziona a mano ma non in cron",
-        "cron job fallisce"
+        "cron job fallisce",
+        "cron job is not running",
+        "cron job does not run",
+        "cron job non viene eseguito"
       ],
       "cmd": "grep CRON /var/log/syslog | tail    # e' partito?\n# nel dubbio, riproduci l'ambiente di cron:\nenv -i /bin/sh -c '/opt/backup.sh'",
       "note": "\"A mano va, in cron no\" = quasi sempre PATH o variabili: cron ha un ambiente minimo, usa percorsi assoluti.",
