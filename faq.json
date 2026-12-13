@@ -1437,7 +1437,8 @@
       "suggest": [
         "cos-e-proxmox-backup-server",
         "perche-usare-zfs-su-proxmox",
-        "cluster-proxmox-e-quorum"
+        "cluster-proxmox-e-quorum",
+        "ripristinare-un-file-da-time-machine-anche-da-nas"
       ]
     },
     {
@@ -2050,7 +2051,31 @@
       "suggest": [
         "cos-e-un-ransomware",
         "cos-e-un-soc-security-operations-center",
-        "cos-e-il-phishing"
+        "cos-e-il-phishing",
+        "cos-e-un-tarpit"
+      ]
+    },
+    {
+      "id": "tarpit",
+      "slug": "cos-e-un-tarpit",
+      "question": "Cos'è un tarpit e quando serve?",
+      "vertical": "security",
+      "keywords": [
+        "tarpit",
+        "endlessh",
+        "tarpit ssh",
+        "rallentare i bot",
+        "rallentare gli attaccanti",
+        "far perdere tempo ai bot"
+      ],
+      "answers": [
+        "Un **tarpit** (\"pozzo di catrame\") non rifiuta chi attacca: **lo fa aspettare**. Accetta la connessione e risponde lentissimo, così un bot resta bloccato invece di passare al bersaglio successivo.\n\nL'esempio classico è **endlessh**, per SSH. Prima del login il protocollo permette al server di inviare righe di testo libere: endlessh ne manda una a caso ogni 10 secondi, senza mai finire. Costa pochissimo: in una prova con 300 connessioni aperte, il processo usava 1,6 MB di memoria.\n\nPrima **sposta il vero SSH su un'altra porta** e verifica di riuscire a entrare. Poi:\n\n```bash\nsudo apt install endlessh   # ascolta sulla 2222\nsudo iptables -t nat -I PREROUTING -p tcp --dport 22 -j REDIRECT --to-ports 2222\n```\n\nTre limiti:\n\n- **Non è una difesa**: un client con un timeout di 5 secondi se ne va dopo 5 secondi. Chi ti ha scelto come bersaglio trova la porta vera. Prima vengono [le chiavi e la configurazione di SSH](q/mettere-in-sicurezza-ssh/)\n- **Può ritorcersi contro di te**: se ogni connessione trattenuta occupa un processo dell'applicazione, finisci le risorse prima di chi attacca. Serve sempre un numero massimo\n- **Non dice chi è entrato**: per scoprire un'intrusione serve un [honeypot](q/cos-e-un-honeypot/)\n\nPer l'HTTP, [zion](q/cos-e-zion-reverse-proxy-rust/) può trattenere le richieste già segnalate, 10 secondi e 128 alla volta, prima di rispondere 403. È spento di default e richiede una compilazione con le liste geografiche. Per bloccare e basta, usa [fail2ban](q/fail2ban-e-alternative/)."
+      ],
+      "suggest": [
+        "cos-e-un-honeypot",
+        "mettere-in-sicurezza-ssh",
+        "fail2ban-e-alternative",
+        "bloccare-un-ip-con-iptables-o-nftables"
       ]
     },
     {
@@ -8197,7 +8222,8 @@
       "suggest": [
         "harvest-now-decrypt-later",
         "cos-e-l-hashing",
-        "chiavi-di-sicurezza-hardware-yubikey"
+        "chiavi-di-sicurezza-hardware-yubikey",
+        "certmate-crittografia-post-quantistica"
       ]
     },
     {
@@ -10034,7 +10060,33 @@
         "differenza-edr-xdr-antivirus",
         "cos-e-pass-the-hash",
         "metriche-soc-mttd-mttr",
-        "cos-e-una-botnet"
+        "cos-e-una-botnet",
+        "impronte-tls-ja3-ja4-dietro-nat"
+      ]
+    },
+    {
+      "id": "ja3-ja4",
+      "slug": "impronte-tls-ja3-ja4-dietro-nat",
+      "question": "Impronte TLS JA3 e JA4: riconoscono un client dietro un NAT?",
+      "vertical": "security",
+      "keywords": [
+        "ja3",
+        "ja4",
+        "impronta tls",
+        "fingerprint tls",
+        "tls fingerprinting",
+        "ja3 ja4 differenza",
+        "riconoscere client dietro nat",
+        "clienthello"
+      ],
+      "answers": [
+        "**Riconoscono il programma, non la persona.** Quando un client apre una connessione HTTPS, elenca in chiaro versioni, cifrari ed estensioni che supporta. JA3 e JA4 riassumono quell'elenco in un codice.\n\nIl NAT cambia l'indirizzo IP ma non tocca quell'elenco. Quindi, dietro lo stesso IP:\n\n- **programmi diversi si distinguono**: curl e Python hanno impronte diverse\n- **programmi uguali no**: due computer con lo stesso browser nella stessa versione possono avere la stessa impronta\n\n**Meglio JA4.** Chrome mescola l'ordine delle estensioni a ogni connessione: in 16 connessioni abbiamo visto 16 JA3 diversi e **un solo JA4**, perché JA4 le riordina prima di calcolare il codice.\n\nPer vederle sul tuo server (provato con tshark 4.4):\n\n```bash\nsudo tshark -i eth0 -Y 'tls.handshake.type == 1' -T fields -e ip.src -e tls.handshake.ja4\n```\n\nA cosa servono:\n\n- **Scoprire chi mente**: se lo User-Agent dice Chrome ma l'impronta è quella di curl, è un bot. Cambiare lo User-Agent non cambia l'impronta\n- **Limitare con più precisione**: IP più impronta colpisce meno innocenti del solo IP, utile dietro un [CGNAT](q/cos-e-il-cgnat-e-come-uscirne/)\n\nI limiti:\n\n- **Si possono imitare**: usale come indizio, mai come unica prova\n- **Dietro un proxy o una CDN** vedi l'impronta del proxy, non del client. Cloudflare fornisce quella originale solo ai clienti Enterprise con Bot Management\n\nPer cercare malware nel traffico cifrato con la stessa tecnica c'è l'[NDR](q/cos-e-ndr-network-detection-response/)."
+      ],
+      "suggest": [
+        "cos-e-ndr-network-detection-response",
+        "cos-e-il-cgnat-e-come-uscirne",
+        "bloccare-crawler-ai-gptbot",
+        "quante-connessioni-regge-un-server-limite-per-ip"
       ]
     },
     {
@@ -17450,7 +17502,32 @@
         "backup-3-2-1",
         "backup-cifrati-restic-borg",
         "budget-sicurezza-pmi-da-dove-partire",
-        "piano-di-disaster-recovery-minimo"
+        "piano-di-disaster-recovery-minimo",
+        "ripristinare-un-file-da-time-machine-anche-da-nas"
+      ]
+    },
+    {
+      "id": "time-machine-singolo-file",
+      "slug": "ripristinare-un-file-da-time-machine-anche-da-nas",
+      "question": "Come si ripristina un singolo file da Time Machine, anche da un NAS?",
+      "vertical": "tools",
+      "keywords": [
+        "time machine",
+        "ripristinare file time machine",
+        "recuperare file mac",
+        "backup mac",
+        "time machine nas",
+        "versione precedente file mac",
+        "istantanee locali mac",
+        "tmutil"
+      ],
+      "answers": [
+        "Non serve ripristinare tutto il Mac:\n\n- apri nel Finder la cartella dove si trovava il file\n- apri **Time Machine** da Spotlight, oppure dalla sua icona nella barra dei menu con **Sfoglia i backup di Time Machine**\n- con le frecce accanto alle finestre torna a una data in cui il file c'era\n- selezionalo e premi **Ripristina**: torna nella posizione originale\n\nSe il file c'è ancora ma vuoi una **versione precedente**, in molte app basta File > Ripristina a > Sfoglia tutte le versioni.\n\n**Se il backup è su un NAS** i passaggi sono gli stessi, ma il Mac deve raggiungerlo: stessa rete, oppure VPN. Per un altro disco di backup, clicca l'icona di Time Machine, premi **Opzione** e scegli **Sfoglia altri dischi di backup**. Se l'icona non c'è, si attiva da Impostazioni di Sistema > Centro di Controllo > Time Machine.\n\nAttenzione ai NAS vecchi: **da macOS 27 i backup via AFP non sono più supportati**. Il NAS deve offrire Time Machine via **SMB**.\n\n**Se il disco non è collegato**, prova lo stesso: il Mac tiene istantanee locali, circa una all'ora per 24 ore. Per vederle:\n\n```bash\ntmutil listlocalsnapshots /\n```\n\nSono sullo stesso disco del Mac, quindi [non sostituiscono un backup](q/differenza-snapshot-e-backup/). E ogni tanto ripristina un file per prova: è l'unico modo per sapere che il [backup](q/backup-3-2-1/) funziona."
+      ],
+      "suggest": [
+        "backup-3-2-1",
+        "differenza-snapshot-e-backup",
+        "backup-su-nas-basta-o-serve-il-cloud"
       ]
     },
     {
@@ -18096,7 +18173,8 @@
       "suggest": [
         "backup-3-2-1",
         "sostituire-google-foto-immich-photoprism",
-        "il-server-non-pinga-triage-rete"
+        "il-server-non-pinga-triage-rete",
+        "ripristinare-un-file-da-time-machine-anche-da-nas"
       ]
     },
     {
@@ -25277,7 +25355,8 @@
       "suggest": [
         "certmate-certificati-47-giorni-e-ari",
         "certmate-server-mcp-agenti-ai",
-        "cos-e-un-waf-web-application-firewall"
+        "cos-e-un-waf-web-application-firewall",
+        "certmate-crittografia-post-quantistica"
       ],
       "ref3p": {
         "label": "RFC 8555: Automatic Certificate Management Environment (ACME)",
@@ -28433,6 +28512,30 @@
         "cos-e-certmate-gestione-certificati-tls",
         "zion-avviso-chain-ca-p256-chrome",
         "15-marzo-2027-cosa-cambia-certificati-tls"
+      ]
+    },
+    {
+      "id": "certmate-pqc",
+      "slug": "certmate-crittografia-post-quantistica",
+      "question": "CertMate supporta la crittografia post-quantistica?",
+      "vertical": "security",
+      "keywords": [
+        "certmate post quantistica",
+        "certmate post quantum",
+        "certmate pqc",
+        "certmate ml-dsa",
+        "certmate quantum",
+        "x25519mlkem768",
+        "ca privata ml-dsa"
+      ],
+      "answers": [
+        "**In parte: sì per le sue connessioni in uscita e per le CA private, non ancora per i certificati pubblici.** Quest'ultimo limite non dipende da CertMate: le regole delle CA pubbliche ammettono solo chiavi RSA ed ECDSA.\n\n- **Scambio di chiavi**: l'immagine Docker propone `X25519MLKEM768` in uscita, ma decide il server. A dicembre 2026 l'API di Cloudflare lo accetta, quella di Let's Encrypt usa ancora X25519\n- **CA private**: dalla **2.61.0** la CA dei certificati client e il [server ACME interno](q/certmate-server-acme-interno-mtls/) possono firmare con **ML-DSA**\n- **Interfaccia web**: è HTTP dietro il tuo reverse proxy, quindi lì lo scambio post-quantistico dipende dal proxy\n- **Inventario**: il report in `/inventory/crypto-report` segnala come vulnerabili RSA, ECDSA ed EdDSA. Un certificato è considerato sicuro solo se sono ML-DSA **sia la chiave sia la firma**\n\n```bash\n# Nel file .env, prima di creare le CA\nCERTMATE_CLIENT_CA_KEY_ALGORITHM=ml-dsa-65\nCERTMATE_ACME_CA_KEY_ALGORITHM=ml-dsa-65\n```\n\nPrima di attivarlo:\n\n- **La scelta vale alla creazione**: una CA esistente mantiene la sua chiave. Quella dei client si può ricreare, distribuendo la nuova radice a tutti i dispositivi. Quella del server ACME per ora non si può sostituire\n- **Chi verifica deve conoscere ML-DSA**: OpenSSL dalla 3.5 sì, i browser no. Usalo tra servizi e dispositivi che controlli tu\n\nIl default resta RSA 4096, ed è giusto così per la maggior parte dei casi. Per capire quanto è urgente: [crittografia post-quantistica](q/cos-e-la-crittografia-post-quantistica/) e [Harvest Now, Decrypt Later](q/harvest-now-decrypt-later/)."
+      ],
+      "suggest": [
+        "cos-e-la-crittografia-post-quantistica",
+        "certmate-server-acme-interno-mtls",
+        "certmate-report-ca-p256-chrome",
+        "harvest-now-decrypt-later"
       ]
     },
     {
