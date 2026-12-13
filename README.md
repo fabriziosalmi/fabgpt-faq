@@ -68,7 +68,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | Gate | Command | Scope |
 |---|---|---|
 | Fast-path tools | `node tools_test.mjs` | <!--n:unit-->479<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
-| Routing battery | `python3 qa.py` | <!--n:tests-->1,226<!--/n--> IT + <!--n:tests_en-->30<!--/n--> EN bridge + <!--n:en-->79<!--/n--> EN pack tests plus shared-keyword collision report |
+| Routing battery | `python3 qa.py` | <!--n:tests-->1,234<!--/n--> IT + <!--n:tests_en-->30<!--/n--> EN bridge + <!--n:en-->79<!--/n--> EN pack tests plus shared-keyword collision report |
 | SEO, AEO, EN i18n & topics (S1-S6) | `python3 seocheck.py` | JSON-LD (<!--n:entries-->1,179<!--/n-->), meta descriptions, sitemap (<!--n:sitemap-->1,424<!--/n-->), `llms*.txt`, EN reciprocal `hreflang` and zero IT leaks |
 | Benchmark (G1-G5) | `python3 bench.py` | Structural integrity, canonical questions (100%), typo mutations (`>= 90%`), battery (100%), negatives (100%) |
 | Trajectory graph (T1-T5) | `python3 traj.py` | Suggestion graph integrity, zero orphans, zero trap pockets, scripted and contextual sessions |
@@ -84,7 +84,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | References (T15) | `python3 factcheck.py` | Every checkable claim is recorded in `facts.json` and exists at the source (`--refresh` looks them up again; weekly job) |
 | Blind routing (T16) | `node blindcheck.mjs` | <!--n:blind-->644<!--/n--> held-out questions on the data the browser loads, floors may only be raised (the one exception is recorded in `blind.json`) |
 | Real sessions | `node sessioncheck.mjs` | Conversations a person had with the chat, replayed turn by turn (100% required) |
-| Shipped routing (T18) | `node shipcheck.mjs` | <!--n:known-->2,877<!--/n--> known questions on `engine.js` and `faq-index.json`, the files the browser loads |
+| Shipped routing (T18) | `node shipcheck.mjs` | <!--n:known-->2,902<!--/n--> known questions on `engine.js` and `faq-index.json`, the files the browser loads |
 | Answer classes (T19) | `python3 badges.py` | A page shows "Approfondita" or "Riletta" only if the answer earned it, checked references are not a badge, and the site says how it was written |
 | MCP server (T17) | `node mcp/check.mjs` | Protocol behaviour, and no answer text when the engine is unsure |
 | Build freshness | `TZ=UTC python3 build.py && git diff --exit-code --stat` | Verifies zero drift between JSON sources and committed HTML/sitemap |
