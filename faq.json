@@ -894,12 +894,38 @@
         "sito non risponde 502"
       ],
       "answers": [
-        "Il **502** lo emette un reverse proxy che non è riuscito a farsi rispondere dall'applicazione dietro di lui. Il proxy è vivo; è l'**upstream** che manca. Diagnosi in ordine:\n\n- l'applicazione è giù o sta riavviando (il classico deploy): guarda i suoi log, non quelli del proxy\n- **timeout**: la risposta arriva ma troppo tardi: si vede nei log del proxy come `upstream timed out`\n- porta o socket sbagliati nella configurazione del proxy\n- l'app satura risorse (RAM, connessioni al database) e rifiuta connessioni\n\nSe il proxy è Caddy/Nginx in casa tua, il monitoraggio esterno ti avvisa prima degli utenti: [websites-monitor](https://github.com/fabriziosalmi/websites-monitor) o [DomainMate](https://github.com/fabriziosalmi/domainmate). E un'ondata di 502 generati da scanner molesti è il caso d'uso da manuale di [caddy-mib](https://github.com/fabriziosalmi/caddy-mib).\n\n```bash\n# Triage 502 Bad Gateway: il backend e in ascolto e cosa dicono i log del proxy?\nss -tlnp | grep -E ':8000|:8080|:3000'\njournalctl -u caddy -u nginx --since '5 min ago' --no-pager | tail -n 30\n```"
+        "Il **502** lo emette un reverse proxy che non è riuscito a farsi rispondere dall'applicazione dietro di lui. Il proxy è vivo; è l'**upstream** che manca. Diagnosi in ordine:\n\n- l'applicazione è giù o sta riavviando (il classico deploy): guarda i suoi log, non quelli del proxy\n- se nel log di nginx trovi `upstream timed out`, il codice è un [504](q/errore-504-gateway-timeout/), non un 502: l'app c'è ma è lenta o irraggiungibile\n- porta o socket sbagliati nella configurazione del proxy\n- l'app satura risorse (RAM, connessioni al database) e rifiuta connessioni\n\nSe il proxy è Caddy/Nginx in casa tua, il monitoraggio esterno ti avvisa prima degli utenti: [websites-monitor](https://github.com/fabriziosalmi/websites-monitor) o [DomainMate](https://github.com/fabriziosalmi/domainmate). E un'ondata di 502 generati da scanner molesti è il caso d'uso da manuale di [caddy-mib](https://github.com/fabriziosalmi/caddy-mib).\n\n```bash\n# Triage 502 Bad Gateway: il backend e in ascolto e cosa dicono i log del proxy?\nss -tlnp | grep -E ':8000|:8080|:3000'\njournalctl -u caddy -u nginx --since '5 min ago' --no-pager | tail -n 30\n```"
       ],
       "suggest": [
         "errore-err-cert-authority-invalid",
         "errore-429-too-many-requests",
-        "bloccare-crawler-ai-gptbot"
+        "bloccare-crawler-ai-gptbot",
+        "errore-504-gateway-timeout"
+      ]
+    },
+    {
+      "id": "errore-504",
+      "slug": "errore-504-gateway-timeout",
+      "question": "Errore 504 Gateway Timeout: cause e soluzioni",
+      "vertical": "security",
+      "keywords": [
+        "504",
+        "errore 504",
+        "gateway timeout",
+        "504 gateway timeout",
+        "upstream timed out",
+        "proxy_read_timeout",
+        "timeout del proxy",
+        "504 nginx",
+        "504 caddy"
+      ],
+      "answers": [
+        "Il **504** lo emette il reverse proxy quando l'applicazione dietro di lui **non risponde in tempo**. Il [502](q/errore-502-bad-gateway/) è diverso: lì la connessione viene rifiutata o si interrompe. In nginx lo distingui dal log:\n\n- `upstream timed out ... while reading response header`: l'app ha accettato la richiesta ma è lenta. È il caso più comune\n- `upstream timed out ... while connecting`: l'app non è raggiungibile, di solito per un firewall o un IP sbagliato\n- `connect() failed (111: Connection refused)`: è un 502, l'app è spenta o la porta è sbagliata\n\n```bash\n# L'app è lenta anche senza il proxy?\ncurl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' http://127.0.0.1:8000/percorso\nsudo tail -n 50 /var/log/nginx/error.log | grep 'timed out'\n```\n\nSe è lenta anche così, il problema è nell'app: query senza indice, API esterna che non risponde, processi tutti occupati. **Alzare il timeout non la rende più veloce.** Ha senso solo per le operazioni lunghe per natura, e solo sul loro percorso:\n\n```nginx\nlocation /export/ {\n    proxy_pass http://127.0.0.1:8000;\n    proxy_read_timeout 300s;   # predefinito: 60s tra due letture\n}\n```\n\nPer i lavori da minuti rispondi subito e falli in background. **Caddy** non mette un limite all'attesa della risposta, quindi dà 504 solo se imposti `response_header_timeout`. Se invece non riesce a connettersi, risponde 502. Dietro Cloudflare l'errore simile è il [524](q/errore-524-cloudflare-timeout-100-secondi-risoluzione/)."
+      ],
+      "suggest": [
+        "errore-502-bad-gateway",
+        "errore-524-cloudflare-timeout-100-secondi-risoluzione",
+        "codici-stato-http-2xx-3xx-4xx-5xx"
       ]
     },
     {
@@ -966,7 +992,8 @@
       "suggest": [
         "come-aggiungere-un-waf-a-caddy",
         "bannare-ip-brute-force-caddy",
-        "cos-e-il-mixed-content"
+        "cos-e-il-mixed-content",
+        "bloccare-un-ip-con-iptables-o-nftables"
       ]
     },
     {
@@ -18196,7 +18223,35 @@
       "suggest": [
         "firewalld-o-iptables-chi-comanda",
         "dns-non-risolve-triage",
-        "il-server-non-pinga-triage-rete"
+        "il-server-non-pinga-triage-rete",
+        "bloccare-un-ip-con-iptables-o-nftables"
+      ]
+    },
+    {
+      "id": "bloccare-ip-firewall",
+      "slug": "bloccare-un-ip-con-iptables-o-nftables",
+      "question": "Come si blocca un IP con iptables o nftables?",
+      "vertical": "tools",
+      "keywords": [
+        "bloccare un ip",
+        "bloccare ip iptables",
+        "bloccare ip nftables",
+        "iptables drop ip",
+        "sbloccare un ip",
+        "docker-user iptables",
+        "bloccare una subnet",
+        "bannare un ip linux",
+        "togliere blocco ip",
+        "bloccare un indirizzo"
+      ],
+      "answers": [
+        "Con **iptables** conta l'ordine: vince la prima regola che corrisponde. Usa `-I`, che la mette in cima. Con `-A` finisce in fondo, dopo un eventuale \"accetta la porta 80\", e non blocca niente.\n\n```bash\nsudo iptables -I INPUT -s 203.0.113.7 -j DROP\nsudo iptables -L INPUT -n -v --line-numbers   # i contatori devono salire\nsudo iptables -D INPUT -s 203.0.113.7 -j DROP # per toglierla\n```\n\nSe gli IP sono più di uno, usa **nftables** con un set: aggiungi e togli indirizzi senza toccare le regole, anche a tempo.\n\n```bash\nsudo nft -f - <<'EOF'\ntable inet blocklist {\n  set v4 { type ipv4_addr; flags interval, timeout; }\n  set v6 { type ipv6_addr; flags interval, timeout; }\n  chain early {\n    type filter hook prerouting priority raw; policy accept;\n    ip saddr @v4 counter drop\n    ip6 saddr @v6 counter drop\n  }\n}\nEOF\nsudo nft add element inet blocklist v4 '{ 203.0.113.7 timeout 1h }'\nsudo nft delete element inet blocklist v4 '{ 203.0.113.7 }'\n```\n\nTre trappole:\n\n- **Docker**: il traffico verso le porte pubblicate non passa da `INPUT`, quindi la prima regola non lo ferma. Con iptables usa `DOCKER-USER` al posto di `INPUT`. La tabella nftables qui sopra funziona in entrambi i casi, perché agisce prima\n- **Proxy o CDN davanti**: il server vede l'IP del proxy. Se blocchi quello, blocchi tutti: il filtro va messo sul proxy\n- **Riavvio**: queste regole spariscono. Salvale, ma attento a `flush ruleset` in `/etc/nftables.conf`: cancella anche le regole di Docker, e i container restano senza Internet finché non riavvii Docker\n\nPrima di toccare il firewall da remoto, [prepara il ritorno automatico](q/iptables-tagliato-fuori-dal-server/). Per bloccare in automatico chi insiste c'è [fail2ban](q/fail2ban-e-alternative/)."
+      ],
+      "suggest": [
+        "iptables-tagliato-fuori-dal-server",
+        "fail2ban-e-alternative",
+        "nftables-avanzato-sets-rate-limiting-nat",
+        "cosa-sono-le-blacklists-threat-intelligence"
       ]
     },
     {
@@ -18711,7 +18766,8 @@
       "suggest": [
         "errore-522-cloudflare-connection-timed-out-risoluzione",
         "errore-525-cloudflare-ssl-handshake-failed-risoluzione",
-        "errore-521-cloudflare-web-server-down-risoluzione"
+        "errore-521-cloudflare-web-server-down-risoluzione",
+        "errore-504-gateway-timeout"
       ]
     },
     {
@@ -21685,7 +21741,36 @@
       "suggest": [
         "linux-conntrack-table-full-tuning",
         "kernel-sysctl-somaxconn-backlog",
-        "pgbouncer-connection-pooling-postgresql"
+        "pgbouncer-connection-pooling-postgresql",
+        "quante-connessioni-regge-un-server-limite-per-ip"
+      ]
+    },
+    {
+      "id": "connessioni-per-ip",
+      "slug": "quante-connessioni-regge-un-server-limite-per-ip",
+      "question": "Quante connessioni regge un server? Il limite per IP e il mito dei 65.535",
+      "vertical": "tools",
+      "keywords": [
+        "limitare connessioni per ip",
+        "connessioni per ip",
+        "limite 65535 connessioni",
+        "65535 connessioni tcp",
+        "massimo connessioni server",
+        "limit_conn nginx",
+        "connlimit iptables",
+        "connessioni contemporanee",
+        "massimo connessioni tcp",
+        "piu di 65535 connessioni",
+        "troppe connessioni stesso ip"
+      ],
+      "answers": [
+        "**65.535 non è il massimo di connessioni di un server.** Una connessione è identificata da quattro valori: IP e porta di chi chiama, IP e porta di chi risponde. Un server sulla 443 usa sempre la stessa porta, quindi il limite vale **per ogni client verso quella destinazione**. Il tetto vero del server sono la memoria e i file aperti (`ulimit -n`).\n\nIl limite delle porte lo incontra **chi apre le connessioni**, come un reverse proxy verso un solo backend: Linux usa di default le porte da 32768 a 60999, cioè 28.232. Lì la soluzione è il keepalive: [porte effimere e TIME_WAIT](q/linux-tcp-time-wait-porte-effimere/).\n\nPer limitare quante connessioni può tenere aperte **un singolo IP**, in nginx:\n\n```nginx\nlimit_conn_zone $binary_remote_addr zone=perip:10m;\nserver {\n    location /download/ {\n        limit_conn perip 10;\n        limit_conn_status 429;   # predefinito: 503\n    }\n}\n```\n\nNel firewall, prima che arrivino all'applicazione:\n\n```bash\nsudo iptables -I INPUT -p tcp --syn --dport 443 -m connlimit --connlimit-above 50 -j REJECT --reject-with tcp-reset\n```\n\nTre avvertenze:\n\n- **Non stringere troppo**: dietro un [CGNAT](q/cos-e-il-cgnat-e-come-uscirne/) o un ufficio ci sono molte persone con lo stesso IP\n- **HTTP/2 e HTTP/3**: nginx conta ogni richiesta contemporanea come una connessione, e un browser ne apre molte insieme\n- **Dietro un proxy**: senza l'IP reale del client, il limite conta tutti come uno solo"
+      ],
+      "suggest": [
+        "linux-tcp-time-wait-porte-effimere",
+        "configurare-rate-limiting-web-server",
+        "cos-e-il-cgnat-e-come-uscirne",
+        "handshake-tcp-e-syn-flood"
       ]
     },
     {
