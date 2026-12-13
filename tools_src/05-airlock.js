@@ -124,7 +124,7 @@
         'openssl:3.6': { name: 'OpenSSL 3.6', eol: '2026-11-01', status: 'supported', next: 'OpenSSL 3.5 LTS / 4.x' },
         'openssl:4.0': { name: 'OpenSSL 4.0', eol: '2027-05-14', status: 'supported', next: 'OpenSSL 4.1' },
         'openssl:4.1': { name: 'OpenSSL 4.1', eol: '2027-11-23', status: 'supported', next: 'Corrente' },
-        'nginx:1.24': { name: 'Nginx 1.24', eol: '2024-05-29', status: 'supported', next: 'Nginx 1.30 Stable' },
+        'nginx:1.24': { name: 'Nginx 1.24', eol: '2024-04-23', status: 'supported', next: 'Nginx 1.30 Stable' },
         'nginx:1.26': { name: 'Nginx 1.26', eol: '2025-04-23', status: 'supported', next: 'Nginx 1.30 Stable' },
         'nginx:1.28': { name: 'Nginx 1.28', eol: '2026-04-14', status: 'supported', next: 'Nginx 1.30 Stable' },
         'nginx:1.30': { name: 'Nginx 1.30 Stable', eol: 'n/d', status: 'supported', next: 'Corrente' },

@@ -83,6 +83,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | <!--n:ui-->184<!--/n--> headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
 | Airgap audit | `node netcheck.mjs` (CI job `net-audit`) | Headless Chrome watches the page and its service worker: every offline tool answers and every live connector asks for consent with no request to another origin. A tool without a sample question fails the gate |
 | References (T15) | `python3 factcheck.py` | Every checkable claim is recorded in `facts.json` and exists at the source (`--refresh` looks them up again; weekly job) |
+| EOL table (T21) | `python3 eolcheck.py` | Support dates of `airlock/snapshot-v1.json` against endoflife.date (weekly job, opens an issue; `--write` records a new reading, `--selftest` runs offline in `make check`) |
 | Blind routing (T16) | `node blindcheck.mjs` | <!--n:blind-->644<!--/n--> held-out questions on the data the browser loads, floors may only be raised (the one exception is recorded in `blind.json`) |
 | Real sessions | `node sessioncheck.mjs` | Conversations a person had with the chat, replayed turn by turn (100% required) |
 | Shipped routing (T18) | `node shipcheck.mjs` | <!--n:known-->2,902<!--/n--> known questions on `engine.js` and `faq-index.json`, the files the browser loads |

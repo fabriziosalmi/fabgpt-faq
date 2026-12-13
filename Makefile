@@ -36,6 +36,7 @@ check-fast:
 	python3 dedupcheck.py
 	python3 releasecheck.py
 	python3 factcheck.py
+	python3 eolcheck.py --selftest
 	python3 badges.py
 	node shipcheck.mjs
 	node blindcheck.mjs
