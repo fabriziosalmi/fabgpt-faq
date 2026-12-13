@@ -180,7 +180,8 @@ def main():
             if " " in nk and len(nk) < 5:
                 problems.append(f"{e['id']}: degenerate short phrase '{nk}' (substring-matches inside words)")
             ws = frozenset(w for w in nk.split() if len(w) > 1 and w not in STOPWORDS)
-            if len(ws) >= 2:
+            # whole-question small talk is compared as written, never by word-set
+            if len(ws) >= 2 and not e.get("whole"):
                 if ws in seen_sets:
                     problems.append(f"{e['id']}: phrase '{nk}' duplicates another keyword's word-set")
                 seen_sets.add(ws)

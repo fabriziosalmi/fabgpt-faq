@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:7edcae2eef575fcb */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:798ad725194f0087 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -227,6 +227,7 @@
   }
 
   function scoreEntry(entry, inputNorm, inputTokens, allowSpaceless) {
+    if (entry.whole) return 0;
     let score = 0;
     const inputNoSp = (allowSpaceless && inputNorm) ? inputNorm.replace(/ /g, '') : '';
     const kws = entry.keywords || [];
@@ -458,6 +459,10 @@
       const inputNorm = norm(text);
       const inputTokens = expandEnTokens(tokens(text));
       if (GUARD && GUARD.keywords.some(p => (' ' + inputNorm + ' ').includes(' ' + p + ' '))) return GUARD;
+
+      // "non va" or "perché?" alone asks for the rest; inside a longer question it says nothing.
+      const bare = inputNorm && (DB.smalltalk || []).find(e => e.whole && e.keywords.some(k => norm(k) === inputNorm));
+      if (bare) return bare;
 
       const pool = (DB.entries || []).concat(DB.smalltalk || []);
       let best = null, bestScore = 0;
@@ -969,4 +974,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:7edcae2eef575fcb | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:798ad725194f0087 | https://chat.fabriziosalmi.com/ */

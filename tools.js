@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:17b3da7a9f4dc3ea */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:e6685614cddcb11c */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -11084,6 +11084,8 @@
     return a.length >= 2 && a.length <= 100 && a.every(isFinite) ? a : null;
   }
 
+  var POLY = { triangolo: 3, triangle: 3, quadrato: 4, square: 4, rettangolo: 4, rectangle: 4, rombo: 4, trapezio: 4, quadrilatero: 4, pentagono: 5, pentagon: 5, esagono: 6, hexagon: 6, ettagono: 7, heptagon: 7, ottagono: 8, octagon: 8, ennagono: 9, decagono: 10, decagon: 10, dodecagono: 12, dodecagon: 12, icosagono: 20 };
+
   FT.register({
     id: 'everyday',
     category: 'calc',
@@ -11166,6 +11168,14 @@
           : hit('prime', dec, (en ? v + ' is **not prime**: ' : v + ' **non \u00E8 primo**: ') + '`' + v + ' = ' + dec + '`.', en);
       }
 
+      /* polygons */
+      var PL = '(' + Object.keys(POLY).join('|') + ')';
+      if ((m = s.match(new RegExp('^quant[ie]\\s+(lati|angoli|vertici|diagonali)\\s+ha\\s+(?:un\\s+|il\\s+|l\'\\s*)?' + PL + '$'))) || (m = s.match(new RegExp('^(?:(?:quanto\\s+(?:fa|è|vale)|qual\\s+è)\\s+)?(?:la\\s+)?(somma)\\s+degli\\s+angoli(?:\\s+intern[io])?\\s+(?:di\\s+un\\s+|del\\s+|dell\'\\s*|di\\s+)' + PL + '$'))) || (m = s.match(new RegExp('^how\\s+many\\s+(sides|angles|vertices|diagonals)\\s+does\\s+an?\\s+' + PL + '\\s+have$'))) || (m = s.match(new RegExp('^(?:what\\s+is\\s+the\\s+)?(sum)\\s+of\\s+(?:the\\s+)?(?:interior\\s+)?angles\\s+(?:of|in)\\s+an?\\s+' + PL + '$')))) {
+        var sides = POLY[m[2]], diag = sides * (sides - 3) / 2, sum2 = (sides - 2) * 180, eng = /^(?:how|what|sum)/.test(s);
+        var lab = /^som|^sum/.test(m[1]) ? sum2 + '°' : String(/^diag/.test(m[1]) ? diag : sides);
+        return hit('polygon', lab, '**' + lab + '**.\n\n' + (eng ? '- sides, vertices and angles: ' + sides + '\n- sum of the interior angles: ' + sum2 + '°, that is (' + sides + ' − 2) × 180\n- diagonals: ' + diag : '- lati, vertici e angoli: ' + sides + '\n- somma degli angoli interni: ' + sum2 + '°, cioè (' + sides + ' − 2) × 180\n- diagonali: ' + diag), eng);
+      }
+
       /* draws */
       var from2 = en ? '\n\nDrawn by your browser\'s cryptographic generator: ask again for another one.' : '\n\nEstratto dal generatore crittografico del tuo browser: ripeti la domanda per un altro.';
       if (/^(?:testa o croce|(?:lancia|tira|lanciami|tirami)\s+(?:una\s+|la\s+)?monet(?:a|ina)|(?:flip|toss)\s+a\s+coin|heads or tails|coin flip)$/.test(s)) {
@@ -11197,4 +11207,4 @@
   });
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:17b3da7a9f4dc3ea | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:e6685614cddcb11c | https://chat.fabriziosalmi.com/ */

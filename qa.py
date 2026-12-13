@@ -462,6 +462,8 @@ def rank_rrf(db, text, commands=None, ground=None, limit=8):
 
 
 def score_entry(entry, input_norm, input_tokens, explain=None, allow_spaceless=False):
+    if entry.get("whole"):  # small talk that only answers a question made of nothing else
+        return 0.0
     it = input_tokens if type(input_tokens) is tuple else tuple(input_tokens)
     input_nosp = input_norm.replace(" ", "") if (allow_spaceless and input_norm) else ""
     score = 0.0
@@ -823,6 +825,9 @@ def match(db, text, ctx=None, commands=None, ground=None, guard=False):
         return g, 2.0
     input_norm = norm(text)
     input_tokens = expand_en_tokens(tokens(text))
+    for e in db.get("smalltalk", []):
+        if e.get("whole") and input_norm in [norm(k) for k in e["keywords"]]:
+            return e, 2.0
     best, best_score = None, 0.0
     near, cards = [], []
     for entry in pool(db):
