@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:65a2dbef29fd2b4d */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:3801f9b64ccd127b */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -2513,7 +2513,7 @@
     { id: 'dpc_allerta', title: 'Allerta Protezione Civile Italia (DPC)', example: 'allerta Genova', group: 'Quotidiano' },
     { id: 'eumetsat_sat', title: 'Satellite Meteosat Italia (EUMETSAT WMS)', example: 'satellite italia', group: 'Quotidiano' },
     { id: 'commons_media', title: 'Immagini libere verificate (Wikimedia Commons)', example: 'immagine Monte Bianco', group: 'Ricerca' },
-    { id: 'youtube_embed', title: 'Video istituzionale YouTube (allowlist stretta)', example: 'video https://youtu.be/...', group: 'Ricerca' },
+    { id: 'youtube_embed', title: 'Video istituzionale YouTube (allowlist stretta)', example: 'video https://youtu.be/M7lc1UVf-VE', group: 'Ricerca' },
     { id: 'ecb_rates', title: 'Tassi BCE: Euribor 3M e €STR (mutui)', example: 'euribor 3 mesi', group: 'Quotidiano' },
     { id: 'marine_flood', title: 'Onde marine e portata fiumi GloFAS (Open-Meteo)', example: 'mare Genova', group: 'Quotidiano' },
     { id: 'weather', title: 'Meteo live, UV e sparkline (Open-Meteo)', example: 'meteo Genova', group: 'Quotidiano' },
@@ -10582,4 +10582,4 @@
   };
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:65a2dbef29fd2b4d | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:3801f9b64ccd127b | https://chat.fabriziosalmi.com/ */
