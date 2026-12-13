@@ -67,7 +67,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 
 | Gate | Command | Scope |
 |---|---|---|
-| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->520<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
+| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->521<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
 | Routing battery | `python3 qa.py` | <!--n:tests-->1,251<!--/n--> IT + <!--n:tests_en-->30<!--/n--> EN bridge + <!--n:en-->79<!--/n--> EN pack tests plus shared-keyword collision report |
 | SEO, AEO, EN i18n & topics (S1-S6) | `python3 seocheck.py` | JSON-LD (<!--n:entries-->1,186<!--/n-->), meta descriptions, sitemap (<!--n:sitemap-->1,431<!--/n-->), `llms*.txt`, EN reciprocal `hreflang` and zero IT leaks |
 | Benchmark (G1-G5) | `python3 bench.py` | Structural integrity, canonical questions (100%), typo mutations (`>= 90%`), battery (100%), negatives (100%) |
@@ -75,7 +75,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | Command cards (C1-C4) | `python3 cmdcheck.py` | Card integrity, no-steal against canonical questions, routing, battery fidelity |
 | Conversations (M1-M6) | `python3 convcheck.py` | Multi-turn marathons up to <!--n:turns-->23<!--/n--> turns, zero repetition, fresh fallbacks, live chips |
 | Ground-truth | `python3 groundcheck.py` | Integrity and routing through the full pipeline |
-| Dialogue acts | `python3 dialogcheck.py` | Integrity, no-steal, verbatim extraction, <!--n:parity-->4,977<!--/n--> JS/Python parity checks under Node |
+| Dialogue acts | `python3 dialogcheck.py` | Integrity, no-steal, verbatim extraction, <!--n:parity-->5,001<!--/n--> JS/Python parity checks under Node |
 | Refusal guard | `python3 guardcheck.py` | Multi-word phrases only, zero false refusals on legitimate queries |
 | Typography (T12) | `python3 dashcheck.py` | Zero long dashes in user-visible text |
 | Scenes | `python3 scenecheck.py` | Integrity of `scenes.json` and generated SVG output |
