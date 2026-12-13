@@ -1008,7 +1008,7 @@
     { id: 'dpc_allerta', title: 'Allerta Protezione Civile Italia (DPC)', example: 'allerta Genova', group: 'Quotidiano' },
     { id: 'eumetsat_sat', title: 'Satellite Meteosat Italia (EUMETSAT WMS)', example: 'satellite italia', group: 'Quotidiano' },
     { id: 'commons_media', title: 'Immagini libere verificate (Wikimedia Commons)', example: 'immagine Monte Bianco', group: 'Ricerca' },
-    { id: 'youtube_embed', title: 'Video istituzionale YouTube (allowlist stretta)', example: 'video https://youtu.be/...', group: 'Ricerca' },
+    { id: 'youtube_embed', title: 'Video istituzionale YouTube (allowlist stretta)', example: 'video https://youtu.be/M7lc1UVf-VE', group: 'Ricerca' },
     { id: 'ecb_rates', title: 'Tassi BCE: Euribor 3M e €STR (mutui)', example: 'euribor 3 mesi', group: 'Quotidiano' },
     { id: 'marine_flood', title: 'Onde marine e portata fiumi GloFAS (Open-Meteo)', example: 'mare Genova', group: 'Quotidiano' },
     { id: 'weather', title: 'Meteo live, UV e sparkline (Open-Meteo)', example: 'meteo Genova', group: 'Quotidiano' },
