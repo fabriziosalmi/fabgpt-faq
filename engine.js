@@ -17,6 +17,7 @@
   const SURE_SCORE = 1.1;       // a lone single-keyword hit scores 1.0: not enough by itself
   const SURE_COVERAGE = 0.5;    // ...unless the entry explains at least this share of the question
   const SERVE_COVERAGE = 0.35;  // below this share of the question a match is only proposed
+  const GROUND_COVERAGE = 0.55; // an encyclopedic fact answers one question: "oro prezzo" is not about the symbol of gold
   const SERVE_COVERAGE_EN = 0.2; // English words reach the corpus through the bridge, so their weights say less
   const FIT_MIN = 0.6;          // an entry must score this to compete with the best one on specificity
   const FIT_CAP = 2;            // score counted at most once as a full phrase: stacked keywords buy nothing
@@ -658,6 +659,7 @@
       if (offTopic(entry, text) || lacksVerb(entry, text)) return false;
       const own = scoreEntry(entry, norm(text), expandEnTokens(tokens(text)));
       if (own >= 2 && String(entry.id).indexOf('st-') === 0 && (entry.keywords || []).some(k => k.indexOf(' ') > 0 && (' ' + norm(text) + ' ').includes(' ' + norm(k) + ' '))) return true;   // a whole phrase of small talk was said
+      if (entry.kind === 'ground') return coverage(entry, text) >= GROUND_COVERAGE;
       if (own >= SURE_SCORE) return coverage(entry, text) >= (isEnglish(text) ? SERVE_COVERAGE_EN : SERVE_COVERAGE);
       return coverage(entry, text) >= SURE_COVERAGE;
     }
@@ -784,13 +786,17 @@
         for (const w of SLIPS.get(d) || []) {
           if (seen.has(w)) continue;
           seen.add(w);
-          if (!damerau1(t, w)) continue;
+          // Swapping two letters may move the first one; a different first letter is another word (gatti, fatti).
+          if (!damerau1(t, w) || (w[0] !== t[0] && w.length === t.length && w[0] !== t[1])) continue;
           const c = WORDS.get(w) + (w[0] === t[0] ? 0 : 0.2) + (w.length === t.length ? 0 : 0.1);
           if (c < cost) { cost = c; best = w; }
         }
       }
       return best;
     }
+
+    // The short words people run into the next one: "ilcertificato", "comesi". Not "do" or "to": dolore is not "do lora".
+    const GLUE = new Set('a e o i il lo la le li gli un di da in su al si mi ti ci vi ho ha se ma ne'.split(' '));
 
     // Cheapest way to cut t into known words, with at most one slip in all.
     function cut(t) {
@@ -815,7 +821,10 @@
         }
       }
       const a = at[n][0], b = at[n][1];
-      const r = a && b ? (a.c <= b.c ? a : b) : (a || b);
+      // Words typed together end on a word that means something: "mele" is not "me le", "restano" is not "resta no".
+      const ends = x => x && (x.w.length < 2 || (x.w[x.w.length - 1].length > 2 && x.w.every((w, i) => w.length > 2 || i === x.w.length - 1 || GLUE.has(w)))) ? x : null;
+      const a1 = ends(a), b1 = ends(b);
+      const r = a1 && b1 ? (a1.c <= b1.c ? a1 : b1) : (a1 || b1);
       // at least three letters a word on average: "xqzaeio" is not a sentence
       return r && r.w.length && n / r.w.length >= (r.w.length === 2 ? 2 : 2.6) ? r.w : null;
     }
@@ -846,7 +855,7 @@
       const again = respell(text);
       if (!again) return r;
       const r2 = queryOnce(again, opts);
-      if (r2.layer === 'none' || (r2.layer === 'unsure' && (r.layer === 'unsure' || !r2.candidates.length))) return r;
+      if (r2.layer === 'none' || r2.layer === 'unsure') return r;
       r2.readAs = again;
       return r2;
     }

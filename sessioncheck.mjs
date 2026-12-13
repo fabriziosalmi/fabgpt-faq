@@ -46,7 +46,7 @@ function turn(q) {
   return again ? once(again) : null;
 }
 
-const { sessions, proposals } = JSON.parse(fs.readFileSync(path.join(HERE, 'sessions.json'), 'utf8'));
+const { sessions, proposals, readings } = JSON.parse(fs.readFileSync(path.join(HERE, 'sessions.json'), 'utf8'));
 let n = 0, bad = 0;
 for (const s of sessions) {
   engine.resetCtx();
@@ -64,6 +64,12 @@ for (const [q, never] of proposals) {
   n++;
   const hit = never.filter(id => ids.includes(id) || (e && e.id === id && engine.isConfident(e, q)));
   if (hit.length) { bad++; console.log(`  ${JSON.stringify(q)}: proposes ${hit.join(', ')}`); } else if (V) console.log('  ok', q, '->', ids.join(', '));
+}
+// How an unanswered question is read again: words typed together come apart, ordinary words stay whole.
+for (const [q, want] of readings) {
+  const got = engine.respell(q);
+  n++;
+  if (got !== want) { bad++; console.log(`  ${JSON.stringify(q)}: read as ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); } else if (V) console.log('  ok', q, '->', got);
 }
 console.log(`${bad ? 'FAIL' : 'PASS'}  T20 sessions: ${n - bad}/${n}`);
 console.log('SESSIONCHECK:', bad ? 'FAIL' : 'PASS');
