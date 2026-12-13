@@ -519,8 +519,13 @@
     name: { it: 'Fine supporto (EOL)', en: 'End of life (EOL)' },
     words: ['eol', 'fine supporto', 'fine vita', 'supporto lts', 'quando scade il supporto'],
     en: ['end of life'],
-    ask: { it: 'Quale prodotto e versione? (es. debian 12, ubuntu 22.04, postgresql 16)', en: 'Which product and version? (e.g. debian 12, ubuntu 22.04, postgresql 16)' },
-    fill: function (x) { var s = norm(x); return /^[a-z]+(?:\s+\d+(?:\.\d+)*)?$/.test(s) && !STOP.test(s) ? 'eol ' + s : null; },
+    ask: { it: 'Quali prodotti e versioni? Anche più di uno (es. debian 12, postgresql 16, nginx 1.28)', en: 'Which products and versions? More than one is fine (e.g. debian 12, postgresql 16, nginx 1.28)' },
+    fill: function (x) {
+      var s = norm(x), raw = String(x || '').trim();
+      if (/^[a-z]+(?:\s+\d+(?:\.\d+)*)?$/.test(s) && !STOP.test(s)) return 'eol ' + s;
+      var many = raw.length <= 600 && /\d/.test(raw) ? FT.detect('eol ' + raw) : null;   // a list, as the tool reads it
+      return many && many.kind === 'eol' ? 'eol ' + raw : null;
+    },
     ex: ['debian 12', 'ubuntu 22.04', 'postgresql 16'] });
 
   // Tools reached with their bare word already, or with no argument to ask for: the test that
