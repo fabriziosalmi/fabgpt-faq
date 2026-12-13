@@ -149,6 +149,8 @@ wrong = asks([['il 2028 è bisestile', 'Sì'], ['1900 bisestile', 'No'], ['2000 
 ok(!wrong, 'everyday: leap years, averages, divisors and primes', wrong);
 wrong = asks([['12 è maggiore di 7', 'Sì'], ['7 è maggiore di 12', 'No'], ['qual è il più grande tra 9.11 e 9.9', '9,9'], ['cosa è più piccolo 9,11 o 9,9', '9,11']]);
 ok(!wrong, 'everyday: which number is greater', wrong);
+wrong = asks([['quanti lati ha un triangolo?', '3'], ["quanti lati ha l'esagono", '6'], ['quante diagonali ha un ottagono', '20'], ['quante diagonali ha un triangolo', '0'], ['somma degli angoli di un pentagono', '540°'], ['how many sides does a hexagon have?', '6'], ['quanti lati ha una medaglia', null]]);
+ok(!wrong, 'everyday: sides, angles and diagonals of a polygon', wrong);
 const draws = (q, re, n = 200) => Array.from({ length: n }, () => T.detect(q).answer.match(re)?.[1]);
 const dice = new Set(draws('lancia un dado', /\*\*(\d+)\*\*/));
 ok([...dice].sort().join('') === '123456', 'everyday: a die gives 1 to 6, all of them', [...dice].join());

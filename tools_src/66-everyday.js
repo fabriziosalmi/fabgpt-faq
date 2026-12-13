@@ -163,6 +163,8 @@
     return a.length >= 2 && a.length <= 100 && a.every(isFinite) ? a : null;
   }
 
+  var POLY = { triangolo: 3, triangle: 3, quadrato: 4, square: 4, rettangolo: 4, rectangle: 4, rombo: 4, trapezio: 4, quadrilatero: 4, pentagono: 5, pentagon: 5, esagono: 6, hexagon: 6, ettagono: 7, heptagon: 7, ottagono: 8, octagon: 8, ennagono: 9, decagono: 10, decagon: 10, dodecagono: 12, dodecagon: 12, icosagono: 20 };
+
   FT.register({
     id: 'everyday',
     category: 'calc',
@@ -243,6 +245,14 @@
         var dec = pow.map(function (x) { return x[0] + (x[1] > 1 ? '^' + x[1] : ''); }).join(' \u00D7 ');
         return f.length === 1 ? hit('prime', en ? 'Prime' : 'Primo', en ? '**Yes**, ' + v + ' is prime: only 1 and ' + v + ' divide it.' : '**S\u00EC**, ' + v + ' \u00E8 un numero primo: lo dividono solo 1 e ' + v + '.', en)
           : hit('prime', dec, (en ? v + ' is **not prime**: ' : v + ' **non \u00E8 primo**: ') + '`' + v + ' = ' + dec + '`.', en);
+      }
+
+      /* polygons */
+      var PL = '(' + Object.keys(POLY).join('|') + ')';
+      if ((m = s.match(new RegExp('^quant[ie]\\s+(lati|angoli|vertici|diagonali)\\s+ha\\s+(?:un\\s+|il\\s+|l\'\\s*)?' + PL + '$'))) || (m = s.match(new RegExp('^(?:(?:quanto\\s+(?:fa|è|vale)|qual\\s+è)\\s+)?(?:la\\s+)?(somma)\\s+degli\\s+angoli(?:\\s+intern[io])?\\s+(?:di\\s+un\\s+|del\\s+|dell\'\\s*|di\\s+)' + PL + '$'))) || (m = s.match(new RegExp('^how\\s+many\\s+(sides|angles|vertices|diagonals)\\s+does\\s+an?\\s+' + PL + '\\s+have$'))) || (m = s.match(new RegExp('^(?:what\\s+is\\s+the\\s+)?(sum)\\s+of\\s+(?:the\\s+)?(?:interior\\s+)?angles\\s+(?:of|in)\\s+an?\\s+' + PL + '$')))) {
+        var sides = POLY[m[2]], diag = sides * (sides - 3) / 2, sum2 = (sides - 2) * 180, eng = /^(?:how|what|sum)/.test(s);
+        var lab = /^som|^sum/.test(m[1]) ? sum2 + '°' : String(/^diag/.test(m[1]) ? diag : sides);
+        return hit('polygon', lab, '**' + lab + '**.\n\n' + (eng ? '- sides, vertices and angles: ' + sides + '\n- sum of the interior angles: ' + sum2 + '°, that is (' + sides + ' − 2) × 180\n- diagonals: ' + diag : '- lati, vertici e angoli: ' + sides + '\n- somma degli angoli interni: ' + sum2 + '°, cioè (' + sides + ' − 2) × 180\n- diagonali: ' + diag), eng);
       }
 
       /* draws */
