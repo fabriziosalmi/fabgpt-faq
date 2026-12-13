@@ -227,6 +227,7 @@
   }
 
   function scoreEntry(entry, inputNorm, inputTokens, allowSpaceless) {
+    if (entry.whole) return 0;
     let score = 0;
     const inputNoSp = (allowSpaceless && inputNorm) ? inputNorm.replace(/ /g, '') : '';
     const kws = entry.keywords || [];
@@ -458,6 +459,10 @@
       const inputNorm = norm(text);
       const inputTokens = expandEnTokens(tokens(text));
       if (GUARD && GUARD.keywords.some(p => (' ' + inputNorm + ' ').includes(' ' + p + ' '))) return GUARD;
+
+      // "non va" or "perché?" alone asks for the rest; inside a longer question it says nothing.
+      const bare = inputNorm && (DB.smalltalk || []).find(e => e.whole && e.keywords.some(k => norm(k) === inputNorm));
+      if (bare) return bare;
 
       const pool = (DB.entries || []).concat(DB.smalltalk || []);
       let best = null, bestScore = 0;
