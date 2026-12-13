@@ -1514,10 +1514,11 @@ TOOLS = [
     {
         "slug": "verifica-eol-lts", "fn": "detect", "icon": "clock",
         "title": "Verifica EOL & Supporto LTS (Airlock)",
-        "tagline": "Controlla offline le date di fine supporto di Debian, Ubuntu, Proxmox VE, PostgreSQL, OpenSSL, Nginx e Caddy dallo snapshot Airlock.",
+        "tagline": "Controlla offline le date di fine supporto di Debian, Ubuntu, Proxmox VE, PostgreSQL, OpenSSL, Nginx e Caddy dallo snapshot Airlock, anche più prodotti insieme.",
         "placeholder": "eol debian 12",
         "examples": [
             "eol debian 12",
+            "eol debian 12, postgres 14, nginx 1.28",
             "eol ubuntu 24.04",
             "eol proxmox 8",
             "eol postgres 16",

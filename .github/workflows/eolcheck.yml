@@ -1,0 +1,44 @@
+name: EOL check
+
+# Compares the EOL table of the chat with endoflife.date: dates move and new versions come
+# out without any commit happening here. It reports, it changes nothing.
+on:
+  schedule:
+    - cron: '37 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eolcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Compare the table and report the differences
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          code=0
+          python3 eolcheck.py | tee eol.log || code=$?
+          # 2: the source did not answer. The job is red, but there is nothing to correct.
+          if [ "$code" != 1 ]; then exit "$code"; fi
+          title='EOL check: the support table needs an update'
+          { echo 'The weekly comparison with endoflife.date failed.'; echo; echo '```'; cat eol.log; echo '```'; } > body.md
+          n=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file body.md; else gh issue create --title "$title" --body-file body.md; fi
+          exit 1

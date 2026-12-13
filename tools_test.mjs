@@ -315,6 +315,26 @@ const ltsPve = T.detect('lts proxmox 8');
 ok(ltsPve && ltsPve.kind === 'eol' && /Proxmox VE 8/.test(ltsPve.answer), 'lts proxmox 8 lookup works');
 ok(T.detect('cos e una versione lts?') === null, 'Conceptual LTS question falls through to KB');
 
+// The table in the code and the file a sync downloads are the same data: two copies once disagreed on Proxmox 8
+ok(T.airlock.getStatus().source === 'builtin-baseline' && T.airlock.getStatus().sha256 === diskBundle.sha256, 'airlock: the built-in table and airlock/snapshot-v1.json are identical');
+const ltsRows = Object.entries(diskBundle.tables.lts_versions);
+ok(ltsRows.every(([, r]) => r.status !== 'eol' && /^(\d{4}-\d{2}-\d{2}|rolling|n\/d)$/.test(r.eol)), 'airlock: no row states "eol" by hand, every end date is a date, rolling or n/d');
+const dayMs = (d) => Date.parse(d + 'T12:00:00Z');
+const at = (q, d, lang) => T.detect(q, { now: dayMs(d), lang });
+ok(/LTS \(supporto esteso\)/.test(at('eol debian 12', '2028-06-30').answer) && /EOL \(fine supporto/.test(at('eol debian 12', '2028-07-01').answer), 'eol: support ends the day after the EOL date, with no edit of the table');
+const eolMany = at('eol debian 12, postgres 14 e nginx 1.28.3', '2026-12-13');
+ok(eolMany && /^\*\*2 su 3 fuori supporto\*\*/.test(eolMany.answer) && /Debian 12 Bookworm\*\*: LTS \(supporto esteso\) fino al `2028-06-30` \(565 giorni/.test(eolMany.answer) && /PostgreSQL 14\*\*: \*\*fuori supporto\*\* dal `2026-11-12`/.test(eolMany.answer) && /Nginx 1\.28\*\*/.test(eolMany.answer), 'eol: three products in one question, with a verdict first');
+ok(at('eol debian 12 postgres 14 nginx 1.28', '2026-12-13')?.answer === at('eol debian 12, postgres 14, nginx 1.28', '2026-12-13').answer, 'eol: a list without commas reads the same');
+const eolMix = at('eol debian 13, redis 7', '2026-12-13');
+ok(/Nessuna su 1 fuori supporto/.test(eolMix.answer) && /Non presenti nello snapshot:\*\* `redis 7`/.test(eolMix.answer) && /eol live/.test(eolMix.answer), 'eol: a product it does not know is named, not dropped');
+ok(T.detect('eol redis 7') === null && T.detect('eol live debian') === null && T.detect('supporto tecnico debian') === null && T.detect('supporto di debian e assistenza') === null, 'eol: unknown products alone, the live connector and plain sentences are left alone');
+ok(/Data EOL\*\*: non annunciata/.test(T.detect('eol proxmox 9').answer), 'eol: Proxmox VE 9 has no announced end date');
+ok(!/Dati vecchi/.test(at('eol debian 12', '2027-01-27').answer) && /Dati vecchi:\*\* queste date sono state lette 46 giorni fa/.test(at('eol debian 12', '2027-01-28').answer) && /Dati vecchi/.test(at('eol debian 12, nginx 1.28', '2027-03-01').answer), 'eol: after 45 days every answer says the data is old');
+const eolFill = (x) => T.intents.fill('eol', x);
+ok(eolFill('debian 12, postgres 14 e nginx 1.28') === 'eol debian 12, postgres 14 e nginx 1.28' && eolFill('debian 12') === 'eol debian 12' && eolFill('non lo so, forse 2') === null, 'eol: after the question, a list of products is an answer and a sentence is not');
+const eolEn = at('eol debian 12, postgres 14 and redis 7', '2027-03-01', 'en').answer;
+ok(/1 of 2 out of support/.test(eolEn) && /Old data/.test(eolEn) && !/supporto|giorni|dati/i.test(eolEn), 'EN: several products, stale note included, with no Italian left');
+
 /* EN-1 Bilingual Deterministic Tools */
 const dtEn = T.detect('what time is it?');
 ok(dtEn && dtEn.kind === 'datetime' && /Current Unix timestamp/i.test(dtEn.answer) && dtEn.label === 'Date & time', 'EN: what time is it? returns English device time');
