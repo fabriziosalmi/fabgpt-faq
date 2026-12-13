@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:6b6a2f3cccbe2959 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:65a2dbef29fd2b4d */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -10582,4 +10582,4 @@
   };
 })(typeof self !== 'undefined' ? self : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:6b6a2f3cccbe2959 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:65a2dbef29fd2b4d | https://chat.fabriziosalmi.com/ */
