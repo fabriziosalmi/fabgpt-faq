@@ -1386,6 +1386,12 @@ a, button, input[type="checkbox"], select { touch-action: manipulation; }
 .page .related li { margin: 8px 0; }
 .page .diagram { margin: 24px 0 8px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); }
 .page .diagram svg { display: block; max-width: 100%; height: auto; }
+/* Scenes come in two drawings (scene_svg.py): one row on a wide screen, one column on a phone. */
+.page .diagram svg.scene-narrow { display: none; }
+@media (max-width: 600px) {
+  .page .diagram svg.scene-wide { display: none; }
+  .page .diagram svg.scene-narrow { display: block; }
+}
 
 /* ---------- editorial hero on home (collapses on first prompt) ---------- */
 .hero-card {
@@ -1782,6 +1788,7 @@ dialog#cmdk::backdrop {
 }
 .scene-card:hover .scene-ctrl, .scene-card:focus-within .scene-ctrl { opacity: 1; }
 .scene-replay {
+  white-space: nowrap;
   margin-left: auto;
   background: var(--bg-raised);
   color: var(--text-dim);
@@ -2594,13 +2601,10 @@ body.is-empty .composer-note:hover { opacity: 1; }
   padding: 2px 5px;
 }
 
-/* Zero-jump geometry: stable scrollbar gutter + reserved SVG scene aspect-ratio + anti-shift copy + 44px touch targets */
+/* Zero-jump geometry: stable scrollbar gutter + anti-shift copy + 44px touch targets */
 html,
 .chat {
   scrollbar-gutter: stable;
-}
-.scene-svg {
-  aspect-ratio: 680 / 240;
 }
 button.cmdk-item {
   width: 100%;

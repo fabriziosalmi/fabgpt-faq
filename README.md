@@ -67,7 +67,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 
 | Gate | Command | Scope |
 |---|---|---|
-| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->491<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
+| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->508<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
 | Routing battery | `python3 qa.py` | <!--n:tests-->1,251<!--/n--> IT + <!--n:tests_en-->30<!--/n--> EN bridge + <!--n:en-->79<!--/n--> EN pack tests plus shared-keyword collision report |
 | SEO, AEO, EN i18n & topics (S1-S6) | `python3 seocheck.py` | JSON-LD (<!--n:entries-->1,186<!--/n-->), meta descriptions, sitemap (<!--n:sitemap-->1,431<!--/n-->), `llms*.txt`, EN reciprocal `hreflang` and zero IT leaks |
 | Benchmark (G1-G5) | `python3 bench.py` | Structural integrity, canonical questions (100%), typo mutations (`>= 90%`), battery (100%), negatives (100%) |
@@ -79,6 +79,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | Refusal guard | `python3 guardcheck.py` | Multi-word phrases only, zero false refusals on legitimate queries |
 | Typography (T12) | `python3 dashcheck.py` | Zero long dashes in user-visible text |
 | Scenes | `python3 scenecheck.py` | Integrity of `scenes.json` and generated SVG output |
+| Scene geometry | `node scenecheck.mjs` | Diagram texts stay in their box and clear of each other, wide and on phones; chat and static pages draw the same thing |
 | Snippet syntax (T14) | `python3 snippetcheck.py` | Syntax validation of fenced `bash`, `python`, `json` and `yaml` code blocks |
 | Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | <!--n:ui-->184<!--/n--> headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
 | Airgap audit | `node netcheck.mjs` (CI job `net-audit`) | Headless Chrome watches the page and its service worker: every offline tool answers and every live connector asks for consent with no request to another origin. A tool without a sample question fails the gate |

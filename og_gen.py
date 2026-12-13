@@ -205,7 +205,8 @@ def render_svg_diagram_card(question: str, vertical_label: str, vid: str, diagra
         diff = ImageChops.difference(diag_img, Image.new("RGB", diag_img.size, (255, 255, 255)))
         bbox = diff.getbbox()
         if bbox:
-            diag_img = diag_img.crop(bbox)
+            # Three more pixels per side: the last row is the drawing blended with the white canvas.
+            diag_img = diag_img.crop((bbox[0] + 3, bbox[1] + 3, bbox[2] - 3, bbox[3] - 3))
         box_top = max(272, y + 14)
         box_bot = H - 116
         draw.rounded_rectangle([72, box_top, W - 72, box_bot], radius=14, fill=SURFACE, outline=BORDER, width=1)
@@ -232,7 +233,7 @@ def main():
     scenes = json.loads(spath.read_text(encoding="utf-8")) if spath.exists() else {}
     for sid, sc in scenes.items():
         if sid not in diagrams:
-            diagrams[sid] = render_scene_svg(sc)
+            diagrams[sid] = render_scene_svg(sc, responsive=False)
 
     OG_DIR.mkdir(exist_ok=True)
     OG_Q_DIR.mkdir(exist_ok=True)
