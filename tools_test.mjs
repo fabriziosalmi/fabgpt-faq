@@ -95,6 +95,50 @@ ok(T.detect('dimmi l\'ora').kind === 'datetime', 'detect dimmi l ora');
 ok(T.detect('a che ora parte il backup?') === null, 'a che ora <cosa> is not datetime');
 ok(T.datetimeMd().includes('Timestamp Unix'), 'datetimeMd carries the epoch');
 
+/* sums the way people type them */
+const sum = (q) => { const h = T.detect(q, { ports }); return h && h.kind === 'arith' ? h.label.replace(/^= /, '') : null; };
+const sums = (pairs) => pairs.filter(([q, want]) => sum(q) !== want).map(([q, want]) => `${q} -> ${sum(q)}, not ${want}`).join(' | ');
+let wrong = sums([['3x6?', '18'], ['3 X 6 =', '18'], ['12x12x12', '1728'], ['(2+3)x4', '20'], ['3 per 6', '18'], ['quanto fa 7 per 8?', '56'], ['10 diviso 4', '2,5'], ['9 meno 4', '5'], ['5 più 3', '8'], ['2 + 2 x 2', '6']]);
+ok(!wrong, 'sums: x, per, diviso, più and meno are operators', wrong);
+wrong = sums([['radice quadrata di 144', '12'], ['2 alla terza', '8'], ['2 elevato a 10', '1024'], ['5 al quadrato', '25'], ['metà di 90', '45'], ['5!', '120'], ['il 22% di 1500', '330'], ['100 - 20%', '80'], ['100 + 22%', '122']]);
+ok(!wrong, 'sums: roots, powers, halves, factorials and percentages', wrong);
+wrong = sums([['1.000 x 3', '3000'], ['1.500,50 + 2', '1502,5'], ['3,5 x 2', '7'], ['what is 3x6', '18'], ['12 times 4', '48']]);
+ok(!wrong, 'sums: Italian and English number formats', wrong);
+wrong = ['0x1F', '25/12/2026', '13-12-2026', '2026-12-13', '24/7', '3-2-1', '+39 010 123456', '3x6 pannelli solari', 'ipv4 vs ipv6', 'raid 5', '8x7b', '10:30'].filter((q) => sum(q) !== null).join(', ');
+ok(!wrong, 'sums: hex, dates, phone numbers, times and names are not sums', wrong);
+ok(/non è definita/.test(T.detect('7/0').answer) && /is undefined/.test(T.detect('what is 7/0').answer), 'sums: a division by zero says so instead of finding nothing');
+ok(T.evalArith('-2^2') === -4 && T.evalArith('2^-1') === 0.5 && T.evalArith('2^3^2') === 512, 'sums: the power binds tighter than the sign and groups to the right');
+ok(!/^= 0$/.test(T.detect('1/10000000000').label), 'sums: a tiny result is not shown as 0', T.detect('1/10000000000').label);
+
+/* days and dates, on a fixed day: Sunday 13 December 2026 */
+const RealDate = Date;
+const onDay = (iso, fn) => {
+  const now = new RealDate(iso).getTime();
+  globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } };
+  try { return fn(); } finally { globalThis.Date = RealDate; }
+};
+const day = (q, iso = '2026-12-13T17:03:00') => onDay(iso, () => { const h = T.detect(q); return h && /^date/.test(h.kind) ? h.answer.split('\n')[0] : null; });
+ok(/^Oggi è \*\*domenica 13 dicembre 2026\*\*/.test(day('che giorno e oggi')) && !/17:03|Unix/.test(day('che giorno e oggi')), 'dates: "che giorno e oggi" opens with the day, not with the time', day('che giorno e oggi'));
+ok(/17:03/.test(day('che ore sono')) && /17:03/.test(day('che ora è')), 'dates: "che ore sono" still opens with the time');
+const days = (pairs) => pairs.filter(([q, want]) => !(want === null ? day(q) === null : (day(q) || '').includes(want))).map(([q, want]) => `${q} -> ${day(q)}, not ${want}`).join(' | ');
+// Weekdays and intervals checked against Python's datetime.
+wrong = days([['che giorno è domani?', 'lunedì 14 dicembre 2026'], ['che giorno era ieri', 'sabato 12 dicembre 2026'], ['che giorno sarà tra 10 giorni', 'mercoledì 23 dicembre 2026'], ['che giorno era 3 settimane fa', 'domenica 22 novembre 2026'], ['che giorno era il 12/10/1984', 'venerdì 12 ottobre 1984'], ['che giorno era il 20 luglio 1969', 'domenica 20 luglio 1969']]);
+ok(!wrong, 'dates: tomorrow, yesterday, in N days, N weeks ago and the weekday of a date', wrong);
+wrong = days([['quanti giorni mancano a natale', '**12 giorni**'], ['quanto manca a ferragosto', '**245 giorni**'], ['quanto manca al 29 febbraio', '**443 giorni**'], ['how many days until christmas', '**12 days**'], ['quanti giorni mancano al 14 dicembre', 'Manca **1 giorno**']]);
+ok(!wrong, 'dates: how many days until a date', wrong);
+wrong = days([['che giorno è il primo maggio', 'sabato 1 maggio 2027'], ['che giorno era natale', 'giovedì 25 dicembre 2025'], ['quando è pasqua', 'domenica 28 marzo 2027'], ['quando è pasqua 2026', 'domenica 5 aprile 2026']]);
+ok(!wrong, 'dates: without a year, "è" means the next one and "era" the last one', wrong);
+wrong = days([['25/12/2026', 'venerdì 25 dicembre 2026'], ['2026-12-13', 'domenica 13 dicembre 2026'], ['31/02/2026', null], ['192.168.1.10', null], ['quanto manca alla fine del mondo', null], ['che giorno è la migrazione', null], ['quando è la prossima release', null]]);
+ok(!wrong, 'dates: a bare date names its day, what is not a date is left alone', wrong);
+ok(onDay('2027-01-31T12:00:00', () => T.detect('che giorno sarà tra un mese').label) === 'domenica 28 febbraio 2027', 'dates: a month after 31 January is the last day of February');
+ok([[2024, '3-31'], [2025, '4-20'], [2026, '4-5'], [2027, '3-28'], [2028, '4-16'], [2030, '4-21'], [2038, '4-25']].every(([y, e]) => { const d = T.dates.easter(y); return `${d.getMonth() + 1}-${d.getDate()}` === e; }), 'dates: Easter in seven known years');
+
+/* language of the question */
+wrong = ['ripristinare un singolo file da time machine', 'time machine', "qual è la differenza tra RPO (Recovery Point Objective) e RTO (Recovery Time Objective)?", 'posso usare help in bash', 'no space left on device', 'docker run -it ubuntu bash', 'my.cnf max_connections', 'FATAL: database "app" does not exist', 'i log di nginx'].filter((q) => T.detectLang(q) !== 'it').join(' | ');
+ok(!wrong, 'language: an English word or a pasted error does not turn an Italian question into English', wrong);
+wrong = ['what time is it', 'how to restart nginx', 'my docker container is slow', "why won't it start", 'can i store ip addresses in access logs'].filter((q) => T.detectLang(q) !== 'en').join(' | ');
+ok(!wrong, 'language: a question asked in English is English', wrong);
+
 /* bare known port */
 const ports2 = { '8006': { port: 8006, proto: 'tcp', service: 'Proxmox VE (web UI)', desc: 'x', risk: '', suggest: [] } };
 ok(T.detect('8006', { ports: ports2 }).kind === 'port', 'detect bare known port 8006');

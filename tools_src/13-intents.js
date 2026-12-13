@@ -546,6 +546,7 @@
     netmask_split: 'same tool page as subnet, reached from the subnet intent',
     eol_live: 'reached as eol live <product>; the eol intent answers offline from the airlock snapshot first',
     iso_time: 'part of the epoch tool',
+    dates: 'che giorno è oggi already answers with the date; the other questions carry their own day',
   };
 
   var BY_ID = {};

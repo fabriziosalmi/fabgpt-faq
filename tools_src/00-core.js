@@ -401,18 +401,15 @@
       return v;
     }
     function parseFactor() {
-      var v = parseUnary();
+      if (s[i] === '-') { i++; var u = parseFactor(); return u === null ? null : -u; }
+      if (s[i] === '+') { i++; return parseFactor(); }
+      var v = parseAtom();
       if (v !== null && i < s.length && s[i] === '^') {
         i++; var r = parseFactor();
         if (r === null || r < 0n || r > 512n) return null;
         v = v ** r;
       }
       return v;
-    }
-    function parseUnary() {
-      if (s[i] === '-') { i++; var u = parseUnary(); return u === null ? null : -u; }
-      if (s[i] === '+') { i++; return parseUnary(); }
-      return parseAtom();
     }
     function parseAtom() {
       if (s[i] === '(') {
@@ -455,7 +452,9 @@
       return v;
     }
     function parseFactor() {
-      var v = parseUnary();
+      if (s[i] === '-') { i++; var u = parseFactor(); return u === null ? null : -u; }
+      if (s[i] === '+') { i++; return parseFactor(); }
+      var v = parseAtom();
       if (v !== null && i < s.length && s[i] === '^') {
         i++; var r = parseFactor();
         if (r === null) return null;
@@ -463,18 +462,13 @@
       }
       return v;
     }
-    function parseUnary() {
-      if (s[i] === '-') { i++; var u = parseUnary(); return u === null ? null : -u; }
-      if (s[i] === '+') { i++; return parseUnary(); }
-      return parseAtom();
-    }
     function parseAtom() {
       if (s[i] === '(') {
         i++; var v = parseExpr();
         if (v === null || s[i] !== ')') return null;
         i++; return v;
       }
-      var fn = s.slice(i).match(/^(sqrt|log2|log10|abs)\(/i);
+      var fn = s.slice(i).match(/^(sqrt|cbrt|log2|log10|abs)\(/i);
       if (fn) {
         i += fn[0].length;
         var arg = parseExpr();
@@ -482,6 +476,7 @@
         i++;
         var name = fn[1].toLowerCase();
         if (name === 'sqrt') return arg < 0 ? null : Math.sqrt(arg);
+        if (name === 'cbrt') return Math.cbrt(arg);
         if (name === 'log2') return arg <= 0 ? null : Math.log2(arg);
         if (name === 'log10') return arg <= 0 ? null : Math.log10(arg);
         return Math.abs(arg);
@@ -507,16 +502,112 @@
       if (absB > 9007199254740991n) return exactBig.toString();
       return Number(exactBig).toLocaleString('it-IT');
     }
+    if (result !== 0 && Math.abs(result) < 1e-6) return result.toExponential(6).replace(/\.?0+e/, 'e').replace('.', ',');
     return Math.abs(result) >= 1e15 ? result.toExponential(6)
       : (Math.round(result * 1e9) / 1e9).toLocaleString('it-IT', { maximumFractionDigits: 9 });
   }
 
   function arithMd(expr, result, exactBig, lang) {
     var shown = formatArithResult(result, exactBig);
+    var big = exactBig !== null && exactBig !== undefined;
+    var huge = big && (exactBig > 9007199254740991n || exactBig < -9007199254740991n);
+    var r9 = Math.round(result * 1e9) / 1e9;
+    // Floating-point noise (0.1+0.2) is not a rounding worth telling; 1/3 is.
+    var rounded = !big && (Math.abs(result) < 1e-6 ? Math.abs(Number(result.toExponential(6)) - result) > Math.abs(result) * 1e-14 : Math.abs(result - r9) > Math.abs(result) * 1e-14);
     var note = lang === 'en'
-      ? 'Exact local computation' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (arbitrary-precision BigInt)' : '') + '. Zero LLM.'
-      : 'Calcolo esatto, eseguito in locale' + (exactBig !== null && exactBig !== undefined && (exactBig > 9007199254740991n || exactBig < -9007199254740991n) ? ' (BigInt precisione arbitraria)' : '') + '. Niente modello, niente allucinazioni.';
+      ? (rounded ? 'Computed locally, rounded.' : 'Exact local computation' + (huge ? ' (arbitrary-precision BigInt)' : '') + '.') + ' Zero LLM.'
+      : (rounded ? 'Calcolo eseguito in locale, risultato arrotondato.' : 'Calcolo esatto, eseguito in locale' + (huge ? ' (BigInt precisione arbitraria)' : '') + '.') + ' Niente modello, niente allucinazioni.';
     return '`' + expr.trim() + '` = **' + shown + '**\n\n' + note;
+  }
+
+  /* ---------- arithmetic as people write it: "3x6?", "7 per 8", "100 + 22%", "radice di 144" ---------- */
+
+  var NUM_WORDS = (function () {
+    var u = ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove'];
+    var tens = { venti: 20, trenta: 30, quaranta: 40, cinquanta: 50, sessanta: 60, settanta: 70, ottanta: 80, novanta: 90 };
+    var m = { cento: 100, mille: 1000 };
+    u.forEach(function (w, i) { m[w] = i; });
+    Object.keys(tens).forEach(function (w) {
+      m[w] = tens[w];
+      for (var i = 1; i < 10; i++) m[(i === 1 || i === 8 ? w.slice(0, -1) : w) + u[i]] = tens[w] + i;
+      m[w + 'tr\u00E9'] = tens[w] + 3;
+    });
+    return m;
+  })();
+  var ORDINAL_POW = { seconda: 2, terza: 3, quarta: 4, quinta: 5, sesta: 6, settima: 7, ottava: 8, nona: 9, decima: 10 };
+
+  /* Returns { expr, grouped } or null. Anything left that is not a number, an operator or a
+   * known function makes the whole text "not arithmetic": "3x6 pannelli" and "raid 5" are prose. */
+  function readArith(text, lang) {
+    var s = String(text || '').trim().toLowerCase().replace(/[\u2019]/g, "'").replace(/[?=!\s]+$/, function (m) { return /^!(?!\s*[?=])/.test(m) || /^!\s*[?=]*$/.test(m) ? '!' : ''; });
+    if (!s || s.length > 140) return null;
+    // Other notations that only look like sums: hex, dates, phone numbers, the 3-2-1 backup rule.
+    if (/\b0x[0-9a-f]/.test(s) || /^\d{1,4}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(s) || /(?:^|[^\d.,])0\d/.test(s) || /^3\s*-\s*2\s*-\s*1(?:\s*-\s*\d){0,2}$/.test(s)) return null;
+    var asked = false;
+    s = s.replace(/^(?:(?:dimmi|sai\s+dirmi|sai\s+calcolare|sai\s+fare|mi\s+calcoli)\s+)?(?:(?:quanto\s+(?:fa|fanno|vale|\u00E8|e'?)|quant'?\s*(?:e'?|\u00E8)|calcola(?:mi)?|calc|risolvi|fai|fa|solve|what\s+is|what'?s|how\s+much\s+is|calculate|compute|eval|=)\s*)?/, function (m) { if (m) asked = true; return ''; });
+    if (!asked && /^(?:24|7)\s*\/\s*7$/.test(s)) return null;   // round the clock, every day
+    s = s.replace(/^(?:il|la|lo|l'|the)\s*(?=\d|radice|doppio|triplo|met[a\u00E0]|square|cube|fattoriale|quadrato|cubo)/, '');
+    s = s.replace(/[a-z\u00E0-\u00FA]+/g, function (w) { return Object.prototype.hasOwnProperty.call(NUM_WORDS, w) ? String(NUM_WORDS[w]) : w; });
+    // Thousands: "1.500" in Italian, "1,500" in English.
+    var grouped = false;
+    s = (lang === 'en')
+      ? s.replace(/(^|[^\d.,])([1-9]\d{0,2}(?:,\d{3})+)(?![\d,])/g, function (_, a, n) { grouped = true; return a + n.replace(/,/g, ''); })
+      : s.replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.])/g, function (_, a, n) { grouped = true; return a + n.replace(/\./g, ''); });
+    s = s.replace(/,/g, '.');
+    var N = '(\\d+(?:\\.\\d+)?)', m;
+    if ((m = s.match(new RegExp('^' + N + '\\s*%\\s*(?:di|del|su|of)\\s+' + N + '$')))) return { expr: m[2] + ' * ' + m[1] + ' / 100', pct: m[1] + '% di ' + m[2], grouped: grouped };
+    if ((m = s.match(new RegExp('^' + N + '\\s*([+-]|pi[u\u00F9]|meno|plus|minus)\\s*' + N + '\\s*%$')))) {
+      var sign = /^[-m]/.test(m[2]) ? '-' : '+';
+      return { expr: m[1] + ' ' + sign + ' ' + m[1] + ' * ' + m[3] + ' / 100', pct: m[1] + ' ' + sign + ' ' + m[3] + '%', grouped: grouped };
+    }
+    if ((m = s.match(/^(?:fattoriale\s+di\s+(\d{1,3})|(\d{1,3})\s*!|(\d{1,3})\s+factorial|factorial\s+of\s+(\d{1,3}))$/))) return { fact: +(m[1] || m[2] || m[3] || m[4]), grouped: grouped };
+    s = s.replace(/\u00B2/g, '^2').replace(/\u00B3/g, '^3').replace(/\u221A\s*(\d+(?:\.\d+)?)/g, 'sqrt($1)').replace(/\u221A\s*\(/g, 'sqrt(')
+      .replace(new RegExp('\\b(?:radice\\s+cubica\\s+(?:di\\s+)?|cube\\s+root\\s+of\\s+)' + N, 'g'), 'cbrt($1)')
+      .replace(new RegExp('\\b(?:radice\\s+(?:quadrata\\s+)?(?:di\\s+)?|square\\s+root\\s+of\\s+)' + N, 'g'), 'sqrt($1)')
+      .replace(new RegExp('\\b(?:met[a\\u00E0]\\s+di|half\\s+of)\\s+' + N, 'g'), '($1 / 2)')
+      .replace(new RegExp('\\b(?:doppio\\s+di|double)\\s+' + N, 'g'), '($1 * 2)')
+      .replace(new RegExp('\\btriplo\\s+di\\s+' + N, 'g'), '($1 * 3)')
+      .replace(new RegExp('\\b(?:quadrato\\s+di)\\s+' + N, 'g'), '($1^2)').replace(new RegExp('\\b(?:cubo\\s+di)\\s+' + N, 'g'), '($1^3)')
+      .replace(/\s*(?:elevat[oa]\s+)?al\s+quadrato(?![a-z])|\s+squared\b/g, '^2').replace(/\s*(?:elevat[oa]\s+)?al\s+cubo(?![a-z])|\s+cubed\b/g, '^3')
+      .replace(/\s*(?:elevat[oa]\s+)?alla\s+(seconda|terza|quarta|quinta|sesta|settima|ottava|nona|decima)\b/g, function (_, w) { return '^' + ORDINAL_POW[w]; })
+      .replace(/\s*(?:elevat[oa]\s+(?:alla\s+|all'|a\s+|ad\s+)|alla\s+(?=\d)|to\s+the\s+power\s+of\s+)/g, '^')
+      .replace(/\s+(?:moltiplicat[oa]\s+per|multiplied\s+by|times|volte)\s+/g, ' * ').replace(/\s+(?:divis[oa](?:\s+per)?|divided\s+by|fratto)\s+/g, ' / ')
+      .replace(/([\d)])\s+per\s+(?=[\d(a-z])/g, '$1 * ')
+      .replace(/\s+(?:pi[u\u00F9]|plus)\s+/g, ' + ').replace(/\s+(?:meno|minus)\s+/g, ' - ').replace(/\s+(?:mod|modulo)\s+/g, ' % ')
+      .replace(/([\d)])\s*[x\u00D7]\s*(?=[\d(])/g, '$1 * ').replace(/([\d)])\s*[x\u00D7]\s*(?=(?:sqrt|cbrt|abs|log))/g, '$1 * ')
+      .replace(/\u00F7/g, '/').replace(/\u2212/g, '-').replace(/([\d)])\s+:\s+(?=[\d(])/g, '$1 / ');
+    if (asked) s = s.replace(/(\d)\s*:\s*(?=\d)/g, '$1 / ');
+    s = s.replace(/\s+/g, ' ').trim();
+    var bare = s.replace(/\b(?:sqrt|cbrt|log2|log10|abs)\(/g, '(').replace(/\b(?:pi|e)\b/g, '1');
+    if (!/^[\d\s+\-*/().%^]+$/.test(bare) || !/\d/.test(bare)) return null;
+    if (!/(?!^)[+*/%^]|(?!^)-/.test(s) && !/\b(?:sqrt|cbrt|log2|log10|abs)\(/.test(s)) return null;
+    return { expr: s, grouped: grouped };
+  }
+
+  function arithHit(t, opts) {
+    var lang = detectLang(t), en = lang === 'en', r = readArith(t, lang);
+    if (!r) return null;
+    var big = null, val = null, expr = r.expr;
+    if (r.fact !== undefined) {
+      if (r.fact > 170) return null;
+      big = 1n; for (var k = 2; k <= r.fact; k++) big *= BigInt(k);
+      val = Number(big); expr = r.fact + '!';
+    } else {
+      big = evalArithBigInt(expr);
+      val = big !== null ? Number(big) : evalArith(expr);
+      if (r.pct) expr = r.pct;
+      else expr = expr.replace(/^\(([^()]+)\)$/, '$1').replace(/\bsqrt\((\d+(?:\.\d+)?)\)/g, '\u221A$1').replace(/\bcbrt\((\d+(?:\.\d+)?)\)/g, '\u221B$1');
+    }
+    if (big === null && val === null) {
+      // The only well-formed sum without a result people actually type.
+      if (/[/%]\s*0+(?:\.0+)?(?![\d.])/.test(expr) && evalArith(expr.replace(/([/%]\s*)0+(?:\.0+)?(?![\d.])/g, '$11')) !== null) {
+        return { kind: 'arith', answer: en ? '`' + expr + '`: **division by zero is undefined.** No number multiplied by 0 gives back the dividend.' : '`' + expr + '`: **la divisione per zero non \u00E8 definita.** Nessun numero moltiplicato per 0 restituisce il dividendo.', suggest: opts.arithSuggest || [], label: en ? 'Division by zero' : 'Divisione per zero' };
+      }
+      return null;
+    }
+    var md = arithMd(expr, val, big, lang);
+    if (r.grouped) md += en ? '\n\nI read the comma as a thousands separator.' : '\n\nHo letto il punto come separatore delle migliaia: per i decimali usa la virgola.';
+    return { kind: 'arith', answer: md, suggest: opts.arithSuggest || [], label: '= ' + formatArithResult(val, big) };
   }
 
   /* ---------- well-known port lookup (dataset injected) ---------- */
@@ -886,28 +977,46 @@
 
   /* ---------- fast-path detector (IT + EN bilingual) ---------- */
 
+  /* Words are counted on both sides: "ripristinare un file da time machine" holds one English
+   * word and two Italian ones. Italian wins a tie, and it is the answer when nothing is known. */
+  var IT_WORDS = /^(?:che|cosa|quando|dove|chi|come|sono|oggi|porta|genera|nuovo|calcola|scadenza|ciao|aiuto|quanto|quanti|quante|quali|quale|qual|perch[eéè]|copre|supporto|il|lo|la|gli|le|un|una|uno|di|da|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle|dal|dalla|dai|nel|nella|nei|nelle|sul|sulla|sui|con|per|non|mi|si|ho|ha|è|e|o|ma|mio|mia|questo|questa|fare|fa|posso|serve|senza|dopo|prima|tra|fra)$/;
+  /* Only the words a person asks with. "the", "to" or "is" also sit in the error messages that
+   * Italian readers paste ("no space left on device"), and those stay Italian. */
+  var EN_WORDS = /^(?:what|what's|whats|when|where|who|how|how's|why|time|times|today|date|year|port|generate|new|calculate|compute|expires|expiry|hello|hi|hey|help|support|tools|current|my|does|do|did|can|should|anyone|someone|best|divided|squared)$/;
   function detectLang(text) {
-    var s = String(text || '').toLowerCase();
-    if (/\b(che|cosa|quando|dove|chi|come|sono|oggi|porta|genera|nuovo|calcola|scadenza|ciao|aiuto|quanto|quali|perch[eé]|copre|supporto)\b/.test(s)) return 'it';
-    if (/\b(what|what's|whats|when|where|who|how|time|today|date|year|port|generate|new|calculate|compute|expires|expiry|hello|hi|hey|help|support|tools|current)\b/.test(s)) return 'en';
-    return 'it';
+    var words = String(text || '').toLowerCase().replace(/’/g, "'")
+      .replace(/\b(?:(?:do|does|did|can) not|time machine)\b/g, ' ')
+      .replace(/(^|\s)(?:l|un|dell|all|dall|nell|sull|cos|dov|quell|quest|c|d)'(?=[a-zà-ÿ])/g, '$1il ').split(/\s+/);
+    var it = 0, en = 0;
+    for (var i = 0; i < words.length; i++) {
+      // Whole words only: the "my" of my.cnf and the "it" of docker run -it are not words.
+      var w = words[i].replace(/^["'(\[«“]+|["')\],;:.!?»”…]+$/g, '');
+      if (IT_WORDS.test(w)) it++;
+      else if (EN_WORDS.test(w)) en++;
+    }
+    return en > it ? 'en' : 'it';
   }
 
-  function datetimeMd(lang) {
+  /* what: 'time' (default, with the epoch), 'day', 'month' or 'year'. The answer opens with it. */
+  function datetimeMd(lang, what) {
     var now = new Date();
+    var en = lang === 'en', loc = en ? 'en-US' : 'it-IT';
+    var day = now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    var time = now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+    var month = now.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
+    var src = en ? '\n\nRead from your device clock (your device timezone).' : "\n\nLo leggo dall'orologio del tuo dispositivo.";
+    if (what === 'day') return (en ? 'Today is **' : 'Oggi \u00E8 **') + day + '**.' + src;
+    if (what === 'month') return (en ? 'It is **' : 'Siamo a **') + month + '**.' + src;
+    if (what === 'year') return (en ? 'It is **' : 'Siamo nel **') + now.getFullYear() + '**.' + src;
     var epoch = Math.floor(now.getTime() / 1000);
-    if (lang === 'en') {
-      var dayEn = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-      var timeEn = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-      return 'It is **' + timeEn + '** on **' + dayEn + '** (your device timezone).\n\n' +
+    if (en) {
+      return 'It is **' + time + '** on **' + day + '** (your device timezone).\n\n' +
         'Current Unix timestamp: `' + epoch + '`\n\n' +
         'Read directly from your browser clock: deterministic, never guessed.';
     }
-    var giorno = now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    var ora = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    return 'Sono le **' + ora + '** di **' + giorno + '** (fuso del tuo dispositivo).\n\n' +
+    return (/^0?1:/.test(time) ? "\u00C8 l'" : 'Sono le ') + '**' + time + '** di **' + day + '** (fuso del tuo dispositivo).\n\n' +
       'Timestamp Unix corrente: `' + epoch + '`\n\n' +
-      "L'orologio è quello del tuo browser: non lo sto indovinando, lo sto leggendo: è la differenza tra me e un LLM.";
+      "L'orologio \u00E8 quello del tuo browser: non lo sto indovinando, lo sto leggendo: \u00E8 la differenza tra me e un LLM.";
   }
 
   var EN_REPLACE = [
@@ -1087,36 +1196,31 @@
     }
 
     // date/time (IT + EN): computed from the visitor's own clock
-    var isDtIt = /^che\s+(?:giorno|ora|ore)\s*[?!.]*$/i.test(t) || /\b(che\s+or[ae]\s+(sono|e|è)|dimmi\s+l'?ora|che\s+giorno\s+(e|è)(\s+oggi)?|data\s+di\s+oggi|oggi\s+che\s+giorno|in\s+che\s+anno\s+siamo|quanti\s+ne\s+abbiamo\s+oggi)\b/i.test(t);
-    var isDtEn = /\b(what\s+time\s+is\s+it|what'?s\s+the\s+time|current\s+time|time\s+now|what\s+day\s+is\s+it(\s+today)?|what\s+date\s+is\s+it|what'?s\s+today'?s\s+date|today'?s\s+date|what\s+year\s+is\s+it)\b/i.test(t);
-    if (isDtIt || isDtEn) {
-      var dtLang = isDtEn && !isDtIt ? 'en' : 'it';
-      return { kind: 'datetime', answer: datetimeMd(dtLang), suggest: opts.datetimeSuggest || [], label: dtLang === 'en' ? 'Date & time' : 'Data e ora' };
+    var END = '(?=$|[\\s?!.,])';
+    var dt = t.toLowerCase().replace(/[\u2019]/g, "'").replace(/\be'(?=$|[\s?!.])/g, '\u00E8');
+    var dtIs = function (re) { return new RegExp(re + END).test(dt); };
+    var dtWhat = null, dtLang = 'it';
+    if (/^che\s+(?:ora|ore)\s*[?!.]*$/.test(dt) || dtIs("(?:^|\\s)(?:che\\s+or[ae]\\s+(?:sono|e|\u00E8)|dimmi\\s+l'?ora)")) dtWhat = 'time';
+    else if (dtIs('(?:^|\\s)in\\s+che\\s+anno\\s+siamo') || /^che\s+anno\s+(?:e|\u00E8)\s*[?!.]*$/.test(dt)) dtWhat = 'year';
+    else if (/^(?:che\s+mese\s+(?:e|\u00E8)|in\s+che\s+mese\s+siamo)\s*[?!.]*$/.test(dt)) dtWhat = 'month';
+    else if (/^che\s+(?:giorno|data)\s*(?:(?:e|\u00E8)(?:\s+oggi)?)?\s*[?!.]*$/.test(dt) || dtIs('(?:^|\\s)(?:che\\s+(?:giorno|data)\\s+(?:e|\u00E8)\\s+oggi|data\\s+di\\s+oggi|oggi\\s+che\\s+giorno(?:\\s+(?:e|\u00E8))?|quanti\\s+ne\\s+abbiamo(?:\\s+oggi)?)')) dtWhat = 'day';
+    else {
+      dtLang = 'en';
+      if (/\b(?:what\s+time\s+is\s+it|what'?s\s+the\s+time|current\s+time|time\s+now)\b/.test(dt)) dtWhat = 'time';
+      else if (/\bwhat\s+year\s+is\s+it\b/.test(dt)) dtWhat = 'year';
+      else if (/\b(?:what\s+day\s+is\s+it(?:\s+today)?|what\s+date\s+is\s+it|what'?s\s+today'?s\s+date|today'?s\s+date)\b/.test(dt)) dtWhat = 'day';
+    }
+    if (dtWhat) {
+      return { kind: 'datetime', answer: datetimeMd(dtLang, dtWhat), suggest: opts.datetimeSuggest || [], label: dtLang === 'en' ? 'Date & time' : 'Data e ora' };
     }
 
     // Standard registered plugins (priority < 80, e.g. SC-081v3 renewal, RFC 6125 SAN match)
     var stdHit = runPlugins(t, opts, 0, 79);
     if (stdHit) return stdHit;
 
-    // plain arithmetic + BigInt exact + percentages (IT + EN: "1+1?", "fai 2*(3+4)", "calc 2**10", "22% di 1500")
-    var pct = t.match(/^(?:(?:quanto\s+fa|calcola|fai|calc|what\s+is|calculate)\s+)?(\d+(?:[.,]\d+)?)\s*%\s*(?:di|of)\s+(\d+(?:[.,]\d+)?)\s*[?!.]*$/i);
-    if (pct) {
-      var pVal = parseFloat(pct[1].replace(',', '.'));
-      var baseVal = parseFloat(pct[2].replace(',', '.'));
-      var resPct = (pVal / 100) * baseVal;
-      var exprPct = pct[1] + '% di ' + pct[2];
-      var shownPct = formatArithResult(resPct, null);
-      return { kind: 'arith', answer: arithMd(exprPct, resPct, null, detectLang(t)), suggest: opts.arithSuggest || [], label: '= ' + shownPct };
-    }
-    var at = t.replace(/^(quanto\s+fa|quant'?\s*e'?|calcola(?:mi)?|sai\s+fare|sai\s+calcolare|dimmi\s+quanto\s+fa|fai|fa|calc|risolvi|solve|what\s+is|what'?s|calculate|compute|eval|=)\s*/i, '').replace(/[?=\s]+$/, '');
-    if (/^[a-zA-Z0-9\s+\-*/().,%^×÷]+$/.test(at) && /\d/.test(at) && (/(?!^)[+*/%^×÷]|(?!^)-|\b(?:sqrt|log2|log10|abs)\(/i.test(at))) {
-      var bigV = evalArithBigInt(at);
-      var av = bigV !== null ? Number(bigV) : evalArith(at);
-      if (bigV !== null || av !== null) {
-        var shownVal = formatArithResult(av, bigV);
-        return { kind: 'arith', answer: arithMd(at, av, bigV, detectLang(t)), suggest: opts.arithSuggest || [], label: '= ' + shownVal };
-      }
-    }
+    // Arithmetic, symbols or words (IT + EN): "1+1", "3x6?", "7 per 8", "22% di 1500", "2**10"
+    var sum = arithHit(t.replace(/\*\*/g, '^'), opts);
+    if (sum) return sum;
 
     return null;
   }
