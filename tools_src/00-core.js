@@ -1133,7 +1133,7 @@
     explainCron: explainCron, nextCronRuns: nextCronRuns, explainChmod: explainChmod, decodeJwt: decodeJwt,
     explainEpoch: explainEpoch, portMd: portMd, evalArith: evalArith, detect: detect,
     datetimeMd: datetimeMd, detectLang: detectLang, validateCF: validateCF, validatePIVA: validatePIVA,
-    validateIBAN: validateIBAN, scanSecrets: scanSecrets, genUuid: genUuid, b64Transform: b64Transform,
+    validateIBAN: validateIBAN, scanSecrets: scanSecrets, secretPatterns: SECRET_PATTERNS, genUuid: genUuid, b64Transform: b64Transform,
     analyzeSpf: analyzeSpf, analyzeDmarc: analyzeDmarc, analyzeCsp: analyzeCsp,
     register: register, listPlugins: listPlugins,
   };

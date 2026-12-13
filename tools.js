@@ -1134,7 +1134,7 @@
     explainCron: explainCron, nextCronRuns: nextCronRuns, explainChmod: explainChmod, decodeJwt: decodeJwt,
     explainEpoch: explainEpoch, portMd: portMd, evalArith: evalArith, detect: detect,
     datetimeMd: datetimeMd, detectLang: detectLang, validateCF: validateCF, validatePIVA: validatePIVA,
-    validateIBAN: validateIBAN, scanSecrets: scanSecrets, genUuid: genUuid, b64Transform: b64Transform,
+    validateIBAN: validateIBAN, scanSecrets: scanSecrets, secretPatterns: SECRET_PATTERNS, genUuid: genUuid, b64Transform: b64Transform,
     analyzeSpf: analyzeSpf, analyzeDmarc: analyzeDmarc, analyzeCsp: analyzeCsp,
     register: register, listPlugins: listPlugins,
   };
@@ -7195,12 +7195,19 @@
     en: ['check spf', 'check dmarc'],
     ask: { it: 'Incolla il record SPF (v=spf1 ...) o DMARC (v=DMARC1; ...).', en: 'Paste the SPF (v=spf1 ...) or DMARC (v=DMARC1; ...) record.' },
     fill: paste(/\bv=(?:spf1|DMARC1)\b/i), ex: ['v=spf1 include:_spf.google.com ~all', 'v=DMARC1; p=none; rua=mailto:dmarc@example.com'] });
-  add({ id: 'redact', target: 'legal_redact', kb: false,
-    name: { it: 'Anonimizza dati personali', en: 'Redact personal data' },
+  add({ id: 'redact', target: 'legal_redact', kb: false, own: true,
+    name: { it: 'Anonimizza testo e log', en: 'Redact text and logs' },
     words: ['anonimizza', 'anonimizzazione', 'anonimizzare', 'oscura dati', 'oscura pii', 'redazione pii'],
     en: ['redact'],
-    ask: { it: 'Incolla il testo da anonimizzare: nomi, codici fiscali, IBAN ed email vengono oscurati qui, offline.', en: 'Paste the text to redact: names, tax codes, IBANs and emails are masked here, offline.' },
-    fill: tpl('anonimizza {x}', text(4, 4000)), ex: [], probe: ['Mario Rossi, codice fiscale RSSMRA85T10A562S, scrive a mario.rossi@example.com'] });
+    ask: { it: 'Incolla il testo o il log: oscuro password, token, chiavi, email, IP, telefoni, codici fiscali, IBAN e carte. I nomi di persona no.', en: 'Paste the text or log: I mask passwords, tokens, keys, emails, IPs, phones, tax codes, IBANs and cards. Not people\'s names.' },
+    // A pasted log has many lines and may hold a token, which the router would answer with an alarm:
+    // what the redactor finds something in, or spans lines, is the argument.
+    fill: function (x) {
+      var s = String(x || '').trim();
+      if (/\n/.test(s) || FT.cinquecento.redactPii(s).total) return 'anonimizza ' + s;
+      if ((FT.connectors && FT.connectors.match(s)) || FT.detect(s, {})) return null;
+      return tpl('anonimizza {x}', text(4, 4000))(s);
+    }, ex: [], probe: ['Mario Rossi, codice fiscale RSSMRA85T10A562S, scrive a mario.rossi@example.com'] });
   add({ id: 'systemd', target: 'systemd_unit', kb: false, page: 'tools/verifica-systemd/', see: 'gestire-servizi-linux-con-systemctl',
     name: { it: 'Verifica unit systemd', en: 'systemd unit check' },
     words: ['systemd', 'unit systemd', 'file unit', 'file di unit', 'verifica systemd', 'verifica unit'],
@@ -8821,6 +8828,8 @@
       };
     }
   });
+
+  FT.parseIpv6 = parseIpv6;
 })(typeof self !== 'undefined' ? self : this);
 
 /* FabGPT-FAQ - Air-Gapped Tooling Wave 4 (tools_src/40-wave4.js).
@@ -9986,7 +9995,7 @@
  * 100% AIRGAP (0 bytes egress, <1ms):
  *   1. it_calendar       : Italian holidays (incl. Easter/Pasquetta & city patron saints), working days, bridges.
  *   2. fatturapa_offline : FatturaPA XML (FPA12/FPR12) inspector + exact integer-cent IVA / scorporo / ritenuta.
- *   3. legal_redact      : Deterministic PII redactor (CF, P.IVA, IBAN, email, phone, IPv4, card Luhn).
+ *   3. legal_redact      : Deterministic redactor (secrets, CF, P.IVA, IBAN, card, email, phone, IP, MAC, internal hosts). Not names.
  *   4. world_time        : Offline IANA timezone clock & delta via Intl.DateTimeFormat.
  */
 (function (root) {
@@ -10323,54 +10332,172 @@
     },
   });
 
-  /* ---------- 3. Deterministic PII Redactor (legal/redact-structured) ---------- */
+  /* ---------- 3. Deterministic redactor: personal data, secrets, internal addresses ---------- */
+
+  // Formats with a fixed prefix, on top of the secret scanner's list (00-core.js).
+  var TOKEN_RES = [
+    /\bgh[pousr]_[A-Za-z0-9]{36,}/g,
+    /\bglpat-[\w-]{20,}/g,
+    /\bAIza[\w-]{35}/g,
+    /\bhf_[A-Za-z0-9]{30,}/g,
+    /\bnpm_[A-Za-z0-9]{36}/g,
+    /\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}/g,
+    /\bhooks\.slack\.com\/(?:services|workflows)\/[\w\/-]+/g,
+    /\bdiscord(?:app)?\.com\/api\/webhooks\/[\w\/-]+/g,
+    /\b\d{8,10}:[\w-]{35}(?![\w-])/g, // Telegram bot
+    /\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*/g,
+  ];
+  var SECRET_KEY = '(?:password|passwd|passphrase|passcode|pwd|psw|pass(?![a-z])|parola d\'ordine|signature|\\bsig(?![a-z])|secret(?!s)|token(?!s|iz)|credential|' +
+    '(?:api|access|private|client|auth|encryption|master|account)[_-]?key)';
+  var SECRET_VALUE = '([a-z]{4}(?: [a-z]{4}){3}(?![\\w ])|"(?:[^"\\\\\\n]|\\\\.){0,2000}"|\'(?:[^\'\\\\\\n]|\\\\.){0,2000}\'|\\S+)';
+  // password=x, "api_key": "x", DB_PASSWORD: x
+  var ASSIGN_RE = new RegExp('(' + SECRET_KEY + '[\\w.-]{0,40}\\\\?["\']?[ \\t]*(?:=>|:=|={1,3}|:)[ \\t]*)' + SECRET_VALUE, 'gi');
+  // --password x (not --password-stdin, --password-file)
+  var FLAG_RE = new RegExp('(-{2}[\\w-]{0,30}?' + SECRET_KEY + '(?!-stdin|-file)[\\w-]{0,20}[ \\t]+)(?!-)' + SECRET_VALUE, 'gi');
+  // <password>x</password>
+  var XML_RE = new RegExp('(<[\\w:.-]{0,40}?' + SECRET_KEY + '[\\w.-]{0,40}>)([^<]{1,2000})(?=</)', 'gi');
+  // "the password is Tr0ub4dor": only when the word does not read like prose
+  var PROSE_RE = new RegExp('(' + SECRET_KEY + '[ \\t]+(?:\u00E8|\u00E9|e\'|is)[ \\t]+)(\\S+)', 'gi');
+  // "password hunter2": a value with no sign at all has to mix letters and digits
+  var BARE_RE = new RegExp('(' + SECRET_KEY + '[ \\t]+)(?=[^\\s:=]{0,60}\\d)(?=[^\\s:=]{0,60}[a-z])([^\\s:=]{5,})(?![:=])', 'gi');
+  // "password for root: x"
+  var FOR_RE = new RegExp('(' + SECRET_KEY + '[ \\t]+(?:for|of|di|per|del|della)[ \\t]+[^\\s:=]{1,60}[ \\t]*[:=][ \\t]*)' + SECRET_VALUE, 'gi');
+  // YAML: the value alone on the next line
+  var NEXT_LINE_RE = new RegExp('(' + SECRET_KEY + '[\\w.-]{0,40}["\']?:[ \\t]*(?:[|>][+-]?)?[ \\t]*\\r?\\n[ \\t]+)([^\\s:]+)(?=[ \\t]*(?:\\r?\\n|$))', 'gi');
+  var PLACEHOLDER_RE = /^["']?\[[A-Z0-9_]+_REDATT[AOEI]\]/;
+  var NOT_A_SECRET_RE = /^["']?(?:null|none|nil|true|false|undefined|\*{3,}|\$\{[\w:.-]+\})?["']?[,;)}\]]*$/i;
+
+  function luhnOk(digits) {
+    var sum = 0;
+    for (var i = 0; i < digits.length; i++) {
+      var d = digits.charCodeAt(digits.length - 1 - i) - 48;
+      if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+      sum += d;
+    }
+    return sum % 10 === 0;
+  }
+
+  // An Italian IBAN is masked on its shape: a mistyped one still names the account.
+  function looksIban(s) {
+    if (/^IT\d{2}[A-Z]\d{10}[A-Z0-9]{12}$/i.test(s)) return true;
+    var r = FT.validateIBAN(s);
+    return !!(r && r.valid);
+  }
 
   function redactPii(input) {
-    var counts = { email: 0, cf: 0, iban: 0, phone: 0, ipv4: 0 };
+    var counts = { secret: 0, email: 0, cf: 0, piva: 0, iban: 0, card: 0, phone: 0, ipv4: 0, ipv6: 0, mac: 0, host: 0 };
     var out = String(input || '');
-    out = out.replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/gi, function (m) {
-      if (typeof FT.validateIBAN === 'function' && FT.validateIBAN(m)) {
-        counts.iban++;
-        return '[IBAN_REDATTO]';
+    function hit(kind, tag) { counts[kind]++; return tag; }
+    function maskValue(m, lead, value) {
+      if (PLACEHOLDER_RE.test(value) || NOT_A_SECRET_RE.test(value)) return m;
+      var q = value.charAt(0);
+      if ((q === '"' || q === "'") && value.length > 1 && value.charAt(value.length - 1) === q) return lead + q + hit('secret', '[SEGRETO_REDATTO]') + q;
+      return lead + hit('secret', '[SEGRETO_REDATTO]') + value.match(/[,;)}\]]*$/)[0];
+    }
+
+    // Secrets first: the later patterns would cut them into pieces.
+    out = out.replace(/-----BEGIN ([A-Z0-9 ]{0,30}PRIVATE KEY(?: BLOCK)?)-----[\s\S]*?(?:-----END \1-----|$)/g, function () {
+      return hit('secret', '[CHIAVE_PRIVATA_REDATTA]');
+    });
+    out = out.replace(/\b([a-z][a-z0-9+.-]{1,30}:\/\/)([^\s"'<>@:\/]{0,128}:[^\s"'<>]{1,512}@|[^\s"'<>\/@]{1,512}@)/gi, function (m, scheme, cred) {
+      if (/^[^:]+:\d{1,5}\//.test(cred)) return m; // host:port/path, the @ belongs to the path
+      return scheme + hit('secret', '[CREDENZIALI_REDATTE]') + '@';
+    });
+    (FT.secretPatterns || []).map(function (p) { return new RegExp(p.re.source, 'g'); }).concat(TOKEN_RES).forEach(function (re) {
+      out = out.replace(re, function () { return hit('secret', '[SEGRETO_REDATTO]'); });
+    });
+    out = out.replace(/(\b(?:proxy-)?authorization\\?["']?[ \t]*[:=][ \t]*\\?["']?(?:(?:bearer|basic|token|apikey)[ \t]+)?)([^\s"',]+)/gi, maskValue);
+    out = out.replace(/(\bbearer[ \t]+)([\w.~+\/-]{16,}=*)/gi, maskValue);
+    out = out.replace(/(\b(?:set-)?cookie\\?["']?[ \t]*:[ \t]*["']?)([^\n"']+)/gi, maskValue);
+    out = out.replace(NEXT_LINE_RE, maskValue).replace(FOR_RE, maskValue).replace(ASSIGN_RE, maskValue).replace(FLAG_RE, maskValue).replace(XML_RE, maskValue);
+    out = out.replace(PROSE_RE, function (m, lead, value) {
+      return /[^A-Za-z\u00C0-\u00FF]/.test(value.replace(/[.,;:!?)"']+$/, '')) ? maskValue(m, lead, value) : m;
+    });
+    out = out.replace(BARE_RE, maskValue);
+    out = out.replace(/(\b(?:pin|otp|cvv|cvc)[ \t]*[:=]?[ \t]*)(\d{3,8})(?!\w)/gi, maskValue);
+    out = out.replace(/((?:^|\s)(?:-u|--user)[ \t=]*)(["']?[^\s:"']+:[^\s"']+["']?)/g, function (m, lead, value) {
+      return /^\d+:\d+$/.test(value) ? m : maskValue(m, lead, value); // docker run -u 1000:1000
+    });
+    out = out.replace(/(\bsshpass[ \t]+-p[ \t]*)(\S+)/g, maskValue);
+    out = out.replace(/(\bmysql\w{0,10}\b[^\n]{0,200}?[ \t]-p)([^\s-]\S*)/g, maskValue);
+
+    out = out.replace(/\bIT ?\d{2} ?[A-Z] ?(?:\d ?){10}(?:[A-Z0-9] ?){11}[A-Z0-9]\b/gi, function () { return hit('iban', '[IBAN_REDATTO]'); });
+    out = out.replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/gi, function (m) { return looksIban(m) ? hit('iban', '[IBAN_REDATTO]') : m; });
+    out = out.replace(/\b[A-Z]{2}\d{2}(?:[ -][A-Z0-9]{4}){2,7}(?:[ -][A-Z0-9]{1,3})?\b/gi, function (m) {
+      // The groups may run into the next words: drop them from the end until the checksum holds.
+      var parts = m.split(/[ -]/);
+      for (var n = parts.length; n >= 4; n--) {
+        if (looksIban(parts.slice(0, n).join(''))) return hit('iban', '[IBAN_REDATTO]') + m.slice(parts.slice(0, n).join(' ').length);
       }
       return m;
     });
-    out = out.replace(/\b[A-Z]{6}\d{2}[A-EHLMPR-T]\d{2}[A-Z]\d{3}[A-Z]\b/gi, function () {
-      counts.cf++;
-      return '[CF_REDATTO]';
+    // Digits may be replaced by letters (omocodia).
+    out = out.replace(/\b[A-Z]{6}[\dLMNP-V]{2}[A-EHLMPR-T][\dLMNP-V]{2}[A-Z][\dLMNP-V]{3}[A-Z]\b/gi, function (m) {
+      return /\d/.test(m) ? hit('cf', '[CF_REDATTO]') : m;
     });
-    out = out.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, function () {
-      counts.email++;
-      return '[EMAIL_REDATTA]';
+    out = out.replace(/\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}\b/g, function () { return hit('email', '[EMAIL_REDATTA]'); });
+    out = out.replace(/(^|[^\w.-])([2-6]\d(?:[ -]?\d){12,17})(?![\w-])/g, function (m, pre, num) {
+      return luhnOk(num.replace(/[ -]/g, '')) ? pre + hit('card', '[CARTA_REDATTA]') : m;
     });
-    out = out.replace(/(?:\+39\s?)?(?:3\d{2}|0\d{1,3})[\s.-]?\d{3}[\s.-]?\d{3,4}\b/g, function () {
-      counts.phone++;
-      return '[TEL_REDATTO]';
+    out = out.replace(/(^|[^\w.])((?:IT)?\d{11})(?!\w)/gi, function (m, pre, num) {
+      var r = FT.validatePIVA(num);
+      return r && r.valid ? pre + hit('piva', '[PIVA_REDATTA]') : m;
     });
-    out = out.replace(/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, function () {
-      counts.ipv4++;
-      return '[IP_REDATTO]';
+    out = out.replace(/(^|[^\w:-])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![\w:-])/gi, function (m, pre) { return pre + hit('mac', '[MAC_REDATTO]'); });
+    out = out.replace(/(^|[^\w.])[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}(?![\w.])/gi, function (m, pre) { return pre + hit('mac', '[MAC_REDATTO]'); });
+    out = out.replace(/(^|[^\w:.])([0-9a-f:][0-9a-f:.]{1,44})(%[\w.-]{1,16})?(?![\w:])/gi, function (m, pre, addr, zone) {
+      var tail = (addr.match(/(?:\.+|[^:]:)$/) || [''])[0].replace(/^[^.:]/, '');
+      var a = tail ? addr.slice(0, -tail.length) : addr;
+      if ((a.match(/:/g) || []).length < 2 || a === '::' || !FT.parseIpv6(a)) return m;
+      return pre + hit('ipv6', '[IP_REDATTO]') + (tail && !zone ? tail : '');
     });
-    var total = counts.email + counts.cf + counts.iban + counts.phone + counts.ipv4;
+    out = out.replace(/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, function () { return hit('ipv4', '[IP_REDATTO]'); });
+    out = out.replace(/(^|[^\w.+-])(?:(?:\+|00(?=39))\d(?:[ .\/-]?\(?\d\)?){7,14}|3\d{2}[ .\/-]?\d{3}[ .-]?\d{3,4}|3\d{2}[ .\/-]?\d{2}[ .-]?\d{2}[ .-]?\d{2,3}|0\d{1,3}[ .\/-]?\d{3,4}[ .-]?\d{3,4})(?!\w)/g, function (m, pre) {
+      return pre + hit('phone', '[TEL_REDATTO]');
+    });
+    out = out.replace(/(^|[^\w.-])(?:[a-z0-9_][a-z0-9_-]{0,62}\.){1,6}(?:internal|local|lan|corp|intranet|localdomain|home\.arpa)(?![\w-]|\.\w)/gi, function (m, pre) {
+      return pre + hit('host', '[HOST_REDATTO]');
+    });
+
+    var total = Object.keys(counts).reduce(function (n, k) { return n + counts[k]; }, 0);
     return { redacted: out, counts: counts, total: total };
   }
+
+  var REDACT_NAMES = {
+    it: { secret: 'segreti', email: 'email', cf: 'codici fiscali', piva: 'partite IVA', iban: 'IBAN', card: 'carte', phone: 'telefoni', ipv4: 'IPv4', ipv6: 'IPv6', mac: 'MAC', host: 'host interni' },
+    en: { secret: 'secrets', email: 'emails', cf: 'tax codes', piva: 'VAT numbers', iban: 'IBANs', card: 'cards', phone: 'phones', ipv4: 'IPv4', ipv6: 'IPv6', mac: 'MACs', host: 'internal hosts' },
+  };
 
   FT.register({
     id: 'legal_redact',
     category: 'security',
     mode: 'airgap',
-    priority: 79,
-    detect: function (t) {
-      var m = t.match(/^(?:anonimizza|redatta|oscura\s+pii|redact)\s+([\s\S]+)$/i);
+    // Above the PEM decoder, the AI guard and the secret scanner: whoever asks to redact wants the
+    // clean text back, whatever it holds. Only a message that opens with the verb gets here.
+    priority: 99,
+    detect: function (t, opts) {
+      var m = t.match(/^(anonimizza|redatta|oscura\s+(?:pii|dati)|redact)(?:\s*:\s*|\s+)([\s\S]+)$/i);
       if (!m) return null;
-      var r = redactPii(m[1].trim());
-      var details = Object.keys(r.counts).filter(function (k) { return r.counts[k] > 0; }).map(function (k) { return k + ': ' + r.counts[k]; });
-      var md = '**Redazione PII deterministica (100% offline · 0 byte in rete)**\n\n' +
-        '- **Entita oscurate:** `' + r.total + '`' + (details.length ? ' (' + details.join(', ') + ')' : ' (nessun pattern CF/IBAN/email/telefono/IP rilevato)') + '\n\n' +
-        '```text\n' + r.redacted + '\n```';
+      var r = redactPii(m[2].trim());
+      // "anonimizza un file csv ...": a request about the topic, the knowledge base answers it.
+      if (!r.total && !/\n/.test(m[2]) && /^(?:una?|un'|i|il|lo|la|gli|le|dati|dei|file|csv|a|an|the)\b/i.test(m[2])) return null;
+      var en = /^redact$/i.test(m[1]) || !!(opts && opts.lang === 'en');
+      var names = en ? REDACT_NAMES.en : REDACT_NAMES.it;
+      var details = Object.keys(r.counts).filter(function (k) { return r.counts[k] > 0; }).map(function (k) { return names[k] + ': ' + r.counts[k]; });
+      var md = (en ? '**Redacted text (offline, 0 bytes sent)**' : '**Testo ripulito (offline, 0 byte in rete)**') + '\n\n' +
+        '```text\n' + r.redacted.replace(/```/g, '~~~') + '\n```\n\n' +
+        '- **' + (en ? 'Masked' : 'Oscurati') + ':** `' + r.total + '`' + (details.length ? ' (' + details.join(', ') + ')' : '') + '\n';
+      if (r.counts.secret) {
+        md += en
+          ? '- **Secrets found:** if they are real and already left your machine, revoke and rotate them.\n'
+          : '- **Segreti trovati:** se sono reali e sono gi\u00E0 usciti dal tuo computer, revocali e ruotali.\n';
+      }
+      md += en
+        ? '- **Not recognized:** people\'s and user names, postal addresses, public hosts, secrets with no label or known format. Read it again before you share it.'
+        : '- **Non riconosco:** nomi di persona e utente, indirizzi postali, host pubblici, segreti senza etichetta o formato noto. Rileggi prima di condividere.';
       return {
         kind: 'legal_redact',
-        label: 'Redact PII (' + r.total + ' oscurate)',
+        label: en ? 'Redact (' + r.total + ' masked)' : 'Anonimizza (' + r.total + ' oscurati)',
         answer: md,
         suggest: [],
       };

@@ -416,12 +416,19 @@
     en: ['check spf', 'check dmarc'],
     ask: { it: 'Incolla il record SPF (v=spf1 ...) o DMARC (v=DMARC1; ...).', en: 'Paste the SPF (v=spf1 ...) or DMARC (v=DMARC1; ...) record.' },
     fill: paste(/\bv=(?:spf1|DMARC1)\b/i), ex: ['v=spf1 include:_spf.google.com ~all', 'v=DMARC1; p=none; rua=mailto:dmarc@example.com'] });
-  add({ id: 'redact', target: 'legal_redact', kb: false,
-    name: { it: 'Anonimizza dati personali', en: 'Redact personal data' },
+  add({ id: 'redact', target: 'legal_redact', kb: false, own: true,
+    name: { it: 'Anonimizza testo e log', en: 'Redact text and logs' },
     words: ['anonimizza', 'anonimizzazione', 'anonimizzare', 'oscura dati', 'oscura pii', 'redazione pii'],
     en: ['redact'],
-    ask: { it: 'Incolla il testo da anonimizzare: nomi, codici fiscali, IBAN ed email vengono oscurati qui, offline.', en: 'Paste the text to redact: names, tax codes, IBANs and emails are masked here, offline.' },
-    fill: tpl('anonimizza {x}', text(4, 4000)), ex: [], probe: ['Mario Rossi, codice fiscale RSSMRA85T10A562S, scrive a mario.rossi@example.com'] });
+    ask: { it: 'Incolla il testo o il log: oscuro password, token, chiavi, email, IP, telefoni, codici fiscali, IBAN e carte. I nomi di persona no.', en: 'Paste the text or log: I mask passwords, tokens, keys, emails, IPs, phones, tax codes, IBANs and cards. Not people\'s names.' },
+    // A pasted log has many lines and may hold a token, which the router would answer with an alarm:
+    // what the redactor finds something in, or spans lines, is the argument.
+    fill: function (x) {
+      var s = String(x || '').trim();
+      if (/\n/.test(s) || FT.cinquecento.redactPii(s).total) return 'anonimizza ' + s;
+      if ((FT.connectors && FT.connectors.match(s)) || FT.detect(s, {})) return null;
+      return tpl('anonimizza {x}', text(4, 4000))(s);
+    }, ex: [], probe: ['Mario Rossi, codice fiscale RSSMRA85T10A562S, scrive a mario.rossi@example.com'] });
   add({ id: 'systemd', target: 'systemd_unit', kb: false, page: 'tools/verifica-systemd/', see: 'gestire-servizi-linux-con-systemctl',
     name: { it: 'Verifica unit systemd', en: 'systemd unit check' },
     words: ['systemd', 'unit systemd', 'file unit', 'file di unit', 'verifica systemd', 'verifica unit'],

@@ -543,4 +543,6 @@
       };
     }
   });
+
+  FT.parseIpv6 = parseIpv6;
 })(typeof self !== 'undefined' ? self : this);

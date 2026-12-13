@@ -444,6 +444,14 @@ try {
   check(/cinque campi/.test(rCron.text) && /Quale espressione cron/.test(rCronTool.text) && /ogni 5 minut/.test(rCronDone.text),
     'Home chat "cron": the runbook stays, its tool chip asks for the expression, the expression is explained', JSON.stringify({ a: rCron.chips, b: rCronTool.text.slice(0, 80), c: rCronDone.text.slice(0, 80) }));
 
+  // A pasted log of many lines that holds a token: the argument of the open question, masked on screen.
+  const fakeTok = 'ghp_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8';
+  const rRedAsk = await ev(`__ask('anonimizza')`);
+  const rRed = await ev(`__ask(${JSON.stringify(`Mario Rossi from 10.1.2.3\npush ${fakeTok}\nDB_PASSWORD=hunter2\npassword:\n  hunter3\nl5\nl6\nend`)})`);
+  check(/I nomi di persona no/.test(rRedAsk.text) && /from \[IP_REDATTO\]/.test(rRed.text) && /DB_PASSWORD=\[SEGRETO_REDATTO\]/.test(rRed.text) && /\nend/.test(rRed.text)
+    && !rRed.text.includes(fakeTok) && !/hunter[23]/.test(rRed.text) && /Non riconosco: nomi di persona/.test(rRed.text),
+    'Home chat "anonimizza": the pasted log comes back whole and masked, token and passwords included, and says it does not know names', JSON.stringify({ a: rRedAsk.text.slice(0, 120), b: rRed.text.slice(0, 400) }));
+
   const rFx = await ev(`__ask('cambio euro dollaro')`);
   check(/Ho letto: cambio 1 EUR in USD/.test(rFx.text) && /Consenso richiesto/.test(rFx.text),
     'Home chat "cambio euro dollaro": currency names become the ECB query', rFx.text.slice(0, 160));
