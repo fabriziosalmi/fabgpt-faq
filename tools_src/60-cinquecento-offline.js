@@ -470,6 +470,16 @@
     return { redacted: out, counts: counts, total: total };
   }
 
+  // The leading verb: only a message that opens with it asks to redact.
+  var REDACT_RE = /^(anonimizza|redatta|oscura\s+(?:pii|dati)|redact)(?:\s*:\s*|\s+)([\s\S]+)$/i;
+
+  // The question as the page may keep it (bubble, session, copies, exports): masked when it asked to
+  // redact or holds a known token, so that sharing the answer does not hand over the original.
+  function questionToKeep(text) {
+    var t = String(text || '');
+    return REDACT_RE.test(t.trim()) || FT.scanSecrets(t) ? redactPii(t).redacted : t;
+  }
+
   var REDACT_NAMES = {
     it: { secret: 'segreti', email: 'email', cf: 'codici fiscali', piva: 'partite IVA', iban: 'IBAN', card: 'carte', phone: 'telefoni', ipv4: 'IPv4', ipv6: 'IPv6', mac: 'MAC', host: 'host interni' },
     en: { secret: 'secrets', email: 'emails', cf: 'tax codes', piva: 'VAT numbers', iban: 'IBANs', card: 'cards', phone: 'phones', ipv4: 'IPv4', ipv6: 'IPv6', mac: 'MACs', host: 'internal hosts' },
@@ -483,7 +493,7 @@
     // clean text back, whatever it holds. Only a message that opens with the verb gets here.
     priority: 99,
     detect: function (t, opts) {
-      var m = t.match(/^(anonimizza|redatta|oscura\s+(?:pii|dati)|redact)(?:\s*:\s*|\s+)([\s\S]+)$/i);
+      var m = t.match(REDACT_RE);
       if (!m) return null;
       var r = redactPii(m[2].trim());
       // "anonimizza un file csv ...": a request about the topic, the knowledge base answers it.
@@ -574,5 +584,7 @@
     countWorkingDays: countWorkingDays,
     parseFatturaPA: parseFatturaPA,
     redactPii: redactPii,
+    questionToKeep: questionToKeep,
+    isMasked: function (t) { return /\[[A-Z_]+_REDATT[AOEI]\]/.test(String(t || '')); },
   };
 })(typeof self !== 'undefined' ? self : this);

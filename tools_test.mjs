@@ -811,6 +811,9 @@ ok(wtHit && wtHit.kind === 'world_time' && /Asia\/Tokyo/.test(wtHit.answer) && w
   ok((T.detect('anonimizza a@example.com\n```\nx\n```').answer.match(/```/g) || []).length === 2, 'redactor: a fence in the pasted text does not close the answer block');
   const I = T.intents;
   ok(I.fill('redact', `uno\ndue ${ghp}`) === `anonimizza uno\ndue ${ghp}` && I.fill('redact', 'meteo Genova') === null && I.fill('redact', 'Mario Rossi abita qui') === 'anonimizza Mario Rossi abita qui', 'redactor: after the question, a pasted log with many lines or a token is the argument; a new request is not');
+  const K = T.cinquecento;
+  ok(K.questionToKeep(`anonimizza: da 10.1.2.3 password=${P}`) === 'anonimizza: da [IP_REDATTO] password=[SEGRETO_REDATTO]' && K.questionToKeep(`come uso ${ghp}?`) === 'come uso [SEGRETO_REDATTO]?'
+    && K.questionToKeep('ping 10.1.2.3') === 'ping 10.1.2.3' && K.isMasked('da [IP_REDATTO]') && !K.isMasked('arr[IDX]'), 'redactor: the question the page keeps is masked when it asked to redact or holds a token, untouched otherwise');
   ok(T.detect('anonimizza un file csv') === null, 'redactor: a request about the topic is left to the knowledge base');
   const slow = ['a'.repeat(2e5), 'password'.repeat(25000), '-'.repeat(2e5), 'a.'.repeat(1e5), '1 '.repeat(1e5), 'mysql '.repeat(33000), '<a'.repeat(1e5), 'a:'.repeat(1e5), 'http://'.repeat(28000), '-----BEGIN PRIVATE KEY-----'.repeat(7000), 'IT60 '.repeat(40000), '"password":"\\'.repeat(15000)]
     .map((s) => { const t0 = performance.now(); red(s); return [s.slice(0, 12), Math.round(performance.now() - t0)]; }).sort((a, b) => b[1] - a[1]);

@@ -426,7 +426,16 @@
     syncCrumbVisibility();
   }
 
-  function addUserMessage(text) {
+  // What the page keeps of a question: on screen, in the session, in the copies and in the exports. The
+  // reply still works on the text as typed. A log pasted after the redactor's question has no verb of its own.
+  function questionToKeep(text) {
+    if (typeof FabTools === 'undefined' || !FabTools.cinquecento) return text;
+    const asked = pendingIntent === 'redact' && FabTools.intents && FabTools.intents.fill('redact', text);
+    return asked ? FabTools.cinquecento.redactPii(text).redacted : FabTools.cinquecento.questionToKeep(text);
+  }
+
+  function addUserMessage(typed) {
+    const text = questionToKeep(typed);
     lastUserPrompt = text;
     const row = document.createElement('div');
     row.className = 'msg msg-user';
@@ -977,6 +986,7 @@
       contentEl.appendChild(r3);
     }
     if (questionText) {
+      questionText = questionToKeep(questionText);
       sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null, card: cardSpec || null, lang: curLang() });
       chatLang = curLang();
       saveSession();
@@ -2145,8 +2155,9 @@
     } else {
       body.innerHTML = renderMd(turn.a);
     }
-    sessionTurns.push({ q: turn.q, a: turn.a, diagramId: turn.id || turn.diagramId || null, svg: null, card: turn.card || null, lang: turn.lang || null });
-    wrap.appendChild(copyQaAction(turn.q, turn.a, sessionTurns.slice()));
+    const q = questionToKeep(turn.q);
+    sessionTurns.push({ q, a: turn.a, diagramId: turn.id || turn.diagramId || null, svg: null, card: turn.card || null, lang: turn.lang || null });
+    wrap.appendChild(copyQaAction(q, turn.a, sessionTurns.slice()));
   }
 
   // Ask the turns on screen again in the current language, in their order, so the engine rebuilds the same
@@ -2171,8 +2182,8 @@
           const en = lang === 'en' && EN_PACK && EN_PACK[entry.id];
           addUserMessage(en ? en.question : entry.question);
           await dispatchReply(entry.question, '', ++askSeq);
-        } else if (tryFastPath(t.q)) {
-          addUserMessage(t.q);
+        } else if (!(typeof FabTools !== 'undefined' && FabTools.cinquecento && FabTools.cinquecento.isMasked(t.q)) && tryFastPath(t.q)) {
+          addUserMessage(t.q); // a masked question is shown as it was: asked again it would find nothing to mask
           await dispatchReply(t.q, '', ++askSeq);
         } else {
           renderSavedTurn(t);
@@ -3021,6 +3032,7 @@
           } else {
             enterChatMode();
             for (const turn of turns) renderSavedTurn(turn);
+            saveSession(); // a session saved before questions were masked is written again, masked
             chatLang = (turns.find(t => t.lang) || {}).lang || curLang();
             requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
           }

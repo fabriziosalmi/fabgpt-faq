@@ -452,6 +452,60 @@ try {
     && !rRed.text.includes(fakeTok) && !/hunter[23]/.test(rRed.text) && /Non riconosco: nomi di persona/.test(rRed.text),
     'Home chat "anonimizza": the pasted log comes back whole and masked, token and passwords included, and says it does not know names', JSON.stringify({ a: rRedAsk.text.slice(0, 120), b: rRed.text.slice(0, 400) }));
 
+  // Sharing the clean answer must not hand over the original question: every way out of the page is read
+  // after the pasted log, a one-line request and a bare token, then again after a reload and a language change.
+  const keepSecrets = [fakeTok, 'hunter2', 'hunter3', 'hunter4', 'hunter5', 'hunter6', '10.1.2.3'];
+  const WAYS_OUT = `(async () => {
+    const out = {}; let got = '';
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { got += t; } } });
+    const mk = URL.createObjectURL; let blob = null;
+    URL.createObjectURL = (b) => { blob = b; return mk.call(URL, b); };
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    out.screen = document.getElementById('chat').textContent;
+    const click = async (re, key) => {
+      const bs = [...document.querySelectorAll('.qa-actions button')].filter((b) => re.test(b.textContent));
+      got = ''; for (const b of bs) { b.click(); await wait(20); }
+      out[key] = got;
+    };
+    await click(/Copia Q&A/, 'copyQa'); await click(/Copia sessione/, 'copySession');
+    const md = [...document.querySelectorAll('.export-md-btn')].pop(); md && md.click(); await wait(50);
+    out.md = blob ? await blob.text() : '';
+    URL.createObjectURL = mk;
+    out.pdf = (await window.FabPdf.buildChatSessionFromDom()).typ;
+    out.storage = Object.values(sessionStorage).join('') + Object.values(localStorage).join('');
+    const inp = document.getElementById('input'); out.edit = '';
+    for (const b of document.querySelectorAll('.edit-prompt-btn')) { b.click(); out.edit += inp.value + ' '; }
+    inp.value = ''; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    out.recall = inp.value; inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true }));
+    out.url = location.href;
+    return out;
+  })()`;
+  // A way out that holds no placeholder was not read at all: that is a failure too.
+  const waysOutBad = (o) => Object.entries(o).flatMap(([k, v]) => keepSecrets.filter((x) => v.includes(x)).map((x) => `${k} holds ${x.slice(0, 8)}`)
+    .concat(k !== 'url' && !/_REDATT[AOEI]\]/.test(v.replace(/\\\\/g, '')) ? [`${k} not read (${v.length} chars)`] : []));
+  await ev(`__ask('anonimizza password=hunter4')`);
+  await ev(`__ask('anonimizza')`);
+  await ev(`__ask('login ok, password=hunter5')`); // no verb and no known token: only the open question says it
+  const rAlarm = await ev(`__ask(${JSON.stringify(fakeTok)})`);
+  const out1 = waysOutBad(await ev(WAYS_OUT));
+  check(/possibile segreto/.test(rAlarm.text) && out1.length === 0,
+    'Redacted question: screen, copies, .md, PDF source, storage, edit and recall hold the masked text, never the original', out1.join(' | '));
+  await ev(`(() => { // a turn saved by an earlier version, with the question as typed
+    const k = 'fabgpt_session_v1', turns = JSON.parse(sessionStorage.getItem(k));
+    turns.push({ q: 'anonimizza password=hunter6', a: 'ok', lang: 'it' }); sessionStorage.setItem(k, JSON.stringify(turns));
+  })()`);
+  await go('/', 'paper', 1280);
+  await sleep(500);
+  const out2 = waysOutBad(await ev(WAYS_OUT));
+  const enAns = await ev(`(async () => {
+    window.dispatchEvent(new CustomEvent('fabgpt:lang', { detail: { lang: 'en' } })); await new Promise((r) => setTimeout(r, 900));
+    const t = document.getElementById('chat').innerText;
+    return { found: /Oscurati: 4/.test(t), zero: /(Oscurati|Masked): 0/.test(t) };
+  })()`);
+  check(out2.length === 0 && enAns.found && !enAns.zero,
+    'Redacted question: the same after a reload, and the saved answer is not asked again on masked text', JSON.stringify({ out2, enAns }));
+  await ev(CHAT_ASK);
+
   const rFx = await ev(`__ask('cambio euro dollaro')`);
   check(/Ho letto: cambio 1 EUR in USD/.test(rFx.text) && /Consenso richiesto/.test(rFx.text),
     'Home chat "cambio euro dollaro": currency names become the ECB query', rFx.text.slice(0, 160));
