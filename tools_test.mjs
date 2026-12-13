@@ -133,6 +133,33 @@ ok(!wrong, 'dates: a bare date names its day, what is not a date is left alone',
 ok(onDay('2027-01-31T12:00:00', () => T.detect('che giorno sarà tra un mese').label) === 'domenica 28 febbraio 2027', 'dates: a month after 31 January is the last day of February');
 ok([[2024, '3-31'], [2025, '4-20'], [2026, '4-5'], [2027, '3-28'], [2028, '4-16'], [2030, '4-21'], [2038, '4-25']].every(([y, e]) => { const d = T.dates.easter(y); return `${d.getMonth() + 1}-${d.getDate()}` === e; }), 'dates: Easter in seven known years');
 
+/* everyday numbers */
+const ask1 = (q) => { const h = T.detect(q, { ports }); return h ? h.label : null; };
+const asks = (pairs) => pairs.filter(([q, want]) => ask1(q) !== want).map(([q, want]) => `${q} -> ${ask1(q)}, not ${want}`).join(' | ');
+wrong = asks([['10 km in miglia', '6,213712 miglia'], ['100 miglia in km', '160,9344 km'], ['1 miglio in km', '1,609344 km'], ['100 gradi fahrenheit in celsius', '37,78 °C'], ['37 celsius in fahrenheit', '98,6 °F'], ['120 km/h in mph', '74,56454 miglia orarie'], ['100 libbre in kg', '45,35924 kg'], ['1.500 metri in km', '1,5 km'], ['2 ettari in metri quadrati', '20.000 metri quadrati'], ['90 minuti in ore', '1,5 ore'], ['quanti secondi in un giorno', '86.400 secondi'], ['10 miles to km', '16.09344 km'], ['3 litri in kg', null], ['il backup dura 3 ore in media', null], ['10 km', null]]);
+ok(!wrong, 'everyday: units, and only when both measure the same thing', wrong);
+wrong = asks([['5 gb in mb', '5.000 MB'], ['quanti byte sono 2 gb', '2.000.000.000 byte'], ['100 Mb in MB', '12,5 MB'], ['100 mbps in MB/s', '12,5 MB/s'], ['1 GiB in MiB', '1.024 MiB']]);
+ok(!wrong && /931,3226/.test(T.detect('1 tb in gb').answer.replace('1.024', '931,3226')) && /\*\*1\.024\*\*/.test(T.detect('1 tb in gb').answer), 'everyday: bits, bytes, decimal and binary prefixes', wrong);
+wrong = asks([['255 in binario', '11111111'], ['0xff in decimale', '255'], ['1010 binario in decimale', '10'], ['255 in hex', 'FF'], ['cafe in decimale', null], ['2026 in numeri romani', 'MMXXVI'], ['MMXXVI in numeri', '2026'], ['IIII in numeri', null]]);
+ok(!wrong, 'everyday: number bases and Roman numerals', wrong);
+const vat = (q, re) => { const h = T.detect(q); return h && h.kind === 'iva_calc' && re.test(h.answer); };
+wrong = [['iva su 100 euro', /122\.00 EUR/], ['100 più iva', /122\.00 EUR/], ['iva al 10% su 80', /88\.00 EUR/], ['scorpora iva 122', /100\.00 EUR/], ['122 euro senza iva', /100\.00 EUR/], ['scorporo iva al 10% da 110', /100\.00 EUR/], ['iva su 19,99', /24\.39 EUR/], ['iva 100', /122\.00 EUR/]].filter(([q, re]) => !vat(q, re)).map(([q]) => q).join(' | ');
+ok(!wrong, 'everyday: VAT added and taken out, however it is asked', wrong);
+wrong = asks([['il 2028 è bisestile', 'Sì'], ['1900 bisestile', 'No'], ['2000 bisestile', 'Sì'], ['quanti giorni ha febbraio 2028', '29'], ['quanti giorni ha aprile', '30'], ['media di 4 8 15', '9'], ['mediana di 3 9 1', '3'], ['mcm di 12 e 18', '36'], ['mcd 12 18', '6'], ['91 è primo', '7 × 13'], ['7 è un numero primo?', 'Primo'], ['scomponi 360', '2^3 × 3^2 × 5']]);
+ok(!wrong, 'everyday: leap years, averages, divisors and primes', wrong);
+wrong = asks([['12 è maggiore di 7', 'Sì'], ['7 è maggiore di 12', 'No'], ['qual è il più grande tra 9.11 e 9.9', '9,9'], ['cosa è più piccolo 9,11 o 9,9', '9,11']]);
+ok(!wrong, 'everyday: which number is greater', wrong);
+const draws = (q, re, n = 200) => Array.from({ length: n }, () => T.detect(q).answer.match(re)?.[1]);
+const dice = new Set(draws('lancia un dado', /\*\*(\d+)\*\*/));
+ok([...dice].sort().join('') === '123456', 'everyday: a die gives 1 to 6, all of them', [...dice].join());
+ok(new Set(draws('testa o croce', /\*\*(Testa|Croce)\*\*/)).size === 2 && draws('numero tra 5 e 7', /\*\*(\d+)\*\*/).every((v) => v >= 5 && v <= 7), 'everyday: a coin has two sides, a range includes its ends');
+const pws = draws('genera una password di 16 caratteri', /```text\n(.+)\n```/);
+ok(new Set(pws).size === 200 && pws.every((p) => p.length === 16 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p) && /[^a-zA-Z0-9]/.test(p)), 'everyday: 200 passwords, all different, with every class of characters');
+ok(T.detect('genera password di 6 caratteri').kind === 'password' && !/```/.test(T.detect('genera password di 6 caratteri').answer), 'everyday: a six-character password is refused');
+ok(T.detect('genera un uuid').kind === 'uuid' && ask1('tre quarti di 80') === '= 60' && ask1('un terzo di 90') === '= 30', 'everyday: a UUID with its article, fractions of a number');
+wrong = [['100 euro in dollari', 'cambio 100 EUR in USD'], ['quanti dollari sono 50 euro', 'cambio 50 EUR in USD'], ['how much is 20 pounds in euros', 'cambio 20 GBP in EUR'], ['100 litri in euro', null], ['10 km in miglia', null]].filter(([q, want]) => T.intents.direct(q) !== want).map(([q]) => `${q} -> ${T.intents.direct(q)}`).join(' | ');
+ok(!wrong, 'everyday: an amount between two known currencies needs no "cambio"', wrong);
+
 /* language of the question */
 wrong = ['ripristinare un singolo file da time machine', 'time machine', "qual è la differenza tra RPO (Recovery Point Objective) e RTO (Recovery Time Objective)?", 'posso usare help in bash', 'no space left on device', 'docker run -it ubuntu bash', 'my.cnf max_connections', 'FATAL: database "app" does not exist', 'i log di nginx'].filter((q) => T.detectLang(q) !== 'it').join(' | ');
 ok(!wrong, 'language: an English word or a pasted error does not turn an Italian question into English', wrong);

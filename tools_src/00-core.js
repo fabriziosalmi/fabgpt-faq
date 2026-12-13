@@ -567,6 +567,9 @@
       .replace(new RegExp('\\b(?:met[a\\u00E0]\\s+di|half\\s+of)\\s+' + N, 'g'), '($1 / 2)')
       .replace(new RegExp('\\b(?:doppio\\s+di|double)\\s+' + N, 'g'), '($1 * 2)')
       .replace(new RegExp('\\btriplo\\s+di\\s+' + N, 'g'), '($1 * 3)')
+      .replace(new RegExp('\\b(?:un|1)\\s+(terzo|quarto|quinto|decimo)\\s+di\\s+' + N, 'g'), function (_, w, n) { return '(' + n + ' / ' + { terzo: 3, quarto: 4, quinto: 5, decimo: 10 }[w] + ')'; })
+      .replace(new RegExp('\\b(\\d+)\\s+(terzi|quarti|quinti|decimi)\\s+di\\s+' + N, 'g'), function (_, k, w, n) { return '(' + n + ' * ' + k + ' / ' + { terzi: 3, quarti: 4, quinti: 5, decimi: 10 }[w] + ')'; })
+      .replace(new RegExp('^(\\d+)\\s*/\\s*(\\d+)\\s+di\\s+' + N + '$'), '$3 * $1 / $2')
       .replace(new RegExp('\\b(?:quadrato\\s+di)\\s+' + N, 'g'), '($1^2)').replace(new RegExp('\\b(?:cubo\\s+di)\\s+' + N, 'g'), '($1^3)')
       .replace(/\s*(?:elevat[oa]\s+)?al\s+quadrato(?![a-z])|\s+squared\b/g, '^2').replace(/\s*(?:elevat[oa]\s+)?al\s+cubo(?![a-z])|\s+cubed\b/g, '^3')
       .replace(/\s*(?:elevat[oa]\s+)?alla\s+(seconda|terza|quarta|quinta|sesta|settima|ottava|nona|decima)\b/g, function (_, w) { return '^' + ORDINAL_POW[w]; })
@@ -1171,7 +1174,7 @@
     }
 
     // CSPRNG UUID v4 generator (IT + EN)
-    if (/^(?:genera\s+|nuovo\s+|generate\s+|new\s+)?uuid(?:\s*v4)?\s*[?!.]*$/i.test(t)) {
+    if (/^(?:(?:genera(?:mi)?|dammi|crea|nuovo|generate|new|give\s+me)\s+(?:un\s+|a\s+|an\s+|un\s+nuovo\s+|a\s+new\s+)?)?(?:uuid|guid)(?:\s*v4)?\s*[?!.]*$/i.test(t)) {
       var u = genUuid();
       var isEnUuid = detectLang(t) === 'en';
       return {
