@@ -941,6 +941,8 @@ ok(C.match('immagine Monte Bianco')?.id === 'commons_media' && C.match('satellit
 
 // Break-test: unlisted YouTube ID is blocked fail-closed with 0 fetch calls
 let ytFetch = 0;
+const strayExamples = C.catalog().filter(c => C.match(c.example)?.id !== c.id).map(c => c.id);
+ok(strayExamples.length === 0, 'connectors: the example of every catalog item starts its own connector (' + strayExamples.join(', ') + ')');
 const ytBlk = await C.execute('https://youtu.be/dQw4w9WgXcQ', { oneShot: true, fetch: async () => { ytFetch++; return { ok: true, json: async () => ({}) }; } });
 ok(ytBlk && ytBlk.kind === 'live_media_blocked' && ytBlk.card?.type === 'kv_card' && ytFetch === 0, 'media break-test: unlisted YouTube ID blocked fail-closed (0 bytes egress)');
 

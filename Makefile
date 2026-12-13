@@ -49,6 +49,7 @@ verify:
 	python3 build.py
 	$(MAKE) check
 	node uicheck.mjs
+	node netcheck.mjs
 	test -z "$$(git status --porcelain)" || { git status --short; exit 1; }
 
 publish:
