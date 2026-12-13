@@ -151,6 +151,17 @@ wrong = asks([['12 è maggiore di 7', 'Sì'], ['7 è maggiore di 12', 'No'], ['q
 ok(!wrong, 'everyday: which number is greater', wrong);
 wrong = asks([['quanti lati ha un triangolo?', '3'], ["quanti lati ha l'esagono", '6'], ['quante diagonali ha un ottagono', '20'], ['quante diagonali ha un triangolo', '0'], ['somma degli angoli di un pentagono', '540°'], ['how many sides does a hexagon have?', '6'], ['quanti lati ha una medaglia', null]]);
 ok(!wrong, 'everyday: sides, angles and diagonals of a polygon', wrong);
+
+/* geography */
+wrong = asks([['qual è la capitale del Perù?', 'Lima'], ['capitale degli USA', 'Washington'], ["capitale dell'Olanda", 'Amsterdam'], ['di quale stato è capitale Nairobi', 'Kenya'], ["Sydney è la capitale dell'Australia?", 'No'], ["Roma è la capitale d'Italia", 'Sì'], ['capitale del Congo', 'Brazzaville / Kinshasa'], ['capitale di Marte', null], ['capitale sociale', null], ['capitale umano', null], ['capitale della cultura', null]]);
+ok(!wrong, 'geo: capitals, and no answer for what is not a country', wrong);
+const geo = (q) => (T.detect(q, { ports }) || { answer: '' }).answer;
+wrong = [['capitale di Israele', /gran parte della comunità internazionale non la riconosce/], ['capitale della Palestina', /Gerusalemme Est.*Ramallah/], ['capitale di Taiwan', /la maggior parte degli Stati non la riconosce/], ['capitale del Kosovo', /la Serbia e altri no/], ['capitale del Sudafrica', /tre capitali/]].filter(([q, re]) => !re.test(geo(q))).map(([q]) => q).join(' | ');
+ok(!wrong, 'geo: disputed and shared capitals say so', wrong);
+wrong = asks([['capoluogo della Basilicata', 'Potenza'], ['capoluogo della provincia di Barletta-Andria-Trani', 'Andria, Barletta e Trani'], ["quante regioni ha l'Italia", '20 regioni'], ["quante province ha l'Italia", '110'], ['province della Sardegna', '8'], ["quante province ha la Valle d'Aosta", 'Nessuna'], ['in che regione si trova Matera', 'Basilicata'], ['in che provincia è Sanremo', 'Imperia'], ['che provincia è VB', 'Verbano-Cusio-Ossola'], ['sigla PA', null], ['dove si trova il file di log', null], ['quanti abitanti ha Genova', '566.247'], ["quanti abitanti ha l'Italia", '58.942.828'], ['quanti abitanti ha Parigi', null]]);
+ok(!wrong, 'geo: regions, provinces and cities', wrong);
+wrong = asks([["qual è il fiume più lungo d'Italia", 'Po'], ["il lago più grande d'Italia", 'Garda'], ["montagna più alta d'Italia", 'Monte Bianco'], ["quanto è alto l'Etna", '3.400 m'], ["con quali stati confina l'Italia", 'Sei Stati'], ['quanto è grande la Sicilia', '25.835 km²'], ['quanto è lungo il cavo', null]]);
+ok(!wrong, 'geo: rivers, lakes, mountains and borders', wrong);
 const draws = (q, re, n = 200) => Array.from({ length: n }, () => T.detect(q).answer.match(re)?.[1]);
 const dice = new Set(draws('lancia un dado', /\*\*(\d+)\*\*/));
 ok([...dice].sort().join('') === '123456', 'everyday: a die gives 1 to 6, all of them', [...dice].join());
