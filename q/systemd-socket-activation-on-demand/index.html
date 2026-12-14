@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/systemd-socket-activation-on-demand/index.html | fp:42f25cb7feb76f13 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/systemd-socket-activation-on-demand/index.html | fp:81d9f0cfbb70bdc1 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come funziona la systemd Socket Activation (`.socket` +…</title>
+<title>Come funziona la systemd Socket Activation (.socket +…</title>
 <meta name="description" content="Con systemd Socket Activation, è systemd (PID 1) ad aprire e tenere in ascolto la porta TCP/Unix definita nella unit .socket, passando il file…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/systemd-socket-activation-on-demand/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come funziona la systemd Socket Activation (`.socket` + `.service`) per avvio on-demand e restart a zero connessioni perse?">
+<meta property="og:title" content="Come funziona la systemd Socket Activation (.socket + .service) per avvio on-demand e restart a zero connessioni perse?">
 <meta property="og:description" content="Con systemd Socket Activation, è systemd (PID 1) ad aprire e tenere in ascolto la porta TCP/Unix definita nella unit .socket, passando il file…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/systemd-socket-activation-on-demand/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come funziona la systemd Socket Activation (`.socket` + `.service`) per avvio on-demand e restart a zero connessioni perse?">
+<meta name="twitter:title" content="Come funziona la systemd Socket Activation (.socket + .service) per avvio on-demand e restart a zero connessioni perse?">
 <meta name="twitter:description" content="Con systemd Socket Activation, è systemd (PID 1) ad aprire e tenere in ascolto la porta TCP/Unix definita nella unit .socket, passando il file…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come funziona la systemd Socket Activation (`.socket` + `.service`) per avvio on-demand e restart a zero connessioni perse?", "description": "Con systemd Socket Activation, è systemd (PID 1) ad aprire e tenere in ascolto la porta TCP/Unix definita nella unit .socket, passando il file…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/systemd-socket-activation-on-demand/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come funziona la systemd Socket Activation (`.socket` + `.service`) per avvio on-demand e restart a zero connessioni perse?", "acceptedAnswer": {"@type": "Answer", "text": "Con systemd Socket Activation, è systemd (PID 1) ad aprire e tenere in ascolto la porta TCP/Unix definita nella unit .socket, passando il file descriptor al servizio .service solo quando arriva la prima connessione. Due vantaggi enormi in produzione: Avvio on-demand: servizi rari (es. Podman API, tool interni, admin daemon) consumano 0 MB di RAM finché nessuno si connette. Restart senza drop di connessioni: durante un riavvio del demone, il kernel continua ad accodare le nuove connessioni nel backlog del socket gestito da systemd invece di restituire Connection refused. # /etc/systemd/system/myapp.socket [Socket] ListenStream=127.0.0.1:8080 Accept=no [Install] WantedBy=sockets.target Verifica quali socket sono attivi e in ascolto con systemctl list-sockets --all."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/systemd-socket-activation-on-demand/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come funziona la systemd Socket Activation (.socket + .service) per avvio on-demand e restart a zero connessioni perse?", "description": "Con systemd Socket Activation, è systemd (PID 1) ad aprire e tenere in ascolto la porta TCP/Unix definita nella unit .socket, passando il file…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/systemd-socket-activation-on-demand/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come funziona la systemd Socket Activation (.socket + .service) per avvio on-demand e restart a zero connessioni perse?", "acceptedAnswer": {"@type": "Answer", "text": "Con systemd Socket Activation, è systemd (PID 1) ad aprire e tenere in ascolto la porta TCP/Unix definita nella unit .socket, passando il file descriptor al servizio .service solo quando arriva la prima connessione. Due vantaggi enormi in produzione: Avvio on-demand: servizi rari (es. Podman API, tool interni, admin daemon) consumano 0 MB di RAM finché nessuno si connette. Restart senza drop di connessioni: durante un riavvio del demone, il kernel continua ad accodare le nuove connessioni nel backlog del socket gestito da systemd invece di restituire Connection refused. # /etc/systemd/system/myapp.socket [Socket] ListenStream=127.0.0.1:8080 Accept=no [Install] WantedBy=sockets.target Verifica quali socket sono attivi e in ascolto con systemctl list-sockets --all."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/systemd-socket-activation-on-demand/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -120,4 +120,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/systemd-socket-activation-on-demand/index.html | fp:42f25cb7feb76f13 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/systemd-socket-activation-on-demand/index.html | fp:81d9f0cfbb70bdc1 | https://chat.fabriziosalmi.com/ -->

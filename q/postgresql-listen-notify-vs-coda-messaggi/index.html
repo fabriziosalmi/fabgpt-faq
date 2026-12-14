@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/postgresql-listen-notify-vs-coda-messaggi/index.html | fp:78ed6d65defbe60e -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/postgresql-listen-notify-vs-coda-messaggi/index.html | fp:93060c9211e59fbd -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>PostgreSQL `LISTEN`/`NOTIFY` e `SKIP LOCKED`: quando bastano…</title>
+<title>PostgreSQL LISTEN/NOTIFY e SKIP LOCKED: quando bastano al…</title>
 <meta name="description" content="Prima di aggiungere un broker esterno solo per smaltire qualche centinaio di job al minuto, PostgreSQL offre già due primitive solide: LISTEN /…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/postgresql-listen-notify-vs-coda-messaggi/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="PostgreSQL `LISTEN`/`NOTIFY` e `SKIP LOCKED`: quando bastano al posto di RabbitMQ o Redis?">
+<meta property="og:title" content="PostgreSQL LISTEN/NOTIFY e SKIP LOCKED: quando bastano al posto di RabbitMQ o Redis?">
 <meta property="og:description" content="Prima di aggiungere un broker esterno solo per smaltire qualche centinaio di job al minuto, PostgreSQL offre già due primitive solide: LISTEN /…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/postgresql-listen-notify-vs-coda-messaggi/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="PostgreSQL `LISTEN`/`NOTIFY` e `SKIP LOCKED`: quando bastano al posto di RabbitMQ o Redis?">
+<meta name="twitter:title" content="PostgreSQL LISTEN/NOTIFY e SKIP LOCKED: quando bastano al posto di RabbitMQ o Redis?">
 <meta name="twitter:description" content="Prima di aggiungere un broker esterno solo per smaltire qualche centinaio di job al minuto, PostgreSQL offre già due primitive solide: LISTEN /…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "PostgreSQL `LISTEN`/`NOTIFY` e `SKIP LOCKED`: quando bastano al posto di RabbitMQ o Redis?", "description": "Prima di aggiungere un broker esterno solo per smaltire qualche centinaio di job al minuto, PostgreSQL offre già due primitive solide: LISTEN /…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/postgresql-listen-notify-vs-coda-messaggi/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "PostgreSQL `LISTEN`/`NOTIFY` e `SKIP LOCKED`: quando bastano al posto di RabbitMQ o Redis?", "acceptedAnswer": {"@type": "Answer", "text": "Prima di aggiungere un broker esterno solo per smaltire qualche centinaio di job al minuto, PostgreSQL offre già due primitive solide: LISTEN / NOTIFY: pub/sub leggero in memoria (payload max 8 KB), non persistente (se il consumer è offline perde la notifica). Ottimo per svegliare worker in <1ms o invalidare cache. Job table + FOR UPDATE SKIP LOCKED: vera coda ACID persistente che condivide la stessa transazione dei dati applicativi (zero dual-write!). I worker prelevano il prossimo job libero senza bloccarsi a vicenda. WITH next_job AS ( SELECT id FROM job_queue WHERE status = 'queued' AND run_at <= now() ORDER BY run_at LIMIT 1 FOR UPDATE SKIP LOCKED ) UPDATE job_queue SET status = 'running' WHERE id IN (SELECT id FROM next_job) RETURNING ; Passa a NATS/RabbitMQ/Kafka solo quando superi qualche migliaio di messaggi al secondo sostenuti o ti serve fan-out verso molti consumer indipendenti."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/postgresql-listen-notify-vs-coda-messaggi/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "PostgreSQL LISTEN/NOTIFY e SKIP LOCKED: quando bastano al posto di RabbitMQ o Redis?", "description": "Prima di aggiungere un broker esterno solo per smaltire qualche centinaio di job al minuto, PostgreSQL offre già due primitive solide: LISTEN /…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/postgresql-listen-notify-vs-coda-messaggi/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "PostgreSQL LISTEN/NOTIFY e SKIP LOCKED: quando bastano al posto di RabbitMQ o Redis?", "acceptedAnswer": {"@type": "Answer", "text": "Prima di aggiungere un broker esterno solo per smaltire qualche centinaio di job al minuto, PostgreSQL offre già due primitive solide: LISTEN / NOTIFY: pub/sub leggero in memoria (payload max 8 KB), non persistente (se il consumer è offline perde la notifica). Ottimo per svegliare worker in <1ms o invalidare cache. Job table + FOR UPDATE SKIP LOCKED: vera coda ACID persistente che condivide la stessa transazione dei dati applicativi (zero dual-write!). I worker prelevano il prossimo job libero senza bloccarsi a vicenda. WITH next_job AS ( SELECT id FROM job_queue WHERE status = 'queued' AND run_at <= now() ORDER BY run_at LIMIT 1 FOR UPDATE SKIP LOCKED ) UPDATE job_queue SET status = 'running' WHERE id IN (SELECT id FROM next_job) RETURNING *; Passa a NATS/RabbitMQ/Kafka solo quando superi qualche migliaio di messaggi al secondo sostenuti o ti serve fan-out verso molti consumer indipendenti."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/postgresql-listen-notify-vs-coda-messaggi/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -121,4 +121,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/postgresql-listen-notify-vs-coda-messaggi/index.html | fp:78ed6d65defbe60e | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/postgresql-listen-notify-vs-coda-messaggi/index.html | fp:93060c9211e59fbd | https://chat.fabriziosalmi.com/ -->

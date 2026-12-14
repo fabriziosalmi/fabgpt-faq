@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/csprng-vs-prng-numeri-casuali/index.html | fp:e6469730a4e37ee8 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/csprng-vs-prng-numeri-casuali/index.html | fp:91eb71b3fd251da3 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Che differenza c&#x27;è tra PRNG (`random`, `Math.random`) e CSPRNG…</title>
+<title>Che differenza c&#x27;è tra PRNG (random, Math.random) e CSPRNG…</title>
 <meta name="description" content="Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Che differenza c&#x27;è tra PRNG (`random`, `Math.random`) e CSPRNG (`secrets`, `crypto.getRandomValues`) nella sicurezza?">
+<meta property="og:title" content="Che differenza c&#x27;è tra PRNG (random, Math.random) e CSPRNG (secrets, crypto.getRandomValues) nella sicurezza?">
 <meta property="og:description" content="Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Che differenza c&#x27;è tra PRNG (`random`, `Math.random`) e CSPRNG (`secrets`, `crypto.getRandomValues`) nella sicurezza?">
+<meta name="twitter:title" content="Che differenza c&#x27;è tra PRNG (random, Math.random) e CSPRNG (secrets, crypto.getRandomValues) nella sicurezza?">
 <meta name="twitter:description" content="Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Che differenza c'è tra PRNG (`random`, `Math.random`) e CSPRNG (`secrets`, `crypto.getRandomValues`) nella sicurezza?", "description": "Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Che differenza c'è tra PRNG (`random`, `Math.random`) e CSPRNG (`secrets`, `crypto.getRandomValues`) nella sicurezza?", "acceptedAnswer": {"@type": "Answer", "text": "Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è prevedibile: osservando alcune centinaia di output un attaccante può ricostruire lo stato interno e predire i token futuri! Per password, session ID, token reset password, chiavi API, salt e nonce usa sempre un CSPRNG (Cryptographically Secure PRNG) alimentato dall'entropia del kernel (/dev/urandom / getrandom()): Python: modulo secrets (secrets.token_urlsafe(32)), mai random. JavaScript / Node: crypto.getRandomValues() o crypto.randomBytes(32), mai Math.random(). Go: crypto/rand, mai math/rand. import secrets reset_token = secrets.token_urlsafe(32) # 256 bit di entropia crittografica"}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Che differenza c'è tra PRNG (random, Math.random) e CSPRNG (secrets, crypto.getRandomValues) nella sicurezza?", "description": "Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Che differenza c'è tra PRNG (random, Math.random) e CSPRNG (secrets, crypto.getRandomValues) nella sicurezza?", "acceptedAnswer": {"@type": "Answer", "text": "Un generatore standard PRNG (come Mersenne Twister in Python random o XorShift in JS Math.random()) è veloce e ottimo per simulazioni o giochi, ma è prevedibile: osservando alcune centinaia di output un attaccante può ricostruire lo stato interno e predire i token futuri! Per password, session ID, token reset password, chiavi API, salt e nonce usa sempre un CSPRNG (Cryptographically Secure PRNG) alimentato dall'entropia del kernel (/dev/urandom / getrandom()): Python: modulo secrets (secrets.token_urlsafe(32)), mai random. JavaScript / Node: crypto.getRandomValues() o crypto.randomBytes(32), mai Math.random(). Go: crypto/rand, mai math/rand. import secrets reset_token = secrets.token_urlsafe(32) # 256 bit di entropia crittografica"}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/csprng-vs-prng-numeri-casuali/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -115,4 +115,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/csprng-vs-prng-numeri-casuali/index.html | fp:e6469730a4e37ee8 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/csprng-vs-prng-numeri-casuali/index.html | fp:91eb71b3fd251da3 | https://chat.fabriziosalmi.com/ -->

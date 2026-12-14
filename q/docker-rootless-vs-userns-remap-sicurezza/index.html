@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/docker-rootless-vs-userns-remap-sicurezza/index.html | fp:4658924ed8250b92 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/docker-rootless-vs-userns-remap-sicurezza/index.html | fp:af80468d912c9449 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Docker Rootless o `userns-remap`: quali differenze, vantaggi e…</title>
+<title>Docker Rootless o userns-remap: quali differenze, vantaggi e…</title>
 <meta name="description" content="In Docker classico il daemon dockerd gira come root: un container breakout o un bind mount imprudente equivale a root sull&#x27;host. Esistono due…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/docker-rootless-vs-userns-remap-sicurezza/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Docker Rootless o `userns-remap`: quali differenze, vantaggi e limiti reali in produzione?">
+<meta property="og:title" content="Docker Rootless o userns-remap: quali differenze, vantaggi e limiti reali in produzione?">
 <meta property="og:description" content="In Docker classico il daemon dockerd gira come root: un container breakout o un bind mount imprudente equivale a root sull&#x27;host. Esistono due…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/docker-rootless-vs-userns-remap-sicurezza/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Docker Rootless o `userns-remap`: quali differenze, vantaggi e limiti reali in produzione?">
+<meta name="twitter:title" content="Docker Rootless o userns-remap: quali differenze, vantaggi e limiti reali in produzione?">
 <meta name="twitter:description" content="In Docker classico il daemon dockerd gira come root: un container breakout o un bind mount imprudente equivale a root sull&#x27;host. Esistono due…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Docker Rootless o `userns-remap`: quali differenze, vantaggi e limiti reali in produzione?", "description": "In Docker classico il daemon dockerd gira come root: un container breakout o un bind mount imprudente equivale a root sull'host. Esistono due…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/docker-rootless-vs-userns-remap-sicurezza/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Docker Rootless o `userns-remap`: quali differenze, vantaggi e limiti reali in produzione?", "acceptedAnswer": {"@type": "Answer", "text": "In Docker classico il daemon dockerd gira come root: un container breakout o un bind mount imprudente equivale a root sull'host. Esistono due meccanismi per ridurre drasticamente il blast radius: userns-remap: il daemon resta root ma rimappa UID 0 dentro il container su un UID non privilegiato sull'host tramite /etc/subuid. Compatibile con quasi tutto, ma richiede attenzione sui permessi dei bind mount. Docker Rootless: l'intero daemon dockerd gira dentro un user namespace del tuo utente normale (zero privilegi root neanche per il daemon). Limiti noti: porte < 1024 richiedono net.ipv4.ip_unprivileged_port_start=80 o un reverse proxy, e la rete usa slirp4netns/pasta (leggero overhead CPU). # Installazione Docker Rootless su Linux dockerd-rootless-setuptool.sh install systemctl --user enable --now docker # Consenti bind su porta 80/443 senza root sysctl -w net.ipv4.ip_unprivileged_port_start=80 Se vuoi rootless nativo senza daemon centrale, valuta direttamente Podman + Quadlet."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/docker-rootless-vs-userns-remap-sicurezza/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Docker Rootless o userns-remap: quali differenze, vantaggi e limiti reali in produzione?", "description": "In Docker classico il daemon dockerd gira come root: un container breakout o un bind mount imprudente equivale a root sull'host. Esistono due…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/docker-rootless-vs-userns-remap-sicurezza/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Docker Rootless o userns-remap: quali differenze, vantaggi e limiti reali in produzione?", "acceptedAnswer": {"@type": "Answer", "text": "In Docker classico il daemon dockerd gira come root: un container breakout o un bind mount imprudente equivale a root sull'host. Esistono due meccanismi per ridurre drasticamente il blast radius: userns-remap: il daemon resta root ma rimappa UID 0 dentro il container su un UID non privilegiato sull'host tramite /etc/subuid. Compatibile con quasi tutto, ma richiede attenzione sui permessi dei bind mount. Docker Rootless: l'intero daemon dockerd gira dentro un user namespace del tuo utente normale (zero privilegi root neanche per il daemon). Limiti noti: porte < 1024 richiedono net.ipv4.ip_unprivileged_port_start=80 o un reverse proxy, e la rete usa slirp4netns/pasta (leggero overhead CPU). # Installazione Docker Rootless su Linux dockerd-rootless-setuptool.sh install systemctl --user enable --now docker # Consenti bind su porta 80/443 senza root sysctl -w net.ipv4.ip_unprivileged_port_start=80 Se vuoi rootless nativo senza daemon centrale, valuta direttamente Podman + Quadlet."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/docker-rootless-vs-userns-remap-sicurezza/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -118,4 +118,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/docker-rootless-vs-userns-remap-sicurezza/index.html | fp:4658924ed8250b92 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/docker-rootless-vs-userns-remap-sicurezza/index.html | fp:af80468d912c9449 | https://chat.fabriziosalmi.com/ -->

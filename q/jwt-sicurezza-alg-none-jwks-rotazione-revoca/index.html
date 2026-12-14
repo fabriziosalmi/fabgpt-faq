@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/index.html | fp:81b347ffd818ab6f -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/index.html | fp:025fa9712f70c311 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come mettere in sicurezza JWT in produzione (`EdDSA`/`ES256`…</title>
+<title>Come mettere in sicurezza JWT in produzione (EdDSA/ES256…</title>
 <meta name="description" content="I bug più gravi sui JWT nascono dal fidarsi dell&#x27;header del token prima della verifica crittografica: Algorithm confusion (alg: none o RS256 -&gt;…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come mettere in sicurezza JWT in produzione (`EdDSA`/`ES256`, rotazione `jwks.json` con `kid` e revoca)?">
+<meta property="og:title" content="Come mettere in sicurezza JWT in produzione (EdDSA/ES256, rotazione jwks.json con kid e revoca)?">
 <meta property="og:description" content="I bug più gravi sui JWT nascono dal fidarsi dell&#x27;header del token prima della verifica crittografica: Algorithm confusion (alg: none o RS256 -&gt;…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come mettere in sicurezza JWT in produzione (`EdDSA`/`ES256`, rotazione `jwks.json` con `kid` e revoca)?">
+<meta name="twitter:title" content="Come mettere in sicurezza JWT in produzione (EdDSA/ES256, rotazione jwks.json con kid e revoca)?">
 <meta name="twitter:description" content="I bug più gravi sui JWT nascono dal fidarsi dell&#x27;header del token prima della verifica crittografica: Algorithm confusion (alg: none o RS256 -&gt;…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come mettere in sicurezza JWT in produzione (`EdDSA`/`ES256`, rotazione `jwks.json` con `kid` e revoca)?", "description": "I bug più gravi sui JWT nascono dal fidarsi dell'header del token prima della verifica crittografica: Algorithm confusion (alg: none o RS256 ->…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come mettere in sicurezza JWT in produzione (`EdDSA`/`ES256`, rotazione `jwks.json` con `kid` e revoca)?", "acceptedAnswer": {"@type": "Answer", "text": "I bug più gravi sui JWT nascono dal fidarsi dell'header del token prima della verifica crittografica: Algorithm confusion (alg: none o RS256 -> HS256): fissa sempre lato server la whitelist esplicita degli algoritmi ammessi (preferisci EdDSA o ES256, chiavi asimmetriche veloci e compatte) senza mai leggere alg come verità. Validazione completa dei claim: verifica sempre exp, nbf, iss e aud. Rotazione chiavi JWKS: pubblica la chiave pubblica su /.well-known/jwks.json con kid distinto, mantenendo la vecchia chiave finché non scadono i token residui. Revoca: mantieni l'access token cortissimo (5-15 minuti) e gestisci revoca/logout sul refresh token (o su una piccola denylist jti su Redis). import jwt payload = jwt.decode( token, signing_key.key, algorithms=[\"ES256\"], audience=\"api.esempio.it\", issuer=\"https://auth.esempio.it\" ) Non mettere mai segreti o PII sensibili nel payload JWT: è solo Base64URL, chiunque può leggerlo senza chiave."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come mettere in sicurezza JWT in produzione (EdDSA/ES256, rotazione jwks.json con kid e revoca)?", "description": "I bug più gravi sui JWT nascono dal fidarsi dell'header del token prima della verifica crittografica: Algorithm confusion (alg: none o RS256 ->…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come mettere in sicurezza JWT in produzione (EdDSA/ES256, rotazione jwks.json con kid e revoca)?", "acceptedAnswer": {"@type": "Answer", "text": "I bug più gravi sui JWT nascono dal fidarsi dell'header del token prima della verifica crittografica: Algorithm confusion (alg: none o RS256 -> HS256): fissa sempre lato server la whitelist esplicita degli algoritmi ammessi (preferisci EdDSA o ES256, chiavi asimmetriche veloci e compatte) senza mai leggere alg come verità. Validazione completa dei claim: verifica sempre exp, nbf, iss e aud. Rotazione chiavi JWKS: pubblica la chiave pubblica su /.well-known/jwks.json con kid distinto, mantenendo la vecchia chiave finché non scadono i token residui. Revoca: mantieni l'access token cortissimo (5-15 minuti) e gestisci revoca/logout sul refresh token (o su una piccola denylist jti su Redis). import jwt payload = jwt.decode( token, signing_key.key, algorithms=[\"ES256\"], audience=\"api.esempio.it\", issuer=\"https://auth.esempio.it\" ) Non mettere mai segreti o PII sensibili nel payload JWT: è solo Base64URL, chiunque può leggerlo senza chiave."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -118,4 +118,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/index.html | fp:81b347ffd818ab6f | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/jwt-sicurezza-alg-none-jwks-rotazione-revoca/index.html | fp:025fa9712f70c311 | https://chat.fabriziosalmi.com/ -->

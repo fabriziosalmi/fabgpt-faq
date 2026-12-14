@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/redis-valkey-streams-vs-pubsub/index.html | fp:99af9a44eb55cace -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/redis-valkey-streams-vs-pubsub/index.html | fp:b0bcf0ce14bd9ef7 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Redis/Valkey `Pub/Sub` o `Streams` (`XADD`/`XREADGROUP`)…</title>
+<title>Redis/Valkey Pub/Sub o Streams (XADD/XREADGROUP): quale…</title>
 <meta name="description" content="La differenza tra Pub/Sub e Streams in Redis/Valkey è netta: Pub/Sub: fire-and-forget puro. Se un subscriber si disconnette anche solo per 2 secondi…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Redis/Valkey `Pub/Sub` o `Streams` (`XADD`/`XREADGROUP`): quale scegliere per eventi e worker?">
+<meta property="og:title" content="Redis/Valkey Pub/Sub o Streams (XADD/XREADGROUP): quale scegliere per eventi e worker?">
 <meta property="og:description" content="La differenza tra Pub/Sub e Streams in Redis/Valkey è netta: Pub/Sub: fire-and-forget puro. Se un subscriber si disconnette anche solo per 2 secondi…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Redis/Valkey `Pub/Sub` o `Streams` (`XADD`/`XREADGROUP`): quale scegliere per eventi e worker?">
+<meta name="twitter:title" content="Redis/Valkey Pub/Sub o Streams (XADD/XREADGROUP): quale scegliere per eventi e worker?">
 <meta name="twitter:description" content="La differenza tra Pub/Sub e Streams in Redis/Valkey è netta: Pub/Sub: fire-and-forget puro. Se un subscriber si disconnette anche solo per 2 secondi…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Redis/Valkey `Pub/Sub` o `Streams` (`XADD`/`XREADGROUP`): quale scegliere per eventi e worker?", "description": "La differenza tra Pub/Sub e Streams in Redis/Valkey è netta: Pub/Sub: fire-and-forget puro. Se un subscriber si disconnette anche solo per 2 secondi…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Redis/Valkey `Pub/Sub` o `Streams` (`XADD`/`XREADGROUP`): quale scegliere per eventi e worker?", "acceptedAnswer": {"@type": "Answer", "text": "La differenza tra Pub/Sub e Streams in Redis/Valkey è netta: Pub/Sub: fire-and-forget puro. Se un subscriber si disconnette anche solo per 2 secondi (es. un deploy), tutti i messaggi pubblicati in quell'intervallo sono persi per sempre. Va bene solo per notifiche live non critiche (es. badge UI o invalidazione cache). Streams: append-only log persistente con ID ordinati per tempo, Consumer Groups (più worker si dividono il carico senza duplicati), conferma esplicita (XACK) e recupero dei messaggi pendenti (XAUTOCLAIM) se un worker crasha. # Producer aggiunge evento con cap approssimato a 100k entry redis-cli XADD jobs MAXLEN ~ 100000 task resize_img id 884 # Consumer group legge e conferma redis-cli XREADGROUP GROUP workers w1 COUNT 10 BLOCK 5000 STREAMS jobs '>' redis-cli XACK jobs workers 1732790000000-0 Usa sempre MAXLEN ~ N in XADD per evitare che uno Stream non potato consumi tutta la RAM."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Redis/Valkey Pub/Sub o Streams (XADD/XREADGROUP): quale scegliere per eventi e worker?", "description": "La differenza tra Pub/Sub e Streams in Redis/Valkey è netta: Pub/Sub: fire-and-forget puro. Se un subscriber si disconnette anche solo per 2 secondi…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Redis/Valkey Pub/Sub o Streams (XADD/XREADGROUP): quale scegliere per eventi e worker?", "acceptedAnswer": {"@type": "Answer", "text": "La differenza tra Pub/Sub e Streams in Redis/Valkey è netta: Pub/Sub: fire-and-forget puro. Se un subscriber si disconnette anche solo per 2 secondi (es. un deploy), tutti i messaggi pubblicati in quell'intervallo sono persi per sempre. Va bene solo per notifiche live non critiche (es. badge UI o invalidazione cache). Streams: append-only log persistente con ID ordinati per tempo, Consumer Groups (più worker si dividono il carico senza duplicati), conferma esplicita (XACK) e recupero dei messaggi pendenti (XAUTOCLAIM) se un worker crasha. # Producer aggiunge evento con cap approssimato a 100k entry redis-cli XADD jobs MAXLEN ~ 100000 * task resize_img id 884 # Consumer group legge e conferma redis-cli XREADGROUP GROUP workers w1 COUNT 10 BLOCK 5000 STREAMS jobs '>' redis-cli XACK jobs workers 1732790000000-0 Usa sempre MAXLEN ~ N in XADD per evitare che uno Stream non potato consumi tutta la RAM."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/redis-valkey-streams-vs-pubsub/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -119,4 +119,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/redis-valkey-streams-vs-pubsub/index.html | fp:99af9a44eb55cace | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/redis-valkey-streams-vs-pubsub/index.html | fp:b0bcf0ce14bd9ef7 | https://chat.fabriziosalmi.com/ -->

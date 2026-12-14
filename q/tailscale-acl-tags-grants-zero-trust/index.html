@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/tailscale-acl-tags-grants-zero-trust/index.html | fp:85ec714c45f1e2b1 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/tailscale-acl-tags-grants-zero-trust/index.html | fp:32bdb7cf21d93287 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,13 +10,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come progettare Tailscale ACL, `tag:` per server e `grants`…</title>
-<meta name="description" content="Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (:). Per applicare davvero Zero…">
+<title>Come progettare Tailscale ACL, tag: per server e grants Zero…</title>
+<meta name="description" content="Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (*:*). Per applicare davvero Zero…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/tailscale-acl-tags-grants-zero-trust/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come progettare Tailscale ACL, `tag:` per server e `grants` Zero Trust invece del permesso `allow all` di default?">
-<meta property="og:description" content="Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (:). Per applicare davvero Zero…">
+<meta property="og:title" content="Come progettare Tailscale ACL, tag: per server e grants Zero Trust invece del permesso allow all di default?">
+<meta property="og:description" content="Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (*:*). Per applicare davvero Zero…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/tailscale-acl-tags-grants-zero-trust/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
 <meta property="og:image:width" content="1200">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come progettare Tailscale ACL, `tag:` per server e `grants` Zero Trust invece del permesso `allow all` di default?">
-<meta name="twitter:description" content="Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (:). Per applicare davvero Zero…">
+<meta name="twitter:title" content="Come progettare Tailscale ACL, tag: per server e grants Zero Trust invece del permesso allow all di default?">
+<meta name="twitter:description" content="Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (*:*). Per applicare davvero Zero…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come progettare Tailscale ACL, `tag:` per server e `grants` Zero Trust invece del permesso `allow all` di default?", "description": "Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (:). Per applicare davvero Zero…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/tailscale-acl-tags-grants-zero-trust/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come progettare Tailscale ACL, `tag:` per server e `grants` Zero Trust invece del permesso `allow all` di default?", "acceptedAnswer": {"@type": "Answer", "text": "Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (:). Per applicare davvero Zero Trust modifica il policy file HuJSON seguendo tre regole: 1. Assegna Tag (tag:prod-db, tag:ci, tag:bastion) ai server e rimuovi l'ownership utente personale (così i server non ereditano i permessi del laptop). 2. Usa grants (sostituto moderno di acls) per autorizzare solo group:ops -> tag:prod-db:5432. 3. Aggiungi test automatici (tests) direttamente dentro il file policy: Tailscale blocca il salvataggio se una modifica apre accidentalmente una porta vietata. { \"grants\": [ { \"src\": [\"group:ops\"], \"dst\": [\"tag:prod-web\"], \"ip\": [\"tcp:22\", \"tcp:443\"] }, { \"src\": [\"tag:prod-web\"], \"dst\": [\"tag:prod-db\"], \"ip\": [\"tcp:5432\"] } ] } Gestisci il policy file su Git con gitops-pusher così ogni cambio di rete passa da Pull Request e review."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/tailscale-acl-tags-grants-zero-trust/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come progettare Tailscale ACL, tag: per server e grants Zero Trust invece del permesso allow all di default?", "description": "Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (*:*). Per applicare davvero Zero…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/tailscale-acl-tags-grants-zero-trust/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come progettare Tailscale ACL, tag: per server e grants Zero Trust invece del permesso allow all di default?", "acceptedAnswer": {"@type": "Answer", "text": "Di default una tailnet Tailscale permette a qualsiasi dispositivo di raggiungere qualsiasi porta di ogni altro nodo (*:*). Per applicare davvero Zero Trust modifica il policy file HuJSON seguendo tre regole: 1. Assegna Tag (tag:prod-db, tag:ci, tag:bastion) ai server e rimuovi l'ownership utente personale (così i server non ereditano i permessi del laptop). 2. Usa grants (sostituto moderno di acls) per autorizzare solo group:ops -> tag:prod-db:5432. 3. Aggiungi test automatici (tests) direttamente dentro il file policy: Tailscale blocca il salvataggio se una modifica apre accidentalmente una porta vietata. { \"grants\": [ { \"src\": [\"group:ops\"], \"dst\": [\"tag:prod-web\"], \"ip\": [\"tcp:22\", \"tcp:443\"] }, { \"src\": [\"tag:prod-web\"], \"dst\": [\"tag:prod-db\"], \"ip\": [\"tcp:5432\"] } ] } Gestisci il policy file su Git con gitops-pusher così ogni cambio di rete passa da Pull Request e review."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/tailscale-acl-tags-grants-zero-trust/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -119,4 +119,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/tailscale-acl-tags-grants-zero-trust/index.html | fp:85ec714c45f1e2b1 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/tailscale-acl-tags-grants-zero-trust/index.html | fp:32bdb7cf21d93287 | https://chat.fabriziosalmi.com/ -->

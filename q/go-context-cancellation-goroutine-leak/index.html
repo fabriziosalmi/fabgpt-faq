@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/go-context-cancellation-goroutine-leak/index.html | fp:4fe14585f48b1dba -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/go-context-cancellation-goroutine-leak/index.html | fp:de48d5f38cd027cc -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come prevenire goroutine leak in Go con `context.WithTimeout`…</title>
+<title>Come prevenire goroutine leak in Go con context.WithTimeout…</title>
 <meta name="description" content="Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come prevenire goroutine leak in Go con `context.WithTimeout`, `defer cancel()` e `errgroup`?">
+<meta property="og:title" content="Come prevenire goroutine leak in Go con context.WithTimeout, defer cancel() e errgroup?">
 <meta property="og:description" content="Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come prevenire goroutine leak in Go con `context.WithTimeout`, `defer cancel()` e `errgroup`?">
+<meta name="twitter:title" content="Come prevenire goroutine leak in Go con context.WithTimeout, defer cancel() e errgroup?">
 <meta name="twitter:description" content="Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come prevenire goroutine leak in Go con `context.WithTimeout`, `defer cancel()` e `errgroup`?", "description": "Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come prevenire goroutine leak in Go con `context.WithTimeout`, `defer cancel()` e `errgroup`?", "acceptedAnswer": {"@type": "Answer", "text": "Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un channel senza lettore o una chiamata di rete senza timeout (goroutine leak). Tre regole d'oro: 1. Propaga sempre ctx context.Context come primo parametro e chiama sempre defer cancel() subito dopo WithTimeout/WithCancel. 2. Ogni goroutine deve avere una condizione di uscita su <-ctx.Done(). 3. Usa golang.org/x/sync/errgroup (WithContext) per lanciare lavori paralleli con cancellazione automatica al primo errore e limite concorrenza (g.SetLimit(8)). ctx, cancel := context.WithTimeout(parentCtx, 5time.Second) defer cancel() g, gctx := errgroup.WithContext(ctx) g.SetLimit(8) Esponi /debug/pprof/goroutine solo su rete interna/localhost e aggiungi un alert se go_goroutines cresce monotonicamente nel tempo."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come prevenire goroutine leak in Go con context.WithTimeout, defer cancel() e errgroup?", "description": "Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come prevenire goroutine leak in Go con context.WithTimeout, defer cancel() e errgroup?", "acceptedAnswer": {"@type": "Answer", "text": "Le goroutine in Go costano solo ~2 KB di stack iniziale, ma non vengono mai raccolte dal garbage collector se restano bloccate per sempre su un channel senza lettore o una chiamata di rete senza timeout (goroutine leak). Tre regole d'oro: 1. Propaga sempre ctx context.Context come primo parametro e chiama sempre defer cancel() subito dopo WithTimeout/WithCancel. 2. Ogni goroutine deve avere una condizione di uscita su <-ctx.Done(). 3. Usa golang.org/x/sync/errgroup (WithContext) per lanciare lavori paralleli con cancellazione automatica al primo errore e limite concorrenza (g.SetLimit(8)). ctx, cancel := context.WithTimeout(parentCtx, 5*time.Second) defer cancel() g, gctx := errgroup.WithContext(ctx) g.SetLimit(8) Esponi /debug/pprof/goroutine solo su rete interna/localhost e aggiungi un alert se go_goroutines cresce monotonicamente nel tempo."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/go-context-cancellation-goroutine-leak/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -118,4 +118,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/go-context-cancellation-goroutine-leak/index.html | fp:4fe14585f48b1dba | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/go-context-cancellation-goroutine-leak/index.html | fp:de48d5f38cd027cc | https://chat.fabriziosalmi.com/ -->

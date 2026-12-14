@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/redis-valkey-maxmemory-eviction-policy/index.html | fp:25d25465a40d0c3a -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/redis-valkey-maxmemory-eviction-policy/index.html | fp:13210793b6c6c713 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -11,12 +11,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
 <title>Come configurare maxmemory e le eviction policy (allkeys-lru…</title>
-<meta name="description" content="Senza un limite maxmemory esplicito, [Redis/Valkey](q/redis-cache-valkey/) cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall&#x27;[OOM…">
+<meta name="description" content="Senza un limite maxmemory esplicito, Redis/Valkey cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall&#x27;OOM killer. Imposta sempre…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/redis-valkey-maxmemory-eviction-policy/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Come configurare maxmemory e le eviction policy (allkeys-lru, volatile-lru) su Redis e Valkey?">
-<meta property="og:description" content="Senza un limite maxmemory esplicito, [Redis/Valkey](q/redis-cache-valkey/) cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall&#x27;[OOM…">
+<meta property="og:description" content="Senza un limite maxmemory esplicito, Redis/Valkey cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall&#x27;OOM killer. Imposta sempre…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/redis-valkey-maxmemory-eviction-policy/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <meta property="og:image:width" content="1200">
@@ -26,13 +26,13 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Come configurare maxmemory e le eviction policy (allkeys-lru, volatile-lru) su Redis e Valkey?">
-<meta name="twitter:description" content="Senza un limite maxmemory esplicito, [Redis/Valkey](q/redis-cache-valkey/) cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall&#x27;[OOM…">
+<meta name="twitter:description" content="Senza un limite maxmemory esplicito, Redis/Valkey cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall&#x27;OOM killer. Imposta sempre…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come configurare maxmemory e le eviction policy (allkeys-lru, volatile-lru) su Redis e Valkey?", "description": "Senza un limite maxmemory esplicito, [Redis/Valkey](q/redis-cache-valkey/) cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall'[OOM…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/redis-valkey-maxmemory-eviction-policy/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come configurare maxmemory e le eviction policy (allkeys-lru, volatile-lru) su Redis e Valkey?", "acceptedAnswer": {"@type": "Answer", "text": "Senza un limite maxmemory esplicito, [Redis/Valkey](q/redis-cache-valkey/) cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall'[OOM killer](q/oom-killer-ha-ucciso-un-processo/). Imposta sempre maxmemory lasciando almeno il 25–30% di margine libero sull'host (specie se usi RDB/AOF). Le eviction policy che contano davvero: noeviction (default): rifiuta le nuove scritture con errore OOM quando pieno. Corretta per code/broker (Celery, BullMQ) dove non devi mai perdere un task silenziosamente. allkeys-lru o allkeys-lfu: rimuove le chiavi meno usate di recente (o meno frequenti) tra tutte. Scelta standard per una cache pura. volatile-lru: rimuove solo chiavi che hanno un TTL impostato. redis-cli CONFIG SET maxmemory 2gb redis-cli CONFIG SET maxmemory-policy allkeys-lfu Regola d'oro: non mescolare mai cache volatile e code persistenti nella stessa istanza Redis."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/redis-valkey-maxmemory-eviction-policy/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come configurare maxmemory e le eviction policy (allkeys-lru, volatile-lru) su Redis e Valkey?", "description": "Senza un limite maxmemory esplicito, Redis/Valkey cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall'OOM killer. Imposta sempre…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/redis-valkey-maxmemory-eviction-policy/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come configurare maxmemory e le eviction policy (allkeys-lru, volatile-lru) su Redis e Valkey?", "acceptedAnswer": {"@type": "Answer", "text": "Senza un limite maxmemory esplicito, Redis/Valkey cresce fino a saturare tutta la RAM del nodo e farsi abbattere dall'OOM killer. Imposta sempre maxmemory lasciando almeno il 25–30% di margine libero sull'host (specie se usi RDB/AOF). Le eviction policy che contano davvero: noeviction (default): rifiuta le nuove scritture con errore OOM quando pieno. Corretta per code/broker (Celery, BullMQ) dove non devi mai perdere un task silenziosamente. allkeys-lru o allkeys-lfu: rimuove le chiavi meno usate di recente (o meno frequenti) tra tutte. Scelta standard per una cache pura. volatile-lru: rimuove solo chiavi che hanno un TTL impostato. redis-cli CONFIG SET maxmemory 2gb redis-cli CONFIG SET maxmemory-policy allkeys-lfu Regola d'oro: non mescolare mai cache volatile e code persistenti nella stessa istanza Redis."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/redis-valkey-maxmemory-eviction-policy/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -115,4 +115,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/redis-valkey-maxmemory-eviction-policy/index.html | fp:25d25465a40d0c3a | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/redis-valkey-maxmemory-eviction-policy/index.html | fp:13210793b6c6c713 | https://chat.fabriziosalmi.com/ -->

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/systemd-journald-persistenza-rotazione/index.html | fp:32d03e63308e136f -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/systemd-journald-persistenza-rotazione/index.html | fp:51d24b28ce020807 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come si configura `systemd-journald` in produzione…</title>
+<title>Come si configura systemd-journald in produzione (persistenza…</title>
 <meta name="description" content="Di default su alcune distribuzioni i log di journald vivono solo in RAM (/run/log/journal) e spariscono al reboot, oppure crescono fino a gigabyte su…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/systemd-journald-persistenza-rotazione/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come si configura `systemd-journald` in produzione (persistenza, `SystemMaxUse` e rate limiting)?">
+<meta property="og:title" content="Come si configura systemd-journald in produzione (persistenza, SystemMaxUse e rate limiting)?">
 <meta property="og:description" content="Di default su alcune distribuzioni i log di journald vivono solo in RAM (/run/log/journal) e spariscono al reboot, oppure crescono fino a gigabyte su…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/systemd-journald-persistenza-rotazione/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come si configura `systemd-journald` in produzione (persistenza, `SystemMaxUse` e rate limiting)?">
+<meta name="twitter:title" content="Come si configura systemd-journald in produzione (persistenza, SystemMaxUse e rate limiting)?">
 <meta name="twitter:description" content="Di default su alcune distribuzioni i log di journald vivono solo in RAM (/run/log/journal) e spariscono al reboot, oppure crescono fino a gigabyte su…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come si configura `systemd-journald` in produzione (persistenza, `SystemMaxUse` e rate limiting)?", "description": "Di default su alcune distribuzioni i log di journald vivono solo in RAM (/run/log/journal) e spariscono al reboot, oppure crescono fino a gigabyte su…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/systemd-journald-persistenza-rotazione/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come si configura `systemd-journald` in produzione (persistenza, `SystemMaxUse` e rate limiting)?", "acceptedAnswer": {"@type": "Answer", "text": "Di default su alcune distribuzioni i log di journald vivono solo in RAM (/run/log/journal) e spariscono al reboot, oppure crescono fino a gigabyte su disco (/var/log/journal) senza un tetto chiaro. In produzione configura un drop-in in /etc/systemd/journald.conf.d/99-prod.conf con Storage=persistent, un cap esplicito su spazio (SystemMaxUse) e retention (MaxRetentionSec). # /etc/systemd/journald.conf.d/99-prod.conf [Journal] Storage=persistent Compress=yes SystemMaxUse=1G MaxRetentionSec=14day RateLimitIntervalSec=30s RateLimitBurst=10000 Applica con systemctl restart systemd-journald. Se il disco è già pieno recupera spazio immediatamente con journalctl --vacuum-size=500M e controlla l'occupazione reale con journalctl --disk-usage."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/systemd-journald-persistenza-rotazione/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come si configura systemd-journald in produzione (persistenza, SystemMaxUse e rate limiting)?", "description": "Di default su alcune distribuzioni i log di journald vivono solo in RAM (/run/log/journal) e spariscono al reboot, oppure crescono fino a gigabyte su…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/systemd-journald-persistenza-rotazione/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come si configura systemd-journald in produzione (persistenza, SystemMaxUse e rate limiting)?", "acceptedAnswer": {"@type": "Answer", "text": "Di default su alcune distribuzioni i log di journald vivono solo in RAM (/run/log/journal) e spariscono al reboot, oppure crescono fino a gigabyte su disco (/var/log/journal) senza un tetto chiaro. In produzione configura un drop-in in /etc/systemd/journald.conf.d/99-prod.conf con Storage=persistent, un cap esplicito su spazio (SystemMaxUse) e retention (MaxRetentionSec). # /etc/systemd/journald.conf.d/99-prod.conf [Journal] Storage=persistent Compress=yes SystemMaxUse=1G MaxRetentionSec=14day RateLimitIntervalSec=30s RateLimitBurst=10000 Applica con systemctl restart systemd-journald. Se il disco è già pieno recupera spazio immediatamente con journalctl --vacuum-size=500M e controlla l'occupazione reale con journalctl --disk-usage."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/systemd-journald-persistenza-rotazione/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -121,4 +121,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/systemd-journald-persistenza-rotazione/index.html | fp:32d03e63308e136f | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/systemd-journald-persistenza-rotazione/index.html | fp:51d24b28ce020807 | https://chat.fabriziosalmi.com/ -->

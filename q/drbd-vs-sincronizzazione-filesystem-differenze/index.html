@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/drbd-vs-sincronizzazione-filesystem-differenze/index.html | fp:9aeb9072e7491a18 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/drbd-vs-sincronizzazione-filesystem-differenze/index.html | fp:9aeb25a4fb00973e -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -11,12 +11,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
 <title>Qual è la differenza tra replica a livello di blocco (DRBD) e…</title>
-<meta name="description" content="Nei cluster ad [alta disponibilità (HA)](q/alta-disponibilita-proxmox/), la ridondanza dello storage può essere gestita a due livelli architetturali…">
+<meta name="description" content="Nei cluster ad alta disponibilità (HA), la ridondanza dello storage può essere gestita a due livelli architetturali differenti: Replica a livello di…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/drbd-vs-sincronizzazione-filesystem-differenze/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Qual è la differenza tra replica a livello di blocco (DRBD) e sincronizzazione filesystem per cluster HA?">
-<meta property="og:description" content="Nei cluster ad [alta disponibilità (HA)](q/alta-disponibilita-proxmox/), la ridondanza dello storage può essere gestita a due livelli architetturali…">
+<meta property="og:description" content="Nei cluster ad alta disponibilità (HA), la ridondanza dello storage può essere gestita a due livelli architetturali differenti: Replica a livello di…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/drbd-vs-sincronizzazione-filesystem-differenze/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-proxmox.png">
 <meta property="og:image:width" content="1200">
@@ -26,13 +26,13 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Qual è la differenza tra replica a livello di blocco (DRBD) e sincronizzazione filesystem per cluster HA?">
-<meta name="twitter:description" content="Nei cluster ad [alta disponibilità (HA)](q/alta-disponibilita-proxmox/), la ridondanza dello storage può essere gestita a due livelli architetturali…">
+<meta name="twitter:description" content="Nei cluster ad alta disponibilità (HA), la ridondanza dello storage può essere gestita a due livelli architetturali differenti: Replica a livello di…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-proxmox.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Qual è la differenza tra replica a livello di blocco (DRBD) e sincronizzazione filesystem per cluster HA?", "description": "Nei cluster ad [alta disponibilità (HA)](q/alta-disponibilita-proxmox/), la ridondanza dello storage può essere gestita a due livelli architetturali…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/drbd-vs-sincronizzazione-filesystem-differenze/"}, "image": "https://chat.fabriziosalmi.com/og/v-proxmox.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Proxmox e self-hosting", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Qual è la differenza tra replica a livello di blocco (DRBD) e sincronizzazione filesystem per cluster HA?", "acceptedAnswer": {"@type": "Answer", "text": "Nei cluster ad [alta disponibilità (HA)](q/alta-disponibilita-proxmox/), la ridondanza dello storage può essere gestita a due livelli architetturali differenti: Replica a livello di blocco (DRBD / Ceph): DRBD agisce come un RAID 1 distribuito via rete TCP/IP al di sotto del filesystem. Ogni operazione di scrittura viene replicata in modo sincrono o asincrono sui dispositivi a blocchi grezzi dei nodi. È completamente trasparente al filesystem e supporta database e lock complessi. Sincronizzazione a livello di filesystem (rsync, Unison, Syncthing): opera sopra il filesystem confrontando file e metadati. È più semplice da configurare su WAN ma non è adatta per macchine virtuali attive o file binari aperti continuamente in scrittura."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Proxmox e self-hosting", "item": "https://chat.fabriziosalmi.com/q/drbd-vs-sincronizzazione-filesystem-differenze/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Qual è la differenza tra replica a livello di blocco (DRBD) e sincronizzazione filesystem per cluster HA?", "description": "Nei cluster ad alta disponibilità (HA), la ridondanza dello storage può essere gestita a due livelli architetturali differenti: Replica a livello di…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/drbd-vs-sincronizzazione-filesystem-differenze/"}, "image": "https://chat.fabriziosalmi.com/og/v-proxmox.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Proxmox e self-hosting", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Qual è la differenza tra replica a livello di blocco (DRBD) e sincronizzazione filesystem per cluster HA?", "acceptedAnswer": {"@type": "Answer", "text": "Nei cluster ad alta disponibilità (HA), la ridondanza dello storage può essere gestita a due livelli architetturali differenti: Replica a livello di blocco (DRBD / Ceph): DRBD agisce come un RAID 1 distribuito via rete TCP/IP al di sotto del filesystem. Ogni operazione di scrittura viene replicata in modo sincrono o asincrono sui dispositivi a blocchi grezzi dei nodi. È completamente trasparente al filesystem e supporta database e lock complessi. Sincronizzazione a livello di filesystem (rsync, Unison, Syncthing): opera sopra il filesystem confrontando file e metadati. È più semplice da configurare su WAN ma non è adatta per macchine virtuali attive o file binari aperti continuamente in scrittura."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Proxmox e self-hosting", "item": "https://chat.fabriziosalmi.com/q/drbd-vs-sincronizzazione-filesystem-differenze/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -114,4 +114,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/drbd-vs-sincronizzazione-filesystem-differenze/index.html | fp:9aeb9072e7491a18 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/drbd-vs-sincronizzazione-filesystem-differenze/index.html | fp:9aeb25a4fb00973e | https://chat.fabriziosalmi.com/ -->

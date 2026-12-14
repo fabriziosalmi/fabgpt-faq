@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/pam-faillock-sudoers-visudo-hardening/index.html | fp:502ccd155e8cfcf6 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/pam-faillock-sudoers-visudo-hardening/index.html | fp:430da6d8080f899c -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come proteggere login Linux e `sudo` con `pam_faillock`…</title>
+<title>Come proteggere login Linux e sudo con pam_faillock, visudo…</title>
 <meta name="description" content="Non modificare mai direttamente /etc/sudoers a mano (un errore di sintassi può chiuderti fuori da root): crea file modulari in /etc/sudoers.d/…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/pam-faillock-sudoers-visudo-hardening/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come proteggere login Linux e `sudo` con `pam_faillock`, `visudo` drop-in e logging comandi privilegiati?">
+<meta property="og:title" content="Come proteggere login Linux e sudo con pam_faillock, visudo drop-in e logging comandi privilegiati?">
 <meta property="og:description" content="Non modificare mai direttamente /etc/sudoers a mano (un errore di sintassi può chiuderti fuori da root): crea file modulari in /etc/sudoers.d/…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/pam-faillock-sudoers-visudo-hardening/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come proteggere login Linux e `sudo` con `pam_faillock`, `visudo` drop-in e logging comandi privilegiati?">
+<meta name="twitter:title" content="Come proteggere login Linux e sudo con pam_faillock, visudo drop-in e logging comandi privilegiati?">
 <meta name="twitter:description" content="Non modificare mai direttamente /etc/sudoers a mano (un errore di sintassi può chiuderti fuori da root): crea file modulari in /etc/sudoers.d/…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come proteggere login Linux e `sudo` con `pam_faillock`, `visudo` drop-in e logging comandi privilegiati?", "description": "Non modificare mai direttamente /etc/sudoers a mano (un errore di sintassi può chiuderti fuori da root): crea file modulari in /etc/sudoers.d/…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/pam-faillock-sudoers-visudo-hardening/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come proteggere login Linux e `sudo` con `pam_faillock`, `visudo` drop-in e logging comandi privilegiati?", "acceptedAnswer": {"@type": "Answer", "text": "Non modificare mai direttamente /etc/sudoers a mano (un errore di sintassi può chiuderti fuori da root): crea file modulari in /etc/sudoers.d/ validati sempre con visudo -cf, limita i comandi eseguibili invece di dare ALL=(ALL) NOPASSWD: ALL e abilita il logging delle sessioni. Sul fronte brute-force locale/PAM, pam_faillock (sostituto moderno di pam_tally2) blocca temporaneamente l'account dopo N tentativi falliti (deny=5, unlock_time=600). # Validare sempre un file drop-in sudoers prima di applicarlo visudo -cf /etc/sudoers.d/10-deploy # Controllare o sbloccare un utente bloccato da pam_faillock faillock --user ops faillock --user ops --reset Imposta Defaults use_pty e Defaults logfile=\"/var/log/sudo.log\" così ogni comando privilegiato è tracciato e protetto da hijacking TTY."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/pam-faillock-sudoers-visudo-hardening/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come proteggere login Linux e sudo con pam_faillock, visudo drop-in e logging comandi privilegiati?", "description": "Non modificare mai direttamente /etc/sudoers a mano (un errore di sintassi può chiuderti fuori da root): crea file modulari in /etc/sudoers.d/…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/pam-faillock-sudoers-visudo-hardening/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come proteggere login Linux e sudo con pam_faillock, visudo drop-in e logging comandi privilegiati?", "acceptedAnswer": {"@type": "Answer", "text": "Non modificare mai direttamente /etc/sudoers a mano (un errore di sintassi può chiuderti fuori da root): crea file modulari in /etc/sudoers.d/ validati sempre con visudo -cf, limita i comandi eseguibili invece di dare ALL=(ALL) NOPASSWD: ALL e abilita il logging delle sessioni. Sul fronte brute-force locale/PAM, pam_faillock (sostituto moderno di pam_tally2) blocca temporaneamente l'account dopo N tentativi falliti (deny=5, unlock_time=600). # Validare sempre un file drop-in sudoers prima di applicarlo visudo -cf /etc/sudoers.d/10-deploy # Controllare o sbloccare un utente bloccato da pam_faillock faillock --user ops faillock --user ops --reset Imposta Defaults use_pty e Defaults logfile=\"/var/log/sudo.log\" così ogni comando privilegiato è tracciato e protetto da hijacking TTY."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/pam-faillock-sudoers-visudo-hardening/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -119,4 +119,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/pam-faillock-sudoers-visudo-hardening/index.html | fp:502ccd155e8cfcf6 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/pam-faillock-sudoers-visudo-hardening/index.html | fp:430da6d8080f899c | https://chat.fabriziosalmi.com/ -->

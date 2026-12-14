@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cursor-keyset-pagination-vs-offset-sql/index.html | fp:aa18bc9f318d5ad8 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/cursor-keyset-pagination-vs-offset-sql/index.html | fp:29e7c4a78eed7158 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Perché `OFFSET` su SQL diventa lentissimo su tabelle grandi e…</title>
+<title>Perché OFFSET su SQL diventa lentissimo su tabelle grandi e…</title>
 <meta name="description" content="SELECT ... ORDER BY created_at DESC LIMIT 50 OFFSET 500000 costringe PostgreSQL/MySQL a leggere e scartare 500.000 righe prima di restituirne 50: la…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/cursor-keyset-pagination-vs-offset-sql/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Perché `OFFSET` su SQL diventa lentissimo su tabelle grandi e come sostituirlo con Cursor (Keyset) Pagination?">
+<meta property="og:title" content="Perché OFFSET su SQL diventa lentissimo su tabelle grandi e come sostituirlo con Cursor (Keyset) Pagination?">
 <meta property="og:description" content="SELECT ... ORDER BY created_at DESC LIMIT 50 OFFSET 500000 costringe PostgreSQL/MySQL a leggere e scartare 500.000 righe prima di restituirne 50: la…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/cursor-keyset-pagination-vs-offset-sql/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Perché `OFFSET` su SQL diventa lentissimo su tabelle grandi e come sostituirlo con Cursor (Keyset) Pagination?">
+<meta name="twitter:title" content="Perché OFFSET su SQL diventa lentissimo su tabelle grandi e come sostituirlo con Cursor (Keyset) Pagination?">
 <meta name="twitter:description" content="SELECT ... ORDER BY created_at DESC LIMIT 50 OFFSET 500000 costringe PostgreSQL/MySQL a leggere e scartare 500.000 righe prima di restituirne 50: la…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Perché `OFFSET` su SQL diventa lentissimo su tabelle grandi e come sostituirlo con Cursor (Keyset) Pagination?", "description": "SELECT ... ORDER BY created_at DESC LIMIT 50 OFFSET 500000 costringe PostgreSQL/MySQL a leggere e scartare 500.000 righe prima di restituirne 50: la…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/cursor-keyset-pagination-vs-offset-sql/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Perché `OFFSET` su SQL diventa lentissimo su tabelle grandi e come sostituirlo con Cursor (Keyset) Pagination?", "acceptedAnswer": {"@type": "Answer", "text": "SELECT ... ORDER BY created_at DESC LIMIT 50 OFFSET 500000 costringe PostgreSQL/MySQL a leggere e scartare 500.000 righe prima di restituirne 50: la latenza cresce linearmente con il numero di pagina e nuovi inserimenti causano righe duplicate o saltate durante lo scorrimento. La Keyset (Cursor) Pagination sostituisce OFFSET con un predicato WHERE sull'ultimo valore visto (coppia (created_at, id) per rompere i pareggi) sfruttando direttamente un indice B-Tree in tempo costante O(log N) anche alla pagina 100.000: CREATE INDEX idx_events_created_id ON events (created_at DESC, id DESC); SELECT id, created_at, title FROM events WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 50; Codifica (created_at, id) in un cursore opaco Base64URL nell'API (next_cursor): il client non dipende dallo schema interno e puoi tenere OFFSET solo per piccole tabelle admin (<10.000 righe)."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/cursor-keyset-pagination-vs-offset-sql/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Perché OFFSET su SQL diventa lentissimo su tabelle grandi e come sostituirlo con Cursor (Keyset) Pagination?", "description": "SELECT ... ORDER BY created_at DESC LIMIT 50 OFFSET 500000 costringe PostgreSQL/MySQL a leggere e scartare 500.000 righe prima di restituirne 50: la…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/cursor-keyset-pagination-vs-offset-sql/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Perché OFFSET su SQL diventa lentissimo su tabelle grandi e come sostituirlo con Cursor (Keyset) Pagination?", "acceptedAnswer": {"@type": "Answer", "text": "SELECT ... ORDER BY created_at DESC LIMIT 50 OFFSET 500000 costringe PostgreSQL/MySQL a leggere e scartare 500.000 righe prima di restituirne 50: la latenza cresce linearmente con il numero di pagina e nuovi inserimenti causano righe duplicate o saltate durante lo scorrimento. La Keyset (Cursor) Pagination sostituisce OFFSET con un predicato WHERE sull'ultimo valore visto (coppia (created_at, id) per rompere i pareggi) sfruttando direttamente un indice B-Tree in tempo costante O(log N) anche alla pagina 100.000: CREATE INDEX idx_events_created_id ON events (created_at DESC, id DESC); SELECT id, created_at, title FROM events WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 50; Codifica (created_at, id) in un cursore opaco Base64URL nell'API (next_cursor): il client non dipende dallo schema interno e puoi tenere OFFSET solo per piccole tabelle admin (<10.000 righe)."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/cursor-keyset-pagination-vs-offset-sql/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -119,4 +119,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/cursor-keyset-pagination-vs-offset-sql/index.html | fp:aa18bc9f318d5ad8 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/cursor-keyset-pagination-vs-offset-sql/index.html | fp:29e7c4a78eed7158 | https://chat.fabriziosalmi.com/ -->
