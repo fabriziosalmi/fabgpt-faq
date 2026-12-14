@@ -614,7 +614,7 @@ TOOLS = [
     html += tr(P.usable, '<b>' + F.gb(p.usable) + '</b> (' + Math.round(m.gpuUse * 100) + '% ' + P.of + ' ' + m.gpuGB + ' GiB)');
     if (!m.unified) html += tr(P.ramUse, F.gb(m.ramGB * GIB * m.ramUse) + ' (' + Math.round(m.ramUse * 100) + '% ' + P.of + ' ' + m.ramGB + ' GiB)');
     html += '</table>';
-    html += '<div style="overflow-x:auto"><table><tr><th>' + esc(P.mode) + '</th><th>' + esc(P.fits) + '</th><th>' + esc(m.unified ? T.mem : P.gpu) + '</th>' + (m.unified ? '' : '<th>' + esc(P.ram) + '</th>') + '<th>' + esc(P.ssd) + '</th><th>' + esc(P.tps) + '</th><th>' + esc(P.engines) + '</th></tr>';
+    html += '<div style="overflow-x:auto"><table class="tool-modes"><tr><th>' + esc(P.mode) + '</th><th>' + esc(P.fits) + '</th><th>' + esc(m.unified ? T.mem : P.gpu) + '</th>' + (m.unified ? '' : '<th>' + esc(P.ram) + '</th>') + '<th>' + esc(P.ssd) + '</th><th>' + esc(P.tps) + '</th><th>' + esc(P.engines) + '</th></tr>';
     var used = [];
     rows.forEach(function (r) {
       var eng = r.engines.length ? r.engines.map(function (e) {
