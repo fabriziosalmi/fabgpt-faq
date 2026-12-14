@@ -59,7 +59,7 @@ publish:
 	python3 build.py --write-version
 	cp -R .nojekyll index.html 404.html robots.txt sitemap.xml llms.txt llms-full.txt \
 	  style.css ambient.js app.js engine.js fabgpt-assistant.js page.js palette.js pdf-export.js scenes.js sw.js tools.js voice.js \
-	  faq-index.json faq-en.json ports.json commands.json dialog.json guard.json ground.json diagrams.json scenes.json search-index.json \
+	  faq-index.json faq-en.json ports.json commands.json dialog.json guard.json ground.json scenes.json search-index.json \
 	  brand chunks q en tools comandi percorsi porta diagnostica trasparenza widget embed og dist/ 2>/dev/null || true
 	@echo "Assembled clean static site artifact in dist/ (zero Python/test files)"
 

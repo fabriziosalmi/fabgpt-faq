@@ -2854,5 +2854,964 @@
         ]
       }
     ]
+  },
+  "caddy-waf": {
+    "archetype": "PipelineFlow",
+    "title": "Caddy con un WAF integrato",
+    "caption": "Coraza gira dentro Caddy come modulo Go, con le regole OWASP CRS",
+    "nodes": [
+      {
+        "badge": "Client",
+        "label": "Richieste HTTPS"
+      },
+      {
+        "badge": "Caddy",
+        "label": "Coraza WAF",
+        "sub": "Regole OWASP CRS v4",
+        "highlight": true
+      },
+      {
+        "badge": "Backend",
+        "label": "Applicazione",
+        "sub": "Riceve le richieste ammesse"
+      }
+    ],
+    "edges": [
+      "HTTPS",
+      "ammesse"
+    ]
+  },
+  "patterns": {
+    "archetype": "DecisionRouter",
+    "title": "Patterns: regole WAF compilate ogni giorno",
+    "caption": "Regole WAF native e anti-bot compilate e pubblicate ogni giorno su GitHub",
+    "nodes": [
+      {
+        "badge": "Pipeline",
+        "label": "Patterns",
+        "sub": "Compila ogni giorno le regole OWASP CRS",
+        "highlight": true
+      },
+      {
+        "badge": "Nginx",
+        "label": "map e if"
+      },
+      {
+        "badge": "Apache",
+        "label": "SecRule"
+      },
+      {
+        "badge": "Traefik",
+        "label": "Middleware",
+        "sub": "In TOML"
+      },
+      {
+        "badge": "HAProxy",
+        "label": "ACL"
+      }
+    ]
+  },
+  "zion": {
+    "archetype": "PipelineFlow",
+    "title": "Zion: reverse proxy in un solo binario",
+    "caption": "Scritto in Rust: TLS 1.3, WAF senza regex e cache in RAM a due livelli",
+    "nodes": [
+      {
+        "badge": "Client",
+        "label": "Browser",
+        "sub": "HTTP/1.1, 2 e 3"
+      },
+      {
+        "badge": "Proxy",
+        "label": "Zion",
+        "sub": "TLS 1.3, WAF, cache in RAM",
+        "highlight": true
+      },
+      {
+        "badge": "Backend",
+        "label": "Applicazione"
+      }
+    ],
+    "edges": [
+      "HTTPS",
+      "inoltro"
+    ]
+  },
+  "secure-proxy-manager": {
+    "archetype": "PipelineFlow",
+    "title": "Secure Proxy Manager: il controllo del traffico in uscita",
+    "caption": "Un solo punto di uscita: passa soltanto ciò che è ammesso",
+    "nodes": [
+      {
+        "badge": "Origine",
+        "label": "Client e server",
+        "sub": "Della rete locale"
+      },
+      {
+        "badge": "Proxy",
+        "label": "Squid",
+        "sub": "Porta 3128, default-deny",
+        "highlight": true
+      },
+      {
+        "badge": "Controlli",
+        "label": "WAF e DNS",
+        "sub": "21 categorie, sinkhole",
+        "highlight": true
+      },
+      {
+        "badge": "Uscita",
+        "label": "Internet",
+        "sub": "Solo traffico ammesso"
+      }
+    ]
+  },
+  "llm-security": {
+    "archetype": "DecisionRouter",
+    "title": "LLMProxy: un gateway davanti ai modelli",
+    "caption": "Difesa a 6 livelli, limite di spesa giornaliero e API compatibile con OpenAI",
+    "nodes": [
+      {
+        "badge": "Gateway",
+        "label": "LLMProxy",
+        "sub": "Firewall, maschera PII, budget",
+        "highlight": true
+      },
+      {
+        "badge": "Cloud",
+        "label": "OpenAI e Anthropic"
+      },
+      {
+        "badge": "Cloud",
+        "label": "Google"
+      },
+      {
+        "badge": "Locale",
+        "label": "Ollama"
+      },
+      {
+        "badge": "Altri",
+        "label": "DeepSeek, Groq e altri"
+      }
+    ]
+  },
+  "nis2-public": {
+    "archetype": "PipelineFlow",
+    "title": "nis2-public: controllo continuo della postura",
+    "caption": "Per la direttiva UE 2022/2555 e il D.Lgs. 138/2024, installato in casa",
+    "nodes": [
+      {
+        "badge": "Perimetro",
+        "label": "Infrastruttura",
+        "sub": "Server, WAF, TLS, backup"
+      },
+      {
+        "badge": "Audit",
+        "label": "nis2-public",
+        "sub": "Audit tecnico e checklist in 30 punti",
+        "highlight": true
+      },
+      {
+        "badge": "Incidenti",
+        "label": "Playbook",
+        "sub": "Notifiche entro 24 ore"
+      },
+      {
+        "badge": "Prove",
+        "label": "Report PDF/A"
+      }
+    ]
+  },
+  "tcp-handshake": {
+    "archetype": "TimelineSequence",
+    "title": "TCP: la stretta di mano in tre passi",
+    "caption": "Tre messaggi stabiliscono la connessione, poi passano i dati applicativi",
+    "nodes": [
+      {
+        "badge": "1",
+        "label": "SYN",
+        "sub": "Client → Server"
+      },
+      {
+        "badge": "2",
+        "label": "SYN-ACK",
+        "sub": "Server → Client"
+      },
+      {
+        "badge": "3",
+        "label": "ACK",
+        "sub": "Client → Server",
+        "highlight": true
+      }
+    ]
+  },
+  "rag-security": {
+    "archetype": "PipelineFlow",
+    "title": "RAG: tre controlli sui documenti",
+    "caption": "Un documento può contenere istruzioni nascoste: va trattato come dato",
+    "nodes": [
+      {
+        "badge": "Ingresso",
+        "label": "Documento",
+        "sub": "Scanner prima dell'embedding"
+      },
+      {
+        "badge": "Dati",
+        "label": "Vector DB",
+        "sub": "Ogni chunk ha la sua ACL",
+        "highlight": true
+      },
+      {
+        "badge": "Ricerca",
+        "label": "Filtro sui permessi",
+        "sub": "Solo i gruppi dell'utente",
+        "highlight": true
+      },
+      {
+        "badge": "Prompt",
+        "label": "Contesto isolato",
+        "sub": "Dentro tag rigidi"
+      }
+    ]
+  },
+  "backup-321": {
+    "archetype": "ConceptSpotlight",
+    "title": "Backup: la regola 3-2-1",
+    "caption": "Più un ripristino provato con regolarità: un backup mai testato è solo una speranza",
+    "nodes": [
+      {
+        "badge": "Regola",
+        "label": "3-2-1",
+        "highlight": true
+      },
+      {
+        "badge": "3",
+        "label": "Copie dei dati"
+      },
+      {
+        "badge": "2",
+        "label": "Supporti diversi"
+      },
+      {
+        "badge": "1",
+        "label": "Copia fuori sede",
+        "sub": "Offline o immutabile"
+      }
+    ]
+  },
+  "borgmatic-client-encryption": {
+    "archetype": "PipelineFlow",
+    "title": "Borgmatic: cifrare prima di spedire",
+    "caption": "I dati escono dal server già cifrati e deduplicati",
+    "nodes": [
+      {
+        "badge": "Origine",
+        "label": "Dati del server"
+      },
+      {
+        "badge": "Client",
+        "label": "Borgmatic",
+        "sub": "Cifra e deduplica",
+        "highlight": true
+      },
+      {
+        "badge": "Remoto",
+        "label": "Repository Borg",
+        "sub": "Riceve solo dati cifrati"
+      }
+    ],
+    "edges": [
+      "in chiaro",
+      "via SSH"
+    ]
+  },
+  "agssh": {
+    "archetype": "PipelineFlow",
+    "title": "agssh: un sito che parla solo con sé stesso",
+    "caption": "Controlla il sito pubblicato: nessuna chiamata di rete inattesa",
+    "nodes": [
+      {
+        "badge": "Live",
+        "label": "Sito statico",
+        "sub": "Pagine, docs, tool"
+      },
+      {
+        "badge": "Runner",
+        "label": "agssh",
+        "sub": "57 regole: egress, CSP, header, DNS",
+        "highlight": true
+      },
+      {
+        "badge": "Verdetto",
+        "label": "CONFORMANT o no",
+        "sub": "Nel dubbio: INCONCLUSIVE"
+      },
+      {
+        "badge": "Esito",
+        "label": "Correzioni",
+        "sub": "In ordine di severità"
+      }
+    ]
+  },
+  "cos-e-siem-soar": {
+    "archetype": "PipelineFlow",
+    "title": "SIEM e SOAR: dal log alla risposta",
+    "caption": "Dal rumore dei log all'incidente correlato, dall'incidente all'azione automatica",
+    "nodes": [
+      {
+        "badge": "Fonti",
+        "label": "Log",
+        "sub": "Host, rete, applicazioni"
+      },
+      {
+        "badge": "SIEM",
+        "label": "Correlazione eventi",
+        "sub": "Dal rumore all'incidente",
+        "highlight": true
+      },
+      {
+        "badge": "SOAR",
+        "label": "Risposta automatica",
+        "sub": "Blocca l'IP, apre il ticket, notifica",
+        "highlight": true
+      }
+    ],
+    "edges": [
+      "eventi",
+      "incidente"
+    ]
+  },
+  "wildbox": {
+    "archetype": "PipelineFlow",
+    "title": "Wildbox: rilevare e contenere",
+    "caption": "SIEM e SOAR open source, sulla tua infrastruttura",
+    "nodes": [
+      {
+        "badge": "Fonti",
+        "label": "Log",
+        "sub": "Syslog, Fluent Bit, webhook"
+      },
+      {
+        "badge": "SIEM",
+        "label": "Wildbox",
+        "sub": "Regole Sigma, MITRE ATT&CK",
+        "highlight": true
+      },
+      {
+        "badge": "SOAR",
+        "label": "Playbook",
+        "sub": "Blocca IP, isola container"
+      },
+      {
+        "badge": "Persone",
+        "label": "Notifica",
+        "sub": "All'amministratore"
+      }
+    ],
+    "edges": [
+      "eventi",
+      "minaccia",
+      "avviso"
+    ]
+  },
+  "defense-in-depth": {
+    "archetype": "ArchitectureStack",
+    "title": "Difesa in profondità",
+    "caption": "Ogni difesa può fallire: mettile in serie, così una sola breccia non è letale",
+    "nodes": [
+      {
+        "badge": "Livello 1",
+        "label": "Firewall"
+      },
+      {
+        "badge": "Livello 2",
+        "label": "WAF e rate limit"
+      },
+      {
+        "badge": "Livello 3",
+        "label": "MFA e privilegi minimi"
+      },
+      {
+        "badge": "Livello 4",
+        "label": "Backup"
+      },
+      {
+        "badge": "Al centro",
+        "label": "Dati",
+        "highlight": true
+      }
+    ]
+  },
+  "cos-e-cdn": {
+    "archetype": "PipelineFlow",
+    "title": "CDN: i contenuti vicino a chi li chiede",
+    "caption": "Copie dei contenuti statici sparse nel mondo: meno latenza, meno carico",
+    "nodes": [
+      {
+        "badge": "Utente",
+        "label": "Visitatore",
+        "sub": "Per esempio a Tokyo"
+      },
+      {
+        "badge": "Edge",
+        "label": "Nodo più vicino",
+        "sub": "Risponde dalla sua copia",
+        "highlight": true
+      },
+      {
+        "badge": "Origine",
+        "label": "Il tuo server",
+        "sub": "Solo se la copia manca"
+      }
+    ],
+    "edges": [
+      "richiesta",
+      "se manca"
+    ]
+  },
+  "ai-agent": {
+    "archetype": "TimelineSequence",
+    "title": "Il ciclo di un agente AI",
+    "caption": "Il ciclo che trasforma il ragionamento del modello in azioni",
+    "nodes": [
+      {
+        "badge": "1",
+        "label": "Osserva"
+      },
+      {
+        "badge": "2",
+        "label": "Pianifica e decide"
+      },
+      {
+        "badge": "3",
+        "label": "Agisce",
+        "sub": "Chiama un tool",
+        "highlight": true
+      },
+      {
+        "badge": "4",
+        "label": "Legge il risultato"
+      }
+    ],
+    "footnote": "Poi ricomincia da capo, finché il compito non è finito"
+  },
+  "creare-mcp-server": {
+    "archetype": "PipelineFlow",
+    "title": "Server MCP: strumenti per un modello",
+    "caption": "Uno standard aperto per dare a un modello linguistico strumenti e risorse locali",
+    "nodes": [
+      {
+        "badge": "Client",
+        "label": "Client AI",
+        "sub": "Claude o un agente"
+      },
+      {
+        "badge": "Protocollo",
+        "label": "MCP",
+        "sub": "JSON-RPC 2.0 su stdio",
+        "highlight": true
+      },
+      {
+        "badge": "Server",
+        "label": "Server MCP",
+        "sub": "SDK Python o Node"
+      },
+      {
+        "badge": "Risorse",
+        "label": "Database, file, API"
+      }
+    ]
+  },
+  "proxxx": {
+    "archetype": "DecisionRouter",
+    "title": "proxxx: Proxmox dal terminale",
+    "caption": "TUI, CLI e server MCP nello stesso binario Rust, senza agenti sui nodi",
+    "nodes": [
+      {
+        "badge": "Terminale",
+        "label": "proxxx",
+        "sub": "Un solo binario",
+        "highlight": true
+      },
+      {
+        "badge": "API REST",
+        "label": "Proxmox VE"
+      },
+      {
+        "badge": "API REST",
+        "label": "Proxmox Backup Server"
+      },
+      {
+        "badge": "SSH",
+        "label": "Tutto il resto"
+      }
+    ]
+  },
+  "proxmox-autoscale": {
+    "archetype": "PipelineFlow",
+    "title": "proxmox-autoscale: risorse su misura",
+    "caption": "Niente crash per memoria esaurita, niente risorse ferme",
+    "nodes": [
+      {
+        "badge": "Carico",
+        "label": "VM e LXC",
+        "sub": "CPU e RAM in uso"
+      },
+      {
+        "badge": "Demone",
+        "label": "proxmox-autoscale",
+        "sub": "Confronta con le soglie",
+        "highlight": true
+      },
+      {
+        "badge": "Azione",
+        "label": "Ridimensiona",
+        "sub": "Core CPU e RAM"
+      }
+    ],
+    "edges": [
+      "misura",
+      "decide"
+    ]
+  },
+  "pegaprox": {
+    "archetype": "DecisionRouter",
+    "title": "PegaProx: più cluster, una dashboard",
+    "caption": "Una sola interfaccia web per gestire più cluster",
+    "nodes": [
+      {
+        "badge": "Dashboard",
+        "label": "PegaProx",
+        "sub": "Dal browser",
+        "highlight": true
+      },
+      {
+        "badge": "Cluster",
+        "label": "Proxmox VE"
+      },
+      {
+        "badge": "Cluster",
+        "label": "XCP-ng"
+      }
+    ]
+  },
+  "b2v": {
+    "archetype": "PipelineFlow",
+    "title": "b2v: un archivio dentro un video",
+    "caption": "Strumento sperimentale: il video si può riconvertire nel file di partenza",
+    "nodes": [
+      {
+        "badge": "Origine",
+        "label": "File binario",
+        "sub": "Per esempio .tar.zst"
+      },
+      {
+        "badge": "Encoder",
+        "label": "b2v encode",
+        "sub": "Dati come pattern di colori",
+        "highlight": true
+      },
+      {
+        "badge": "Video",
+        "label": "File MKV",
+        "sub": "1920×1080, codec ffv1"
+      },
+      {
+        "badge": "Ritorno",
+        "label": "b2v decode",
+        "sub": "Il file originale"
+      }
+    ]
+  },
+  "mixi": {
+    "archetype": "PipelineFlow",
+    "title": "MIXI: una console DJ nel browser",
+    "caption": "Workstation audio deterministica: niente driver, niente installazione",
+    "nodes": [
+      {
+        "badge": "Ingresso",
+        "label": "Vinile o MIDI",
+        "sub": "Timecode DVS, WebMIDI"
+      },
+      {
+        "badge": "Browser",
+        "label": "MIXI",
+        "sub": "WebAudio e WebAssembly",
+        "highlight": true
+      },
+      {
+        "badge": "Uscita",
+        "label": "Audio",
+        "sub": "Mixer e 19 strumenti"
+      }
+    ],
+    "edges": [
+      "controllo",
+      "suono"
+    ]
+  },
+  "l0-compressor": {
+    "archetype": "PipelineFlow",
+    "title": "l0-compressor: meno token, stesso contesto",
+    "caption": "Fino al 60% di token in meno prima di chiamare il modello",
+    "nodes": [
+      {
+        "badge": "Ingresso",
+        "label": "Prompt e log",
+        "sub": "Per esempio 10.000 token"
+      },
+      {
+        "badge": "Compressore",
+        "label": "l0-compressor",
+        "sub": "Pota e riassume",
+        "highlight": true
+      },
+      {
+        "badge": "Modello",
+        "label": "LLM",
+        "sub": "Ne riceve 4.000"
+      }
+    ],
+    "edges": [
+      "lungo",
+      "compresso"
+    ]
+  },
+  "silicondev": {
+    "archetype": "PipelineFlow",
+    "title": "Fine-tuning di un LLM su Mac",
+    "caption": "LoRA con MLX sulla memoria unificata di Apple Silicon",
+    "nodes": [
+      {
+        "badge": "Dati",
+        "label": "Dataset JSONL"
+      },
+      {
+        "badge": "Training",
+        "label": "MLX LoRA",
+        "sub": "mlx_lm.lora",
+        "highlight": true
+      },
+      {
+        "badge": "Pesi",
+        "label": "Adattatori",
+        "sub": "Solo le differenze"
+      },
+      {
+        "badge": "Risultato",
+        "label": "Modello fuso",
+        "sub": "mlx_lm.fuse"
+      }
+    ]
+  },
+  "aidlp": {
+    "archetype": "PipelineFlow",
+    "title": "aidlp: dati sensibili fuori dal prompt",
+    "caption": "Se l'analisi fallisce, la richiesta viene bloccata",
+    "nodes": [
+      {
+        "badge": "Ingresso",
+        "label": "Prompt",
+        "sub": "Con dati personali o segreti"
+      },
+      {
+        "badge": "Proxy",
+        "label": "aidlp",
+        "sub": "FlashText e Presidio in parallelo",
+        "highlight": true
+      },
+      {
+        "badge": "Uscita",
+        "label": "LLM esterno",
+        "sub": "Legge solo [REDACTED]"
+      }
+    ],
+    "edges": [
+      "in chiaro",
+      "ripulito"
+    ]
+  },
+  "cf-box": {
+    "archetype": "PipelineFlow",
+    "title": "cf-box: più account Cloudflare insieme",
+    "caption": "Liste IP sincronizzate su più account da un solo file",
+    "nodes": [
+      {
+        "badge": "Config",
+        "label": "File YAML",
+        "sub": "Liste di IP"
+      },
+      {
+        "badge": "CLI",
+        "label": "cf-box",
+        "sub": "Python asincrono",
+        "highlight": true
+      },
+      {
+        "badge": "API",
+        "label": "Cloudflare API"
+      },
+      {
+        "badge": "Account",
+        "label": "Liste IP del WAF",
+        "sub": "Su tutti gli account"
+      }
+    ]
+  },
+  "ai-dependency-guard": {
+    "archetype": "PipelineFlow",
+    "title": "AI Dependency Guard: pacchetti inventati",
+    "caption": "Ferma i pacchetti inventati dagli LLM prima della build",
+    "nodes": [
+      {
+        "badge": "PR",
+        "label": "Manifest",
+        "sub": "requirements.txt, package.json"
+      },
+      {
+        "badge": "Tier 1",
+        "label": "Blocklist",
+        "sub": "Nomi falsi già noti",
+        "highlight": true
+      },
+      {
+        "badge": "Tier 2",
+        "label": "PyPI e npm",
+        "sub": "Il pacchetto esiste?",
+        "highlight": true
+      },
+      {
+        "badge": "CI",
+        "label": "Build",
+        "sub": "Si ferma al primo allarme"
+      }
+    ]
+  },
+  "proxmox-cluster-balancer": {
+    "archetype": "PipelineFlow",
+    "title": "Cluster Balancer: dove spostare i container",
+    "caption": "Proof of concept: suggerisce le migrazioni, non le esegue",
+    "nodes": [
+      {
+        "badge": "Cluster",
+        "label": "Nodi e container",
+        "sub": "CPU, memoria, disco, rete"
+      },
+      {
+        "badge": "Calcolo",
+        "label": "Cluster Balancer",
+        "sub": "Confronta con le soglie",
+        "highlight": true
+      },
+      {
+        "badge": "Esito",
+        "label": "Migrazioni proposte"
+      },
+      {
+        "badge": "Tu",
+        "label": "Decidi e sposti",
+        "sub": "Con la migrazione live"
+      }
+    ],
+    "edges": [
+      "via SSH",
+      "punteggi",
+      "a mano"
+    ]
+  },
+  "dmarc-rollout": {
+    "archetype": "TimelineSequence",
+    "title": "DMARC: stringere un passo alla volta",
+    "caption": "Prima osservi con i report, poi stringi la policy fino al rifiuto",
+    "nodes": [
+      {
+        "badge": "Osserva",
+        "label": "p=none",
+        "sub": "Leggi i report"
+      },
+      {
+        "badge": "A tappe",
+        "label": "p=quarantine",
+        "sub": "Parti da pct=25"
+      },
+      {
+        "badge": "Quando è pulito",
+        "label": "p=reject",
+        "highlight": true
+      }
+    ]
+  },
+  "nist-ir-lifecycle": {
+    "archetype": "TimelineSequence",
+    "title": "NIST: il ciclo di risposta agli incidenti",
+    "caption": "Un ciclo, non una retta: si torna indietro quando serve per contenere la minaccia",
+    "nodes": [
+      {
+        "badge": "1",
+        "label": "Preparazione"
+      },
+      {
+        "badge": "2",
+        "label": "Rilevamento e analisi"
+      },
+      {
+        "badge": "3",
+        "label": "Contenimento",
+        "sub": "Poi eradicazione e ripristino",
+        "highlight": true
+      },
+      {
+        "badge": "4",
+        "label": "Lezioni apprese"
+      }
+    ]
+  },
+  "flareover": {
+    "archetype": "TimelineSequence",
+    "title": "Flareover: una migrazione in cinque fasi",
+    "caption": "Migrazione deterministica: nessuna configurazione cambia comportamento in silenzio",
+    "nodes": [
+      {
+        "badge": "1",
+        "label": "assess",
+        "sub": "AUTO, ASK o MANUAL"
+      },
+      {
+        "badge": "2",
+        "label": "prepare",
+        "sub": "Genera la configurazione"
+      },
+      {
+        "badge": "3",
+        "label": "present",
+        "sub": "Confronta i due edge"
+      },
+      {
+        "badge": "4",
+        "label": "execute",
+        "highlight": true,
+        "sub": "Cutover esplicito"
+      },
+      {
+        "badge": "5",
+        "label": "guard"
+      }
+    ]
+  },
+  "come-funziona-acme": {
+    "archetype": "TimelineSequence",
+    "title": "ACME: dalla richiesta al rinnovo",
+    "caption": "Le durate si accorciano, fino a 47 giorni: il rinnovo va automatizzato",
+    "nodes": [
+      {
+        "badge": "1",
+        "label": "Richiesta",
+        "sub": "Dal client ACME"
+      },
+      {
+        "badge": "2",
+        "label": "Challenge",
+        "sub": "HTTP-01 o DNS-01"
+      },
+      {
+        "badge": "3",
+        "label": "Verifica",
+        "sub": "Controllo del dominio"
+      },
+      {
+        "badge": "4",
+        "label": "Certificato",
+        "sub": "Emesso dalla CA"
+      },
+      {
+        "badge": "5",
+        "label": "Rinnovo",
+        "sub": "Automatico",
+        "highlight": true
+      }
+    ]
+  },
+  "certmate": {
+    "archetype": "PipelineFlow",
+    "title": "CertMate: il ciclo di vita dei certificati",
+    "caption": "Emissione, rinnovo, discovery e deploy da una sola piattaforma",
+    "nodes": [
+      {
+        "badge": "Richiesta",
+        "label": "CLI, web o MCP"
+      },
+      {
+        "badge": "Gestione",
+        "label": "CertMate",
+        "sub": "Emette, rinnova, censisce",
+        "highlight": true
+      },
+      {
+        "badge": "Prova",
+        "label": "Challenge DNS-01",
+        "sub": "Decine di provider DNS"
+      },
+      {
+        "badge": "Deploy",
+        "label": "Proxy e server",
+        "sub": "Automatico"
+      }
+    ]
+  },
+  "vmware-migrazione": {
+    "archetype": "TimelineSequence",
+    "title": "Da VMware a Proxmox",
+    "caption": "Da PVE 8.2 l'importazione da ESXi è integrata e diretta",
+    "nodes": [
+      {
+        "badge": "1",
+        "label": "Prepara",
+        "sub": "Annota MAC e rete"
+      },
+      {
+        "badge": "2",
+        "label": "VirtIO",
+        "sub": "Driver nel guest"
+      },
+      {
+        "badge": "3",
+        "label": "Import",
+        "sub": "Diretto da ESXi",
+        "highlight": true
+      },
+      {
+        "badge": "4",
+        "label": "A ondate",
+        "sub": "Prima una VM di test"
+      }
+    ]
+  },
+  "incident-response": {
+    "archetype": "TimelineSequence",
+    "title": "Incidente: le prime ore",
+    "caption": "Le prime ore decidono se è un incidente gestito o un disastro operativo",
+    "nodes": [
+      {
+        "badge": "1",
+        "label": "Contieni",
+        "sub": "Isola, non spegnere",
+        "highlight": true
+      },
+      {
+        "badge": "2",
+        "label": "Preserva",
+        "sub": "Snapshot e log"
+      },
+      {
+        "badge": "3",
+        "label": "Capisci",
+        "sub": "Prima l'estensione"
+      },
+      {
+        "badge": "4",
+        "label": "Comunica",
+        "sub": "Fuori banda"
+      }
+    ]
   }
 }

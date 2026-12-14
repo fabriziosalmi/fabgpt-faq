@@ -227,13 +227,9 @@ def main():
     site_host = re.sub(r"^https?://", "", site)
     entries = db["entries"]
     verticals = {v["id"]: v["label"] for v in db.get("verticals", [])}
-    dpath = ROOT / "diagrams.json"
-    diagrams = json.loads(dpath.read_text(encoding="utf-8")) if dpath.exists() else {}
     spath = ROOT / "scenes.json"
     scenes = json.loads(spath.read_text(encoding="utf-8")) if spath.exists() else {}
-    for sid, sc in scenes.items():
-        if sid not in diagrams:
-            diagrams[sid] = render_scene_svg(sc, responsive=False)
+    diagrams = {sid: render_scene_svg(sc, responsive=False) for sid, sc in scenes.items()}
 
     OG_DIR.mkdir(exist_ok=True)
     OG_Q_DIR.mkdir(exist_ok=True)

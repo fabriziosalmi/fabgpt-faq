@@ -130,10 +130,10 @@ DATA_FILES = [
     "paths.json",
     "dialog.json",
     "guard.json",
-    "diagrams.json",
+    "scenes.json",
 ]
 
-SOURCE_FILES = ["app.js", "tools.js", "build.py", "build_diagrams.py"]
+SOURCE_FILES = ["app.js", "tools.js", "build.py"]
 
 # string literals in JS/Python sources: '...' "..." `...` '''...''' """..."""
 LITERAL_RE = re.compile(
