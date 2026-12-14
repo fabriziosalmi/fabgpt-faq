@@ -10,6 +10,8 @@
   S4 aeo       - llms.txt <= 25 KB (prevents AI crawler truncation), all per-vertical
                  llms-<vertical>.txt exist and cover 100% of faq.json entries,
                  llms-full.txt exists.
+  S7 plain     - titles, descriptions, JSON-LD and feed are plain text: search engines
+                 and link previews show Markdown as it is written.
 
 Run: python3 seocheck.py
 """
@@ -248,6 +250,63 @@ def main():
     for err in s6_bad[:10]:
         print(f"  S6: {err}")
     all_ok &= gate("S6 topics", s6_total - len(s6_bad), s6_total)
+
+    # ---- S7: plain text where nobody renders Markdown ----
+    # A command answer is code, where a backtick or ** can be right: there only links count.
+    # Images and [testo](https://url) are the examples of the page on Markdown itself.
+    link = re.compile(r"(?<!!)\[[^\]\n]+\]\((?!https://url\))(?:https?:|mailto:|[./#a-z])[^)\s]*\)")
+    mark = re.compile(link.pattern + r"|\]\(|`|\*\*")
+
+    def texts(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if isinstance(v, str):
+                    yield (link if k == "text" else mark), k, v
+                else:
+                    yield from texts(v)
+        elif isinstance(o, list):
+            for v in o:
+                yield from texts(v)
+
+    s7_bad, s7_total = set(), 0
+    for page in sorted(ROOT.rglob("*.html")):
+        rel = str(page.relative_to(ROOT))
+        if rel.startswith(("node_modules/", ".")):
+            continue
+        txt = page.read_text(encoding="utf-8")
+        s7_total += 1
+        found = [(mark, "title", t) for t in re.findall(r"<title>(.*?)</title>", txt, re.S)]
+        found += [(mark, n, c) for n, c in re.findall(r'<meta (?:name|property)="([^"]*(?:description|title))" content="([^"]*)"', txt)]
+        for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', txt, re.S):
+            try:
+                found += texts(json.loads(b))
+            except ValueError:
+                pass   # S1 and S5 report it
+        for rx, where, value in found:
+            hit = rx.search(html.unescape(value))
+            if hit:
+                s7_bad.add((rel, where, hit.group(0)[:60]))
+    feed = (ROOT / "feed.xml").read_text(encoding="utf-8")
+    s7_total += 1
+    for where, value in re.findall(r"<(title|description)>(.*?)</\1>", feed, re.S):
+        hit = mark.search(html.unescape(value))
+        if hit:
+            s7_bad.add(("feed.xml", where, hit.group(0)[:60]))
+    # The commands of an answer keep their asterisks: find -name '*.md' is not find -name '.md'.
+    for e in entries:
+        starred = [c for c in re.findall(r"```[\w-]*\n([\s\S]*?)```|`([^`\n]+)`", e["answers"][0])]
+        starred = [" ".join((a or b).split()) for a, b in starred if "*" in (a or b)]
+        if not starred:
+            continue
+        txt = (ROOT / "q" / e["slug"] / "index.html").read_text(encoding="utf-8")
+        said = " ".join(v for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', txt, re.S)
+                        for _, k, v in texts(json.loads(b)) if k == "text")
+        for c in starred:
+            if c not in said:
+                s7_bad.add((f"q/{e['slug']}/index.html", "command without its asterisks", c[:60]))
+    for rel, where, hit in sorted(s7_bad)[:10]:
+        print(f"  S7: {rel}: {where}: {hit}")
+    all_ok &= gate("S7 plain", s7_total - len({b[0] for b in s7_bad}), s7_total)
 
     print(f"SEOCHECK: {'PASS' if all_ok else 'FAIL'}")
     sys.exit(0 if all_ok else 1)
