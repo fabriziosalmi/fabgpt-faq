@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:a20c993ccc3668bd */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:aee7076418c0c5e4 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -472,52 +472,87 @@
     return { wrap: row.querySelector('.content'), body: row.querySelector('.body') };
   }
 
-  // Thread-aware suggested-question chips: resolve `suggest` slugs to entries,
-  // drop ones already asked this session, cap at 3, render as clickable chips
-  // that ask the entry's canonical question. `contentEl` is the bot row body.
+  // Suggested questions as clickable chips: resolve `suggest` slugs to entries, drop the ones
+  // already asked this session, cap at `max`. Ready-made items (menus, consent, a tool to open)
+  // are always kept. A chip asks the entry's canonical question.
   function formatChipLabel(label) {
     return escapeHtml(String(label || '')).replace(/`([^`]+)`/g, '<code>$1</code>');
   }
 
-  function renderChips(suggest, contentEl) {
-    if (!suggest || !suggest.length || !bySlug) return;
+  function makeChips(suggest, max) {
+    if (!suggest || !suggest.length || !bySlug) return [];
     const picks = [];
+    let asked = 0;
     for (const item of suggest) {
       if (item && typeof item === 'object' && item.label && (item.q || item.geo || item.intent)) {
-        picks.push(item);
-        if (picks.length >= 7) break;
+        if (picks.length < 7) picks.push(item);
         continue;
       }
       const entry = bySlug[item];
-      const useEnChip = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en' && entry && entry.en && entry.en.q;
-      if (entry && !askedSlugs.has(item)) {
-        const lbl = useEnChip ? entry.en.q : entry.question;
-        picks.push({ label: lbl, q: lbl });
-      }
-      if (picks.length >= 3) break;
+      if (!entry || askedSlugs.has(item) || asked >= max) continue;
+      const lbl = curLang() === 'en' && entry.en && entry.en.q ? entry.en.q : entry.question;
+      picks.push({ label: lbl, q: lbl });
+      asked++;
     }
-    if (!picks.length) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'chips';
-    for (const item of picks) {
+    return picks.map((item) => {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = item.accent ? 'chip chip-accent' : 'chip';
       chip.innerHTML = formatChipLabel(item.label);
       chip.addEventListener('click', () => {
         if (streaming && finishStream) finishStream();
-        // once used, the whole chip row is spent: remove it
-        wrap.remove();
+        // once used, the questions of this turn are spent: remove them
+        const strip = chip.closest('.turn-strip');
+        if (strip) { strip.querySelectorAll('.chip').forEach((c) => c.remove()); strip.dispatchEvent(new Event('scroll')); }
         // a chip carries a complete query: it never fills a question left open
         pendingIntent = null;
         if (item.geo) askWithLocation(item.geo, item.label);
         else if (item.intent) { forcedIntent = item.intent; ask(item.label); }
         else ask(item.q);
       });
-      wrap.appendChild(chip);
+      return chip;
+    });
+  }
+
+  // The one line under an answer: what to do with it (icons), where to go next (lenses and
+  // questions, one style), then the third-party source. What does not fit scrolls sideways;
+  // a menu, whose items are the answer, wraps instead.
+  function turnLine(acts, items, isMenu) {
+    const line = document.createElement('div');
+    line.className = isMenu ? 'turn-line is-menu' : 'turn-line';
+    if (acts) line.appendChild(acts);
+    if (!items.length) return acts ? line : null;
+    const view = document.createElement('div');
+    view.className = 'turn-view';
+    const strip = document.createElement('div');
+    strip.className = 'turn-strip chips';
+    for (const it of items) {
+      if (!it.title) it.title = it.textContent.trim();
+      strip.appendChild(it);
     }
-    contentEl.appendChild(wrap);
-    if (!activeRunbook) maybeOfferPath(wrap);
+    view.appendChild(strip);
+    if (!isMenu) {
+      const edges = () => {
+        view.classList.toggle('more-l', strip.scrollLeft > 4);
+        view.classList.toggle('more-r', strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 4);
+      };
+      // For the mouse only: the keyboard reaches every item, and focus scrolls it into view.
+      for (const d of [-1, 1]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'turn-more ' + (d < 0 ? 'is-l' : 'is-r');
+        b.tabIndex = -1;
+        b.setAttribute('aria-hidden', 'true');
+        b.textContent = d < 0 ? '\u2039' : '\u203a';
+        b.addEventListener('click', () => strip.scrollBy({ left: d * strip.clientWidth * 0.75 }));
+        view.appendChild(b);
+      }
+      strip.addEventListener('scroll', edges, { passive: true });
+      if (typeof ResizeObserver === 'function') new ResizeObserver(edges).observe(strip);
+      else requestAnimationFrame(edges);
+    }
+    line.appendChild(view);
+    return line;
   }
 
   // After 3 answers in the same vertical, offer the matching guided path once
@@ -540,7 +575,7 @@
         PATHS = raw;
       } catch (_) { PATHS = []; }
     }
-    if (!wrap.isConnected) return;
+    if (!wrap || !wrap.isConnected) return;
     const p = PATHS.find(x => x.vert === vertStreak.v && !offeredPaths.has(x.slug));
     if (!p) return;
     offeredPaths.add(p.slug);
@@ -548,7 +583,8 @@
     a.className = 'chip chip-path';
     a.href = BASE + 'percorsi/' + p.slug + '/';
     a.textContent = 'Percorso guidato: ' + p.title + ' (' + p.steps.length + ' tappe) →';
-    wrap.appendChild(a);
+    a.title = a.textContent;
+    wrap.insertBefore(a, wrap.querySelector('.ref3p-link'));
   }
 
   // Type `text` into a fresh bot row, re-rendering partial markdown each tick.
@@ -578,76 +614,43 @@
     return `# Sessione FabGPT-FAQ (${snapshot.length} turni)\n\n${mdTurns}\n`;
   }
 
-  // Copy Q&A action bar (copies single turn Q&A, full session clipboard, and .md file download).
-  function copyQaAction(questionText, answerText, historySnapshot) {
+  // Copy this turn, copy the session so far, download it as Markdown: icons, with the name shown
+  // on hover, on keyboard focus and, once pressed, as the confirmation.
+  const ACT_ICONS = {
+    qa: "<rect x='9' y='9' width='13' height='13' rx='2' ry='2'></rect><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'></path>",
+    session: "<path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'></path><polyline points='14 2 14 8 20 8'></polyline><line x1='16' y1='13' x2='8' y2='13'></line><line x1='16' y1='17' x2='8' y2='17'></line><polyline points='10 9 9 9 8 9'></polyline>",
+    md: "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'></path><polyline points='7 10 12 15 17 10'></polyline><line x1='12' y1='15' x2='12' y2='3'></line>",
+  };
+  function actButton(cls, icon, name, done, run) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.setAttribute('aria-label', name);
+    b.innerHTML = "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' "
+      + "stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>" + ACT_ICONS[icon] + '</svg><span class="act-tip" role="status"></span>';
+    const tip = b.querySelector('.act-tip');
+    tip.textContent = name;
+    b.addEventListener('click', async () => {
+      try { if ((await run()) === false) return; } catch (_) { return; }
+      b.classList.add('copied');
+      tip.textContent = done;
+      setTimeout(() => { b.classList.remove('copied'); tip.textContent = name; }, 1500);
+    });
+    return b;
+  }
+  const toClipboard = (t) => (navigator.clipboard ? navigator.clipboard.writeText(t) : false);
+
+  function turnActions(questionText, answerText, history) {
+    const en = curLang() === 'en', n = history.length;
     const bar = document.createElement('div');
     bar.className = 'qa-actions';
-
-    // 1. Copy single turn Q&A
-    const btnQa = document.createElement('button');
-    btnQa.type = 'button';
-    btnQa.className = 'copy-qa-btn';
-    btnQa.setAttribute('aria-label', 'Copia questo turno domanda e risposta');
-    btnQa.innerHTML = "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' "
-      + "stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
-      + "<rect x='9' y='9' width='13' height='13' rx='2' ry='2'></rect>"
-      + "<path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'></path></svg>"
-      + "<span>Copia Q&A</span>";
-    btnQa.addEventListener('click', () => {
-      const formatted = `Q: ${questionText}\n\nA:\n${answerText}`;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(formatted).then(() => {
-          btnQa.classList.add('copied');
-          btnQa.querySelector('span').textContent = 'Copiato!';
-          setTimeout(() => {
-            btnQa.classList.remove('copied');
-            btnQa.querySelector('span').textContent = 'Copia Q&A';
-          }, 1500);
-        });
-      }
-    });
-    bar.appendChild(btnQa);
-
-    // 2. Copy incremental session thread + download .md (all turns up to this point)
-    if (historySnapshot && historySnapshot.length > 1) {
-      const btnSess = document.createElement('button');
-      btnSess.type = 'button';
-      btnSess.className = 'copy-session-btn';
-      btnSess.setAttribute('aria-label', `Copia intera sessione (${historySnapshot.length} turni)`);
-      btnSess.innerHTML = "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' "
-        + "stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
-        + "<path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'></path>"
-        + "<polyline points='14 2 14 8 20 8'></polyline><line x1='16' y1='13' x2='8' y2='13'></line>"
-        + "<line x1='16' y1='17' x2='8' y2='17'></line><polyline points='10 9 9 9 8 9'></polyline></svg>"
-        + `<span>Copia sessione (${historySnapshot.length} turni)</span>`;
-      btnSess.addEventListener('click', () => {
-        const exportText = formatSessionMd(historySnapshot);
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(exportText).then(() => {
-            btnSess.classList.add('copied');
-            btnSess.querySelector('span').textContent = 'Sessione copiata!';
-            setTimeout(() => {
-              btnSess.classList.remove('copied');
-              btnSess.querySelector('span').textContent = `Copia sessione (${historySnapshot.length} turni)`;
-            }, 1500);
-          });
-        }
-      });
-      bar.appendChild(btnSess);
-
-      const btnMd = document.createElement('button');
-      btnMd.type = 'button';
-      btnMd.className = 'copy-session-btn export-md-btn';
-      btnMd.setAttribute('aria-label', `Scarica sessione Markdown (${historySnapshot.length} turni)`);
-      btnMd.innerHTML = "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' "
-        + "stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
-        + "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'></path>"
-        + "<polyline points='7 10 12 15 17 10'></polyline><line x1='12' y1='15' x2='12' y2='3'></line></svg>"
-        + "<span>Scarica .md</span>";
-      btnMd.addEventListener('click', () => {
-        const md = formatSessionMd(historySnapshot);
-        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
+    bar.appendChild(actButton('copy-qa-btn', 'qa', en ? 'Copy Q&A' : 'Copia Q&A', en ? 'Copied' : 'Copiato',
+      () => toClipboard(`Q: ${questionText}\n\nA:\n${answerText}`)));
+    if (n > 1) {
+      bar.appendChild(actButton('copy-session-btn', 'session', en ? `Copy session (${n} turns)` : `Copia sessione (${n} turni)`,
+        en ? 'Session copied' : 'Sessione copiata', () => toClipboard(formatSessionMd(history))));
+      bar.appendChild(actButton('copy-session-btn export-md-btn', 'md', en ? 'Download .md' : 'Scarica .md', en ? 'Downloaded' : 'Scaricato', () => {
+        const url = URL.createObjectURL(new Blob([formatSessionMd(history)], { type: 'text/markdown;charset=utf-8' }));
         const a = document.createElement('a');
         a.href = url;
         a.download = 'fabgpt-session-' + new Date().toISOString().slice(0, 10) + '.md';
@@ -655,16 +658,8 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        btnMd.classList.add('copied');
-        btnMd.querySelector('span').textContent = 'Scaricato!';
-        setTimeout(() => {
-          btnMd.classList.remove('copied');
-          btnMd.querySelector('span').textContent = 'Scarica .md';
-        }, 1500);
-      });
-      bar.appendChild(btnMd);
+      }));
     }
-
     return bar;
   }
 
@@ -695,22 +690,14 @@
     finishStream = null;
     updateSendState();
     const { wrap: contentEl, body: target } = addBotRow(layerLabel);
-    if (disambig && disambig.chosen && disambig.alts && disambig.alts.length) {
-      const bar = document.createElement('div');
-      bar.className = 'match-disambig';
-      const promptTxt = disambig.family
-        ? '<span>Famiglia <strong>' + formatChipLabel(disambig.chosen) + '</strong> · Approfondimenti collegati:</span>'
-        : '<span>Interpretato come: <strong>' + formatChipLabel(disambig.chosen) + '</strong> · Non era questo?</span>';
-      bar.innerHTML = promptTxt;
-      for (const alt of disambig.alts) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'disambig-btn';
-        b.innerHTML = formatChipLabel(alt.question);
-        b.addEventListener('click', () => ask(alt.question));
-        bar.appendChild(b);
-      }
-      contentEl.insertBefore(bar, target);
+    const alts = disambig && disambig.alts ? disambig.alts.filter((x) => x.slug).map((x) => x.slug) : [];
+    // The bar at the top already names the question answered: say it here only when another reading came close.
+    if (alts.length && disambig.near && !disambig.family) {
+      const read = document.createElement('span');
+      read.className = 'read-as';
+      read.textContent = ' \u00b7 ' + (curLang() === 'en' ? 'read as: ' : 'letta come: ') + String(disambig.chosen).replace(/`/g, '');
+      const pill = contentEl.querySelector('.layer-pill');
+      if (pill) pill.appendChild(read);
     }
     // Instant <1ms deterministic render (zero fake word-by-word streaming)
     const cardSpecs = cardSpec ? (Array.isArray(cardSpec) ? cardSpec : [cardSpec]).filter(Boolean) : [];
@@ -786,76 +773,62 @@
       }
       return svg;
     };
-    const fillLensPill = (el, kind, labelText, arrowChar, titleText, isHtml) => {
+    const fillLensPill = (el, kind, labelText, titleText, isHtml) => {
       el.appendChild(makeLensIcon(kind));
       const txt = document.createElement('span');
       txt.className = 'lens-txt';
       if (isHtml) txt.innerHTML = labelText;
       else txt.textContent = labelText;
       el.appendChild(txt);
-      const arr = document.createElement('span');
-      arr.className = 'lens-arrow';
-      arr.setAttribute('aria-hidden', 'true');
-      arr.textContent = arrowChar;
-      el.appendChild(arr);
       if (titleText) el.title = titleText;
     };
     const isEnLens = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en'
       || /· EN|\(EN mediated\)/i.test(layerLabel || '');
+    // The link that reports a question to this project is not a project the answer cites.
+    const repoMatch = text.replace(/github\.com\/fabriziosalmi\/[\w.-]+\/issues\/new/g, '').match(/github\.com\/fabriziosalmi\/([A-Za-z0-9_.-]+)/);
+    const citedRepo = repoMatch ? repoMatch[1].replace(/\.git$/, '').replace(/\.$/, '') : '';
+    const lenses = [];
     const gNode = diagramId && DB && DB.graph && DB.graph[diagramId];
     if (gNode && (gNode.tool || gNode.cmd || gNode.diag || gNode.repo)) {
-      const lenses = document.createElement('div');
-      lenses.className = 'entity-lenses';
       const meta = (DB && DB.graph_meta) || {};
       const tPrefix = BASE + (isEnLens ? 'en/tools/' : 'tools/');
-      const pills = [];
       for (const ts of (gNode.tool || []).slice(0, 2)) {
         const lbl = (meta.tools && meta.tools[ts]) || ts;
         const a = document.createElement('a');
         a.className = 'lens-pill lens-tool';
         a.href = tPrefix + ts + '/';
-        fillLensPill(a, 'tool', lbl, '↗', (isEnLens ? 'Offline tool: ' : 'Tool offline: ') + lbl, false);
-        pills.push(a);
+        fillLensPill(a, 'tool', lbl, (isEnLens ? 'Offline tool: ' : 'Tool offline: ') + lbl, false);
+        lenses.push(a);
       }
       if (gNode.cmd && gNode.cmd.length) {
         const c0 = gNode.cmd[0];
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'lens-pill lens-cmd';
-        fillLensPill(b, 'cmd', formatChipLabel(c0.q), '→', (isEnLens ? 'Command: ' : 'Comando: ') + c0.q, true);
+        fillLensPill(b, 'cmd', formatChipLabel(c0.q), (isEnLens ? 'Command: ' : 'Comando: ') + c0.q, true);
         b.addEventListener('click', () => ask('comando ' + c0.q));
-        pills.push(b);
+        lenses.push(b);
       }
       if (gNode.diag) {
         const dlbl = (meta.diag && meta.diag[gNode.diag]) || (isEnLens ? 'Guided diagnostics' : 'Diagnostica guidata');
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'lens-pill lens-diag';
-        fillLensPill(b, 'diag', dlbl, '→', (isEnLens ? 'Diagnostics: ' : 'Diagnostica: ') + dlbl, false);
+        fillLensPill(b, 'diag', dlbl, (isEnLens ? 'Diagnostics: ' : 'Diagnostica: ') + dlbl, false);
         b.addEventListener('click', () => ask('diagnostica guidata'));
-        pills.push(b);
+        lenses.push(b);
       }
-      if (gNode.repo && DB && DB.entries) {
+      // a cited repository already has its own card
+      if (gNode.repo && gNode.repo !== citedRepo && DB && DB.entries) {
         const re = DB.entries.find(x => x.id === gNode.repo);
         if (re) {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'lens-pill lens-repo';
-          fillLensPill(b, 'repo', gNode.repo, '→', (isEnLens ? 'OSS Repository: ' : 'Repo OSS: ') + gNode.repo, false);
+          fillLensPill(b, 'repo', gNode.repo, (isEnLens ? 'OSS Repository: ' : 'Repo OSS: ') + gNode.repo, false);
           b.addEventListener('click', () => ask(re.question));
-          pills.push(b);
+          lenses.push(b);
         }
-      }
-      if (pills.length) {
-        const k = document.createElement('span');
-        k.className = 'lens-kicker';
-        k.textContent = isEnLens ? 'Operational lenses' : 'Lenti operative';
-        lenses.appendChild(k);
-        const grid = document.createElement('div');
-        grid.className = 'lens-grid';
-        for (const p of pills.slice(0, 4)) grid.appendChild(p);
-        lenses.appendChild(grid);
-        contentEl.appendChild(lenses);
       }
     }
     // Contextual KB -> Live Lenses (bridges static runbooks to operational live connectors)
@@ -869,30 +842,12 @@
       else if (/supply-chain|cve|dipendenze|lockfile/.test(idLow)) liveAction = { lbl: 'Check OSV live', q: 'osv npm next 14.2.0' };
       else if (/proxmox|debian|ubuntu|eol/.test(idLow)) liveAction = { lbl: 'EOL Debian live', q: 'eol live debian' };
       if (liveAction) {
-        let hostLenses = contentEl.querySelector('.entity-lenses');
-        let hostGrid = hostLenses && hostLenses.querySelector('.lens-grid');
-        if (!hostLenses) {
-          hostLenses = document.createElement('div');
-          hostLenses.className = 'entity-lenses';
-          const lk = document.createElement('span');
-          lk.className = 'lens-kicker';
-          lk.textContent = isEnLens ? 'Operational lenses' : 'Lenti operative';
-          hostLenses.appendChild(lk);
-          hostGrid = document.createElement('div');
-          hostGrid.className = 'lens-grid';
-          hostLenses.appendChild(hostGrid);
-          contentEl.appendChild(hostLenses);
-        } else if (!hostGrid) {
-          hostGrid = document.createElement('div');
-          hostGrid.className = 'lens-grid';
-          hostLenses.appendChild(hostGrid);
-        }
         const lb = document.createElement('button');
         lb.type = 'button';
         lb.className = 'lens-pill lens-live';
-        fillLensPill(lb, 'live', liveAction.lbl, '→', (isEnLens ? 'Live connector: ' : 'Connettore live: ') + liveAction.lbl, false);
+        fillLensPill(lb, 'live', liveAction.lbl, (isEnLens ? 'Live connector: ' : 'Connettore live: ') + liveAction.lbl, false);
         lb.addEventListener('click', () => ask(liveAction.q));
-        hostGrid.appendChild(lb);
+        lenses.push(lb);
       }
     }
     window.dispatchEvent(new CustomEvent('fabgpt:turn', {
@@ -917,10 +872,9 @@
       };
       contentEl.appendChild(window.FabScenes.mount(scene, (q) => ask(q), false, onHoverLines));
     }
-    const repoMatch = text.match(/github\.com\/fabriziosalmi\/([A-Za-z0-9_.-]+)/);
-    if (repoMatch) {
-      const repo = repoMatch[1].replace(/\.git$/, '').replace(/\.$/, '');
-      if (repo && repo !== diagramId) {
+    if (citedRepo) {
+      const repo = citedRepo;
+      if (repo !== diagramId) {
         const pe = DB && DB.entries && DB.entries.find(x => x.id === repo);
         const card = document.createElement('aside');
         card.className = 'sol-box';
@@ -938,30 +892,42 @@
         contentEl.appendChild(card);
       }
     }
-    const refEntry = diagramId && DB && DB.entries ? DB.entries.find(x => x.id === diagramId) : null;
-    if (refEntry && refEntry.ref3p && refEntry.ref3p.url && refEntry.ref3p.label) {
-      const r3 = document.createElement('div');
-      r3.className = 'ref3p-row';
-      r3.innerHTML =
-        '<a class="ref3p-link" href="' + escapeHtml(refEntry.ref3p.url) + '" target="_blank" rel="noopener noreferrer" ' +
-        'title="Stai uscendo da chat.fabriziosalmi.com verso un sito di terze parti (si apre in una nuova scheda)" ' +
-        'data-warn="Stai uscendo verso un sito di terze parti (nuova scheda)">' +
-        '<span class="ref3p-tag">Terze parti</span>' +
-        '<span class="ref3p-lbl">' + escapeHtml(refEntry.ref3p.label) + '</span>' +
-        '<span class="ref3p-ext" aria-hidden="true">↗</span>' +
-        '</a>';
-      contentEl.appendChild(r3);
-    }
+    let acts = null;
     if (questionText) {
       questionText = questionToKeep(questionText);
       sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, card: cardSpec || null, lang: curLang() });
       chatLang = curLang();
       saveSession();
-      const snapshot = sessionTurns.slice();
-      const bar = copyQaAction(questionText, text, snapshot);
-      contentEl.appendChild(bar);
+      acts = turnActions(questionText, text, sessionTurns.slice());
     }
-    renderChips(suggest, contentEl);
+    // Next steps, at most six: other readings of the question when it was in doubt, the lenses, related questions,
+    // then the distant readings.
+    const isMenu = !!(suggest && suggest.length) && suggest.every((x) => x && typeof x === 'object');
+    const readings = isMenu ? [] : makeChips(alts, 4);
+    const inDoubt = !!(disambig && disambig.near);
+    const steps = inDoubt ? readings.slice() : [];
+    if (!isMenu) steps.push(...lenses.slice(0, Math.max(1, 5 - readings.length)));
+    steps.push(...makeChips((suggest || []).filter((x) => !alts.includes(x)), Math.min(3, Math.max(1, 6 - steps.length - (inDoubt ? 0 : readings.length)))));
+    if (!inDoubt) steps.push(...readings);
+    if (isMenu) steps.push(...lenses);
+    const refEntry = diagramId && DB && DB.entries ? DB.entries.find(x => x.id === diagramId) : null;
+    if (refEntry && refEntry.ref3p && refEntry.ref3p.url && refEntry.ref3p.label) {
+      const en = curLang() === 'en';
+      const r3 = document.createElement('a');
+      r3.className = 'ref3p-link';
+      r3.href = refEntry.ref3p.url;
+      r3.target = '_blank';
+      r3.rel = 'noopener noreferrer';
+      r3.title = (en ? 'Third party, opens in a new tab: ' : 'Terze parti, si apre in una nuova scheda: ') + refEntry.ref3p.label;
+      r3.innerHTML = '<span class="ref3p-tag">' + (en ? 'Third party' : 'Terze parti') + '</span>'
+        + '<span class="ref3p-lbl">' + escapeHtml(refEntry.ref3p.label) + '</span><span class="ref3p-ext" aria-hidden="true">↗</span>';
+      steps.push(r3);
+    }
+    const line = turnLine(acts, steps, isMenu);
+    if (line) {
+      contentEl.appendChild(line);
+      if (!activeRunbook && suggest && suggest.length) maybeOfferPath(line.querySelector('.turn-strip'));
+    }
     requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();
     if (onDone) onDone();
@@ -1951,7 +1917,7 @@
       if (cands.length) {
         const en = (document.documentElement.dataset.lang || document.documentElement.lang) === 'en';
         const items = cands.map(c => '- [' + c.question + '](q/' + c.slug + '/)').join('\n');
-        const candChips = cands.map(c => c.slug);
+        const candChips = [];   // the entries are already links in the text
         if (typeof FabTools !== 'undefined' && FabTools.connectors && FabTools.connectors.getMode() === 'connected' && text.trim().length <= 80) {
           candChips.push({ label: en ? 'Search Wikipedia context' : 'Cerca contesto su Wikipedia', q: 'wiki ' + text.trim() });
         }
@@ -2009,7 +1975,7 @@
              : (entry.kind === 'ground' ? (DB.config.suggest || []) : entry.suggest))
           : fallbackChips);
     // Disambiguation: when a short/ambiguous user query matched a KB entry (not an exact canonical question),
-    // surface up to 2 close runner-ups ("Interpretato come: X · Non era questo? [alt1] [alt2]").
+    // its runner-ups become steps under the answer: first when they scored close to it, last otherwise.
     let disambig = null;
     if (entry && entry.slug && norm(text) !== norm(entry.question)) {
       const iNorm = norm(text), iTok = expandEnTokens(tokens(text));
@@ -2026,7 +1992,7 @@
           const familyCount = scored.filter(x => x[0] >= bestSc * 0.85).length;
           const isFamily = familyCount >= 2;
           const cap = isFamily ? 4 : 2;
-          disambig = { chosen: entry.question, alts: scored.slice(0, cap).map(x => x[1]), family: isFamily };
+          disambig = { chosen: entry.question, alts: scored.slice(0, cap).map(x => x[1]), family: isFamily, near: familyCount > 0 };
         }
       }
       if (!disambig && engine && typeof engine.rankRRF === 'function') {
@@ -2035,7 +2001,7 @@
           .slice(0, 2)
           .map(x => x.entry);
         if (rrfAlts.length) {
-          disambig = { chosen: entry.question, alts: rrfAlts, family: false };
+          disambig = { chosen: entry.question, alts: rrfAlts, family: false, near: false };
         }
       }
     }
@@ -2125,7 +2091,7 @@
     }
     const q = questionToKeep(turn.q);
     sessionTurns.push({ q, a: turn.a, diagramId: turn.id || turn.diagramId || null, card: turn.card || null, lang: turn.lang || null });
-    wrap.appendChild(copyQaAction(q, turn.a, sessionTurns.slice()));
+    wrap.appendChild(turnLine(turnActions(q, turn.a, sessionTurns.slice()), [], false));
   }
 
   // Ask the turns on screen again in the current language, in their order, so the engine rebuilds the same
@@ -3041,4 +3007,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:a20c993ccc3668bd | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:aee7076418c0c5e4 | https://chat.fabriziosalmi.com/ */

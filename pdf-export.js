@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:94e2bad2484a18db */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:d25260c453cad0e7 */
 /* FabGPT-FAQ: Lazy-loaded client-side Typst WASM PDF and .typ exporter (Enterprise v2).
  * Zero bytes of WASM or fonts are fetched on page load; assets load strictly on first PDF click.
  */
@@ -170,6 +170,18 @@
     function walk(el) {
       for (const child of Array.from(el.children)) {
         const tag = child.tagName.toLowerCase();
+        // The line under an answer is for the screen; on paper only its third-party source is worth keeping.
+        if (child.classList.contains('turn-line')) {
+          const src = child.querySelector('a.ref3p-link');
+          const label = src && src.querySelector('.ref3p-lbl');
+          if (label) {
+            const a = document.createElement('a');
+            a.href = src.href;
+            a.textContent = label.textContent;
+            out.push(`${lang === 'en' ? 'Third party' : 'Terze parti'}: ${inlineDomToTypst(a, refs)}\n`);
+          }
+          continue;
+        }
         if (
           child.classList.contains('tool-out-actions') ||
           child.classList.contains('msg-actions') ||
@@ -1258,4 +1270,4 @@ ${stepBlocks}
   };
 })();
 
-/* @fabgpt-provenance-end | file:pdf-export.js | fp:94e2bad2484a18db | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:pdf-export.js | fp:d25260c453cad0e7 | https://chat.fabriziosalmi.com/ */

@@ -324,13 +324,85 @@ try {
       await new Promise(r => setTimeout(r, 50));
       if (document.querySelectorAll('.msg-bot').length > before) break;
     }
-    const bars = Array.from(document.querySelectorAll('.match-disambig'));
-    const lastBar = bars[bars.length - 1];
-    const btns = lastBar ? Array.from(lastBar.querySelectorAll('.disambig-btn')).map(b => b.textContent.trim()) : [];
-    const header = lastBar ? lastBar.querySelector('span').textContent.trim() : '';
-    return { header, count: btns.length, btns };
+    const strips = document.querySelectorAll('.msg-bot .turn-strip');
+    const last = strips[strips.length - 1];
+    const btns = last ? Array.from(last.querySelectorAll('button.chip')).map(b => b.textContent.trim()) : [];
+    return { count: btns.length, family: btns.filter(b => /certmate/i.test(b)).length, btns };
   })()`);
-  check(rFam.count >= 3 && /Approfondimenti collegati/i.test(rFam.header), 'Home family chips: "certmate" surfaces >=3 deep-dive pills', JSON.stringify(rFam));
+  check(rFam.count >= 3 && rFam.family >= 1, 'Home family chips: "certmate" offers >=3 deep-dive questions on the line under the answer', JSON.stringify(rFam));
+
+  // The line under an answer: the answer first, then one row with the icons, the next steps and the third-party source.
+  const TURN_LINE = `(async (q) => {
+    const before = document.querySelectorAll('.msg-bot').length;
+    const inp = document.getElementById('input');
+    inp.value = q;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('composer-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    for (let i = 0; i < 60 && document.querySelectorAll('.msg-bot').length <= before; i++) await new Promise(r => setTimeout(r, 50));
+    await new Promise(r => setTimeout(r, 400));
+    const c = [...document.querySelectorAll('.msg-bot .content')].pop();
+    const body = c.querySelector('.body'), line = c.querySelector('.turn-line');
+    const strip = line && line.querySelector('.turn-strip'), view = line && line.querySelector('.turn-view');
+    const items = strip ? [...strip.children] : [], acts = line ? [...line.querySelectorAll('.qa-actions button')] : [];
+    const box = (el) => el.getBoundingClientRect();
+    const mids = [...acts, ...items].map((el) => Math.round(box(el).top + box(el).height / 2));
+    const out = {
+      early: [...c.querySelectorAll('.chip, .lens-pill, .ref3p-link, .turn-line')].filter((el) => !(body.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)).length,
+      below: !!line && box(line).top >= box(body).bottom,
+      oneRow: mids.length > 1 && Math.max(...mids) - Math.min(...mids) <= 1,
+      acts: acts.length, items: items.length, labels: items.map((el) => el.textContent.trim()),
+      iconsOnly: acts.every((b) => box(b).width <= 36 && !b.innerText.trim() && !!b.getAttribute('aria-label')),
+      tall: Math.min(...[...acts, ...items].map((el) => box(el).height)),
+      third: items.findIndex((el) => el.classList.contains('ref3p-link')),
+      wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      hidden: strip ? strip.scrollWidth - strip.clientWidth : 0,
+      moreR: !!view && view.classList.contains('more-r'),
+      cards: c.querySelectorAll('.sol-box').length,
+      links: [...body.querySelectorAll('a')].map((a) => a.textContent.trim()),
+    };
+    if (strip) {
+      strip.scrollTo({ left: strip.scrollWidth, behavior: 'instant' }); await new Promise(r => setTimeout(r, 150));
+      out.lastSeen = box(items[items.length - 1]).right <= box(strip).right + 1;
+      out.moreLAfter = view.classList.contains('more-l'); out.moreRAfter = view.classList.contains('more-r');
+    }
+    return out;
+  })`;
+  for (const width of [1280, 390]) {
+    await go('/', 'obsidian', width);
+    await ev(`sessionStorage.clear()`);
+    await go('/', 'obsidian', width);
+    await ev(`${TURN_LINE}('cos e un waf')`);
+    const t = await ev(`${TURN_LINE}('come metto in sicurezza ssh?')`);
+    // A real Tab first: the name must show for the keyboard, and a focus set by script alone does not count as one.
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    const tips = await ev(`(async () => {
+      const bs = [...[...document.querySelectorAll('.turn-line')].pop().querySelectorAll('.qa-actions button')];
+      const vis = () => bs.map((b) => getComputedStyle(b.querySelector('.act-tip')).visibility);
+      document.activeElement.blur(); const idle = vis();
+      bs[0].focus(); await new Promise(r => setTimeout(r, 60)); const on = vis(); bs[0].blur();
+      return { idle, on, name: bs[0].querySelector('.act-tip').textContent };
+    })()`);
+    const label = `Home answer line at ${width}px`;
+    check(t.early === 0 && t.below, `${label}: the answer comes first, every suggestion after it`, JSON.stringify(t));
+    check(t.oneRow && t.items >= 3 && t.wide <= 0 && (width > 640 || t.tall >= 44), `${label}: icons, next steps and source share one row, the page does not scroll sideways`, JSON.stringify(t));
+    check(t.acts === 3 && t.iconsOnly && tips.idle.join() === 'hidden,hidden,hidden' && tips.on.join() === 'visible,hidden,hidden' && tips.name === 'Copia Q&A',
+      `${label}: the three actions are icons, the name shows only on the one in focus`, JSON.stringify({ tips, iconsOnly: t.iconsOnly }));
+    check(t.third >= 0 && t.third === t.items - 1, `${label}: the third-party source is the last step`, JSON.stringify(t));
+    check(t.hidden > 4 && t.moreR && t.lastSeen && t.moreLAfter && !t.moreRAfter, `${label}: the row scrolls to its last step and marks the side with more`, JSON.stringify(t));
+    check(new Set(t.labels).size === t.labels.length && /UFW/.test(t.labels[0]) && /lws su SSH/.test(t.labels[t.labels.length - 2]),
+      `${label}: no step is repeated, and a distant reading of the question comes after the related ones`, JSON.stringify(t.labels));
+  }
+  const rPdfLine = String(await ev(`(async () => (await window.FabPdf.buildChatSessionFromDom()).typ)()`));
+  check(/Terze parti: #link\(/.test(rPdfLine) && !/[‹›]/.test(rPdfLine) && !/Copia Q&A/.test(rPdfLine),
+    'Chat PDF: keeps the third-party source as a link, without the arrows and buttons of the line', rPdfLine.slice(0, 200));
+  await go('/', 'obsidian', 1280);
+  const rReadings = await ev(`${TURN_LINE}('waf')`);
+  check(rReadings.early === 0 && rReadings.items >= 3 && rReadings.oneRow, 'Home ambiguous query "waf": the other readings are steps after the answer, not a bar above it', JSON.stringify(rReadings));
+  const rAbst = await ev(`${TURN_LINE}('come si cucina la carbonara perfetta')`);
+  check(rAbst.early === 0 && rAbst.cards === 0 && !rAbst.labels.some((l) => rAbst.links.includes(l)),
+    'Home unanswered question: no project card for the report link, no entry offered both in the text and as a step', JSON.stringify(rAbst));
+  await go('/', 'obsidian', 1280);
 
   // Interactive regression test 9: EN->IT routing bridge in live browser
   const rEn = await ev(`(async () => {
@@ -1464,7 +1536,7 @@ try {
   })()`);
   await sleep(500);
   const rLens = await ev(`(() => {
-    const lenses = document.querySelectorAll('.entity-lenses .lens-pill');
+    const lenses = document.querySelectorAll('.turn-strip .lens-pill');
     const hrefs = [...lenses].map(el => el.getAttribute('href') || el.textContent.trim());
     return { count: lenses.length, hrefs };
   })()`);
@@ -1552,21 +1624,19 @@ try {
   const rEnMed = await ev(`(() => {
     const bots = [...document.querySelectorAll('.msg-bot .body')];
     const last = bots[bots.length - 1]?.innerText || '';
-    const enTools = [...document.querySelectorAll('.entity-lenses a.lens-pill')].map(a => a.getAttribute('href') || '');
-    const firstA = document.querySelector('.entity-lenses a.lens-pill');
+    const enTools = [...document.querySelectorAll('.turn-strip a.lens-pill')].map(a => a.getAttribute('href') || '');
+    const firstA = document.querySelector('.turn-strip a.lens-pill');
     const deco = firstA ? getComputedStyle(firstA).textDecorationLine : '';
-    const hasGrid = !!document.querySelector('.entity-lenses .lens-grid');
-    const icoCount = document.querySelectorAll('.entity-lenses .lens-pill svg.lens-ico').length;
+    const icoCount = document.querySelectorAll('.turn-strip .lens-pill svg.lens-ico').length;
     return {
       hasNote: /English note:/i.test(last),
       enToolLinks: enTools.filter(h => h.startsWith('en/tools/')).length,
-      hasGrid,
       icoCount,
       noUnderline: deco === 'none',
     };
   })()`);
-  check(rEnMed.hasNote && rEnMed.enToolLinks >= 1 && rEnMed.hasGrid && rEnMed.icoCount >= 1 && rEnMed.noUnderline,
-    'Phase 5 EN mediation & restyled lenses: EN note + 2-col .lens-grid + SVG icons + no underline on a.lens-pill',
+  check(rEnMed.hasNote && rEnMed.enToolLinks >= 1 && rEnMed.icoCount >= 1 && rEnMed.noUnderline,
+    'Phase 5 EN mediation & restyled lenses: EN note + SVG icons + no underline on a.lens-pill',
     JSON.stringify(rEnMed));
 
   // v1.18.2 UX: /tools/ & /en/tools/ instant search + category filter + /porta/ default ports & creds
