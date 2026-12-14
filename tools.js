@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:1cb093a2fb9e2a29 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:tools.js | fp:aff496a0a84bd024 */
 /* FabGPT-FAQ – deterministic micro-tools (subnet, cron, chmod, JWT, epoch, ports).
  * Pure functions, no DOM, no network: shared by the chat fast-path (app.js),
  * the /tools/ pages and the node test harness (tools_test.mjs).
@@ -6620,8 +6620,8 @@
 
   /* ---------- engines and the modes they implement ---------- */
 
-  // Models an engine's documentation does not list, or whose KV option it does not apply to.
-  var QWEN4 = 'Qwen/Qwen4-35B-A3B', INKLING = 'thinkingmachines/Inkling-2-Mini', GEMMA4 = 'google/gemma-4-26B-A4B-it', MINICPM5 = 'openbmb/MiniCPM5-15B-A2.5B';
+  // An engine with `models` is listed for those only: the ones its documentation names (0: any variant).
+  var QWEN4 = 'Qwen/Qwen4-35B-A3B', INKLING = 'thinkingmachines/Inkling-2-Mini';
   var ENGINES = [
     { id: 'llamacpp', name: 'llama.cpp', fmt: ['gguf'], os: ['mac', 'pc'],
       modes: { resident: '-ngl all', layers: '-ngl N', 'experts-ram': '--n-cpu-moe N', mmap: '--load-mode mmap' },
@@ -6643,10 +6643,13 @@
       models: { 'Qwen/Qwen3.6-35B-A3B': ['UD-Q4_K_XL', 'UD-Q6_K_XL', 'Q8_0'], 'Qwen/Qwen4-35B-A3B': ['UD-Q4_K_XL', 'UD-IQ4_XS', 'UD-IQ3_XXS'],
         'thinkingmachines/Inkling-2-Mini': ['UD-Q4_K_XL'] },
       src: 'https://github.com/Niko1221/Strata/blob/main/docs/HOW_IT_WORKS.md' },
-    { id: 'colibri', name: 'colibri', fmt: ['gguf'], os: ['mac', 'pc'], modes: { 'experts-ssd': '' }, not: [GEMMA4, MINICPM5],
-      src: 'https://github.com/JustVugg/colibri' },
+    // colibri: the GGUF architectures of its docs/gguf.md; its import refuses the others.
+    { id: 'colibri', name: 'colibri', fmt: ['gguf'], os: ['mac', 'pc'], modes: { 'experts-ssd': '' },
+      models: { 'Qwen/Qwen3-30B-A3B-Instruct-2507': 0, 'Qwen/Qwen3.5-122B-A10B': 0, 'Qwen/Qwen3.6-35B-A3B': 0, 'Qwen/Qwen4-35B-A3B': 0, 'thinkingmachines/Inkling-2-Mini': 0 },
+      src: 'https://github.com/JustVugg/colibri/blob/main/docs/gguf.md' },
+    // SGLang: the two models its development branch runs; neither is in the catalog yet.
     { id: 'sglang', name: 'SGLang Expert Pack', fmt: ['gguf'], os: ['pc'], modes: { 'experts-ssd': '--load-format expert_pack' },
-      dev: true, not: [QWEN4, INKLING, GEMMA4, MINICPM5], src: 'https://www.lmsys.org/blog/2026-08-29-sglang-ssd-expert-pack/' },
+      models: { 'deepseek-ai/DeepSeek-V4-Flash-0731': 0, 'moonshotai/Kimi-K3': 0 }, dev: true, src: 'https://www.lmsys.org/blog/2026-08-29-sglang-ssd-expert-pack/' },
   ];
 
   // The engines that run this variant in this mode on this machine with this KV precision. An
@@ -11959,4 +11962,4 @@
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* @fabgpt-provenance-end | file:tools.js | fp:1cb093a2fb9e2a29 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:tools.js | fp:aff496a0a84bd024 | https://chat.fabriziosalmi.com/ */

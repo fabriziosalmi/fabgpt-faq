@@ -547,10 +547,11 @@ try {
     const t = out.innerText;
     return { first, models, refused, warn: out.querySelector('.tool-verdict').className,
       ssd: /Esperti letti dall'SSD/.test(t) && /colibri/.test(t), cmd: t.indexOf("lmget unsloth/Qwen4-35B-A3B-GGUF --include 'UD-Q4_K_M/*'") !== -1, table: /Tabella n-gram: 11\.5 GB/.test(t),
+      heads: document.querySelectorAll('.tool-modes th').length >= 6 && Array.from(document.querySelectorAll('.tool-modes th')).every(h => { const g = document.createRange(); g.selectNodeContents(h); return g.getClientRects().length === 1; }),
       hash: /^#state=/.test(location.hash), overflow: document.documentElement.scrollWidth - innerWidth };
   })()`);
-  check(/v-ok/.test(rLlm.first) && rLlm.models === 19 && rLlm.refused === 5 && rLlm.table && /v-warn/.test(rLlm.warn) && rLlm.ssd && rLlm.cmd && rLlm.hash && rLlm.overflow <= 0,
-    'Tools /tools/calcolatore-vram-llm/: 19 catalog models, Qwen4-35B-A3B on a 16 GB M4 reads experts from the SSD and names its n-gram table, lmget command, no overflow at 390px', JSON.stringify(rLlm));
+  check(/v-ok/.test(rLlm.first) && rLlm.models === 19 && rLlm.refused === 5 && rLlm.table && rLlm.heads && /v-warn/.test(rLlm.warn) && rLlm.ssd && rLlm.cmd && rLlm.hash && rLlm.overflow <= 0,
+    'Tools /tools/calcolatore-vram-llm/: 19 catalog models, Qwen4-35B-A3B on a 16 GB M4 reads experts from the SSD and names its n-gram table, table headers on one line, lmget command, no overflow at 390px', JSON.stringify(rLlm));
 
   await go('/tools/calcolatore-vram-llm/#state=' + encodeURIComponent(JSON.stringify({ m: 'openai/gpt-oss-120b', q: 'F16', h: 'rtx5090', g: '32', c: 32768, k: 'f16', r: '64' })), 'paper', 1280);
   const rLlmSt = await ev(`(() => {

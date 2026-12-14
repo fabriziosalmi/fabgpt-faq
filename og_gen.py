@@ -85,6 +85,21 @@ def wrap_lines(draw, text: str, font, max_w: int, max_lines: int = 3):
     return lines[:max_lines]
 
 
+# Sizes tried for a question, largest first: (font size, line height, lines).
+TITLE_FITS = ((44, 56, 2), (40, 50, 2), (36, 45, 2), (36, 44, 3), (32, 40, 3))
+
+
+def fit_title(draw, text: str, max_w: int):
+    """The whole question at the largest size that holds it: a card never shows a cut question."""
+    text = " ".join(text.replace("`", "").split())
+    for size, step, max_lines in TITLE_FITS:
+        font = load_font(size, bold=True)
+        lines = wrap_lines(draw, text, font, max_w, max_lines)
+        if " ".join(lines) == text and all(draw.textlength(li, font=font) <= max_w for li in lines):
+            return lines, font, step
+    raise ValueError(f"The question does not fit on its card: {text}")
+
+
 def base_canvas(accent=ACCENT):
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
@@ -169,12 +184,11 @@ def render_svg_diagram_card(question: str, vertical_label: str, vid: str, diagra
     accent = VERT_COLORS.get(vid, ACCENT)
     img, draw = base_canvas(accent)
     draw_brand_header(draw, site_host, vertical_label.upper(), accent)
-    f_h1 = load_font(44, bold=True)
-    lines = wrap_lines(draw, question, f_h1, W - 144, max_lines=2)
+    lines, f_h1, step = fit_title(draw, question, W - 144)
     y = 148
     for line in lines:
         draw.text((72, y), line, fill=INK, font=f_h1)
-        y += 56
+        y += step
 
     ql = shutil.which("qlmanage")
     rsvg = shutil.which("rsvg-convert")
