@@ -546,6 +546,7 @@
     netmask_split: 'same tool page as subnet, reached from the subnet intent',
     eol_live: 'reached as eol live <product>; the eol intent answers offline from the airlock snapshot first',
     iso_time: 'part of the epoch tool',
+    astro: 'the sky: Moon, Sun, seasons, eclipses and planets, every question is complete on its own',
     geo: 'capitals and Italian geography: every question names its own place',
     everyday: 'units, bases, VAT, draws: every question carries its own numbers',
     dates: 'che giorno è oggi already answers with the date; the other questions carry their own day',
