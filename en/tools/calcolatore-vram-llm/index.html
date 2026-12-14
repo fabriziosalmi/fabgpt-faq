@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/calcolatore-vram-llm/index.html | fp:b9adbb33c1da56d2 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:en/tools/calcolatore-vram-llm/index.html | fp:cdd77169679eff6a -->
 <html lang="en" data-base="../../../">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-vynU0Y2Aud4m4shOACQH6kiaToYvFlFMQmIDQ7SzGCg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ezknHzfBqnyyfFwBQhwdtrceYFE/5CBkrHtYpi0rYCc=' 'sha256-jiCVLqwv/R7UMidFOhTmERmD8ft4V2lLOuH3HYX9Ipw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f8f7f4">
 <script>try{var k=localStorage.getItem("fab-skin")||localStorage.getItem("color-scheme");if(!k)k=window.matchMedia("(prefers-color-scheme: dark)").matches?"obsidian":"paper";var s=(k==="obsidian"||k==="dark")?"obsidian":(k==="eink"?"eink":"paper");document.documentElement.dataset.skin=s;var m=document.querySelector('meta[name="color-scheme"]'),t=document.querySelector('meta[name="theme-color"]');if(m)m.content=s==="obsidian"?"dark":"light";if(t)t.content=s==="obsidian"?"#0b0c0e":(s==="eink"?"#f4f3ee":"#f8f7f4");}catch(e){}</script>
@@ -92,7 +92,7 @@
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
     <label style="grid-column:1/-1;font-size:12.5px;color:var(--text-dim)">Model<br><select id="llm-model" style="margin-top:4px;width:100%"></select></label>
     <label style="font-size:12.5px;color:var(--text-dim)">Variant<br><select id="llm-var" style="margin-top:4px;width:100%"></select></label>
-    <label style="font-size:12.5px;color:var(--text-dim)">Context (tokens)<br><select id="llm-ctx" style="margin-top:4px;width:100%"><option value="4096">4k</option><option value="8192">8k</option><option value="16384">16k</option><option value="32768" selected>32k</option><option value="65536">64k</option><option value="131072">128k</option><option value="262144">256k</option></select></label>
+    <label style="font-size:12.5px;color:var(--text-dim)">Context (tokens)<br><select id="llm-ctx" style="margin-top:4px;width:100%"><option value="4096">4k</option><option value="8192">8k</option><option value="16384">16k</option><option value="32768" selected>32k</option><option value="65536">64k</option><option value="131072">128k</option><option value="262144">256k</option><option value="524288">512k</option><option value="1048576">1024k</option></select></label>
     <label style="font-size:12.5px;color:var(--text-dim)">KV cache<br><select id="llm-kv" style="margin-top:4px;width:100%"><option value="f16" selected>16 bit</option><option value="q8">8 bit (q8_0)</option><option value="q4">4 bit (q4_0)</option></select></label>
     <label style="font-size:12.5px;color:var(--text-dim)">Machine<br><select id="llm-mach" style="margin-top:4px;width:100%"></select></label>
     <label id="llm-mem-l" style="font-size:12.5px;color:var(--text-dim)">Memory<br><select id="llm-mem" style="margin-top:4px;width:100%"></select></label>
@@ -103,7 +103,7 @@
     <label id="llm-rambw-l" hidden style="font-size:12.5px;color:var(--text-dim)">RAM bandwidth (GB/s)<br><input id="llm-rambw" type="number" min="1" max="2000" step="0.1" value="89.6" style="margin-top:4px"></label>
     <label style="font-size:12.5px;color:var(--text-dim)">SSD read (GB/s)<br><input id="llm-ssd" type="number" min="0.1" max="100" step="0.01" value="2.97" style="margin-top:4px"></label>
   </div>
-  <div class="tool-ex"><button type="button" class="ex" data-m="Qwen/Qwen3.6-35B-A3B" data-q="UD-Q4_K_XL" data-h="m4" data-g="16" data-c="32768" data-k="f16">Qwen3.6-35B-A3B · M4 16 GB</button><button type="button" class="ex" data-m="Qwen/Qwen3.8-27B" data-q="UD-Q4_K_M" data-h="m5pro" data-g="48" data-c="32768" data-k="q8">Qwen3.8-27B · M5 Pro 48 GB</button><button type="button" class="ex" data-m="openai/gpt-oss-120b" data-q="F16" data-h="rtx5090" data-g="32" data-c="32768" data-k="f16">gpt-oss-120b · RTX 5090 32 GB</button><button type="button" class="ex" data-m="deepseek-ai/DeepSeek-V3.1" data-q="Q4_K_M" data-h="m3ultra" data-g="256" data-c="32768" data-k="f16">DeepSeek-V3.1 · M3 Ultra 256 GB</button></div>
+  <div class="tool-ex"><button type="button" class="ex" data-m="Qwen/Qwen4-35B-A3B" data-q="UD-Q4_K_M" data-h="m4" data-g="16" data-c="32768" data-k="f16">Qwen4-35B-A3B · M4 16 GB</button><button type="button" class="ex" data-m="Qwen/Qwen3.8-27B" data-q="UD-Q4_K_M" data-h="m5pro" data-g="48" data-c="32768" data-k="q8">Qwen3.8-27B · M5 Pro 48 GB</button><button type="button" class="ex" data-m="openai/gpt-oss-120b" data-q="F16" data-h="rtx5090" data-g="32" data-c="32768" data-k="f16">gpt-oss-120b · RTX 5090 32 GB</button><button type="button" class="ex" data-m="deepseek-ai/DeepSeek-V3.1" data-q="Q4_K_M" data-h="m3ultra" data-g="256" data-c="32768" data-k="f16">DeepSeek-V3.1 · M3 Ultra 256 GB</button></div>
   <p class="tool-privacy">The weights are the bytes of the GGUF and safetensors files, read from Hugging Face at a pinned commit; the KV cache comes from the model's config.json. The calculation runs <b>100% in the browser</b>.</p>
   <div id="tool-out" class="tool-out" aria-live="polite"><p class="tool-empty">Pick a model and a machine: the result appears here.</p></div>
   <details style="margin-top:14px"><summary style="cursor:pointer;font-size:14px">Model not in the catalog? Paste its config.json</summary>
@@ -157,7 +157,7 @@
   .dns-ok { color: var(--accent); font-weight: 600; }
   .dns-diff { font-weight: 600; }
 </style>
-<script src="../../../tools.js?v=97f6301d"></script>
+<script src="../../../tools.js?v=ec103c9c"></script>
 <script>
 (function () {
   var TOOL_LANG = 'en';
@@ -252,7 +252,7 @@
     html += tr(P.cmdHf, '<code>' + esc(FT.llmLmgetCmd(v)) + '</code>');
     html += tr(v.fmt === 'gguf' ? P.cmdLms : P.cmdOmlx, '<code>' + esc(FT.llmLmgetCmd(v, v.fmt === 'gguf' ? 'lmstudio' : 'omlx')) + '</code>');
     html += '</table>';
-    html += '<h3>' + esc(P.assumptions) + '</h3><ul><li>' + esc(P.a1) + '</li><li>' + esc(P.a2) + '</li><li>' + esc(P.a3) + '</li><li>' + esc(P.a4) + '</li></ul>';
+    html += '<h3>' + esc(P.assumptions) + '</h3><ul>' + FT.llmPlanNotes(p, TOOL_LANG).map(function (n) { return '<li>' + esc(n).replace(/`([^`]+)`/g, '<code>$1</code>') + '</li>'; }).join('') + '<li>' + esc(P.a1) + '</li><li>' + esc(P.a2) + '</li><li>' + esc(P.a3) + '</li><li>' + esc(P.a4) + '</li></ul>';
     html += '<h3>' + esc(P.sources) + '</h3><ul>';
     html += '<li>' + esc(P.modelSrc) + ': ' + link('https://huggingface.co/' + mdl.id + '/tree/' + mdl.sha, mdl.id) + ', ' + esc(P.commit) + ' <code>' + esc(mdl.sha.slice(0, 12)) + '</code>, ' + esc(P.read) + ' ' + esc(mdl.read) + '</li>';
     html += '<li>' + esc(P.variant) + ': ' + link('https://huggingface.co/' + v.repo + '/tree/' + v.sha, v.repo) + (v.include ? ' <code>' + esc(v.include) + '</code>' : '') + ', ' + esc(P.commit) + ' <code>' + esc(v.sha.slice(0, 12)) + '</code></li>';
@@ -332,4 +332,4 @@
 <script src="../../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:en/tools/calcolatore-vram-llm/index.html | fp:b9adbb33c1da56d2 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:en/tools/calcolatore-vram-llm/index.html | fp:cdd77169679eff6a | https://chat.fabriziosalmi.com/ -->

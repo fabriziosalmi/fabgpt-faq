@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:9f9820ae71074fe2 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:a20c993ccc3668bd */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -1507,7 +1507,7 @@
           { label: 'Subnet Split · /22 -> /24', q: '10.0.0.0/22 split /24' },
           { label: 'Cloudflare 522 · debug', q: '522' },
           { label: 'EOL · Debian 12', q: 'eol debian 12' },
-          { label: 'LLM VRAM · Qwen 32B Q4', q: 'qwen 32b q4 16k' },
+          { label: 'LLM VRAM · Qwen4 35B Q4', q: 'qwen4 35b q4 32k' },
           { label: 'JSON Validator', q: '{"host":"pve1","ram_gb":32,"zfs":true}' },
         ],
         null, text, 'Offline tools · ' + plugs.length + ' plugins'
@@ -1602,7 +1602,7 @@
           { label: 'Subnet Split · /22 -> /24', q: '10.0.0.0/22 split /24' },
           { label: 'Cloudflare 522 · diagnosi', q: '522' },
           { label: 'RFC 6125 · *.esempio.it', q: '*.esempio.it match api.esempio.it' },
-          { label: 'VRAM LLM · Qwen 32B Q4', q: 'qwen 32b q4 16k' },
+          { label: 'VRAM LLM · Qwen4 35B Q4', q: 'qwen4 35b q4 32k' },
           { label: 'JSON Validator', q: '{"host":"pve1","ram_gb":32,"zfs":true}' },
         ],
         null, text, 'Tool offline · ' + plugs.length + ' plugin'
@@ -3041,4 +3041,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:9f9820ae71074fe2 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:a20c993ccc3668bd | https://chat.fabriziosalmi.com/ */

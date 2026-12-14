@@ -1118,12 +1118,12 @@ ok(/\*\*NOT AFFECTED\*\*/.test(hEn.answer) && /Blocks found/.test(hEn.answer) &&
   ok(G.catalogSource().out === readFileSync(new URL('./tools_src/12-llm-catalog.js', import.meta.url), 'utf8'), 'llm catalog: tools_src/12-llm-catalog.js is what gen_llm_catalog.mjs makes of fixtures/llm/data');
   // lmget matches --include as Go's path.Match: * never crosses a slash.
   ok(G.globMatch('Q4_K_M/*', 'Q4_K_M/DeepSeek-V3.1-Q4_K_M-00001-of-00009.gguf') && !G.globMatch('Q4_K_M/*', 'Q4_K_M/sub/x.gguf') && !G.globMatch('*.gguf', 'Q4_K_M/x.gguf') && G.globMatch('Qwen3-8B-Q4_K_M.gguf', 'Qwen3-8B-Q4_K_M.gguf'), 'llm catalog: the include glob follows Go path.Match, * stays inside one path segment');
-  const files = ['Qwen3-8B-Q4_K_M.gguf', 'Qwen3-8B-UD-Q4_K_M.gguf', 'Qwen3-8B-Q4_K_S.gguf', 'mmproj-Q4_K_M.gguf', 'Qwen3-8B-Q8_0.gguf'].map((path) => ({ path }));
-  ok(G.ggufPick(files, 'Q4_K_M').map((f) => f.path).join() === 'Qwen3-8B-Q4_K_M.gguf' && G.ggufPick(files, 'UD-Q4_K_M').map((f) => f.path).join() === 'Qwen3-8B-UD-Q4_K_M.gguf', 'llm catalog: Q4_K_M does not pick the UD-Q4_K_M file nor the vision projector');
+  const files = ['Qwen3-8B-Q4_K_M.gguf', 'Qwen3-8B-UD-Q4_K_M.gguf', 'Qwen3-8B-Q4_K_S.gguf', 'mmproj-Q4_K_M.gguf', 'Qwen3-8B-Q8_0.gguf', 'MTP/mtp-Qwen3-8B-Q4_K_M.gguf', 'MTP/dflash-Qwen3-8B-Q4_K_M.gguf'].map((path) => ({ path }));
+  ok(G.ggufPick(files, 'Q4_K_M').map((f) => f.path).join() === 'Qwen3-8B-Q4_K_M.gguf' && G.ggufPick(files, 'UD-Q4_K_M').map((f) => f.path).join() === 'Qwen3-8B-UD-Q4_K_M.gguf', 'llm catalog: Q4_K_M does not pick the UD-Q4_K_M file, the vision projector or a draft model');
 }
 {
   const C = T.LLM_CATALOG, H40 = /^[0-9a-f]{40}$/;
-  ok(C.length === 14 && new Set(C.map((m) => m.id)).size === 14 && T.LLM_REFUSED.length === 6, 'llm catalog: 14 models, 6 refused with a reason');
+  ok(C.length === 19 && new Set(C.map((m) => m.id)).size === 19 && T.LLM_REFUSED.length === 5, 'llm catalog: 19 models, 5 refused with a reason');
   ok(C.every((m) => H40.test(m.sha) && /^\d{4}-\d{2}-\d{2}$/.test(m.read) && m.variants.every((v) => H40.test(v.sha) && v.bytes > 0 && v.expertBytes >= 0 && v.expertBytes < v.bytes && v.mtpBytes >= 0)), 'llm catalog: every model and variant is pinned to a full commit and has measured bytes');
   ok(C.every((m) => !T.llmArch(m.config).error), 'llm catalog: the calculator counts the cache of every catalog model');
   ok(C.every((m) => T.llmArch(m.config).moe ? m.variants.every((v) => v.expertBytes > 0) : m.variants.every((v) => !v.expertBytes)), 'llm catalog: a MoE model has expert bytes in every variant, a dense model in none');
@@ -1144,11 +1144,27 @@ ok(/\*\*NOT AFFECTED\*\*/.test(hEn.answer) && /Blocks found/.test(hEn.answer) &&
   ok(T.llmKvPerToken(ds, K.f16) === 61 * (512 + 64) * 2 && T.llmKvExpanded(ds, 32768, K.f16) === 61 * 128 * (128 + 64 + 128) * 2 * 32768, 'llm kv: DeepSeek-V3.1 MLA latent 70272 B per token; expanded per head 71x larger');
   const oss = A('openai/gpt-oss-120b');
   ok(oss.full === 18 && oss.sliding === 18 && oss.window === 128 && T.llmKvBytes(oss, 32768, K.f16) === 18 * 2 * 8 * 64 * 2 * 32768 + 18 * 2 * 8 * 64 * 2 * 128, 'llm kv: gpt-oss-120b sliding layers stop at their 128-token window');
+  // Qwen4: 10 full layers of 2 x 2 x 256 KV values plus an indexer key and its pooled copy (2 x 128); the fixed state is
+  // Qwen3.6's plus (4-1) x 3 x 4 x 2048 values of the n-gram convolution. A token reads 2048 positions and ctx/4 keys.
+  const q4 = A('Qwen/Qwen4-35B-A3B');
+  ok(T.llmKvPerToken(q4, K.f16) === 25600 && q4.linState === 64880640 + 3 * 3 * 4 * 2048 * 4 && q4.maxCtx === 1048576, 'llm kv: Qwen4-35B-A3B keeps 25600 B per token, indexer keys included, and a fixed 65175552 B state');
+  ok(T.llmKvRead(q4, 32768, K.f16) === 10 * (1024 * 2048 + 128 * 8192) * 2 + q4.linState && T.llmKvRead(q4, 1024, K.f16) < T.llmKvBytes(q4, 1024, K.f16) && T.llmKvRead(q36, 32768, K.f16) === T.llmKvBytes(q36, 32768, K.f16), 'llm kv: behind the indexer a token reads at most 2048 positions; without one it reads the whole cache');
+  // Inkling 2 Mini: layers 6-17 run 3 times, each pass with its own cache: 4 full layers become 8, 20 windowed become 40.
+  const ink = A('thinkingmachines/Inkling-2-Mini');
+  ok(ink.full === 8 && ink.sliding === 40 && T.llmKvPerToken(ink, K.f16) === 32768 && T.llmKvBytes(ink, 32768, K.f16) === 32768 * 32768 + 40 * 4096 * 1024 + 48 * (2 * 8 * 128 + 2 * 2304) * 3 * 4, 'llm kv: Inkling-2-Mini, 24 layers keep 48 caches because 12 of them run 3 times');
+  // Gemma 4: full layers have their own KV heads and head size.
+  const g26 = A('google/gemma-4-26B-A4B-it'), g31 = A('google/gemma-4-31B-it');
+  ok(T.llmKvBytes(g26, 32768, K.f16) === 5 * 2 * 2 * 512 * 2 * 32768 + 25 * 2 * 8 * 256 * 2 * 1024 && T.llmKvBytes(g31, 32768, K.f16) === 10 * 2 * 4 * 512 * 2 * 32768 + 50 * 2 * 16 * 256 * 2 * 1024, 'llm kv: Gemma 4, full layers of 512-wide heads and windowed layers of 256-wide ones');
+  ok(T.llmKvPerToken(A('openbmb/MiniCPM5-15B-A2.5B'), K.f16) === 28 * 2 * 2 * 128 * 2, 'llm kv: MiniCPM5-15B-A2.5B, 28 GQA layers of 2 x 128: 28672 B per token');
   ok(T.llmKvBytes(oss, 64, K.f16) === 18 * 2 * 8 * 64 * 2 * 64 * 2, 'llm kv: below the window, sliding layers grow like full ones');
 }
 {
   const base = { num_hidden_layers: 61, hidden_size: 7168, num_attention_heads: 128 };
   ok(T.llmArch({ ...base, model_type: 'deepseek_v32', kv_lora_rank: 512, qk_rope_head_dim: 64, index_topk: 2048 }).field === 'index_topk', 'llm arch: a DSA indexer cache is refused, not approximated');
+  const cfgOf = (id, over) => T.llmArch({ ...T.llmModel(id).config, ...over });
+  ok(cfgOf('Qwen/Qwen4-35B-A3B', { indexer_budget: undefined }).error === 'fields' && cfgOf('Qwen/Qwen4-35B-A3B', { model_type: 'qwen5_moe_text' }).field === 'indexer_head_dim', 'llm arch: an indexer is counted for Qwen4 with all its fields, refused elsewhere');
+  ok(cfgOf('google/gemma-4-31B-it', { num_kv_shared_layers: 10 }).field === 'num_kv_shared_layers', 'llm arch: layers that share a KV cache are refused; zero of them is not a reason');
+  ok(cfgOf('thinkingmachines/Inkling-2-Mini', { loop_config: { core_start: 6, core_end: 18, num_passes: 3, is_varloop: true } }).field === 'is_varloop' && cfgOf('thinkingmachines/Inkling-2-Mini', { loop_config: undefined }).error === 'fields', 'llm arch: a variable number of passes is refused');
   ok(T.llmArch({ ...base, model_type: 'gemma3' }).error === 'uncounted', 'llm arch: an unknown model_type is refused');
   ok(T.llmArch({ ...base, model_type: 'deepseek_v4', kv_lora_rank: 512, qk_rope_head_dim: 64 }).error === 'uncounted', 'llm arch: an MLA cache of an unknown family is refused');
   ok(T.llmArch({ ...base, model_type: 'qwen3', num_hidden_layers: 2, layer_types: ['full_attention', 'chunked_attention'] }).field === 'layer_types: chunked_attention', 'llm arch: an unknown layer kind is refused by name');
@@ -1171,6 +1187,23 @@ ok(/\*\*NOT AFFECTED\*\*/.test(hEn.answer) && /Blocks found/.test(hEn.answer) &&
   ok(17 <= d27 && 17 >= d27 / 2, `llm gate: M3 Max Qwen3.8-27B ceiling ${d27.toFixed(2)} tok/s holds llama.cpp's measured 17`);
   ok(66 <= d35 && 66 >= d35 / 2, `llm gate: M3 Max Qwen3.6-35B-A3B ceiling ${d35.toFixed(2)} tok/s holds llama.cpp's measured 66`);
   ok(74 > c27 && 175 > c35, 'llm gate: Splash speculative decoding (74 and 175 tok/s on M5 Pro) exceeds the ceiling, as the page says');
+
+  // colibri on an RTX PRO 4000 Blackwell SFF (432 GB/s, PNY datasheet) with the whole model on the card, decode tok/s from
+  // its docs/inkling.md and docs/qwen38.md. Upper bounds only: the Qwen4 figures include its MTP head.
+  const sff = { custom: true, bw: 432, ramGB: 62 };
+  const i4 = plan('thinkingmachines/Inkling-2-Mini', 'UD-Q4_K_XL', null, 24, 1024, 'f16', sff).rows[0].tps;
+  const i2 = plan('thinkingmachines/Inkling-2-Mini', 'UD-IQ2_XXS', null, 24, 1024, 'f16', sff).rows[0].tps;
+  const n4 = plan('Qwen/Qwen4-35B-A3B', 'UD-Q4_K_XL', null, 24, 1024, 'f16', sff).rows[0].tps;
+  ok(43.2 <= i4 && 49.3 <= i2 && 106 <= n4, `llm gate: RTX PRO 4000 SFF ceilings, Inkling-2-Mini ${i4.toFixed(1)} and ${i2.toFixed(1)}, Qwen4 ${n4.toFixed(1)} tok/s, hold colibri's measured 43.2, 49.3 and 106`);
+
+  // Repeated layers: stored once, read three times. The n-gram table: stored, not read.
+  const pi = plan('thinkingmachines/Inkling-2-Mini', 'UD-Q4_K_M', 'm5pro', 48, 1024, 'f16'), vi = T.llmModel('thinkingmachines/Inkling-2-Mini').variants[0];
+  ok(Math.abs(pi.readPerToken - (vi.bytes - vi.expertBytes + 2 * vi.loopBytes + (vi.expertBytes + 2 * vi.loopExpertBytes) / 16)) < 1, 'llm plan: Inkling-2-Mini reads layers 7-18 three times per token');
+  const qg = plan('Qwen/Qwen4-35B-A3B', 'UD-Q4_K_M', 'm5pro', 48, 1024, 'f16'), qm = plan('Qwen/Qwen4-35B-A3B', '4bit', 'm5pro', 48, 1024, 'f16');
+  const vg = T.llmModel('Qwen/Qwen4-35B-A3B').variants[0];
+  ok(qg.rows[0].fits && qg.rows[0].ssd === vg.lookupBytes && Math.abs(qg.readPerToken - (vg.bytes - vg.lookupBytes - vg.mtpBytes - vg.expertBytes + vg.expertBytes / 32)) < 1, 'llm plan: llama.cpp leaves the Qwen4 n-gram table on the SSD and a token does not read it whole');
+  ok(qm.table > 11e9 && qm.tableOnDisk === 0 && qm.rows[0].ssd === 0 && qm.readPerToken < 4e9, 'llm plan: mlx-lm loads the n-gram table in memory, outside the bytes a token reads');
+  ok(/lazy-mode/.test(T.llmPlanNotes(qg, 'it')[0]) && /mlx-lm/.test(T.llmPlanNotes(qm, 'en')[0]) && T.llmPlanNotes(pi, 'en').length === 1 && T.llmPlanNotes(plan('Qwen/Qwen3-8B', 'Q4_K_M', 'm4', 16, 32768, 'f16'), 'it').length === 0, 'llm plan: the n-gram table, the indexer and the repeated layers are explained only where they exist');
 
   // Placement: every row puts all the bytes somewhere, and a row that fits stays inside the budget.
   const machines = [['m4', 16], ['m4pro', 48], ['m3ultra', 256], ['rtx5060ti', 16], ['rtx5090', 32]];
@@ -1196,6 +1229,10 @@ ok(/\*\*NOT AFFECTED\*\*/.test(hEn.answer) && /Blocks found/.test(hEn.answer) &&
   ok(names(plan('Qwen/Qwen3.6-35B-A3B', 'UD-Q4_K_M', 'm4', 16, 32768, 'f16').rows[0]) === 'llamacpp,splash', 'llm plan: Strata is listed only for the packs its README documents');
   ok(names(plan('Qwen/Qwen3.6-35B-A3B', 'UD-Q4_K_XL', 'm4', 16, 32768, 'q8').rows[0]) === 'llamacpp,splash' && plan('Qwen/Qwen3.6-35B-A3B', 'UD-Q4_K_XL', 'm4', 16, 32768, 'q8').rows[0].engines[1].flag === '', 'llm plan: an engine with no documented KV option is listed for 16-bit KV only; Splash runs 8-bit KV by default');
   ok(names(plan('Qwen/Qwen3.8-27B', 'UD-Q4_K_M', 'm5pro', 48, 32768, 'q4').rows[0]) === 'llamacpp' && names(plan('deepseek-ai/DeepSeek-V3.1', 'Q4_K_M', 'm5ultra', 512, 32768, 'f16').rows[0]) === 'llamacpp', 'llm plan: Splash is listed only for its model families and its KV formats');
+  const ssdRow = (p) => names(p.rows.find((r) => r.mode === 'experts-ssd'));
+  ok(ssdRow(plan('Qwen/Qwen4-35B-A3B', 'UD-Q4_K_M', 'm4', 16, 32768, 'f16')) === 'colibri' && ssdRow(plan('Qwen/Qwen4-35B-A3B', 'UD-Q4_K_M', 'm6', 24, 32768, 'f16')) === 'splash,colibri' && ssdRow(plan('Qwen/Qwen3.6-35B-A3B', 'UD-Q4_K_M', 'm4', 16, 32768, 'f16')) === 'colibri', 'llm plan: Splash streams experts for Qwen4 only, on Macs from 24 GB');
+  ok(names(qm.rows[0]) === 'mlx,splash' && names(plan('Qwen/Qwen4-35B-A3B', '4bit', 'm5pro', 48, 1024, 'q8').rows[0]) === 'splash' && names(plan('thinkingmachines/Inkling-2-Mini', '4bit', 'm5pro', 48, 1024, 'f16').rows[0]) === 'splash', 'llm plan: mlx-lm is not listed for Inkling 2, nor for Qwen4 with a quantized KV cache');
+  ok(ssdRow(plan('google/gemma-4-26B-A4B-it', 'UD-Q4_K_M', 'm4', 16, 32768, 'f16')) === '', 'llm plan: no expert-streaming engine is listed for a model its documentation does not name');
   const oss = plan('openai/gpt-oss-120b', 'F16', 'rtx5090', 32, 32768, 'f16');
   ok(oss.best.mode === 'experts-ram' && oss.rows.map((r) => r.mode).join() === 'resident,layers,experts-ram' && oss.best.tps > oss.rows[1].tps, 'llm plan: gpt-oss-120b on an RTX 5090 keeps experts in RAM, faster than splitting layers; no SSD when RAM holds them');
   const mlxPc = plan('Qwen/Qwen3-8B', '4bit', 'rtx5090', 32, 32768, 'f16');
@@ -1206,6 +1243,9 @@ ok(/\*\*NOT AFFECTED\*\*/.test(hEn.answer) && /Blocks found/.test(hEn.answer) &&
 {
   ok(T.llmLmgetCmd(T.llmModel('Qwen/Qwen3.5-122B-A10B').variants[0]) === "lmget unsloth/Qwen3.5-122B-A10B-GGUF --include 'Q4_K_M/*'" && T.llmLmgetCmd(T.llmModel('Qwen/Qwen3-8B').variants[2], 'omlx') === 'lmget mlx-community/Qwen3-8B-4bit --to omlx', 'llm lmget: a sharded GGUF is fetched by its folder, an MLX repository whole, with the target');
   ok(T.llmFindModel('qwen3.6 35b q4', 35)?.id === 'Qwen/Qwen3.6-35B-A3B' && T.llmFindModel('qwen3 35b q4', 35) === null && T.llmFindModel('gpt-oss 120b', 120)?.id === 'openai/gpt-oss-120b' && T.llmFindModel('qwen 30b', 30)?.id === 'Qwen/Qwen3-30B-A3B-Instruct-2507', 'llm chat: a model is the catalog one only when family, size and typed version agree');
+  ok(T.llmFindModel('qwen 35b q4', 35)?.id === 'Qwen/Qwen4-35B-A3B' && T.llmFindModel('gemma 4 31b q4', 31)?.id === 'google/gemma-4-31B-it' && T.llmFindModel('gemma 3 31b q4', 31) === null, 'llm chat: without a version the newest model of that family and size answers; a typed version must match');
+  const nm = (q) => { const r = T.calcLlmVram(q); return r && r.model + ' ' + r.variant.quant; };
+  ok(nm('qwen4 q4') === 'Qwen/Qwen4-35B-A3B UD-Q4_K_M' && nm('qwen4 q8 64k') === 'Qwen/Qwen4-35B-A3B Q8_0' && nm('inkling 2 mini q4') === 'thinkingmachines/Inkling-2-Mini UD-Q4_K_M' && T.calcLlmVram('inkling 2 small q4') === null && T.calcLlmVram('qwen3 q4') === null && T.calcLlmVram('raid 5 q4') === null, 'llm chat: a catalog model named without its size is found when only one has that name');
   const en = T.detect('qwen 32b q4 16k', { lang: 'en' });
   ok(en?.lang === 'en' && /\*\*LLM VRAM: `Qwen3-32B`/.test(en.answer) && /\*\*Weights:\*\*/.test(en.answer) && !/Pesi/.test(en.answer), 'llm chat: the English chat answers in English');
   const cfgHit = T.detect(JSON.stringify(T.llmModel('Qwen/Qwen3.6-35B-A3B').config, null, 2));
