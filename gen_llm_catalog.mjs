@@ -40,7 +40,15 @@ const CFG_KEYS = ['model_type', 'architectures', 'num_hidden_layers', 'hidden_si
   'num_experts_per_tok', 'moe_intermediate_size', 'first_k_dense_replace', 'n_shared_experts',
   'shared_expert_intermediate_size', 'mtp_num_hidden_layers', 'num_nextn_predict_layers', 'index_topk',
   'index_head_dim', 'indexer_head_dim', 'ngram_size', 'attention_chunk_size', 'sliding_window_pattern',
-  'intermediate_size', 'vocab_size', 'experts_per_token'];
+  'intermediate_size', 'vocab_size', 'experts_per_token',
+  // Gemma 4: the full-attention layers have their own KV heads and head size
+  'num_global_key_value_heads', 'global_head_dim', 'top_k_experts', 'num_kv_shared_layers',
+  // Qwen4: sparse attention through an indexer, an n-gram embedding table
+  'indexer_kv_heads', 'indexer_budget', 'indexer_compress_ratio', 'ngram_vocab_size_base', 'ple_embed_dim',
+  'ple_layer_ids', 'ple_conv_kernel_size', 'hc_count',
+  // Inkling 2: windowed layers by index, a block of layers run several times
+  'local_layer_ids', 'sliding_window_size', 'swa_head_dim', 'swa_num_key_value_heads', 'sconv_kernel_size',
+  'loop_config', 'model_max_length'];
 
 function pickCfg(cfg) {
   const t = cfg.text_config && typeof cfg.text_config === 'object' ? cfg.text_config : cfg;
@@ -136,15 +144,20 @@ async function safetensorsTensors(url) {
 
 // Tensor classes: routed experts (streamable), multi-token-prediction layers (loaded only when used), the rest.
 const isExpert = (n) => /_exps\b/.test(n) || /(^|\.)(switch_mlp|experts)\./.test(n);
-const isMtp = (n, layers) => /(^|\.)(mtp|nextn)[._]/i.test(n) || ((/^blk\.(\d+)\./.exec(n) || /\.layers\.(\d+)\./.exec(n) || [])[1] | 0) >= layers;
+const isVision = (n) => /(^|\.)(vision|visual|audio|mm)[._a-z]*\./i.test(n);
+const layerOf = (n) => { const m = !isVision(n) && (/^blk\.(\d+)\./.exec(n) || /\.layers\.(\d+)\./.exec(n)); return m ? +m[1] : -1; };
+const isMtp = (n, layers) => /(^|\.)(mtp|nextn)[._]/i.test(n) || layerOf(n) >= layers;
+// An n-gram embedding table: a token reads a few rows of it, never the whole.
+export const isLookup = (n) => /(^|\.)(per_layer_token_embd|ngram_embedding)\./.test(n);
 
 // A file is in the variant when its name, without .gguf and the shard suffix, ends with -<pick>;
-// a pick without UD- never takes Unsloth's UD- files of the same label.
+// a pick without UD- never takes Unsloth's UD- files of the same label. The vision projector and the
+// draft models published next to the weights (mtp-, dflash-, dspark-) are other files.
 export function ggufPick(files, pick) {
   const p = pick.toLowerCase();
   return files.filter((f) => {
     const base = f.path.split('/').pop();
-    if (!/\.gguf$/i.test(base) || /mmproj/i.test(base)) return false;
+    if (!/\.gguf$/i.test(base) || /mmproj|^(mtp|dflash|dspark)-/i.test(base)) return false;
     const stem = base.replace(/\.gguf$/i, '').replace(/-\d{5}-of-\d{5}$/, '').toLowerCase();
     if (!stem.endsWith('-' + p)) return false;
     return p.startsWith('ud-') || !stem.endsWith('-ud-' + p);
@@ -169,7 +182,8 @@ function includeGlob(sel, pick) {
   throw new Error('no single glob for ' + pick);
 }
 
-async function fetchVariant(v, layers, short) {
+async function fetchVariant(v, cfg, short) {
+  const layers = cfg.num_hidden_layers, loop = cfg.loop_config;
   const info = await getJson(`${HF}/api/models/${v.repo}`);
   const sha = info.sha;
   const tree = await getJson(`${HF}/api/models/${v.repo}/tree/${sha}?recursive=true`);
@@ -189,7 +203,7 @@ async function fetchVariant(v, layers, short) {
     sel = files.filter((f) => /\.safetensors$/.test(f.path));
     if (!sel.length) throw new Error(`${v.repo}: no safetensors`);
   }
-  let total = 0, experts = 0, mtp = 0, tensorBytes = 0;
+  let total = 0, experts = 0, mtp = 0, tensorBytes = 0, lookup = 0, loopDense = 0, loopExperts = 0;
   const lists = await pool(sel, 4, (f) => {
     const url = `${HF}/${v.repo}/resolve/${sha}/${f.path.split('/').map(encodeURIComponent).join('/')}`;
     return fmt === 'gguf' ? ggufTensors(url, f.size) : safetensorsTensors(url);
@@ -199,14 +213,18 @@ async function fetchVariant(v, layers, short) {
       tensorBytes += t.bytes;
       if (isExpert(t.name)) experts += t.bytes;
       else if (isMtp(t.name, layers)) mtp += t.bytes;
+      else if (isLookup(t.name)) lookup += t.bytes;
+      const il = layerOf(t.name);
+      if (loop && il >= loop.core_start && il < loop.core_end) { if (isExpert(t.name)) loopExperts += t.bytes; else loopDense += t.bytes; }
     }
     total += sel[i].size;
   }
   // An MLX variant is named by its repository: mlx-community/<model>-<label>.
   const name = v.repo.split('/')[1];
-  const label = v.pick || (name.startsWith(short + '-') ? name.slice(short.length + 1) : name);
+  const label = v.pick || (name.toLowerCase().startsWith(short.toLowerCase() + '-') ? name.slice(short.length + 1) : name);
   return { repo: v.repo, sha, fmt, quant: label, include, files: sel.length,
-    bytes: total, tensorBytes, expertBytes: experts, mtpBytes: mtp };
+    bytes: total, tensorBytes, expertBytes: experts, mtpBytes: mtp,
+    ...(lookup ? { lookupBytes: lookup } : {}), ...(loop ? { loopBytes: loopDense, loopExpertBytes: loopExperts } : {}) };
 }
 
 async function fetchAll(date) {
@@ -219,11 +237,10 @@ async function fetchAll(date) {
     if (info.gated) die(`${m.id} is gated`);
     const cfgRaw = await getJson(`${HF}/${m.id}/resolve/${info.sha}/config.json`);
     const cfg = pickCfg(cfgRaw);
-    const layers = cfg.num_hidden_layers;
     const variants = [];
     for (const v of m.variants) {
-      const r = await fetchVariant(v, layers, m.id.split('/')[1]);
-      console.log(`  ${m.id} <- ${r.repo} ${r.quant}: ${r.files} files, ${(r.bytes / 1e9).toFixed(2)} GB, experts ${(r.expertBytes / 1e9).toFixed(2)} GB, mtp ${(r.mtpBytes / 1e9).toFixed(2)} GB`);
+      const r = await fetchVariant(v, cfg, m.id.split('/')[1]);
+      console.log(`  ${m.id} <- ${r.repo} ${r.quant}: ${r.files} files, ${(r.bytes / 1e9).toFixed(2)} GB, experts ${(r.expertBytes / 1e9).toFixed(2)} GB, mtp ${(r.mtpBytes / 1e9).toFixed(2)} GB, lookup ${((r.lookupBytes || 0) / 1e9).toFixed(2)} GB, loop ${((r.loopBytes || 0) / 1e9).toFixed(2)} + ${((r.loopExpertBytes || 0) / 1e9).toFixed(2)} GB`);
       variants.push(r);
     }
     const rec = { id: m.id, sha: info.sha, read: date, license: (info.cardData || {}).license || null,
@@ -246,7 +263,8 @@ export function catalogSource() {
   const body = recs.map((r) => '    ' + JSON.stringify({ id: r.id, sha: r.sha, read: r.read, license: r.license,
     params: r.params, config: r.config,
     variants: r.variants.map((v) => ({ repo: v.repo, sha: v.sha, fmt: v.fmt, quant: v.quant, include: v.include,
-      files: v.files, bytes: v.bytes, expertBytes: v.expertBytes, mtpBytes: v.mtpBytes })) })).join(',\n');
+      files: v.files, bytes: v.bytes, expertBytes: v.expertBytes, mtpBytes: v.mtpBytes,
+      lookupBytes: v.lookupBytes, loopBytes: v.loopBytes, loopExpertBytes: v.loopExpertBytes })) })).join(',\n');
   const refused = spec.refused.map((x) => '    ' + JSON.stringify(x)).join(',\n');
   const out = `/* FabGPT-FAQ: models the LLM memory calculator knows (tools_src/12-llm-catalog.js).
  * Generated by gen_llm_catalog.mjs from fixtures/llm: do not edit by hand.

@@ -1,6 +1,6 @@
 /* FabGPT-FAQ – LLM memory and speed calculator (tools_src/12-llm.js).
  * The KV cache comes from config.json: full and sliding-window GQA, MLA latent, linear-attention
- * state. The weights are the bytes measured per variant (tools_src/12-llm-catalog.js, read from
+ * state, the sparse-attention indexer of Qwen4, the repeated layers of Inkling 2. The weights are the bytes measured per variant (tools_src/12-llm-catalog.js, read from
  * the GGUF and safetensors headers). Five ways to place a model (all in GPU or unified memory,
  * layers split with RAM, experts in RAM, experts read from the SSD, mmap) and the engines that
  * implement each, with their sources. The speed is a ceiling: a token reads every active weight
@@ -19,14 +19,20 @@
   var KV_TYPES = { f16: 2, q8: 34 / 32, q4: 18 / 32 };
 
   // Architectures whose cache is counted exactly. Every layer is plain GQA attention in these:
-  var GQA = { llama: 1, mistral: 1, mixtral: 1, qwen2: 1, qwen2_moe: 1, qwen3: 1, qwen3_moe: 1 };
+  var GQA = { llama: 1, mistral: 1, mixtral: 1, qwen2: 1, qwen2_moe: 1, qwen3: 1, qwen3_moe: 1, minicpm5_moe: 1 };
   var SW_ALL = { mistral: 1, mixtral: 1 };   // a sliding_window here applies to every layer
   var HYBRID = { qwen3_next: 1 };             // one full-attention layer every full_attention_interval
   var MLA = { deepseek_v2: 1, deepseek_v3: 1, kimi_k2: 1, glm4_moe_lite: 1 };
   var LAYER_KINDS = { full_attention: 'full', sliding_attention: 'sliding', linear_attention: 'linear' };
-  // Fields of caches not counted yet: DSA indexers, n-gram tables, chunked attention, patterns
-  // without layer_types. A config with one is refused, never approximated.
+  // Fields of caches not counted in general: DSA indexers, n-gram tables, chunked attention, shared
+  // layers, patterns without layer_types. A config with one is refused, never approximated, unless
+  // COUNTED names it for that architecture.
   var UNCOUNTED = ['index_topk', 'index_head_dim', 'indexer_head_dim', 'ngram_size', 'attention_chunk_size', 'sliding_window_pattern', 'num_kv_shared_layers'];
+  var COUNTED = { qwen4_moe_text: { indexer_head_dim: 1, ngram_size: 1 } };
+  // Full-attention layers with KV heads and a head size of their own, next to sliding ones.
+  var GLOBAL_KV = { gemma4_text: 1 };
+  // Windowed layers listed by index, and a block of layers run several times per token.
+  var LOOPED = { inkling2_loop_text: 1 };
 
   function int(v) { var n = Number(v); return isFinite(n) && n > 0 ? Math.floor(n) : 0; }
 
@@ -48,19 +54,34 @@
     var L = int(c.num_hidden_layers), hidden = int(c.hidden_size), heads = int(c.num_attention_heads);
     if (!L || !hidden || !heads) return { error: 'fields', type: type };
     for (var u = 0; u < UNCOUNTED.length; u++) {
-      if (c[UNCOUNTED[u]] !== undefined && c[UNCOUNTED[u]] !== null && c[UNCOUNTED[u]] !== false) return { error: 'uncounted', type: type, field: UNCOUNTED[u] };
+      if (c[UNCOUNTED[u]] && !(COUNTED[type] && COUNTED[type][UNCOUNTED[u]])) return { error: 'uncounted', type: type, field: UNCOUNTED[u] };
     }
     var a = {
       type: type, layers: L, hidden: hidden, heads: heads,
       kvHeads: int(c.num_key_value_heads) || heads, headDim: int(c.head_dim) || Math.floor(hidden / heads),
-      full: 0, sliding: 0, window: 0, linear: 0, linState: 0, mla: null, moe: null,
-      maxCtx: int(c.max_position_embeddings),
+      full: 0, sliding: 0, window: 0, linear: 0, linState: 0, mla: null, moe: null, idx: null, loop: null, tableParams: 0,
+      maxCtx: int(c.max_position_embeddings) || int(c.model_max_length),
     };
+    // KV heads and head size of the sliding layers; the same as the full ones unless stated.
+    a.swaKvHeads = a.kvHeads; a.swaHeadDim = a.headDim;
     if (c.kv_lora_rank) {
       if (!MLA[type]) return { error: 'uncounted', type: type, field: 'kv_lora_rank' };
       a.full = L;
       a.mla = { rank: int(c.kv_lora_rank), rope: int(c.qk_rope_head_dim), nope: int(c.qk_nope_head_dim), v: int(c.v_head_dim) };
       if (!a.mla.rank || !a.mla.rope) return { error: 'fields', type: type };
+    } else if (LOOPED[type]) {
+      var lc = c.loop_config || {}, cs = Number(lc.core_start), ce = int(lc.core_end), np = int(lc.num_passes), conv = int(c.sconv_kernel_size);
+      a.window = int(c.sliding_window_size); a.swaKvHeads = int(c.swa_num_key_value_heads); a.swaHeadDim = int(c.swa_head_dim);
+      if (!Array.isArray(c.local_layer_ids) || !a.window || !a.swaKvHeads || !a.swaHeadDim || !conv || !(cs >= 0) || ce <= cs || ce > L || !np) return { error: 'fields', type: type };
+      if (lc.is_varloop) return { error: 'uncounted', type: type, field: 'is_varloop' };
+      // every pass over the repeated layers keeps its own KV cache and convolution state
+      for (var li = 0; li < L; li++) {
+        var slots = li >= cs && li < ce ? np : 1;
+        if (c.local_layer_ids.indexOf(li) === -1) a.full += slots; else a.sliding += slots;
+      }
+      a.loop = { start: cs, end: ce, passes: np };
+      // per slot: the last kernel-1 values of k, v and the two residual streams (32-bit in llama.cpp)
+      a.linState = (a.full * 2 * a.kvHeads * a.headDim + a.sliding * 2 * a.swaKvHeads * a.swaHeadDim + (a.full + a.sliding) * 2 * hidden) * (conv - 1) * 4;
     } else if (Array.isArray(c.layer_types)) {
       if (c.layer_types.length !== L) return { error: 'fields', type: type };
       for (var i = 0; i < L; i++) {
@@ -88,8 +109,22 @@
       // convolution window over q, k and v (16-bit)
       a.linState = a.linear * (nv * dk * dv * ssm + (2 * nk * dk + nv * dv) * ck * 2);
     }
+    if (GLOBAL_KV[type]) {
+      a.kvHeads = int(c.num_global_key_value_heads) || a.kvHeads;
+      a.headDim = int(c.global_head_dim) || a.headDim;
+    }
+    if (COUNTED[type]) {
+      // Qwen sparse attention: every full layer also keeps an indexer key per token and its pooled
+      // copy, and a token attends to at most `budget` positions chosen through the pooled keys.
+      a.idx = { heads: int(c.indexer_kv_heads), dim: int(c.indexer_head_dim), budget: int(c.indexer_budget), ratio: int(c.indexer_compress_ratio) };
+      var ng = int(c.ngram_size), pk = int(c.ple_conv_kernel_size), hc = int(c.hc_count), pl = Array.isArray(c.ple_layer_ids) ? c.ple_layer_ids.length : 0;
+      if (!a.full || !a.linear || !a.idx.heads || !a.idx.dim || !a.idx.budget || !a.idx.ratio || !ng || !pk || !hc || !pl) return { error: 'fields', type: type };
+      // the convolution over the n-gram embedding keeps (kernel - 1) x n-gram size steps (32-bit)
+      a.linState += pl * (pk - 1) * ng * hc * hidden * 4;
+      a.tableParams = int(c.ngram_vocab_size_base) * int(c.ple_embed_dim) * pl;
+    }
     var ne = int(c.num_experts || c.n_routed_experts || c.num_local_experts);
-    var act = int(c.num_experts_per_tok || c.experts_per_token);
+    var act = int(c.num_experts_per_tok || c.experts_per_token || c.top_k_experts);
     if (ne > 1 && act) a.moe = { experts: ne, active: act };
     return a;
   }
@@ -97,14 +132,21 @@
   // KV bytes per token of context for the layers that keep every token.
   function kvPerToken(a, kvb) {
     if (a.mla) return a.full * (a.mla.rank + a.mla.rope) * kvb;
-    return a.full * 2 * a.kvHeads * a.headDim * kvb;
+    return a.full * (2 * a.kvHeads * a.headDim + (a.idx ? 2 * a.idx.heads * a.idx.dim : 0)) * kvb;
   }
   // The whole cache for one sequence of ctx tokens: full layers, sliding layers up to their window,
   // and the fixed linear-attention state.
   function kvBytes(a, ctx, kvb) {
     var b = kvPerToken(a, kvb) * ctx;
-    if (a.sliding) b += a.sliding * 2 * a.kvHeads * a.headDim * kvb * Math.min(ctx, a.window);
+    if (a.sliding) b += a.sliding * 2 * a.swaKvHeads * a.swaHeadDim * kvb * Math.min(ctx, a.window);
     return b + a.linState;
+  }
+  // What a new token reads of it: all of it, except behind an indexer, where it reads the pooled
+  // keys (one every `ratio` tokens) and the KV of the positions chosen.
+  function kvRead(a, ctx, kvb) {
+    if (!a.idx) return kvBytes(a, ctx, kvb);
+    return Math.min(kvBytes(a, ctx, kvb),
+      a.full * (2 * a.kvHeads * a.headDim * Math.min(ctx, a.idx.budget) + a.idx.heads * a.idx.dim * ctx / a.idx.ratio) * kvb + a.linState);
   }
   // MLA held per head instead of as the shared latent, as an engine without MLA support does.
   function kvExpanded(a, ctx, kvb) {
@@ -163,27 +205,33 @@
 
   /* ---------- engines and the modes they implement ---------- */
 
+  // Models an engine's documentation does not list, or whose KV option it does not apply to.
+  var QWEN4 = 'Qwen/Qwen4-35B-A3B', INKLING = 'thinkingmachines/Inkling-2-Mini', GEMMA4 = 'google/gemma-4-26B-A4B-it', MINICPM5 = 'openbmb/MiniCPM5-15B-A2.5B';
   var ENGINES = [
     { id: 'llamacpp', name: 'llama.cpp', fmt: ['gguf'], os: ['mac', 'pc'],
       modes: { resident: '-ngl all', layers: '-ngl N', 'experts-ram': '--n-cpu-moe N', mmap: '--load-mode mmap' },
       kv: { f16: '', q8: '-ctk q8_0 -ctv q8_0', q4: '-ctk q4_0 -ctv q4_0' },
       src: 'https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md' },
     { id: 'mlx', name: 'mlx-lm / oMLX', fmt: ['mlx'], os: ['mac'], modes: { resident: '' },
+      not: [INKLING], kv16: [QWEN4],
       kv: { f16: '', q8: '--kv-bits 8', q4: '--kv-bits 4' }, src: 'https://github.com/ml-explore/mlx-lm' },
     // Splash: the model families of its README table, each with a trained draft; INT8 KV by default.
-    { id: 'splash', name: 'Splash', fmt: ['gguf', 'mlx'], os: ['mac'], modes: { resident: '' }, spec: true,
-      models: { 'Qwen/Qwen3.8-27B': 0, 'Qwen/Qwen3.6-35B-A3B': 0, 'Qwen/Qwen3.5-122B-A10B': 0 },
+    // It streams the experts of one Qwen4 file from the SSD on Macs from 24 GB (docs/performance.md).
+    { id: 'splash', name: 'Splash', fmt: ['gguf', 'mlx'], os: ['mac'], modes: { resident: '', 'experts-ssd': '' }, spec: true,
+      only: { 'experts-ssd': { model: QWEN4, quant: 'UD-Q4_K_M', minGB: 24 } },
+      models: { 'Qwen/Qwen4-35B-A3B': ['UD-Q4_K_M', '4bit'], 'thinkingmachines/Inkling-2-Mini': ['UD-Q4_K_M', 'UD-IQ3_XXS', '4bit'], 'Qwen/Qwen3.8-27B': 0, 'Qwen/Qwen3.6-35B-A3B': 0, 'Qwen/Qwen3.5-122B-A10B': 0 },
       kv: { f16: '--kv-format bf16', q8: '' }, src: 'https://github.com/incoai/splash' },
     // Strata: all experts in RAM and the busiest on the GPU; on a Mac the two are one memory. Only
     // the packs its README documents for the model.
     { id: 'strata', name: 'Strata', fmt: ['gguf'], os: ['mac', 'pc'], modes: { resident: '', 'experts-ram': '' },
       osModes: { mac: ['resident'], pc: ['experts-ram'] },
-      models: { 'Qwen/Qwen3.6-35B-A3B': ['UD-Q4_K_XL', 'UD-Q6_K_XL', 'Q8_0'] },
+      models: { 'Qwen/Qwen3.6-35B-A3B': ['UD-Q4_K_XL', 'UD-Q6_K_XL', 'Q8_0'], 'Qwen/Qwen4-35B-A3B': ['UD-Q4_K_XL', 'UD-IQ4_XS', 'UD-IQ3_XXS'],
+        'thinkingmachines/Inkling-2-Mini': ['UD-Q4_K_XL'] },
       src: 'https://github.com/Niko1221/Strata/blob/main/docs/HOW_IT_WORKS.md' },
-    { id: 'colibri', name: 'colibri', fmt: ['gguf'], os: ['mac', 'pc'], modes: { 'experts-ssd': '' },
+    { id: 'colibri', name: 'colibri', fmt: ['gguf'], os: ['mac', 'pc'], modes: { 'experts-ssd': '' }, not: [GEMMA4, MINICPM5],
       src: 'https://github.com/JustVugg/colibri' },
     { id: 'sglang', name: 'SGLang Expert Pack', fmt: ['gguf'], os: ['pc'], modes: { 'experts-ssd': '--load-format expert_pack' },
-      dev: true, src: 'https://www.lmsys.org/blog/2026-08-29-sglang-ssd-expert-pack/' },
+      dev: true, not: [QWEN4, INKLING, GEMMA4, MINICPM5], src: 'https://www.lmsys.org/blog/2026-08-29-sglang-ssd-expert-pack/' },
   ];
 
   // The engines that run this variant in this mode on this machine with this KV precision. An
@@ -194,6 +242,10 @@
       var e = ENGINES[i];
       if (!(mode in e.modes) || e.os.indexOf(m.os) === -1 || e.fmt.indexOf(variant.fmt) === -1) continue;
       if (e.osModes && e.osModes[m.os].indexOf(mode) === -1) continue;
+      if (e.not && e.not.indexOf(modelId) !== -1) continue;
+      var o = e.only && e.only[mode];
+      if (o && (o.model !== modelId || o.quant !== variant.quant || m.gpuGB < o.minGB)) continue;
+      if (kv !== 'f16' && e.kv16 && e.kv16.indexOf(modelId) !== -1) continue;
       if (e.models) {
         var q = e.models[modelId];
         if (q === undefined || (q && q.indexOf(variant.quant) === -1)) continue;
@@ -209,6 +261,10 @@
 
   function clamp(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
 
+  // llama.cpp leaves an n-gram table over 4 GiB on the disk and reads the rows it needs (--lazy-mode
+  // auto); mlx-lm loads it with the rest.
+  var LAZY = 4 * GIB;
+
   // For a catalog model, one of its variants, a machine, a context and a KV precision: where every
   // byte lives in each mode and the decode ceiling. Fractions assume uniform use: the share of
   // the active weights a token reads from a tier is the share of the weights stored there.
@@ -217,40 +273,46 @@
     if (!a || a.error) return { error: a ? a.error : 'config', arch: a };
     var kvb = KV_TYPES[kvType] || KV_TYPES.f16;
     var W = variant.bytes, E = variant.expertBytes || 0, M = variant.mtpBytes || 0;
-    var D = W - E, Dr = D - M;
-    var A = a.moe && E ? E * a.moe.active / a.moe.experts : 0;
+    // T: the n-gram table, stored but not read whole; its few rows per token are not counted. S: the
+    // part of it on the disk in every mode; the rest of the plan places W, the weights without S.
+    var T = variant.lookupBytes || 0, S = variant.fmt === 'gguf' && T > LAZY ? T : 0;
+    W -= S;
+    // Repeated layers are stored once and read once per pass.
+    var again = a.loop ? a.loop.passes - 1 : 0;
+    var D = W - E, Dr = D - M - (T - S) + again * (variant.loopBytes || 0);
+    var A = a.moe && E ? (E + again * (variant.loopExpertBytes || 0)) * a.moe.active / a.moe.experts : 0;
     var R = Dr + A;
-    var KV = kvBytes(a, ctx, kvb);
+    var KV = kvBytes(a, ctx, kvb), KVr = kvRead(a, ctx, kvb);
     var gpu = m.gpuGB * GIB * m.gpuUse, ram = m.unified ? 0 : m.ramGB * GIB * m.ramUse;
     var bg = m.gpuBw * GB, br = (m.ramBw || 0) * GB, bs = m.ssdBw * GB;
     var rows = [];
     function add(mode, fits, g, r, s, t) {
-      rows.push({ mode: mode, fits: !!fits, gpu: g, ram: r, ssd: s, tps: t > 0 ? 1 / t : 0, engines: enginesFor(mode, variant, m, model.id, kvType) });
+      rows.push({ mode: mode, fits: !!fits, gpu: g, ram: r, ssd: s + S, tps: t > 0 ? 1 / t : 0, engines: enginesFor(mode, variant, m, model.id, kvType) });
     }
     // A mode is listed only when it moves something out of GPU memory: when the model fits there,
     // every other mode would place it the same way. The SSD modes appear when the SSD is read.
     var whole = W + KV <= gpu;
-    add('resident', whole, W + KV, 0, 0, (R + KV) / bg);
+    add('resident', whole, W + KV, 0, 0, (R + KVr) / bg);
     if (!m.unified && !whole) {
       var f = clamp((gpu - KV) / W);
-      add('layers', KV < gpu && (1 - f) * W <= ram, f * W + KV, (1 - f) * W, 0, (f * R + KV) / bg + (1 - f) * R / br);
+      add('layers', KV < gpu && (1 - f) * W <= ram, f * W + KV, (1 - f) * W, 0, (f * R + KVr) / bg + (1 - f) * R / br);
       if (A) {
         var g = clamp((gpu - D - KV) / E);
-        add('experts-ram', D + KV <= gpu && (1 - g) * E <= ram, D + KV + g * E, (1 - g) * E, 0, (Dr + KV + g * A) / bg + (1 - g) * A / br);
+        add('experts-ram', D + KV <= gpu && (1 - g) * E <= ram, D + KV + g * E, (1 - g) * E, 0, (Dr + KVr + g * A) / bg + (1 - g) * A / br);
       }
     }
     if (A && !whole) {
       var hg = clamp((gpu - D - KV) / E), hr = m.unified ? 0 : Math.min(clamp(ram / E), 1 - hg), hs = 1 - hg - hr;
-      if (hs > 0) add('experts-ssd', D + KV <= gpu, D + KV + hg * E, hr * E, hs * E, (Dr + KV + hg * A) / bg + (hr ? hr * A / br : 0) + hs * A / bs);
+      if (hs > 0) add('experts-ssd', D + KV <= gpu, D + KV + hg * E, hr * E, hs * E, (Dr + KVr + hg * A) / bg + (hr ? hr * A / br : 0) + hs * A / bs);
     }
     var mg = clamp((gpu - KV) / W), mr = m.unified ? 0 : Math.min(clamp(ram / W), 1 - mg), ms = 1 - mg - mr;
-    if (!whole && ms > 0) add('mmap', KV < gpu, mg * W + KV, mr * W, ms * W, (mg * R + KV) / bg + (mr ? mr * R / br : 0) + ms * R / bs);
+    if (!whole && ms > 0) add('mmap', KV < gpu, mg * W + KV, mr * W, ms * W, (mg * R + KVr) / bg + (mr ? mr * R / br : 0) + ms * R / bs);
     // The best way to run it: all in memory when it fits and an engine does it, else the fastest
     // mode that fits and that some engine implements.
     var best = null;
     if (rows[0].fits && rows[0].engines.length) best = rows[0];
     else rows.slice(1).forEach(function (r) { if (r.fits && r.engines.length && (!best || r.tps > best.tps)) best = r; });
-    return { arch: a, weights: W, experts: E, dense: D, readPerToken: R, kv: KV, kvPerToken: kvPerToken(a, kvb),
+    return { arch: a, weights: W + S, experts: E, dense: D, table: T, tableOnDisk: S, readPerToken: R, kv: KV, kvRead: KVr, kvPerToken: kvPerToken(a, kvb),
       kvExpanded: kvExpanded(a, ctx, kvb), usable: gpu, rows: rows, best: best };
   }
 
@@ -274,12 +336,16 @@
         'experts-ram': 'Esperti in RAM, il resto in GPU', 'experts-ssd': "Esperti letti dall'SSD", mmap: "mmap: quello che non entra lo legge dall'SSD" },
       attn: { gqa: 'GQA' }, latent: 'latente condiviso',
       kind: { gqa: 'GQA', mla: 'MLA', hybrid: 'ibrida', sliding: 'finestra scorrevole', dense: 'densa', moe: 'MoE' },
-      weights: 'Pesi', kv: 'KV cache', total: 'Totale', ctx: 'contesto', perTok: 'per token', state: 'stato lineare fisso',
+      weights: 'Pesi', kv: 'KV cache', total: 'Totale', ctx: 'contesto', perTok: 'per token', state: 'stato fisso', loopL: 'layer {s}-{e} ripetuti {n} volte', tbl: 'n-gram',
       measured: 'misurati sui file', est: 'stima da', bpw: 'bit per peso', machine: 'Macchina', how: 'Come gira',
       mem: 'Memoria', ceiling: 'tetto teorico', none: 'non entra', fixed: 'fisso', kvByCtx: 'KV cache per contesto',
       moe: '{n} esperti, {k} attivi per token', layers: 'layer', fullL: 'con attenzione piena', slidL: 'a finestra di', linL: 'lineari',
       download: 'Scarica', ceilNote: 'Tetto teorico di decodifica: banda di memoria divisa per i byte che un token legge (pesi attivi e KV cache). Non conta il calcolo né la decodifica speculativa, che può superarlo.',
       floorNote: 'I totali non contano i buffer di calcolo del motore.',
+      nTblDisk: 'Tabella n-gram: {g} dei pesi. Un token ne legge poche righe, quindi occupa spazio ma non entra nel tetto. llama.cpp la lascia su disco (`--lazy-mode auto`, oltre 4 GiB): qui è contata sull\'SSD, non in memoria.',
+      nTblMem: 'Tabella n-gram: {g} dei pesi. Un token ne legge poche righe, quindi occupa spazio ma non entra nel tetto. mlx-lm la carica in memoria con il resto: qui è contata lì. Splash la legge dall\'SSD e usa meno memoria.',
+      nIdx: 'Attenzione sparsa: la KV cache occupa {k}, ma un token ne legge {r}, cioè le chiavi dell\'indice e al massimo {b} posizioni.',
+      nLoop: 'I layer {s}-{e} girano {n} volte per token con gli stessi pesi: occupano memoria una volta, il tetto li conta {n} volte e ogni passaggio ha la sua KV cache.',
       tool: 'Calcolatore completo, con le macchine e i motori: [/tools/calcolatore-vram-llm/](/tools/calcolatore-vram-llm/)',
       genericKv: "KV cache: dipende dall'architettura. Allo stesso contesto, nel catalogo:",
       genericAsk: 'Incolla il `config.json` del modello per la KV esatta, o scegli un modello del catalogo nel calcolatore.',
@@ -311,12 +377,16 @@
         'experts-ram': 'Experts in RAM, the rest on the GPU', 'experts-ssd': 'Experts read from the SSD', mmap: 'mmap: what does not fit is read from the SSD' },
       attn: { gqa: 'GQA' }, latent: 'shared latent',
       kind: { gqa: 'GQA', mla: 'MLA', hybrid: 'hybrid', sliding: 'sliding window', dense: 'dense', moe: 'MoE' },
-      weights: 'Weights', kv: 'KV cache', total: 'Total', ctx: 'context', perTok: 'per token', state: 'fixed linear state',
+      weights: 'Weights', kv: 'KV cache', total: 'Total', ctx: 'context', perTok: 'per token', state: 'fixed state', loopL: 'layers {s}-{e} run {n} times', tbl: 'n-gram',
       measured: 'measured on the files', est: 'estimated from', bpw: 'bits per weight', machine: 'Machine', how: 'How it runs',
       mem: 'Memory', ceiling: 'theoretical ceiling', none: 'does not fit', fixed: 'fixed', kvByCtx: 'KV cache by context',
       moe: '{n} experts, {k} active per token', layers: 'layers', fullL: 'with full attention', slidL: 'with a window of', linL: 'linear',
       download: 'Download', ceilNote: 'Theoretical decode ceiling: memory bandwidth divided by the bytes a token reads (active weights and KV cache). It counts no compute and no speculative decoding, which can exceed it.',
       floorNote: "The totals do not count the engine's compute buffers.",
+      nTblDisk: 'N-gram table: {g} of the weights. A token reads a few rows of it, so it takes space but is not in the ceiling. llama.cpp leaves it on the disk (`--lazy-mode auto`, over 4 GiB): here it is counted on the SSD, not in memory.',
+      nTblMem: 'N-gram table: {g} of the weights. A token reads a few rows of it, so it takes space but is not in the ceiling. mlx-lm loads it in memory with the rest: here it is counted there. Splash reads it from the SSD and uses less memory.',
+      nIdx: 'Sparse attention: the KV cache takes {k}, but a token reads {r} of it, the index keys and at most {b} positions.',
+      nLoop: 'Layers {s}-{e} run {n} times per token with the same weights: they take memory once, the ceiling counts them {n} times and every pass has its own KV cache.',
       tool: 'Full calculator, with machines and engines: [/en/tools/calcolatore-vram-llm/](/en/tools/calcolatore-vram-llm/)',
       genericKv: 'KV cache: it depends on the architecture. At the same context, in the catalog:',
       genericAsk: "Paste the model's `config.json` for the exact KV cache, or pick a catalog model in the calculator.",
@@ -350,6 +420,17 @@
   function fmtTps(t) { return t >= 10 ? String(Math.round(t)) : t.toFixed(1); }
   function fmtCtx(n) { return n >= 1024 ? Math.round(n / 1024) + 'k' : String(n); }
 
+  function fill(t, o) { return t.replace(/\{(\w+)\}/g, function (_, k) { return o[k]; }); }
+
+  // What a plan does not show by itself: an n-gram table, an indexer, repeated layers.
+  function planNotes(p, lang) {
+    var L = TXT[lang === 'en' ? 'en' : 'it'], a = p.arch, out = [];
+    if (p.table) out.push(fill(p.tableOnDisk ? L.nTblDisk : L.nTblMem, { g: fmtGB(p.table) }));
+    if (p.kvRead < p.kv) out.push(fill(L.nIdx, { k: fmtBytes(p.kv), r: fmtBytes(p.kvRead), b: a.idx.budget }));
+    if (a.loop) out.push(fill(L.nLoop, { s: a.loop.start + 1, e: a.loop.end, n: a.loop.passes }));
+    return out;
+  }
+
   function archLine(a, L) {
     var parts = [];
     if (a.mla) parts.push(a.full + ' ' + L.layers + ' ' + L.kind.mla + ' (' + L.latent + ' ' + a.mla.rank + '+' + a.mla.rope + ')');
@@ -358,6 +439,7 @@
       if (a.sliding) parts.push(a.sliding + ' ' + L.slidL + ' ' + a.window);
       if (a.linear) parts.push(a.linear + ' ' + L.linL);
     }
+    if (a.loop) parts.push(fill(L.loopL, { s: a.loop.start + 1, e: a.loop.end, n: a.loop.passes }));
     if (a.moe) parts.push(L.moe.replace('{n}', a.moe.experts).replace('{k}', a.moe.active));
     return parts.join(' · ');
   }
@@ -368,7 +450,8 @@
   function describe(mdl, lang) {
     var L = TXT[lang === 'en' ? 'en' : 'it'];
     var a = llmArch(mdl.config);
-    var p = mdl.params ? ' · ' + (mdl.params / 1e9 >= 100 ? Math.round(mdl.params / 1e9) : (mdl.params / 1e9).toFixed(1)) + 'B' : '';
+    function bn(n) { return (n / 1e9 >= 100 ? Math.round(n / 1e9) : (n / 1e9).toFixed(1)) + 'B'; }
+    var p = mdl.params ? ' · ' + bn(mdl.params - (a.tableParams || 0)) + (a.tableParams ? ' + ' + bn(a.tableParams) + ' ' + L.tbl : '') : '';
     return shortName(mdl.id) + p + ' · ' + (a.moe ? L.kind.moe + ' ' + a.moe.active + '/' + a.moe.experts : L.kind.dense) + ', ' + attnKind(a, L);
   }
 
@@ -393,21 +476,26 @@
       var mode = p.best.mode === 'resident' && m.unified ? L.mode.resident_u : L.mode[p.best.mode];
       md += '- ' + label + ': ' + mode + ', ~' + fmtTps(p.best.tps) + ' tok/s\n';
     }
+    var notes = planNotes(p0, lang);
+    if (notes.length) md += '\n- ' + notes.join('\n- ') + '\n';
     md += '\n' + L.download + ': `' + lmgetCmd(v) + '`\n\n' + L.ceilNote + '\n\n' + L.tool;
     return md;
   }
 
-  // Variant for a quantization the user typed: 4-bit picks Q4_K_M / UD-Q4_K_M / MLX 4bit, 8-bit Q8_0.
+  // Variant for a quantization the user typed: 4-bit picks Q4_K_M / UD-Q4_K_M / MLX 4bit, 8-bit Q8_0;
+  // another width picks its own variant when the catalog has one.
   function pickVariant(mdl, q) {
     var want = /8/.test(q) ? 8 : /16|f16|bf16/.test(q) ? 16 : 4;
-    var vs = mdl.variants, i;
+    var vs = mdl.variants, i, w = /^q?([2356])/.exec(q);
+    if (w) for (i = 0; i < vs.length; i++) if (new RegExp('Q' + w[1] + '_|^' + w[1] + 'bit').test(vs[i].quant)) return vs[i];
     for (i = 0; i < vs.length; i++) if (vs[i].fmt === 'gguf' && (want === 8 ? /Q8/i.test(vs[i].quant) : want === 4 ? /Q4/i.test(vs[i].quant) : /F16|BF16/i.test(vs[i].quant))) return vs[i];
     for (i = 0; i < vs.length; i++) if (vs[i].fmt === 'mlx' && new RegExp(want + 'bit').test(vs[i].quant)) return vs[i];
     return vs[0];
   }
 
   // A catalog model the text names: its family word and its size ("qwen 32b", "gpt-oss 120b").
-  // A version typed after the family ("qwen3.6 35b") must be the model's; two matches are none.
+  // A version typed after the family ("qwen3.6 35b", "gemma 4 31b") must be the model's. Without one,
+  // the newest of the same family and size; two matches are none.
   function findModel(t, params) {
     var s = String(t).toLowerCase();
     var hits = catalog().filter(function (mdl) {
@@ -416,10 +504,27 @@
       if (!fam || s.indexOf(fam) === -1) return false;
       var size = /(\d+(?:\.\d+)?)b(?![a-z])/.exec(n.replace(/-a\d+(?:\.\d+)?b/, ''));
       if (!size || parseFloat(size[1]) !== params) return false;
-      var typed = new RegExp(fam + ' ?(\\d+(?:\\.\\d+)?)(?![\\d.b])').exec(s);
-      var own = /^(\d+(?:\.\d+)?)/.exec(n.slice(fam.length));
-      return !typed || (own && typed[1] === own[1]);
+      var typed = new RegExp(fam + '[ -]?(\\d+(?:\\.\\d+)?)(?![\\d.b]|\\s*b\\b)').exec(s);
+      return !typed || typed[1] === ownVersion(n, fam);
     });
+    if (hits.length > 1) {
+      var top = Math.max.apply(null, hits.map(function (m) { return version(m); }));
+      hits = hits.filter(function (m) { return version(m) === top; });
+    }
+    return hits.length === 1 ? hits[0] : null;
+  }
+  // The version in a lower-case model name: "qwen3.6-35b-a3b" 3.6, "gemma-4-31b-it" 4, "llama-70b" none.
+  function ownVersion(n, fam) { var m = /^-?(\d+(?:\.\d+)?)(?![\d.]*b)/.exec(n.slice(fam.length)); return m ? m[1] : null; }
+  function version(mdl) { var n = shortName(mdl.id).toLowerCase(); return parseFloat(ownVersion(n, n.split(/[-.\d]/)[0])) || 0; }
+
+  // A request that is only a model, a quantization and maybe a context, with no size: the name must
+  // be a catalog name without its size ("inkling 2 mini q4", "qwen4 q4 32k") and fit one model only.
+  function findNamed(t) {
+    var m = /^(?:vram |ram |llm )*([a-z][a-z0-9. -]*?) ((?:ud-)?i?q\d\S*|\d+ ?-?bit|int[48]|b?f16)(?: \d+k)?$/.exec(String(t).toLowerCase().trim().replace(/\s+/g, ' '));
+    if (!m) return null;
+    function key(n) { return n.replace(/[\s-]+/g, ''); }
+    var want = key(m[1]);
+    var hits = catalog().filter(function (mdl) { return key(shortName(mdl.id).toLowerCase().replace(/-a?\d+(?:\.\d+)?b(?=-|$)/g, '').replace(/-(?:it|instruct)(?:-\d+)?$/, '')) === want; });
     return hits.length === 1 ? hits[0] : null;
   }
 
@@ -436,15 +541,16 @@
     var s = String(raw).trim();
     var pm = s.match(/\b(\d+(?:[.,]\d+)?)\s*b\b/i);
     var qm = s.match(/\b(q[2-8](?:_k(?:_[sml])?|_0)?|fp16|bf16|fp32|int4|int8|4\s*-?\s*bit|6\s*-?\s*bit|8\s*-?\s*bit|16\s*-?\s*bit)\b/i);
-    if (!pm || !qm) return null;
-    var params = parseFloat(pm[1].replace(',', '.'));
+    var named = pm ? null : findNamed(s);
+    if (!qm || !(pm || named)) return null;
+    var params = named ? Math.round(named.params / 1e8) / 10 : parseFloat(pm[1].replace(',', '.'));
     if (!(params >= 0.5 && params <= 2000)) return null;
     var qRaw = qm[1].toLowerCase().replace(/[\s-]+/g, '');
     var bpw = BPW[qRaw] || 4.8;
     var cm = s.match(/\b(2|4|8|16|32|64|128|256)k\b/i);
     var ctxK = cm ? parseInt(cm[1], 10) : 8;
-    var mdl = findModel(s, params);
-    var r = { params: params, quant: qm[1].toUpperCase().replace(/\s+/g, ''), bpw: bpw, ctxK: ctxK, model: mdl ? mdl.id : null,
+    var mdl = named || findModel(s, params);
+    var r = { params: params, quant: qm[1].toUpperCase().replace(/\s+/g, ''), bpw: bpw, ctxK: ctxK, model: mdl ? mdl.id : null, named: !!named,
       weightsGb: params * bpw / 8, kvGb: null, totalGb: null };
     if (mdl) {
       var v = pickVariant(mdl, qRaw);
@@ -461,7 +567,7 @@
     md += '- **' + L.weights + ':** `~' + r.weightsGb.toFixed(1) + ' GB` (' + L.est + ' ' + r.bpw + ' ' + L.bpw + ')\n';
     md += '- ' + L.genericKv + '\n';
     var ctx = r.ctxK * 1024;
-    ['Qwen/Qwen3-32B', 'Qwen/Qwen3.8-27B', 'openai/gpt-oss-120b', 'deepseek-ai/DeepSeek-V3.1'].forEach(function (id) {
+    ['Qwen/Qwen4-35B-A3B', 'Qwen/Qwen3-32B', 'Qwen/Qwen3.8-27B', 'openai/gpt-oss-120b', 'deepseek-ai/DeepSeek-V3.1'].forEach(function (id) {
       var mdl = model(id);
       if (!mdl) return;
       var a = llmArch(mdl.config);
@@ -514,14 +620,14 @@
   FT.register({
     id: 'llm-vram', category: 'ai', mode: 'airgap', priority: 85,
     detect: function (t, opts) {
-      if (t.length > 90 || !/\b\d+(?:[.,]\d+)?\s*b\b/i.test(t)) return null;
+      if (t.length > 90 || !(/\b\d+(?:[.,]\d+)?\s*b\b/i.test(t) || findNamed(t))) return null;
       if (!/\b(?:q[2-8](?:_k(?:_[sml])?|_0)?|fp16|bf16|fp32|int4|int8|(?:4|6|8|16)\s*-?\s*bit)\b/i.test(t)) return null;
       var r = calcLlmVram(t);
       if (!r) return null;
       var lang = opts && opts.lang === 'en' ? 'en' : 'it';
       var L = TXT[lang];
       return { kind: 'vram', lang: lang, answer: llmVramMd(r, lang), suggest: ['quanta-ram-vram-serve-per-un-llm', 'gguf-vs-mlx-vs-awq-quantizzazione-llm'],
-        label: L.vram + ' ' + r.params + 'B ' + r.quant + (r.totalGb ? ' (~' + r.totalGb.toFixed(1) + ' GB)' : ' (' + L.weights.toLowerCase() + ' ~' + r.weightsGb.toFixed(1) + ' GB)') };
+        label: L.vram + ' ' + (r.named ? shortName(r.model) : r.params + 'B') + ' ' + r.quant + (r.totalGb ? ' (~' + r.totalGb.toFixed(1) + ' GB)' : ' (' + L.weights.toLowerCase() + ' ~' + r.weightsGb.toFixed(1) + ' GB)') };
     },
   });
 
@@ -534,7 +640,9 @@
   FT.llmArch = llmArch;
   FT.llmKvPerToken = kvPerToken;
   FT.llmKvBytes = kvBytes;
+  FT.llmKvRead = kvRead;
   FT.llmKvExpanded = kvExpanded;
+  FT.llmPlanNotes = planNotes;
   FT.llmMachine = machine;
   FT.llmPlan = llmPlan;
   FT.llmModel = model;
