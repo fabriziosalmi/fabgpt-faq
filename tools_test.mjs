@@ -162,6 +162,21 @@ wrong = asks([['capoluogo della Basilicata', 'Potenza'], ['capoluogo della provi
 ok(!wrong, 'geo: regions, provinces and cities', wrong);
 wrong = asks([["qual è il fiume più lungo d'Italia", 'Po'], ["il lago più grande d'Italia", 'Garda'], ["montagna più alta d'Italia", 'Monte Bianco'], ["quanto è alto l'Etna", '3.400 m'], ["con quali stati confina l'Italia", 'Sei Stati'], ['quanto è grande la Sicilia', '25.835 km²'], ['quanto è lungo il cavo', null]]);
 ok(!wrong, 'geo: rivers, lakes, mountains and borders', wrong);
+/* astronomy: the expected instants are those of the US Naval Observatory, in Italian time */
+const sky = (q, now) => (T.detect(q, { ports, now }) || { answer: '' }).answer;
+const misses = (l, now) => l.filter(([q, re]) => re ? !re.test(sky(q, now)) : sky(q, now) !== '').map(([q]) => q).join(' | ');
+const clockNear = (q, exp, tol) => { const m = [...sky(q).matchAll(/`(\d+):(\d+)`/g)].map((x) => x[1] * 60 + +x[2]); return m.length === exp.length && m.every((v, i) => Math.abs(v - exp[i]) <= tol); };
+ok(clockNear('luna piena gennaio 2027', [13 * 60 + 17], 2) && clockNear('fasi lunari marzo 2027', [10 * 60 + 29, 17 * 60 + 25, 11 * 60 + 44, 2 * 60 + 54], 3), 'astro: Moon phases');
+ok(clockNear("quando è il solstizio d'inverno 2027", [3 * 60 + 42], 2) && clockNear("quando è l'equinozio di primavera 2027", [21 * 60 + 25], 2), 'astro: solstice and equinox');
+const day13 = Date.UTC(2026, 11, 14, 12);
+wrong = misses([['a che ora tramonta il sole a Genova', /Genova\*\* oggi .*`7:5[23]`.*`16:4[45]`/], ['alba e tramonto domani', /Milano[^]*Roma[^]*Palermo/], ['tramonto a Parigi', null], ['alba', null], ['alba adriatica', null], ["tramonto di un'epoca", null]], day13);
+ok(!wrong, 'astro: sunrise and sunset, and no answer for a city that is not in the table', wrong);
+wrong = misses([['prossima eclissi', /2 agosto 2027[^]*12 gennaio 2028[^]*ISO 12312-2/], ['prossima eclissi di luna', /12 gennaio 2028(?![^]*ISO 12312)/], ['eclissi 2031', /nessuna eclissi/], ['stelle cadenti', /Geminidi[^]*14 e il 15 dicembre 2026/], ['notte di san lorenzo stelle cadenti', /Perseidi/]], day13);
+ok(!wrong, 'astro: eclipses and meteor showers', wrong);
+wrong = misses([['quante lune ha Saturno', /293 lune/], ['quanto dista Marte dalla Terra', /55 milioni di km.*401 milioni di km/], ['distanza terra luna', /384\.400 km/], ['quanto peso su Marte se peso 100 kg', /38 kg/], ['quanti anni ha la terra', /4,5 miliardi/], ['qual è la stella più vicina', /Proxima/], ["com'era la luna il 20 luglio 1969", /falce crescente/], ['luna park genova', null], ['sole 24 ore', null], ['temperatura cpu', null], ['messa a terra', null], ['quanto dista roma da milano', null], ['quanto è grande un file iso', null]], day13);
+ok(!wrong, 'astro: planets and basic questions, and no answer for what is not the sky', wrong);
+wrong = [["quando finisce l'ora legale nel 2027", /solare\*\* torna \*\*domenica 31 ottobre 2027/], ["quando cambia l'ora nel 2028", /domenica 26 marzo 2028[^]*domenica 29 ottobre 2028/], ['cambio olio', null], ['cambio orario ufficio', null]].filter(([q, re]) => re ? !re.test(sky(q)) : sky(q) !== '').map(([q]) => q).join(' | ');
+ok(!wrong, 'dates: daylight saving time starts and ends on the last Sunday', wrong);
 const draws = (q, re, n = 200) => Array.from({ length: n }, () => T.detect(q).answer.match(re)?.[1]);
 const dice = new Set(draws('lancia un dado', /\*\*(\d+)\*\*/));
 ok([...dice].sort().join('') === '123456', 'everyday: a die gives 1 to 6, all of them', [...dice].join());

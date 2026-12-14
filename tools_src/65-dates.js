@@ -127,6 +127,17 @@
         if (r && !r.yearGiven && diff(r.d, today()) > 0) r.d = shift(r.d, -1, 'year');
         return r ? countdown(r, /^(?:how|days)/.test(s)) : null;
       }
+      if ((m = s.match(/^(?:(?:quando|in che giorno|che giorno) (?:si )?(cambia|torna|inizia|comincia|finisce|termina|scatta|parte|entra|passa a(?:ll')?|mette|è|e|c'è)|(?:data(?: del)? )?cambio)\s*(?:dell'\s*)?(?:il cambio (?:del)?)?(?:l')?ora(?:rio)?(?: (legale|solare))?(?: (?:nel )?(\d{4}))?$/))) {
+        var end = /^(?:finisce|termina)$/.test(m[1] || ''), kind = m[2] ? (end ? (m[2] === 'legale' ? 'solare' : 'legale') : m[2]) : '', y = m[3] ? +m[3] : today().getFullYear();
+        if ((m[3] && (y < 1996 || y > 2100)) || (!m[2] && m[1] && m[1] !== 'cambia')) return null;
+        var lastSunday = function (a, mo) { var d = at(a, mo, 31); return shift(d, -d.getDay(), 'day'); }, list = [];
+        for (var a = y; a <= y + (m[3] ? 0 : 1); a++) list.push({ d: lastSunday(a, 2), k: 'legale' }, { d: lastSunday(a, 9), k: 'solare' });
+        list = list.filter(function (x) { return (!kind || x.k === kind) && (m[3] || diff(x.d, today()) >= 0); });
+        if (!m[3]) list = list.slice(0, kind ? 1 : 2);
+        return { kind: 'date_calc', lang: 'it', label: full(list[0].d, false), suggest: [], answer: list.map(function (x) {
+          return (x.k === 'legale' ? 'L\'ora **legale** comincia' : 'L\'ora **solare** torna') + ' **' + full(x.d, false) + '**: ' + (x.k === 'legale' ? 'alle 2 le lancette vanno avanti alle 3, e si dorme un\'ora in meno.' : 'alle 3 le lancette tornano alle 2, e si dorme un\'ora in più.');
+        }).join('\n\n') + '\n\nLa regola europea in vigore è l\'ultima domenica di marzo e l\'ultima di ottobre.' };
+      }
       if ((m = s.match(/^(?:quando (?:è|e|cade)|in che data cade|when is)\s+(.+)$/))) {
         r = FEASTS.some(function (f) { return f[0].test(m[1].replace(/\s+(?:del\s+)?\d{4}$/, '')); }) ? readDate(m[1], true) : null;
         return r ? reply(r.d, /^when/.test(s)) : null;
@@ -135,5 +146,6 @@
     },
   });
 
-  FT.dates = { readDate: readDate, easter: easter, shift: shift, diff: diff };
+  // 68-astro.js adds the seasons to the feasts.
+  FT.dates = { readDate: readDate, easter: easter, shift: shift, diff: diff, feast: function (re, f) { FEASTS.push([re, f]); } };
 })(typeof self !== 'undefined' ? self : this);
