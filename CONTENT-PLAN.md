@@ -428,6 +428,8 @@ non ha pagina propria) sono lavoro, non copertura.
 
 ## Estetica (2026-08-30): diagrammi-concetto + comandi copiabili
 
+- **Aggiornamento 2026-12-14**: i diagrammi disegnati a mano sono diventati scene in
+  `scenes.json`; `diagrams.json`, `build_diagrams.py` e le card `og.svg` non esistono più.
 - **Diagrammi-concetto SVG** (`diagrams.json`, autore `build_diagrams.py`): 10
   schemi theme-aware (WAF, reverse proxy, handshake TCP, RAG, backup 3-2-1, Zero
   Trust, SIEM/SOAR, defense-in-depth, CDN, loop agente) che usano le CSS var di

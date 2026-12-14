@@ -297,7 +297,7 @@ try {
     const bootRes = performance.getEntriesByType('resource').map(r => r.name);
     const hasIndex = bootRes.some(u => /faq-index\\.json/.test(u));
     const hasFullFaq = bootRes.some(u => /\\/faq\\.json/.test(u));
-    const hasDeferredAtBoot = bootRes.some(u => /\\/(ground|diagrams|scenes)\\.json/.test(u));
+    const hasDeferredAtBoot = bootRes.some(u => /\\/(ground|scenes)\\.json/.test(u));
     const inp = document.getElementById('input');
     const form = document.getElementById('composer-form');
     inp.value = 'proxmox ve';
@@ -309,7 +309,7 @@ try {
     const body = document.getElementById('chat').innerText;
     return { hasIndex, hasFullFaq, hasDeferredAtBoot, loadedChunk, hasProxmoxAns: /Proxmox/i.test(body) && body.length > 120 };
   })()`);
-  check(rLazy.hasIndex && !rLazy.hasFullFaq && !rLazy.hasDeferredAtBoot, 'Home lazy boot: loads faq-index.json only (no faq.json/ground/diagrams/scenes)', JSON.stringify(rLazy));
+  check(rLazy.hasIndex && !rLazy.hasFullFaq && !rLazy.hasDeferredAtBoot, 'Home lazy boot: loads faq-index.json only (no faq.json/ground/scenes)', JSON.stringify(rLazy));
   check(rLazy.loadedChunk && rLazy.hasProxmoxAns, 'Home lazy chunk: on-demand chunks/faq-proxmox.json hydrates and renders answer', JSON.stringify(rLazy));
 
   // Interactive regression test 8: Family Chips anti-collision on bare project query ("certmate")

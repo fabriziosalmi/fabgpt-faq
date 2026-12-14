@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:132baf49ca4091a3 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:9f9820ae71074fe2 */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -12,7 +12,6 @@
   const noteEl = document.getElementById('composer-note');
 
   let DB = null;
-  let DIAGRAMS = {};                         // entry id -> inline SVG
   let SCENES = {};                           // entry id -> animated scene manifest (scenes.json)
   let PORTS = {};                            // well-known ports dataset (ports.json)
   let COMMANDS = [];                         // command cards (commands.json)
@@ -107,11 +106,7 @@
 
   function ensureVisuals() {
     if (visualsPromise) return visualsPromise;
-    visualsPromise = Promise.all([
-      fetchJson('diagrams.json', false),
-      fetchJson('scenes.json', false),
-    ]).then(([diagrams, scenes]) => {
-      DIAGRAMS = diagrams || {};
+    visualsPromise = fetchJson('scenes.json', false).then(scenes => {
       SCENES = scenes || {};
     });
     return visualsPromise;
@@ -904,7 +899,6 @@
       detail: { vertical: document.documentElement.dataset.vert || 'default', layer: layerLabel || '' }
     }));
     const scene = diagramId && SCENES[diagramId];
-    const svg = diagramId && DIAGRAMS[diagramId];
     if (scene && window.FabScenes) {
       const onHoverLines = (range) => {
         const codeEl = contentEl.querySelector('.code-block pre code.has-lines');
@@ -922,33 +916,6 @@
         });
       };
       contentEl.appendChild(window.FabScenes.mount(scene, (q) => ask(q), false, onHoverLines));
-    } else if (svg) {
-      const fig = document.createElement('figure');
-      fig.className = 'diagram';
-      fig.setAttribute('aria-label', `Schema: ${questionText || ''}`);
-      const copySvgBtn = document.createElement('button');
-      copySvgBtn.type = 'button';
-      copySvgBtn.className = 'copy-diagram-btn';
-      copySvgBtn.setAttribute('aria-label', 'Copia codice SVG dello schema');
-      copySvgBtn.innerHTML = "<svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='9' width='13' height='13' rx='2' ry='2'></rect><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'></path></svg> <span>SVG</span>";
-      copySvgBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(svg).then(() => {
-            copySvgBtn.classList.add('copied');
-            copySvgBtn.querySelector('span').textContent = 'Copiato!';
-            setTimeout(() => {
-              copySvgBtn.classList.remove('copied');
-              copySvgBtn.querySelector('span').textContent = 'SVG';
-            }, 1500);
-          });
-        }
-      });
-      fig.appendChild(copySvgBtn);
-      const svgContainer = document.createElement('div');
-      svgContainer.innerHTML = svg;
-      fig.appendChild(svgContainer.firstElementChild);
-      contentEl.appendChild(fig);
     }
     const repoMatch = text.match(/github\.com\/fabriziosalmi\/([A-Za-z0-9_.-]+)/);
     if (repoMatch) {
@@ -987,7 +954,7 @@
     }
     if (questionText) {
       questionText = questionToKeep(questionText);
-      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, svg: svg || null, card: cardSpec || null, lang: curLang() });
+      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, card: cardSpec || null, lang: curLang() });
       chatLang = curLang();
       saveSession();
       const snapshot = sessionTurns.slice();
@@ -1646,7 +1613,7 @@
     // 5. Surprise me (entry with diagram or deep-dive)
     if (n === 'sorprendimi' || n === 'sorprendimi con una perla tecnica' || n === 'perla tecnica' || n === 'un altra perla') {
       activeRunbook = null;
-      const pool = DB.entries.filter(e => !askedSlugs.has(e.slug) && ((DIAGRAMS && DIAGRAMS[e.id]) || ((e.ac || (e.answers ? e.answers.length : 0)) > 1)));
+      const pool = DB.entries.filter(e => !askedSlugs.has(e.slug) && (SCENES[e.id] || ((e.ac || (e.answers ? e.answers.length : 0)) > 1)));
       const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : DB.entries[Math.floor(Math.random() * DB.entries.length)];
       if (pick) {
         await Promise.all([ensureAnswers(pick), ensureVisuals()]);
@@ -2157,7 +2124,7 @@
       body.innerHTML = renderMd(turn.a);
     }
     const q = questionToKeep(turn.q);
-    sessionTurns.push({ q, a: turn.a, diagramId: turn.id || turn.diagramId || null, svg: null, card: turn.card || null, lang: turn.lang || null });
+    sessionTurns.push({ q, a: turn.a, diagramId: turn.id || turn.diagramId || null, card: turn.card || null, lang: turn.lang || null });
     wrap.appendChild(copyQaAction(q, turn.a, sessionTurns.slice()));
   }
 
@@ -3074,4 +3041,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:132baf49ca4091a3 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:9f9820ae71074fe2 | https://chat.fabriziosalmi.com/ */

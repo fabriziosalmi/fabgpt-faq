@@ -45,7 +45,7 @@ def load(name):
 def context(refs):
     """What the criteria look at, besides the entry. refs = ids whose references all hold."""
     return {
-        "figures": set(load("diagrams.json")) | set(load("scenes.json")),
+        "figures": set(load("scenes.json")),
         "cards": {s for c in load("commands.json")["cards"] for s in c.get("related", [])},
         "paths": {s["entry"] for p in load("paths.json")["paths"] for s in p["steps"]},
         "refs": set(refs),

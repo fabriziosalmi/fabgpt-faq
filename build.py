@@ -239,19 +239,6 @@ def seo_title(q: str, brand: str = " | FabGPT-FAQ", max_len: int = 64) -> str:
     return q[: max_len - 1].rsplit(" ", 1)[0].rstrip(".,;:?") + "…"
 
 
-def _wrap(text: str, width: int) -> list:
-    words, lines, cur = text.split(), [], ""
-    for w in words:
-        if len(cur) + len(w) + 1 > width and cur:
-            lines.append(cur)
-            cur = w
-        else:
-            cur = (cur + " " + w).strip()
-    if cur:
-        lines.append(cur)
-    return lines
-
-
 def glyph(vid: str) -> str:
     """Small theme-aware SVG glyph per vertical, drawn with the accent stroke."""
     inner = {
@@ -267,38 +254,6 @@ def glyph(vid: str) -> str:
         f"<svg class='glyph' viewBox='0 0 24 24' width='22' height='22' aria-hidden='true' "
         f"fill='none' stroke='var(--accent)' stroke-width='1.7' stroke-linecap='round' "
         f"stroke-linejoin='round'>{inner}</svg>"
-    )
-
-
-def og_card(question: str, diagram_svg: str) -> str:
-    """A 1200x630 branded OG card: the question + the concept diagram, in the
-    dark brand palette (fixed, since OG images are viewed outside the site)."""
-    q = html.escape(question)
-    title_lines = _wrap(q, 42)[:3]
-    title = "".join(
-        f"<text x='80' y='{150 + i*64}' font-size='52' font-weight='700' "
-        f"fill='#ececec' font-family='-apple-system,Segoe UI,Roboto,Arial,sans-serif'>{l}</text>"
-        for i, l in enumerate(title_lines)
-    )
-    # recolor the theme-var diagram to fixed dark-card colors
-    d = (
-        diagram_svg.replace("var(--accent)", "#10a37f")
-        .replace("var(--text-dim)", "#8b8f9a")
-        .replace("var(--text)", "#d7d9de")
-        .replace("var(--border)", "#3a3d46")
-        .replace("var(--bg-soft)", "#1a1d24")
-    )
-    d = re.sub(r"width='100%'", "width='560'", d, count=1)
-    return (
-        f"<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='630' viewBox='0 0 1200 630'>"
-        f"<rect width='1200' height='630' fill='#0f1117'/>"
-        f"<rect width='1200' height='10' fill='#10a37f'/>"
-        f"<circle cx='108' cy='72' r='30' fill='#10a37f'/>"
-        f"<text x='108' y='86' font-size='34' font-weight='700' text-anchor='middle' fill='#fff' font-family='-apple-system,Segoe UI,Roboto,Arial,sans-serif'>F</text>"
-        f"<text x='150' y='84' font-size='30' font-weight='700' fill='#ececec' font-family='-apple-system,Segoe UI,Roboto,Arial,sans-serif'>FabGPT-FAQ</text>"
-        f"{title}"
-        f"<g transform='translate(600 350)'>{d}</g>"
-        f"</svg>\n"
     )
 
 
@@ -2551,7 +2506,7 @@ def stamp_assets(site: str) -> str:
             f.write_text(new, encoding="utf-8")
 
     # Stamp JSON data hashes + sync canonical/OG/JSON-LD siteUrl into index.html
-    data_files = ("faq", "faq-index", "faq-en", "diagrams", "scenes", "ports", "commands", "ground", "dialog", "guard")
+    data_files = ("faq", "faq-index", "faq-en", "scenes", "ports", "commands", "ground", "dialog", "guard")
     dvers = []
     for key in data_files:
         p = ROOT / f"{key}.json"
@@ -2980,13 +2935,9 @@ def build_site() -> None:
     for e in entries:
         e["answers"] = [a.replace("{n}", str(len(entries))) for a in e["answers"]]
     verticals = {v["id"]: v["label"] for v in db.get("verticals", [])}
-    dpath = ROOT / "diagrams.json"
-    diagrams = json.loads(dpath.read_text(encoding="utf-8")) if dpath.exists() else {}
     spath = ROOT / "scenes.json"
     scenes = json.loads(spath.read_text(encoding="utf-8")) if spath.exists() else {}
-    for sid, sc in scenes.items():
-        if sid not in diagrams:
-            diagrams[sid] = render_scene_svg(sc)
+    diagrams = {sid: render_scene_svg(sc) for sid, sc in scenes.items()}
 
     q_stage = ROOT / ".q.staging"
     if q_stage.exists():
@@ -3070,8 +3021,6 @@ def build_site() -> None:
             else ""
         )
         # PNG OG card priority: tailored diagram PNG -> vertical PNG -> default PNG
-        if dg:
-            (d / "og.svg").write_text(og_card(e["question"], dg), encoding="utf-8")
         if (ROOT / "og" / "q" / f"{e['slug']}.png").exists():
             ogimg = f"{site}/og/q/{e['slug']}.png"
         elif (ROOT / "og" / f"v-{e['vertical']}.png").exists():
