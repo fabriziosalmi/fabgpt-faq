@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:798ad725194f0087 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:617cc5c59097a7e5 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -139,6 +139,24 @@
     return a.slice(i) === b.slice(i + 1);
   }
 
+  // Two forms of one word: the same stem, and only the ending moves (nodo/nodi,
+  // certificato/certificati, aggiornare/aggiornamento). "Sale" and "salt" are not.
+  function sameStem(a, b) {
+    const la = a.length, lb = b.length;
+    let p = 0;
+    while (p < la && p < lb && a[p] === b[p]) p++;
+    if (p >= 5 && p >= Math.min(la, lb) - 3) return true;
+    return p >= 3 && la === lb && p === la - 1 && /[aeiou]/.test(a[p]) && /[aeiou]/.test(b[p]);
+  }
+
+  // An everyday word (lexicon.json, "common") is never a typo of a different word:
+  // sport is not snort, costa is not posta. Mirrored in qa.py (_is_ordinary).
+  let ORDINARY = null;
+  let VAGUE = new Set();   // lexicon.json, "vague": words with an everyday meaning next to the technical one
+  function isOrdinary(t, w) {
+    return !!ORDINARY && ORDINARY.has(t) && !sameStem(t, w);
+  }
+
   // A token the corpus already uses in its questions is a word, not a typo of a
   // different word (server is not semver). Inflections that only change the last
   // letter (nodo/nodi, rete/reti) still match. Mirrored in qa.py (_is_other_word).
@@ -152,15 +170,12 @@
     for (let idx = 0; idx < inputTokens.length; idx++) {
       const t = inputTokens[idx];
       if (t === w) return 1;
-      if (t.length > 3 && w.length > 3 && Math.abs(t.length - w.length) <= 3) {
-        const sim = dice(t, w);
-        if (sim >= 0.7) best = Math.max(best, sim * 0.95);
-      }
+      if (t.length <= 3 || w.length <= 3 || Math.abs(t.length - w.length) > 3 || isOrdinary(t, w)) continue;
+      const sim = dice(t, w);
+      if (sim >= 0.7) best = Math.max(best, sim * 0.95);
       // short-word typos that bigram similarity misses (toen -> token);
       // first char must match: bash!=hash are different words, not typos
-      if (best < 0.8 && t.length >= 4 && w.length >= 4 && Math.abs(t.length - w.length) <= 1 && t[0] === w[0] && !isOtherWord(t, w) && damerau1(t, w)) {
-        best = 0.8;
-      }
+      if (best < 0.8 && Math.abs(t.length - w.length) <= 1 && t[0] === w[0] && !isOtherWord(t, w) && damerau1(t, w)) best = 0.8;
     }
     return best;
   }
@@ -236,9 +251,10 @@
       if (kw === undefined) { kw = norm(kws[i]); KW_CACHE.set(kws[i], kw); }
       if (!kw) continue;
       if (kw.includes(' ')) {
-        // Multi-word keyword: exact substring wins (phrases >= 5 chars);
+        // Multi-word keyword: exact substring wins (phrases >= 5 chars), from the start
+        // of a word: "24 ore" does not say "4 ore";
         // spaceless match runs only in Pass 2 fallback (fused words like "come tichiami").
-        if (kw.length >= 5 && inputNorm.includes(kw)) { score += 2; continue; }
+        if (kw.length >= 5 && (' ' + inputNorm).includes(' ' + kw)) { score += 2; continue; }
         if (allowSpaceless) {
           const kwNoSp = kw.replace(/ /g, '');
           if (kwNoSp.length >= 6 && inputNoSp.includes(kwNoSp)) { score += 2; continue; }
@@ -391,6 +407,8 @@
         if (DB && DB.lexicon) {
           LEX_EN_TO_IT = DB.lexicon.en_to_it || EN_TO_IT;
           LEX_SYNONYMS = DB.lexicon.synonyms || {};
+          ORDINARY = new Set(DB.lexicon.common || []);
+          VAGUE = new Set(DB.lexicon.vague || []);
         }
         if (DB && DB.sem) decodeSem(DB.sem);
       }
@@ -657,11 +675,29 @@
       return norm(text).split(' ').some(w => EN_WORDS.has(w));
     }
 
+    // What ties the question to the entry when some of its words stay unexplained:
+    // 'word' a word of the entry, 'vague' only words that mean something else too
+    // ("trappola per topi" is not about honeypots), 'typo' only a resemblance
+    // ("sugo al pomodoro" is not about sudo). A question explained in full is 'word'.
+    function grip(entry, text) {
+      const words = vocabOf(entry).all, set = new Set(words);
+      let missing = false, vague = false, typo = false;
+      for (const t of subject(text)) {
+        const exp = expandEnTokens([t]);
+        if (exp.some(x => set.has(x) || words.some(w => sameStem(x, w)))) {
+          if (!VAGUE.has(t)) return 'word';
+          vague = true;
+        } else if (exp.some(x => words.some(w => wordBest(w, [x]) >= 0.8))) typo = true;
+        else missing = true;
+      }
+      return !missing ? 'word' : vague ? 'vague' : typo ? 'typo' : 'word';
+    }
+
     // Whether an answer should be served, or only proposed. A refusal, the help
     // entry and a match decided by the conversation are always served.
     function isConfident(entry, text) {
       if (!entry || entry.kind === 'guard' || entry.id === 'st-emotivo' || viaCtx) return true;
-      if (offTopic(entry, text) || lacksVerb(entry, text)) return false;
+      if (offTopic(entry, text) || lacksVerb(entry, text) || grip(entry, text) === 'typo') return false;
       const own = scoreEntry(entry, norm(text), expandEnTokens(tokens(text)));
       if (own >= 2 && String(entry.id).indexOf('st-') === 0 && (entry.keywords || []).some(k => k.indexOf(' ') > 0 && (' ' + norm(text) + ' ').includes(' ' + norm(k) + ' '))) return true;   // a whole phrase of small talk was said
       if (entry.kind === 'ground') return coverage(entry, text) >= GROUND_COVERAGE;
@@ -716,6 +752,7 @@
     // does not name that project (its words are everybody's: docker, install, port).
     function offTopic(entry, text) {
       if (norm(entry.question || entry.q) === norm(text)) return false;
+      if (grip(entry, text) === 'vague') return true;
       const s = sides(text);
       if (s && s.some(pageOf) && entry.kind === 'command' && !(entry.keywords || []).some(k => s.every(x => norm(k).split(' ').includes(x)))) return true;
       if (s && entry.slug) {
@@ -974,4 +1011,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:798ad725194f0087 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:617cc5c59097a7e5 | https://chat.fabriziosalmi.com/ */
