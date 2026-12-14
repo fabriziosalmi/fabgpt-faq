@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/supply-chain-npm-pip-lockfile-hash-pinning/index.html | fp:985c9bdae3cdd2e1 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/supply-chain-npm-pip-lockfile-hash-pinning/index.html | fp:1785922571d00bb6 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come blindare dipendenze Python, npm e GitHub Actions con `uv…</title>
+<title>Come blindare dipendenze Python, npm e GitHub Actions con uv…</title>
 <meta name="description" content="La maggior parte degli attacchi supply chain recenti (pacchetti npm/PyPI compromessi, tag GitHub Actions riscritti) sfrutta installazioni non…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/supply-chain-npm-pip-lockfile-hash-pinning/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come blindare dipendenze Python, npm e GitHub Actions con `uv --frozen`, `--ignore-scripts` e SHA pinning?">
+<meta property="og:title" content="Come blindare dipendenze Python, npm e GitHub Actions con uv --frozen, --ignore-scripts e SHA pinning?">
 <meta property="og:description" content="La maggior parte degli attacchi supply chain recenti (pacchetti npm/PyPI compromessi, tag GitHub Actions riscritti) sfrutta installazioni non…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/supply-chain-npm-pip-lockfile-hash-pinning/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come blindare dipendenze Python, npm e GitHub Actions con `uv --frozen`, `--ignore-scripts` e SHA pinning?">
+<meta name="twitter:title" content="Come blindare dipendenze Python, npm e GitHub Actions con uv --frozen, --ignore-scripts e SHA pinning?">
 <meta name="twitter:description" content="La maggior parte degli attacchi supply chain recenti (pacchetti npm/PyPI compromessi, tag GitHub Actions riscritti) sfrutta installazioni non…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come blindare dipendenze Python, npm e GitHub Actions con `uv --frozen`, `--ignore-scripts` e SHA pinning?", "description": "La maggior parte degli attacchi supply chain recenti (pacchetti npm/PyPI compromessi, tag GitHub Actions riscritti) sfrutta installazioni non…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/supply-chain-npm-pip-lockfile-hash-pinning/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come blindare dipendenze Python, npm e GitHub Actions con `uv --frozen`, `--ignore-scripts` e SHA pinning?", "acceptedAnswer": {"@type": "Answer", "text": "La maggior parte degli attacchi supply chain recenti (pacchetti npm/PyPI compromessi, tag GitHub Actions riscritti) sfrutta installazioni non deterministiche e script postinstall eseguiti automaticamente in CI. Quattro guardrail a costo quasi zero: 1. Lockfile bloccati in CI: usa sempre uv sync --frozen (Python) e npm ci --ignore-scripts (Node.js) per verificare gli hash SHA-256 esatti senza eseguire script arbitrari. 2. GitHub Actions pinnate al commit SHA completo (40 caratteri), mai solo @v4 (un tag è mutabile). 3. Cooldown sugli aggiornamenti (3-7 giorni su Renovate/Dependabot): la quasi totalità dei pacchetti compromessi viene rimossa entro 24-48 ore. 4. OAuth/OIDC Trusted Publishing al posto di token PyPI/npm statici. # GitHub Actions: pin immutabile a commit SHA completo uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2 run: uv sync --frozen --no-dev Abbina pip-audit / npm audit e gitleaks in CI come gate bloccante su ogni PR."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/supply-chain-npm-pip-lockfile-hash-pinning/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come blindare dipendenze Python, npm e GitHub Actions con uv --frozen, --ignore-scripts e SHA pinning?", "description": "La maggior parte degli attacchi supply chain recenti (pacchetti npm/PyPI compromessi, tag GitHub Actions riscritti) sfrutta installazioni non…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/supply-chain-npm-pip-lockfile-hash-pinning/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come blindare dipendenze Python, npm e GitHub Actions con uv --frozen, --ignore-scripts e SHA pinning?", "acceptedAnswer": {"@type": "Answer", "text": "La maggior parte degli attacchi supply chain recenti (pacchetti npm/PyPI compromessi, tag GitHub Actions riscritti) sfrutta installazioni non deterministiche e script postinstall eseguiti automaticamente in CI. Quattro guardrail a costo quasi zero: 1. Lockfile bloccati in CI: usa sempre uv sync --frozen (Python) e npm ci --ignore-scripts (Node.js) per verificare gli hash SHA-256 esatti senza eseguire script arbitrari. 2. GitHub Actions pinnate al commit SHA completo (40 caratteri), mai solo @v4 (un tag è mutabile). 3. Cooldown sugli aggiornamenti (3-7 giorni su Renovate/Dependabot): la quasi totalità dei pacchetti compromessi viene rimossa entro 24-48 ore. 4. OAuth/OIDC Trusted Publishing al posto di token PyPI/npm statici. # GitHub Actions: pin immutabile a commit SHA completo - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2 - run: uv sync --frozen --no-dev Abbina pip-audit / npm audit e gitleaks in CI come gate bloccante su ogni PR."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/supply-chain-npm-pip-lockfile-hash-pinning/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -116,4 +116,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/supply-chain-npm-pip-lockfile-hash-pinning/index.html | fp:985c9bdae3cdd2e1 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/supply-chain-npm-pip-lockfile-hash-pinning/index.html | fp:1785922571d00bb6 | https://chat.fabriziosalmi.com/ -->

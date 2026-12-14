@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/zfs-slog-optane-sync-writes/index.html | fp:5bded5cc56f04bad -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/zfs-slog-optane-sync-writes/index.html | fp:9788e9282618f113 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -11,12 +11,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
 <title>Cos&#x27;è lo SLOG in ZFS e quando serve per accelerare le…</title>
-<meta name="description" content="Lo SLOG (Separate Intent Log) in [ZFS](q/perche-usare-zfs-su-proxmox/) è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra…">
+<meta name="description" content="Lo SLOG (Separate Intent Log) in ZFS è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra temporaneamente le scritture sincrone (O_SYNC…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/zfs-slog-optane-sync-writes/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Cos&#x27;è lo SLOG in ZFS e quando serve per accelerare le scritture sincrone?">
-<meta property="og:description" content="Lo SLOG (Separate Intent Log) in [ZFS](q/perche-usare-zfs-su-proxmox/) è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra…">
+<meta property="og:description" content="Lo SLOG (Separate Intent Log) in ZFS è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra temporaneamente le scritture sincrone (O_SYNC…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/zfs-slog-optane-sync-writes/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/q/zfs-slog-optane-sync-writes.png">
 <meta property="og:image:width" content="1200">
@@ -26,13 +26,13 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Cos&#x27;è lo SLOG in ZFS e quando serve per accelerare le scritture sincrone?">
-<meta name="twitter:description" content="Lo SLOG (Separate Intent Log) in [ZFS](q/perche-usare-zfs-su-proxmox/) è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra…">
+<meta name="twitter:description" content="Lo SLOG (Separate Intent Log) in ZFS è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra temporaneamente le scritture sincrone (O_SYNC…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/q/zfs-slog-optane-sync-writes.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Cos'è lo SLOG in ZFS e quando serve per accelerare le scritture sincrone?", "description": "Lo SLOG (Separate Intent Log) in [ZFS](q/perche-usare-zfs-su-proxmox/) è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/zfs-slog-optane-sync-writes/"}, "image": "https://chat.fabriziosalmi.com/og/q/zfs-slog-optane-sync-writes.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Proxmox e self-hosting", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Cos'è lo SLOG in ZFS e quando serve per accelerare le scritture sincrone?", "acceptedAnswer": {"@type": "Answer", "text": "Lo SLOG (Separate Intent Log) in [ZFS](q/perche-usare-zfs-su-proxmox/) è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra temporaneamente le scritture sincrone (O_SYNC, fsync) per confermarle subito all'applicazione prima che vengano accorpate nel pool principale (TXG ogni ~5 secondi). Falsi miti da sfatare: NON è una cache di scrittura generica: non accelera di una virgola le scritture asincrone (copie SMB, download, media). Serve davvero per NFS sincrono, database (PostgreSQL/MySQL) e VM su storage condiviso che emettono molti fsync. Hardware obbligatorio: serve bassissima latenza e PLP (Power Loss Protection) reale (es. Intel Optane o SSD enterprise U.2/SAS). Un SSD consumer senza PLP può addirittura rallentare il pool e corrompere dati al blackout. zpool add tank log /dev/disk/by-id/nvme-INTEL_OPTANE... Dimensione utile: bastano 16–32 GB (lo SLOG contiene solo pochi secondi di traffico)."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Proxmox e self-hosting", "item": "https://chat.fabriziosalmi.com/q/zfs-slog-optane-sync-writes/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Cos'è lo SLOG in ZFS e quando serve per accelerare le scritture sincrone?", "description": "Lo SLOG (Separate Intent Log) in ZFS è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra temporaneamente le scritture sincrone (O_SYNC…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/zfs-slog-optane-sync-writes/"}, "image": "https://chat.fabriziosalmi.com/og/q/zfs-slog-optane-sync-writes.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Proxmox e self-hosting", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Cos'è lo SLOG in ZFS e quando serve per accelerare le scritture sincrone?", "acceptedAnswer": {"@type": "Answer", "text": "Lo SLOG (Separate Intent Log) in ZFS è un dispositivo dedicato al solo ZIL (ZFS Intent Log): registra temporaneamente le scritture sincrone (O_SYNC, fsync) per confermarle subito all'applicazione prima che vengano accorpate nel pool principale (TXG ogni ~5 secondi). Falsi miti da sfatare: NON è una cache di scrittura generica: non accelera di una virgola le scritture asincrone (copie SMB, download, media). Serve davvero per NFS sincrono, database (PostgreSQL/MySQL) e VM su storage condiviso che emettono molti fsync. Hardware obbligatorio: serve bassissima latenza e PLP (Power Loss Protection) reale (es. Intel Optane o SSD enterprise U.2/SAS). Un SSD consumer senza PLP può addirittura rallentare il pool e corrompere dati al blackout. zpool add tank log /dev/disk/by-id/nvme-INTEL_OPTANE... Dimensione utile: bastano 16–32 GB (lo SLOG contiene solo pochi secondi di traffico)."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Proxmox e self-hosting", "item": "https://chat.fabriziosalmi.com/q/zfs-slog-optane-sync-writes/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -114,4 +114,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/zfs-slog-optane-sync-writes/index.html | fp:5bded5cc56f04bad | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/zfs-slog-optane-sync-writes/index.html | fp:9788e9282618f113 | https://chat.fabriziosalmi.com/ -->

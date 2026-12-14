@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/configurare-https-su-nginx/index.html | fp:527f5f04e7a436b2 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/configurare-https-su-nginx/index.html | fp:3b7d22730d45f35f -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -11,12 +11,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
 <title>Come si configura HTTPS su Nginx? | FabGPT-FAQ</title>
-<meta name="description" content="La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let&#x27;s Encrypt ([come…">
+<meta name="description" content="La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let&#x27;s Encrypt (come funziona), riscrive la…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/configurare-https-su-nginx/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Come si configura HTTPS su Nginx?">
-<meta property="og:description" content="La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let&#x27;s Encrypt ([come…">
+<meta property="og:description" content="La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let&#x27;s Encrypt (come funziona), riscrive la…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/configurare-https-su-nginx/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
 <meta property="og:image:width" content="1200">
@@ -26,13 +26,13 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Come si configura HTTPS su Nginx?">
-<meta name="twitter:description" content="La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let&#x27;s Encrypt ([come…">
+<meta name="twitter:description" content="La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let&#x27;s Encrypt (come funziona), riscrive la…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-security.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come si configura HTTPS su Nginx?", "description": "La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let's Encrypt ([come…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/configurare-https-su-nginx/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come si configura HTTPS su Nginx?", "acceptedAnswer": {"@type": "Answer", "text": "La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let's Encrypt ([come funziona](q/come-funziona-lets-encrypt-acme/)), riscrive la configurazione e installa il rinnovo automatico. Fine, per un sito singolo. Se preferisci il controllo, i pezzi nel server block sono: listen 443 ssl con la direttiva http2 on;, ssl_certificate (il fullchain, non il solo certificato: la [catena incompleta](q/errore-err-cert-authority-invalid/) è l'errore classico), ssl_certificate_key, protocolli TLS 1.2+, e il redirect 301 dal blocco sulla 80. Aggiungi [HSTS](q/cos-e-hsts-e-il-preload/) quando sei sicuro, e le regole WAF di patterns per la protezione applicativa. Oltre pochi domini, la gestione manuale dei certificati non scala: CertMate centralizza emissione, rinnovo e deploy anche verso Nginx. E se puoi scegliere il server: [Caddy fa tutto questo da solo](q/configurare-https-su-caddy/). sudo apt install -y certbot python3-certbot-nginx sudo certbot --nginx -d esempio.it -d www.esempio.it --redirect --hsts sudo nginx -t && sudo systemctl reload nginx"}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/configurare-https-su-nginx/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come si configura HTTPS su Nginx?", "description": "La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let's Encrypt (come funziona), riscrive la…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/configurare-https-su-nginx/"}, "image": "https://chat.fabriziosalmi.com/og/v-security.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Cybersecurity", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come si configura HTTPS su Nginx?", "acceptedAnswer": {"@type": "Answer", "text": "La via rapida è certbot con il plugin nginx: certbot --nginx -d example.com ottiene il certificato da Let's Encrypt (come funziona), riscrive la configurazione e installa il rinnovo automatico. Fine, per un sito singolo. Se preferisci il controllo, i pezzi nel server block sono: listen 443 ssl con la direttiva http2 on;, ssl_certificate (il fullchain, non il solo certificato: la catena incompleta è l'errore classico), ssl_certificate_key, protocolli TLS 1.2+, e il redirect 301 dal blocco sulla 80. Aggiungi HSTS quando sei sicuro, e le regole WAF di patterns per la protezione applicativa. Oltre pochi domini, la gestione manuale dei certificati non scala: CertMate centralizza emissione, rinnovo e deploy anche verso Nginx. E se puoi scegliere il server: Caddy fa tutto questo da solo. sudo apt install -y certbot python3-certbot-nginx sudo certbot --nginx -d esempio.it -d www.esempio.it --redirect --hsts sudo nginx -t && sudo systemctl reload nginx"}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Cybersecurity", "item": "https://chat.fabriziosalmi.com/q/configurare-https-su-nginx/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -116,4 +116,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/configurare-https-su-nginx/index.html | fp:527f5f04e7a436b2 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/configurare-https-su-nginx/index.html | fp:3b7d22730d45f35f | https://chat.fabriziosalmi.com/ -->

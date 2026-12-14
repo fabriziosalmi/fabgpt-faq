@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/redis-valkey-persistenza-rdb-vs-aof/index.html | fp:e76a073492012bce -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/redis-valkey-persistenza-rdb-vs-aof/index.html | fp:7371d4d27316f3eb -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -11,12 +11,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
 <title>Redis e Valkey: differenza tra persistenza RDB, AOF e…</title>
-<meta name="description" content="[Redis e Valkey](q/redis-cache-valkey/) tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save…">
+<meta name="description" content="Redis e Valkey tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save &quot;&quot; e appendonly no)…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/redis-valkey-persistenza-rdb-vs-aof/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Redis e Valkey: differenza tra persistenza RDB, AOF e configurazione solo cache">
-<meta property="og:description" content="[Redis e Valkey](q/redis-cache-valkey/) tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save…">
+<meta property="og:description" content="Redis e Valkey tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save &quot;&quot; e appendonly no)…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/redis-valkey-persistenza-rdb-vs-aof/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/q/redis-valkey-persistenza-rdb-vs-aof.png">
 <meta property="og:image:width" content="1200">
@@ -26,13 +26,13 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Redis e Valkey: differenza tra persistenza RDB, AOF e configurazione solo cache">
-<meta name="twitter:description" content="[Redis e Valkey](q/redis-cache-valkey/) tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save…">
+<meta name="twitter:description" content="Redis e Valkey tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save &quot;&quot; e appendonly no)…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/q/redis-valkey-persistenza-rdb-vs-aof.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Redis e Valkey: differenza tra persistenza RDB, AOF e configurazione solo cache", "description": "[Redis e Valkey](q/redis-cache-valkey/) tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/redis-valkey-persistenza-rdb-vs-aof/"}, "image": "https://chat.fabriziosalmi.com/og/q/redis-valkey-persistenza-rdb-vs-aof.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Redis e Valkey: differenza tra persistenza RDB, AOF e configurazione solo cache", "acceptedAnswer": {"@type": "Answer", "text": "[Redis e Valkey](q/redis-cache-valkey/) tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save \"\" e appendonly no): nessuna scrittura su disco, prestazioni massime e zero picchi I/O. Perfetta se tutti i dati sono ricostruibili da PostgreSQL. RDB (snapshot periodici): salva un file binario compatto dump.rdb a intervalli tramite fork(). Ripartenza velocissima, ma se il server crasha perdi gli ultimi minuti di scritture (e il fork() può raddoppiare la RAM sotto scrittura intensa). AOF (Append-Only File): registra ogni comando di scrittura; con appendfsync everysec perdi al massimo ~1 secondo di dati. appendonly yes appendfsync everysec aof-use-rdb-preamble yes Per code job (Celery/BullMQ) o sessioni critiche usa AOF + RDB preamble; per pura cache HTTP/DB disabilita entrambi."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/redis-valkey-persistenza-rdb-vs-aof/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Redis e Valkey: differenza tra persistenza RDB, AOF e configurazione solo cache", "description": "Redis e Valkey tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save \"\" e appendonly no)…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/redis-valkey-persistenza-rdb-vs-aof/"}, "image": "https://chat.fabriziosalmi.com/og/q/redis-valkey-persistenza-rdb-vs-aof.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Redis e Valkey: differenza tra persistenza RDB, AOF e configurazione solo cache", "acceptedAnswer": {"@type": "Answer", "text": "Redis e Valkey tengono i dati in RAM, ma offrono tre modalità di persistenza su disco con trade-off precisi: Solo cache (save \"\" e appendonly no): nessuna scrittura su disco, prestazioni massime e zero picchi I/O. Perfetta se tutti i dati sono ricostruibili da PostgreSQL. RDB (snapshot periodici): salva un file binario compatto dump.rdb a intervalli tramite fork(). Ripartenza velocissima, ma se il server crasha perdi gli ultimi minuti di scritture (e il fork() può raddoppiare la RAM sotto scrittura intensa). AOF (Append-Only File): registra ogni comando di scrittura; con appendfsync everysec perdi al massimo ~1 secondo di dati. appendonly yes appendfsync everysec aof-use-rdb-preamble yes Per code job (Celery/BullMQ) o sessioni critiche usa AOF + RDB preamble; per pura cache HTTP/DB disabilita entrambi."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/redis-valkey-persistenza-rdb-vs-aof/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -116,4 +116,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/redis-valkey-persistenza-rdb-vs-aof/index.html | fp:e76a073492012bce | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/redis-valkey-persistenza-rdb-vs-aof/index.html | fp:7371d4d27316f3eb | https://chat.fabriziosalmi.com/ -->

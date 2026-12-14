@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/rust-tokio-async-spawn-blocking/index.html | fp:93366658c301f479 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/rust-tokio-async-spawn-blocking/index.html | fp:c5f0c1f81020bac6 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come evitare di bloccare i worker thread di Rust `tokio`…</title>
+<title>Come evitare di bloccare i worker thread di Rust tokio…</title>
 <meta name="description" content="Il runtime Tokio in Rust esegue migliaia di task cooperativi su pochi thread OS (uno per core). Se un task esegue I/O sincrono (std::fs), compressione…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come evitare di bloccare i worker thread di Rust `tokio` (`spawn_blocking`, `Mutex` async vs std, `select!`)?">
+<meta property="og:title" content="Come evitare di bloccare i worker thread di Rust tokio (spawn_blocking, Mutex async vs std, select!)?">
 <meta property="og:description" content="Il runtime Tokio in Rust esegue migliaia di task cooperativi su pochi thread OS (uno per core). Se un task esegue I/O sincrono (std::fs), compressione…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come evitare di bloccare i worker thread di Rust `tokio` (`spawn_blocking`, `Mutex` async vs std, `select!`)?">
+<meta name="twitter:title" content="Come evitare di bloccare i worker thread di Rust tokio (spawn_blocking, Mutex async vs std, select!)?">
 <meta name="twitter:description" content="Il runtime Tokio in Rust esegue migliaia di task cooperativi su pochi thread OS (uno per core). Se un task esegue I/O sincrono (std::fs), compressione…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come evitare di bloccare i worker thread di Rust `tokio` (`spawn_blocking`, `Mutex` async vs std, `select!`)?", "description": "Il runtime Tokio in Rust esegue migliaia di task cooperativi su pochi thread OS (uno per core). Se un task esegue I/O sincrono (std::fs), compressione…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come evitare di bloccare i worker thread di Rust `tokio` (`spawn_blocking`, `Mutex` async vs std, `select!`)?", "acceptedAnswer": {"@type": "Answer", "text": "Il runtime Tokio in Rust esegue migliaia di task cooperativi su pochi thread OS (uno per core). Se un task esegue I/O sincrono (std::fs), compressione o crittografia pesante per >1ms senza cedere il controllo (.await), affama tutti gli altri task su quel worker. Regole pratiche: Sposta codice CPU-bound o I/O sincrono in tokio::task::spawn_blocking (o su rayon per compute parallelo). Usa std::sync::Mutex (non tokio::sync::Mutex) per stato condiviso in memoria se il lock NON attraversa un .await: è molto più veloce e senza overhead async. Usa tokio::time::timeout e tokio::select! con cancellazione pulita. let digest = tokio::task::spawn_blocking(move || sha256_file(&path)).await??; Ricorda che in Rust i Future sono lazy e cancellabili al drop: evita operazioni parziali non cancel-safe dentro tokio::select!."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come evitare di bloccare i worker thread di Rust tokio (spawn_blocking, Mutex async vs std, select!)?", "description": "Il runtime Tokio in Rust esegue migliaia di task cooperativi su pochi thread OS (uno per core). Se un task esegue I/O sincrono (std::fs), compressione…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come evitare di bloccare i worker thread di Rust tokio (spawn_blocking, Mutex async vs std, select!)?", "acceptedAnswer": {"@type": "Answer", "text": "Il runtime Tokio in Rust esegue migliaia di task cooperativi su pochi thread OS (uno per core). Se un task esegue I/O sincrono (std::fs), compressione o crittografia pesante per >1ms senza cedere il controllo (.await), affama tutti gli altri task su quel worker. Regole pratiche: Sposta codice CPU-bound o I/O sincrono in tokio::task::spawn_blocking (o su rayon per compute parallelo). Usa std::sync::Mutex (non tokio::sync::Mutex) per stato condiviso in memoria se il lock NON attraversa un .await: è molto più veloce e senza overhead async. Usa tokio::time::timeout e tokio::select! con cancellazione pulita. let digest = tokio::task::spawn_blocking(move || sha256_file(&path)).await??; Ricorda che in Rust i Future sono lazy e cancellabili al drop: evita operazioni parziali non cancel-safe dentro tokio::select!."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/rust-tokio-async-spawn-blocking/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -114,4 +114,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/rust-tokio-async-spawn-blocking/index.html | fp:93366658c301f479 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/rust-tokio-async-spawn-blocking/index.html | fp:c5f0c1f81020bac6 | https://chat.fabriziosalmi.com/ -->

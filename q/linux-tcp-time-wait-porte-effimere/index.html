@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/linux-tcp-time-wait-porte-effimere/index.html | fp:a08127cae3ea5fe2 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/linux-tcp-time-wait-porte-effimere/index.html | fp:363479fb16718619 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come si risolvono l&#x27;accumulo di socket `TIME_WAIT` e…</title>
+<title>Come si risolvono l&#x27;accumulo di socket TIME_WAIT e…</title>
 <meta name="description" content="Quando un reverse proxy, un load balancer o un microservizio apre migliaia di connessioni brevi verso un backend (es. HTTP/1.1 senza keepalive), i…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/linux-tcp-time-wait-porte-effimere/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come si risolvono l&#x27;accumulo di socket `TIME_WAIT` e l&#x27;esaurimento delle porte effimere su Linux?">
+<meta property="og:title" content="Come si risolvono l&#x27;accumulo di socket TIME_WAIT e l&#x27;esaurimento delle porte effimere su Linux?">
 <meta property="og:description" content="Quando un reverse proxy, un load balancer o un microservizio apre migliaia di connessioni brevi verso un backend (es. HTTP/1.1 senza keepalive), i…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/linux-tcp-time-wait-porte-effimere/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come si risolvono l&#x27;accumulo di socket `TIME_WAIT` e l&#x27;esaurimento delle porte effimere su Linux?">
+<meta name="twitter:title" content="Come si risolvono l&#x27;accumulo di socket TIME_WAIT e l&#x27;esaurimento delle porte effimere su Linux?">
 <meta name="twitter:description" content="Quando un reverse proxy, un load balancer o un microservizio apre migliaia di connessioni brevi verso un backend (es. HTTP/1.1 senza keepalive), i…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come si risolvono l'accumulo di socket `TIME_WAIT` e l'esaurimento delle porte effimere su Linux?", "description": "Quando un reverse proxy, un load balancer o un microservizio apre migliaia di connessioni brevi verso un backend (es. HTTP/1.1 senza keepalive), i…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/linux-tcp-time-wait-porte-effimere/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come si risolvono l'accumulo di socket `TIME_WAIT` e l'esaurimento delle porte effimere su Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Quando un reverse proxy, un load balancer o un microservizio apre migliaia di connessioni brevi verso un backend (es. HTTP/1.1 senza keepalive), i socket chiusi restano in stato TIME_WAIT per 60 secondi (2 MSL). Se finiscono le porte effimere disponibili per quella tupla (src_ip, src_port, dst_ip, dst_port), compaiono errori EADDRNOTAVAIL (Cannot assign requested address). La soluzione strutturale numero 1 è abilitare HTTP keepalive / connection pooling verso gli upstream (es. keepalive 64; in Nginx o PgBouncer su PostgreSQL). Lato kernel, allarga ip_local_port_range e abilita tcp_tw_reuse = 1 (sicuro per connessioni in uscita; non toccare mai il vecchio tcp_tw_recycle, rimosso dal kernel 4.12 perché rompeva il NAT). # Conta socket per stato ss -tan | awk 'NR>1 {++s[$1]} END {for (k in s) print k, s[k]}' # /etc/sysctl.d/99-ports.conf net.ipv4.ip_local_port_range = 10240 65535 net.ipv4.tcp_tw_reuse = 1 Verifica anche ulimit -n / LimitNOFILE del servizio per non saturare prima i file descriptor."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/linux-tcp-time-wait-porte-effimere/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come si risolvono l'accumulo di socket TIME_WAIT e l'esaurimento delle porte effimere su Linux?", "description": "Quando un reverse proxy, un load balancer o un microservizio apre migliaia di connessioni brevi verso un backend (es. HTTP/1.1 senza keepalive), i…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/linux-tcp-time-wait-porte-effimere/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come si risolvono l'accumulo di socket TIME_WAIT e l'esaurimento delle porte effimere su Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Quando un reverse proxy, un load balancer o un microservizio apre migliaia di connessioni brevi verso un backend (es. HTTP/1.1 senza keepalive), i socket chiusi restano in stato TIME_WAIT per 60 secondi (2 MSL). Se finiscono le porte effimere disponibili per quella tupla (src_ip, src_port, dst_ip, dst_port), compaiono errori EADDRNOTAVAIL (Cannot assign requested address). La soluzione strutturale numero 1 è abilitare HTTP keepalive / connection pooling verso gli upstream (es. keepalive 64; in Nginx o PgBouncer su PostgreSQL). Lato kernel, allarga ip_local_port_range e abilita tcp_tw_reuse = 1 (sicuro per connessioni in uscita; non toccare mai il vecchio tcp_tw_recycle, rimosso dal kernel 4.12 perché rompeva il NAT). # Conta socket per stato ss -tan | awk 'NR>1 {++s[$1]} END {for (k in s) print k, s[k]}' # /etc/sysctl.d/99-ports.conf net.ipv4.ip_local_port_range = 10240 65535 net.ipv4.tcp_tw_reuse = 1 Verifica anche ulimit -n / LimitNOFILE del servizio per non saturare prima i file descriptor."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/linux-tcp-time-wait-porte-effimere/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -119,4 +119,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/linux-tcp-time-wait-porte-effimere/index.html | fp:a08127cae3ea5fe2 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/linux-tcp-time-wait-porte-effimere/index.html | fp:363479fb16718619 | https://chat.fabriziosalmi.com/ -->

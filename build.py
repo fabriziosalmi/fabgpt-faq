@@ -208,10 +208,16 @@ def md_to_plain(text: str, preserve_blocks: bool = False) -> str:
         for i, b in enumerate(blocks):
             s = s.replace(f"@@CB{i}@@", b)
         return s
-    s = re.sub(r"```[a-zA-Z0-9_-]*\n([\s\S]*?)```", r"\1", text)
-    s = re.sub(r"\[([^\]]+)\]\((?:https?|mailto):[^)\s]+\)", r"\1", s)
+    code = []
+    def _keep(m):
+        code.append(m.group(1))
+        return f"\x00{len(code) - 1}\x00"
+    s = re.sub(r"```[a-zA-Z0-9_-]*\n([\s\S]*?)```", _keep, text)
+    s = re.sub(r"`([^`\n]+)`", _keep, s)
+    s = re.sub(r"(?<!!)\[([^\]]+)\]\((?:https?:|mailto:|[./#a-z])[^)\s]*\)", r"\1", s)
     s = re.sub(r"[*`]", "", s)
     s = re.sub(r"^\s*-\s+", "", s, flags=re.M)
+    s = re.sub(r"\x00(\d+)\x00", lambda m: code[int(m.group(1))], s)
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -224,6 +230,7 @@ def meta_description(text: str, limit: int = 152) -> str:
 
 def seo_title(q: str, brand: str = " | FabGPT-FAQ", max_len: int = 64) -> str:
     """Keep <title> within SERP pixel/char budget without truncating <h1>."""
+    q = md_to_plain(q)
     q = q.strip()
     if len(q) + len(brand) <= max_len:
         return q + brand
@@ -808,7 +815,7 @@ def build_paths(db, entries, site) -> list:
                     {
                         "@type": "ListItem",
                         "position": i + 1,
-                        "name": by_id[s["entry"]]["question"],
+                        "name": md_to_plain(by_id[s["entry"]]["question"]),
                         "url": f"{site}/q/{by_id[s['entry']]['slug']}/",
                     }
                     for i, s in enumerate(p["steps"])
@@ -1788,7 +1795,7 @@ def build_tools(db, entries, site) -> list:
                         {
                             "@type": "ListItem",
                             "position": i + 1,
-                            "name": t["title"],
+                            "name": md_to_plain(t["title"]),
                             "description": t["tagline"],
                             "url": f"{site}/tools/{t['slug']}/",
                         }
@@ -1839,7 +1846,7 @@ def build_tools(db, entries, site) -> list:
                         {
                             "@type": "ListItem",
                             "position": i + 1,
-                            "name": TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))[0],
+                            "name": md_to_plain(TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))[0]),
                             "description": TOOLS_EN.get(t["slug"], (t["title"], t["tagline"]))[1],
                             "url": f"{site}/en/tools/{t['slug']}/",
                         }
@@ -2308,7 +2315,7 @@ def build_commands(db, entries, site) -> list:
                 "mainEntity": [
                     {
                         "@type": "Question",
-                        "name": c["q"],
+                        "name": md_to_plain(c["q"]),
                         "acceptedAnswer": {"@type": "Answer", "text": c["cmd"] + "\n" + md_to_plain(c["note"])},
                     }
                     for c in gcards
@@ -2709,7 +2716,7 @@ def build_en_q(entries, en_map, site, verticals) -> list:
                 "@type": "FAQPage",
                 "mainEntity": [{
                     "@type": "Question",
-                    "name": en_q,
+                    "name": md_to_plain(en_q),
                     "acceptedAnswer": {"@type": "Answer", "text": md_to_plain(en_ans)},
                 }],
             },
@@ -3076,7 +3083,7 @@ def build_site() -> None:
             {
                 "@context": "https://schema.org",
                 "@type": "TechArticle",
-                "headline": e["question"],
+                "headline": md_to_plain(e["question"]),
                 "description": meta_description(answer_md),
                 "mainEntityOfPage": {"@type": "WebPage", "@id": canon},
                 "image": ogimg,
@@ -3109,7 +3116,7 @@ def build_site() -> None:
                 "mainEntity": [
                     {
                         "@type": "Question",
-                        "name": e["question"],
+                        "name": md_to_plain(e["question"]),
                         "acceptedAnswer": {"@type": "Answer", "text": md_to_plain(answer_md)},
                     }
                 ],
@@ -3135,7 +3142,7 @@ def build_site() -> None:
         )
         page = PAGE.format(
             title=html.escape(seo_title(e["question"])),
-            ogtitle=html.escape(e["question"]),
+            ogtitle=html.escape(md_to_plain(e["question"])),
             description=html.escape(meta_description(answer_md)),
             canonical=canon,
             extra_head=page_hreflang,

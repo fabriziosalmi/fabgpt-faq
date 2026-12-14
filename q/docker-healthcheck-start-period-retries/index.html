@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/docker-healthcheck-start-period-retries/index.html | fp:20079877f77bf2ef -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/docker-healthcheck-start-period-retries/index.html | fp:413226695899c42a -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come configurare correttamente `HEALTHCHECK` (`start_period`…</title>
+<title>Come configurare correttamente HEALTHCHECK (start_period…</title>
 <meta name="description" content="Senza HEALTHCHECK, Docker vede solo se il PID 1 è vivo (Up), ma non sa se l&#x27;app è in deadlock, sta ancora caricando il modello o non risponde sulla…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/docker-healthcheck-start-period-retries/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come configurare correttamente `HEALTHCHECK` (`start_period`, `interval`, `retries`) in Docker e Compose?">
+<meta property="og:title" content="Come configurare correttamente HEALTHCHECK (start_period, interval, retries) in Docker e Compose?">
 <meta property="og:description" content="Senza HEALTHCHECK, Docker vede solo se il PID 1 è vivo (Up), ma non sa se l&#x27;app è in deadlock, sta ancora caricando il modello o non risponde sulla…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/docker-healthcheck-start-period-retries/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come configurare correttamente `HEALTHCHECK` (`start_period`, `interval`, `retries`) in Docker e Compose?">
+<meta name="twitter:title" content="Come configurare correttamente HEALTHCHECK (start_period, interval, retries) in Docker e Compose?">
 <meta name="twitter:description" content="Senza HEALTHCHECK, Docker vede solo se il PID 1 è vivo (Up), ma non sa se l&#x27;app è in deadlock, sta ancora caricando il modello o non risponde sulla…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come configurare correttamente `HEALTHCHECK` (`start_period`, `interval`, `retries`) in Docker e Compose?", "description": "Senza HEALTHCHECK, Docker vede solo se il PID 1 è vivo (Up), ma non sa se l'app è in deadlock, sta ancora caricando il modello o non risponde sulla…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/docker-healthcheck-start-period-retries/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come configurare correttamente `HEALTHCHECK` (`start_period`, `interval`, `retries`) in Docker e Compose?", "acceptedAnswer": {"@type": "Answer", "text": "Senza HEALTHCHECK, Docker vede solo se il PID 1 è vivo (Up), ma non sa se l'app è in deadlock, sta ancora caricando il modello o non risponde sulla porta HTTP. Parametri chiave per evitare falsi unhealthy durante l'avvio: start_period: finestra di grazia iniziale (es. 40s per JVM/DB/LLM) in cui eventuali probe falliti non incrementano il contatore retries. interval / timeout / retries: controlla un endpoint leggero /healthz (che risponde in <50ms senza fare query pesanti al DB). healthcheck: test: [\"CMD-SHELL\", \"curl -fsS http://127.0.0.1:8000/healthz || exit 1\"] interval: 15s timeout: 3s retries: 3 start_period: 30s In immagini minimal (distroless/scratch) senza curl, usa un subcomando leggero del binario stesso (es. [\"/app\", \"healthcheck\"])."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/docker-healthcheck-start-period-retries/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come configurare correttamente HEALTHCHECK (start_period, interval, retries) in Docker e Compose?", "description": "Senza HEALTHCHECK, Docker vede solo se il PID 1 è vivo (Up), ma non sa se l'app è in deadlock, sta ancora caricando il modello o non risponde sulla…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/docker-healthcheck-start-period-retries/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come configurare correttamente HEALTHCHECK (start_period, interval, retries) in Docker e Compose?", "acceptedAnswer": {"@type": "Answer", "text": "Senza HEALTHCHECK, Docker vede solo se il PID 1 è vivo (Up), ma non sa se l'app è in deadlock, sta ancora caricando il modello o non risponde sulla porta HTTP. Parametri chiave per evitare falsi unhealthy durante l'avvio: start_period: finestra di grazia iniziale (es. 40s per JVM/DB/LLM) in cui eventuali probe falliti non incrementano il contatore retries. interval / timeout / retries: controlla un endpoint leggero /healthz (che risponde in <50ms senza fare query pesanti al DB). healthcheck: test: [\"CMD-SHELL\", \"curl -fsS http://127.0.0.1:8000/healthz || exit 1\"] interval: 15s timeout: 3s retries: 3 start_period: 30s In immagini minimal (distroless/scratch) senza curl, usa un subcomando leggero del binario stesso (es. [\"/app\", \"healthcheck\"])."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/docker-healthcheck-start-period-retries/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -119,4 +119,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/docker-healthcheck-start-period-retries/index.html | fp:20079877f77bf2ef | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/docker-healthcheck-start-period-retries/index.html | fp:413226695899c42a | https://chat.fabriziosalmi.com/ -->

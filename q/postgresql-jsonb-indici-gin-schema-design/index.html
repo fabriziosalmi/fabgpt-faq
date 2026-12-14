@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/postgresql-jsonb-indici-gin-schema-design/index.html | fp:7852541d16ef0041 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/postgresql-jsonb-indici-gin-schema-design/index.html | fp:93b9575199405b07 -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Quando usare `JSONB` su PostgreSQL (con indici GIN…</title>
+<title>Quando usare JSONB su PostgreSQL (con indici GIN…</title>
 <meta name="description" content="Su PostgreSQL scegli sempre JSONB (binario parsato, indicizzabile) al posto di JSON (testo grezzo). Il pattern vincente è ibrido: tieni in colonne…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/postgresql-jsonb-indici-gin-schema-design/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Quando usare `JSONB` su PostgreSQL (con indici GIN `jsonb_path_ops`) e quando restare su colonne relazionali?">
+<meta property="og:title" content="Quando usare JSONB su PostgreSQL (con indici GIN jsonb_path_ops) e quando restare su colonne relazionali?">
 <meta property="og:description" content="Su PostgreSQL scegli sempre JSONB (binario parsato, indicizzabile) al posto di JSON (testo grezzo). Il pattern vincente è ibrido: tieni in colonne…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/postgresql-jsonb-indici-gin-schema-design/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Quando usare `JSONB` su PostgreSQL (con indici GIN `jsonb_path_ops`) e quando restare su colonne relazionali?">
+<meta name="twitter:title" content="Quando usare JSONB su PostgreSQL (con indici GIN jsonb_path_ops) e quando restare su colonne relazionali?">
 <meta name="twitter:description" content="Su PostgreSQL scegli sempre JSONB (binario parsato, indicizzabile) al posto di JSON (testo grezzo). Il pattern vincente è ibrido: tieni in colonne…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Quando usare `JSONB` su PostgreSQL (con indici GIN `jsonb_path_ops`) e quando restare su colonne relazionali?", "description": "Su PostgreSQL scegli sempre JSONB (binario parsato, indicizzabile) al posto di JSON (testo grezzo). Il pattern vincente è ibrido: tieni in colonne…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/postgresql-jsonb-indici-gin-schema-design/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Quando usare `JSONB` su PostgreSQL (con indici GIN `jsonb_path_ops`) e quando restare su colonne relazionali?", "acceptedAnswer": {"@type": "Answer", "text": "Su PostgreSQL scegli sempre JSONB (binario parsato, indicizzabile) al posto di JSON (testo grezzo). Il pattern vincente è ibrido: tieni in colonne tipizzate normali tutti i campi chiave di join, ordinamento, aggregazione e vincoli NOT NULL/foreign key; metti in JSONB solo gli attributi davvero variabili o payload webhook grezzi. Per filtrare velocemente con l'operatore @> (containment), crea un indice GIN con classe jsonb_path_ops: è 2-3x più piccolo e veloce del GIN di default. CREATE INDEX idx_events_meta ON events USING gin (meta jsonb_path_ops); SELECT id FROM events WHERE meta @> '{\"provider\":\"cloudflare\",\"action\":\"block\"}'; Attenzione: aggiornare una singola chiave dentro un JSONB grande riscrive l'intero valore TOAST; se un campo cambia spesso, promuovilo a colonna dedicata."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/postgresql-jsonb-indici-gin-schema-design/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Quando usare JSONB su PostgreSQL (con indici GIN jsonb_path_ops) e quando restare su colonne relazionali?", "description": "Su PostgreSQL scegli sempre JSONB (binario parsato, indicizzabile) al posto di JSON (testo grezzo). Il pattern vincente è ibrido: tieni in colonne…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/postgresql-jsonb-indici-gin-schema-design/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Quando usare JSONB su PostgreSQL (con indici GIN jsonb_path_ops) e quando restare su colonne relazionali?", "acceptedAnswer": {"@type": "Answer", "text": "Su PostgreSQL scegli sempre JSONB (binario parsato, indicizzabile) al posto di JSON (testo grezzo). Il pattern vincente è ibrido: tieni in colonne tipizzate normali tutti i campi chiave di join, ordinamento, aggregazione e vincoli NOT NULL/foreign key; metti in JSONB solo gli attributi davvero variabili o payload webhook grezzi. Per filtrare velocemente con l'operatore @> (containment), crea un indice GIN con classe jsonb_path_ops: è 2-3x più piccolo e veloce del GIN di default. CREATE INDEX idx_events_meta ON events USING gin (meta jsonb_path_ops); SELECT id FROM events WHERE meta @> '{\"provider\":\"cloudflare\",\"action\":\"block\"}'; Attenzione: aggiornare una singola chiave dentro un JSONB grande riscrive l'intero valore TOAST; se un campo cambia spesso, promuovilo a colonna dedicata."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/postgresql-jsonb-indici-gin-schema-design/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -116,4 +116,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/postgresql-jsonb-indici-gin-schema-design/index.html | fp:7852541d16ef0041 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/postgresql-jsonb-indici-gin-schema-design/index.html | fp:93b9575199405b07 | https://chat.fabriziosalmi.com/ -->

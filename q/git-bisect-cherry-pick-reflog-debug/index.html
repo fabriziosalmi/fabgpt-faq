@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/git-bisect-cherry-pick-reflog-debug/index.html | fp:5d8636a090baa4e1 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/git-bisect-cherry-pick-reflog-debug/index.html | fp:afcddbb20a3a943d -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come usare `git bisect run`, `cherry-pick` e `git reflog` per…</title>
+<title>Come usare git bisect run, cherry-pick e git reflog per…</title>
 <meta name="description" content="Quando un bug è entrato in produzione tra 200 commit, cercare a mano è una perdita di tempo: git bisect esegue una ricerca binaria in O(log N) (al…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/git-bisect-cherry-pick-reflog-debug/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come usare `git bisect run`, `cherry-pick` e `git reflog` per trovare regressioni e recuperare commit persi?">
+<meta property="og:title" content="Come usare git bisect run, cherry-pick e git reflog per trovare regressioni e recuperare commit persi?">
 <meta property="og:description" content="Quando un bug è entrato in produzione tra 200 commit, cercare a mano è una perdita di tempo: git bisect esegue una ricerca binaria in O(log N) (al…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/git-bisect-cherry-pick-reflog-debug/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come usare `git bisect run`, `cherry-pick` e `git reflog` per trovare regressioni e recuperare commit persi?">
+<meta name="twitter:title" content="Come usare git bisect run, cherry-pick e git reflog per trovare regressioni e recuperare commit persi?">
 <meta name="twitter:description" content="Quando un bug è entrato in produzione tra 200 commit, cercare a mano è una perdita di tempo: git bisect esegue una ricerca binaria in O(log N) (al…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come usare `git bisect run`, `cherry-pick` e `git reflog` per trovare regressioni e recuperare commit persi?", "description": "Quando un bug è entrato in produzione tra 200 commit, cercare a mano è una perdita di tempo: git bisect esegue una ricerca binaria in O(log N) (al…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/git-bisect-cherry-pick-reflog-debug/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come usare `git bisect run`, `cherry-pick` e `git reflog` per trovare regressioni e recuperare commit persi?", "acceptedAnswer": {"@type": "Answer", "text": "Quando un bug è entrato in produzione tra 200 commit, cercare a mano è una perdita di tempo: git bisect esegue una ricerca binaria in O(log N) (al massimo 8 passi su 256 commit) e con git bisect run lancia automaticamente il tuo test fino a stampare lo SHA esatto che ha introdotto la regressione. # Ricerca binaria automatica del commit colpevole usando pytest git bisect start HEAD v2.4.0 git bisect run pytest tests/test_billing.py -k test_rounding git bisect reset Se un rebase o un reset --hard va storto, niente panico: git reflog registra ogni movimento locale di HEAD per almeno 30 giorni (git reset --hard HEAD@{3} ripristina tutto all'istante)."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/git-bisect-cherry-pick-reflog-debug/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come usare git bisect run, cherry-pick e git reflog per trovare regressioni e recuperare commit persi?", "description": "Quando un bug è entrato in produzione tra 200 commit, cercare a mano è una perdita di tempo: git bisect esegue una ricerca binaria in O(log N) (al…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/git-bisect-cherry-pick-reflog-debug/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come usare git bisect run, cherry-pick e git reflog per trovare regressioni e recuperare commit persi?", "acceptedAnswer": {"@type": "Answer", "text": "Quando un bug è entrato in produzione tra 200 commit, cercare a mano è una perdita di tempo: git bisect esegue una ricerca binaria in O(log N) (al massimo 8 passi su 256 commit) e con git bisect run lancia automaticamente il tuo test fino a stampare lo SHA esatto che ha introdotto la regressione. # Ricerca binaria automatica del commit colpevole usando pytest git bisect start HEAD v2.4.0 git bisect run pytest tests/test_billing.py -k test_rounding git bisect reset Se un rebase o un reset --hard va storto, niente panico: git reflog registra ogni movimento locale di HEAD per almeno 30 giorni (git reset --hard HEAD@{3} ripristina tutto all'istante)."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/git-bisect-cherry-pick-reflog-debug/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -117,4 +117,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/git-bisect-cherry-pick-reflog-debug/index.html | fp:5d8636a090baa4e1 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/git-bisect-cherry-pick-reflog-debug/index.html | fp:afcddbb20a3a943d | https://chat.fabriziosalmi.com/ -->

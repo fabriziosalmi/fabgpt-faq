@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/kubernetes-poddisruptionbudget-topology-spread/index.html | fp:173b2b701c691a57 -->
+<!-- @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | path:q/kubernetes-poddisruptionbudget-topology-spread/index.html | fp:82f3fad0a46ce42a -->
 <html lang="it" data-base="../../">
 <head>
 <meta charset="UTF-8">
@@ -10,12 +10,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <meta name="fab-index-v" content="9173f10c">
-<title>Come garantiscono alta disponibilità `PodDisruptionBudget`…</title>
+<title>Come garantiscono alta disponibilità PodDisruptionBudget (PDB)…</title>
 <meta name="description" content="Avere replicas: 3 non garantisce alta disponibilità se lo scheduler mette tutti e 3 i Pod sullo stesso nodo fisico o se un kubectl drain per…">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://chat.fabriziosalmi.com/q/kubernetes-poddisruptionbudget-topology-spread/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Come garantiscono alta disponibilità `PodDisruptionBudget` (PDB) e `topologySpreadConstraints` su Kubernetes?">
+<meta property="og:title" content="Come garantiscono alta disponibilità PodDisruptionBudget (PDB) e topologySpreadConstraints su Kubernetes?">
 <meta property="og:description" content="Avere replicas: 3 non garantisce alta disponibilità se lo scheduler mette tutti e 3 i Pod sullo stesso nodo fisico o se un kubectl drain per…">
 <meta property="og:url" content="https://chat.fabriziosalmi.com/q/kubernetes-poddisruptionbudget-topology-spread/">
 <meta property="og:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
@@ -25,14 +25,14 @@
 <meta property="og:site_name" content="FabGPT-FAQ">
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Come garantiscono alta disponibilità `PodDisruptionBudget` (PDB) e `topologySpreadConstraints` su Kubernetes?">
+<meta name="twitter:title" content="Come garantiscono alta disponibilità PodDisruptionBudget (PDB) e topologySpreadConstraints su Kubernetes?">
 <meta name="twitter:description" content="Avere replicas: 3 non garantisce alta disponibilità se lo scheduler mette tutti e 3 i Pod sullo stesso nodo fisico o se un kubectl drain per…">
 <meta name="twitter:image" content="https://chat.fabriziosalmi.com/og/v-tools.png">
 <link rel="stylesheet" href="../../style.css?v=a0a895cd">
 <link rel="icon" href="../../brand/fs-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come garantiscono alta disponibilità `PodDisruptionBudget` (PDB) e `topologySpreadConstraints` su Kubernetes?", "description": "Avere replicas: 3 non garantisce alta disponibilità se lo scheduler mette tutti e 3 i Pod sullo stesso nodo fisico o se un kubectl drain per…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/kubernetes-poddisruptionbudget-topology-spread/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come garantiscono alta disponibilità `PodDisruptionBudget` (PDB) e `topologySpreadConstraints` su Kubernetes?", "acceptedAnswer": {"@type": "Answer", "text": "Avere replicas: 3 non garantisce alta disponibilità se lo scheduler mette tutti e 3 i Pod sullo stesso nodo fisico o se un kubectl drain per aggiornamento kernel li spegne insieme. topologySpreadConstraints: obbliga lo scheduler a distribuire le repliche uniformemente tra nodi (kubernetes.io/hostname) o zone (topology.kubernetes.io/zone) con maxSkew: 1. PodDisruptionBudget (PDB): impone un numero minimo di repliche sempre sane (minAvailable o maxUnavailable: 1) durante interruzioni volontarie (drain, upgrade, Cluster Autoscaler). apiVersion: policy/v1 kind: PodDisruptionBudget metadata: { name: api-pdb } spec: maxUnavailable: 1 selector: matchLabels: { app: api } Attenzione: non creare mai un PDB con minAvailable: 1 su un Deployment con replicas: 1 (o maxUnavailable: 0), altrimenti bloccherai per sempre ogni kubectl drain di manutenzione!"}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/kubernetes-poddisruptionbudget-topology-spread/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Come garantiscono alta disponibilità PodDisruptionBudget (PDB) e topologySpreadConstraints su Kubernetes?", "description": "Avere replicas: 3 non garantisce alta disponibilità se lo scheduler mette tutti e 3 i Pod sullo stesso nodo fisico o se un kubectl drain per…", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://chat.fabriziosalmi.com/q/kubernetes-poddisruptionbudget-topology-spread/"}, "image": "https://chat.fabriziosalmi.com/og/v-tools.png", "author": {"@type": "Person", "name": "Fabrizio Salmi", "url": "https://github.com/fabriziosalmi", "sameAs": ["https://github.com/fabriziosalmi", "https://www.linkedin.com/in/fabriziosalmi", "https://fabriziosalmi.github.io/identity/"]}, "publisher": {"@type": "Organization", "name": "FabGPT-FAQ", "url": "https://chat.fabriziosalmi.com/", "logo": "https://chat.fabriziosalmi.com/brand/fs-solid.svg"}, "inLanguage": "it", "articleSection": "Strumenti e app", "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"]}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Come garantiscono alta disponibilità PodDisruptionBudget (PDB) e topologySpreadConstraints su Kubernetes?", "acceptedAnswer": {"@type": "Answer", "text": "Avere replicas: 3 non garantisce alta disponibilità se lo scheduler mette tutti e 3 i Pod sullo stesso nodo fisico o se un kubectl drain per aggiornamento kernel li spegne insieme. topologySpreadConstraints: obbliga lo scheduler a distribuire le repliche uniformemente tra nodi (kubernetes.io/hostname) o zone (topology.kubernetes.io/zone) con maxSkew: 1. PodDisruptionBudget (PDB): impone un numero minimo di repliche sempre sane (minAvailable o maxUnavailable: 1) durante interruzioni volontarie (drain, upgrade, Cluster Autoscaler). apiVersion: policy/v1 kind: PodDisruptionBudget metadata: { name: api-pdb } spec: maxUnavailable: 1 selector: matchLabels: { app: api } Attenzione: non creare mai un PDB con minAvailable: 1 su un Deployment con replicas: 1 (o maxUnavailable: 0), altrimenti bloccherai per sempre ogni kubectl drain di manutenzione!"}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "FabGPT-FAQ", "item": "https://chat.fabriziosalmi.com/"}, {"@type": "ListItem", "position": 2, "name": "Tutte le domande", "item": "https://chat.fabriziosalmi.com/q/"}, {"@type": "ListItem", "position": 3, "name": "Strumenti e app", "item": "https://chat.fabriziosalmi.com/q/kubernetes-poddisruptionbudget-topology-spread/"}]}]</script>
 </head>
 <body>
 <div class="read-progress" aria-hidden="true"></div>
@@ -120,4 +120,4 @@
 <script src="../../palette.js?v=ea49cb10" defer></script>
 </body>
 </html>
-<!-- @fabgpt-provenance-end | path:q/kubernetes-poddisruptionbudget-topology-spread/index.html | fp:173b2b701c691a57 | https://chat.fabriziosalmi.com/ -->
+<!-- @fabgpt-provenance-end | path:q/kubernetes-poddisruptionbudget-topology-spread/index.html | fp:82f3fad0a46ce42a | https://chat.fabriziosalmi.com/ -->
