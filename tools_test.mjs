@@ -507,6 +507,16 @@ ok(eqEn && eqEn.entry && eqEn.entry.id === 'certificato-scaduto', 'FabEngine.que
 const eqFused = eng.match('come tichiami ?');
 ok(eqFused && /chi-sei|identita|st-chi-sei/i.test(eqFused.id), 'FabEngine.match: Pass 2 spaceless rescue works', eqFused?.id);
 ok(eng.detectAct('esempio') === 'esempio', 'FabEngine.detectAct: detects dialogue act');
+const WHAT = "Cos'è mTLS (mutual TLS)?";
+const closedFor = (page, asked) => FabEngine.codeStartsClosed(page, asked ?? page);
+ok(closedFor(WHAT) && closedFor('Cosa sono SPF, DKIM e DMARC?') && closedFor(WHAT, 'mtls') && closedFor(WHAT, 'come funziona mtls'),
+  'Code: closed when the page says what a thing is');
+ok(!closedFor(WHAT, 'come configuro mtls') && !closedFor(WHAT, 'esempio mtls') && !closedFor(WHAT, 'how to set up mtls'),
+  'Code: open on a "what is" page when the person asks how to');
+ok(!closedFor("Cos'è Ollama e come si usa?", 'ollama') && !closedFor("Cos'è phpMyAdmin e come usarlo in sicurezza?") && closedFor('Cosa sono le immagini scratch e distroless e come riducono la superficie di attacco dei container?'),
+  'Code: open when the title also promises a how-to');
+ok(!closedFor('Come si mette in sicurezza SSH su un server esposto?') && !closedFor('Nextcloud: dominio non attendibile') && !closedFor('Perché il DNS non risolve?') && !closedFor(undefined),
+  'Code: open for every other question');
 ok(eng.suggest('proxmox', 3).length === 3, 'FabEngine.suggest: returns top-3 matches');
 
 /* EN-3 Top 30 Pillar FAQ Pack (faq-en.json + bilingual routing) */

@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:617cc5c59097a7e5 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:2cd5218aac51e48b */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -988,6 +988,17 @@
     return null;
   }
 
+  // The code of an answer starts closed when its page says what a thing is, unless the page or the
+  // person asks how to do something with it. Every other question shows its code at once.
+  const WHAT_IS = /^(?:che )?(?:cos e|cosa e|cosa sono)\b/;
+  const HOW_TO = new RegExp('\\bcome (?:si|(?!\\w+[ao]no\\b)\\w+(?:o|[aei]re|[aei]r(?:l[oaie]|ne)))\\b'
+    + '|\\b(?:config|configur\\w*|install\\w*|setup|esemp\\w*|example\\w*|comand[oi]|commands?|codice|code|snippet|script|sintassi|syntax)\\b'
+    + '|\\bhow (?:to|do|can|should)\\b');
+  function codeStartsClosed(question, asked) {
+    const q = norm(question || '');
+    return WHAT_IS.test(q) && !HOW_TO.test(q) && !HOW_TO.test(norm(asked || ''));
+  }
+
   return {
     VERSION: VERSION,
     CMD_MIN: CMD_MIN,
@@ -1007,8 +1018,9 @@
     scoreEntry: scoreEntry,
     firstSentence: firstSentence,
     firstCode: firstCode,
+    codeStartsClosed: codeStartsClosed,
     create: create,
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:617cc5c59097a7e5 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:2cd5218aac51e48b | https://chat.fabriziosalmi.com/ */

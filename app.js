@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:aee7076418c0c5e4 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:c5a925f7d17bb68a */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -289,7 +289,7 @@
     return out[0] || '';
   }
 
-  function renderMd(text) {
+  function renderMd(text, closed) {
     const codeBlocks = [];
     const CODE_CAP = 16;
     const createBlock = (lang, code) => {
@@ -313,10 +313,11 @@
         ? `<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="${extra}" aria-expanded="false">Espandi (+${extra} righe)</button>${copyBtnHtml}</div>`
         : (lineCount >= 12 ? `<div class="code-expand-wrap copy-only">${copyBtnHtml}</div>` : '');
       codeBlocks.push(
+        (closed ? `<details class="code-fold"><summary><span class="when-closed">${isEnUi ? 'Show the code' : 'Mostra il codice'}</span><span class="when-open">${isEnUi ? 'Hide the code' : 'Nascondi il codice'}</span></summary>` : '') +
         `<div class="code-block${clamped ? ' is-clamped' : ''}">` +
         `<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span></span><span class="code-lang">${headerLang}</span></span>` +
         copyBtnHtml + `</div>` +
-        `<pre><code${cleanLang}>${highlightCode(code, lang)}</code></pre>${expandBar}</div>`
+        `<pre><code${cleanLang}>${highlightCode(code, lang)}</code></pre>${expandBar}</div>` + (closed ? '</details>' : '')
       );
       return `\n\n@@@CODEBLOCK_${idx}@@@\n\n`;
     };
@@ -344,6 +345,12 @@
       }
     }
     return html;
+  }
+
+  // Whether the code of this answer starts behind "Mostra il codice": the rule is in engine.js.
+  function codeStartsClosed(entryId, asked) {
+    const entry = entryId && DB && DB.entries ? DB.entries.find(e => e.id === entryId) : null;
+    return !!entry && FabEngine.codeStartsClosed(entry.question, asked);
   }
 
   /* ---------- chat UI ---------- */
@@ -599,7 +606,7 @@
 
   function saveSession() {
     try {
-      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a, card: t.card || null, id: t.diagramId || null, lang: t.lang || null }));
+      const compact = sessionTurns.slice(-25).map(t => ({ q: t.q, a: t.a, card: t.card || null, id: t.diagramId || null, closed: !!t.closed, lang: t.lang || null }));
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(compact));
     } catch (_) {}
   }
@@ -690,6 +697,7 @@
     finishStream = null;
     updateSendState();
     const { wrap: contentEl, body: target } = addBotRow(layerLabel);
+    const closed = codeStartsClosed(diagramId, lastUserPrompt);
     const alts = disambig && disambig.alts ? disambig.alts.filter((x) => x.slug).map((x) => x.slug) : [];
     // The bar at the top already names the question answered: say it here only when another reading came close.
     if (alts.length && disambig.near && !disambig.family) {
@@ -734,7 +742,7 @@
         target.innerHTML = '';
       }
     } else {
-      target.innerHTML = renderMd(text);
+      target.innerHTML = renderMd(text, closed);
     }
     const makeLensIcon = (kind) => {
       const NS = 'http://www.w3.org/2000/svg';
@@ -895,7 +903,7 @@
     let acts = null;
     if (questionText) {
       questionText = questionToKeep(questionText);
-      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, card: cardSpec || null, lang: curLang() });
+      sessionTurns.push({ q: questionText, a: text, diagramId: diagramId || null, card: cardSpec || null, closed, lang: curLang() });
       chatLang = curLang();
       saveSession();
       acts = turnActions(questionText, text, sessionTurns.slice());
@@ -2087,10 +2095,10 @@
       body.innerHTML = '';
       body.appendChild(det);
     } else {
-      body.innerHTML = renderMd(turn.a);
+      body.innerHTML = renderMd(turn.a, turn.closed);
     }
     const q = questionToKeep(turn.q);
-    sessionTurns.push({ q, a: turn.a, diagramId: turn.id || turn.diagramId || null, card: turn.card || null, lang: turn.lang || null });
+    sessionTurns.push({ q, a: turn.a, diagramId: turn.id || turn.diagramId || null, card: turn.card || null, closed: !!turn.closed, lang: turn.lang || null });
     wrap.appendChild(turnLine(turnActions(q, turn.a, sessionTurns.slice()), [], false));
   }
 
@@ -3007,4 +3015,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:aee7076418c0c5e4 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:c5a925f7d17bb68a | https://chat.fabriziosalmi.com/ */
