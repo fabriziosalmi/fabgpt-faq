@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:798ad725194f0087 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:617cc5c59097a7e5 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -1011,4 +1011,4 @@
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:798ad725194f0087 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:617cc5c59097a7e5 | https://chat.fabriziosalmi.com/ */
