@@ -99,7 +99,7 @@ async function getPort() {
   throw new Error(`Chrome CDP port did not appear after ${Date.now() - chromeStart} ms (exit code ${chrome.exitCode}). Chrome stderr:\n${chromeErr || '(empty)'}`);
 }
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, closing = false;
 function check(ok, label, extra = '') {
   if (ok) { pass++; console.log(`  ok   ${label}`); }
   else { fail++; console.log(`  FAIL ${label}${extra ? ' -- ' + extra : ''}`); }
@@ -110,6 +110,14 @@ try {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  // Without the browser no answer ever comes: stop here instead of waiting for one.
+  ws.onclose = () => {
+    if (closing) return;
+    console.log(`FAIL  UI CDP audit: Chrome went away after ${pass + fail} checks`);
+    chrome.kill();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    process.exit(1);
+  };
 
   let nextId = 1;
   const pending = new Map();
@@ -396,6 +404,37 @@ try {
   const rPdfLine = String(await ev(`(async () => (await window.FabPdf.buildChatSessionFromDom()).typ)()`));
   check(/Terze parti: #link\(/.test(rPdfLine) && !/[‹›]/.test(rPdfLine) && !/Copia Q&A/.test(rPdfLine),
     'Chat PDF: keeps the third-party source as a link, without the arrows and buttons of the line', rPdfLine.slice(0, 200));
+  await go('/', 'obsidian', 1280);
+  // The code of an answer: closed when the question is what a thing is, at sight when it is how to use it.
+  const CODE_STATE = `(() => [...document.querySelectorAll('.msg-bot .content')].filter((c) => c.querySelector('pre')).map((c) => {
+    const s = c.querySelector('.code-fold > summary');
+    return { seen: c.querySelector('pre').checkVisibility({ contentVisibilityAuto: true }), name: s ? s.innerText.trim() : '', tall: s ? Math.round(s.getBoundingClientRect().height) : 0 };
+  }))()`;
+  for (const width of [1280, 390]) {
+    await go('/', 'obsidian', width);
+    await ev(`sessionStorage.clear()`);
+    await go('/', 'obsidian', width);
+    await ev(`${TURN_LINE}("cos'è mtls")`);
+    await ev(`${TURN_LINE}('come uso mtls')`);
+    const asked = await ev(CODE_STATE);
+    const foldPdf = String(await ev(`(async () => (await window.FabPdf.buildChatSessionFromDom()).typ)()`));
+    await go('/', 'obsidian', width);
+    const back = await ev(CODE_STATE);
+    const opened = await ev(`(async () => {
+      document.querySelector('.code-fold > summary')?.click(); await new Promise(r => setTimeout(r, 200)); return ${CODE_STATE};
+    })()`);
+    const extra = JSON.stringify({ asked, back, opened });
+    const label = `Home code at ${width}px`;
+    check(asked.length === 2 && !asked[0].seen && asked[0].name === 'Mostra il codice' && (width > 640 || asked[0].tall >= 44),
+      `${label}: a "what is" answer keeps its code behind "Mostra il codice"`, extra);
+    check(asked.length === 2 && asked[1].seen && !asked[1].name, `${label}: the same answer shows its code when the question is how to use it`, extra);
+    check(JSON.stringify(back) === JSON.stringify(asked), `${label}: a reload gives both answers back as they were`, extra);
+    check(opened.length === 2 && opened[0].seen && opened[0].name === 'Nascondi il codice', `${label}: one click opens the code`, extra);
+    check((foldPdf.match(/#code_card\(/g) || []).length >= 2 && !/Mostra il codice|Nascondi il codice/.test(foldPdf),
+      `${label}: the PDF has the code of both, without the name of the button`, foldPdf.slice(0, 200));
+  }
+  await go('/', 'obsidian', 1280);
+  await ev(`sessionStorage.clear()`);
   await go('/', 'obsidian', 1280);
   const rReadings = await ev(`${TURN_LINE}('waf')`);
   check(rReadings.early === 0 && rReadings.items >= 3 && rReadings.oneRow, 'Home ambiguous query "waf": the other readings are steps after the answer, not a bar above it', JSON.stringify(rReadings));
@@ -824,25 +863,26 @@ try {
   })()`);
   check(rWaf.scrollTop === 0 && rWaf.bubTop >= rWaf.hdrBottom && rWaf.ansTop > rWaf.bubTop && rWaf.crumbHidden, 'Tall answer (WAF): anchors at pixel 0 (question + answer top visible, zero mid-diagram jump)', JSON.stringify(rWaf));
 
-  // Follow-up turn 2 on same session: new user bubble anchors cleanly at top of #chat
-  const rTurn2 = await ev(`(async () => {
+  // Turns 2 and 3 on the same session: a tall turn starts at the top of #chat; one that fits is seen whole, at the end of the scroll.
+  const FOLLOW_UP = `(async (q) => {
+    const before = document.querySelectorAll('.msg-bot').length;
     const inp = document.getElementById('input');
     const form = document.getElementById('composer-form');
-    inp.value = 'proxmox ve';
+    inp.value = q;
     inp.dispatchEvent(new Event('input', { bubbles: true }));
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    for (let i = 0; i < 40; i++) {
-      await new Promise(r => setTimeout(r, 60));
-      if (document.querySelectorAll('.msg-bot').length >= 2) break;
-    }
-    await new Promise(r => setTimeout(r, 150));
-    const chat = document.getElementById('chat');
-    const chatTop = chat.getBoundingClientRect().top;
-    const users = document.querySelectorAll('.msg-user .bubble');
-    const lastBub = users[users.length - 1].getBoundingClientRect();
-    return { chatTop: Math.round(chatTop), lastBubTop: Math.round(lastBub.top), offsetFromChatTop: Math.round(lastBub.top - chatTop) };
-  })()`);
-  check(rTurn2.lastBubTop >= rTurn2.chatTop && rTurn2.offsetFromChatTop <= 40, 'Multi-turn scroll: turn 2 anchors cleanly at top of #chat', JSON.stringify(rTurn2));
+    for (let i = 0; i < 40 && document.querySelectorAll('.msg-bot').length <= before; i++) await new Promise(r => setTimeout(r, 60));
+    await new Promise(r => setTimeout(r, 250));
+    const chat = document.getElementById('chat'), view = chat.getBoundingClientRect();
+    const top = [...document.querySelectorAll('.msg-user .bubble')].pop().getBoundingClientRect().top;
+    const bottom = [...document.querySelectorAll('.msg-bot')].pop().getBoundingClientRect().bottom;
+    return { offset: Math.round(top - view.top), tall: bottom - top > chat.clientHeight, whole: top >= view.top && bottom <= view.bottom,
+      left: Math.round(chat.scrollHeight - chat.clientHeight - chat.scrollTop) };
+  })`;
+  const rTall = await ev(`${FOLLOW_UP}('come metto in sicurezza ssh?')`);
+  const rFits = await ev(`${FOLLOW_UP}('proxmox ve')`);
+  check(rTall.tall && rTall.offset >= 0 && rTall.offset <= 40 && !rFits.tall && rFits.whole && rFits.left <= 1,
+    'Multi-turn scroll: a tall turn anchors cleanly at top of #chat, one that fits is seen whole', JSON.stringify({ rTall, rFits }));
 
   // Interactive regression test 21: Airlock /airlock status + EOL/LTS lookup in live omnibar (0ms)
   const rAl = await ev(`(async () => {
@@ -1762,8 +1802,10 @@ try {
   check(!/Non ho una risposta sicura|can stand behind/i.test(rSure.text) && /reverse proxy/i.test(rSure.text),
     'Abstention: a question the entry accounts for is still answered', JSON.stringify(rSure).slice(0, 300));
 
+  closing = true;
   ws.close();
 } finally {
+  closing = true;
   chrome.kill();
   srv.close();
   await sleep(150);

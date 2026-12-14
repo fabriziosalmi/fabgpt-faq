@@ -67,7 +67,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 
 | Gate | Command | Scope |
 |---|---|---|
-| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->551<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
+| Fast-path tools | `node tools_test.mjs` | <!--n:unit-->555<!--/n--> unit tests for deterministic calculators, parsers and security auditors |
 | Routing battery | `python3 qa.py` | <!--n:tests-->1,251<!--/n--> IT + <!--n:tests_en-->30<!--/n--> EN bridge + <!--n:en-->79<!--/n--> EN pack tests plus shared-keyword collision report |
 | SEO, AEO, EN i18n & topics (S1-S7) | `python3 seocheck.py` | JSON-LD (<!--n:entries-->1,198<!--/n-->), meta descriptions, sitemap (<!--n:sitemap-->1,443<!--/n-->), `llms*.txt`, EN reciprocal `hreflang`, zero IT leaks and no raw Markdown in titles, descriptions and JSON-LD |
 | Benchmark (G1-G5) | `python3 bench.py` | Structural integrity, canonical questions (100%), typo mutations (`>= 90%`), battery (100%), negatives (100%) |
@@ -81,7 +81,7 @@ All gates load the full set of JSON datasets so cross-layer keyword collisions f
 | Scenes | `python3 scenecheck.py` | Integrity of `scenes.json` and generated SVG output |
 | Scene geometry | `node scenecheck.mjs` | Diagram texts stay in their box and clear of each other, wide and on phones; chat and static pages draw the same thing |
 | Snippet syntax (T14) | `python3 snippetcheck.py` | Syntax validation of fenced `bash`, `python`, `json` and `yaml` code blocks |
-| Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | <!--n:ui-->200<!--/n--> headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
+| Browser CDP audit | `node uicheck.mjs` (CI job `ui-audit`) | <!--n:ui-->210<!--/n--> headless Chrome CDP checks across Paper, Obsidian and E-Ink (desktop + mobile, incl. live Typst WASM PDF compile under CSP) |
 | Airgap audit | `node netcheck.mjs` (CI job `net-audit`) | Headless Chrome watches the page and its service worker: every offline tool answers and every live connector asks for consent with no request to another origin. A tool without a sample question fails the gate |
 | References (T15) | `python3 factcheck.py` | Every checkable claim is recorded in `facts.json` and exists at the source (`--refresh` looks them up again; weekly job) |
 | EOL table (T21) | `python3 eolcheck.py` | Support dates of `airlock/snapshot-v1.json` against endoflife.date (weekly job, opens an issue; `--write` records a new reading, `--selftest` runs offline in `make check`) |
