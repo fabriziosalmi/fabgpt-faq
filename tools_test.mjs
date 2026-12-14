@@ -507,6 +507,9 @@ ok(eqEn && eqEn.entry && eqEn.entry.id === 'certificato-scaduto', 'FabEngine.que
 const eqFused = eng.match('come tichiami ?');
 ok(eqFused && /chi-sei|identita|st-chi-sei/i.test(eqFused.id), 'FabEngine.match: Pass 2 spaceless rescue works', eqFused?.id);
 ok(eng.detectAct('esempio') === 'esempio', 'FabEngine.detectAct: detects dialogue act');
+const picks = (...said) => said.map((t) => FabEngine.pickChoice(t)).join();
+ok(picks('1', 'due', 'la terza', '3.', 'vai con la 2', 'Scelgo la prima', 'nessuna', 'no, grazie') === '1,2,3,3,2,1,0,0', 'Choices: a number, its name or "none" picks one');
+ok(['4', '12', '1 2', 'prima di tutto', 'la seconda guerra', 'no-ip', 'tre scelte', 'constructor', ''].every((t) => FabEngine.pickChoice(t) === null), 'Choices: anything else is a question');
 const WHAT = "Cos'è mTLS (mutual TLS)?";
 const closedFor = (page, asked) => FabEngine.codeStartsClosed(page, asked ?? page);
 ok(closedFor(WHAT) && closedFor('Cosa sono SPF, DKIM e DMARC?') && closedFor(WHAT, 'mtls') && closedFor(WHAT, 'come funziona mtls'),

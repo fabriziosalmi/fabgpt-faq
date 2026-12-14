@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:c5a925f7d17bb68a */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:af4fbde50286fa6f */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -562,6 +562,76 @@
     return line;
   }
 
+  // Three choices: where to go from an answer (choices.json).
+  let CHOICES = null, choicesLoading = null;
+  let openChoices = null;                    // those of the last answer: what "1", "2" and "3" refer to
+
+  function ensureChoices() {
+    if (!choicesLoading) {
+      choicesLoading = fetch(BASE + 'choices.json', { cache: 'no-cache' })
+        .then(r => (r.ok ? r.json() : {})).then(d => { CHOICES = d.choices || {}; })
+        .catch(() => { choicesLoading = null; });
+    }
+    return choicesLoading;
+  }
+
+  // The labels are in Italian, and a guided path has steps of its own.
+  function choicesFor(entryId) {
+    return (entryId && CHOICES && !activeRunbook && curLang() !== 'en' && CHOICES[entryId]) || null;
+  }
+
+  async function takeChoice(c, box) {
+    if (box) box.remove();
+    openChoices = null;
+    pendingIntent = null;
+    if (c.tool) { location.assign(BASE + 'tools/' + c.tool + '/'); return; }
+    if (c.entry) { await dispatchReply(DB.entries.find(e => e.id === c.entry).question, '', ++askSeq); return; }
+    const card = cardEntry(COMMANDS.find(x => x.id === c.command));
+    setCtx(card);
+    updateWorkingMemFromEntry(card);
+    crumbForEntry(card);
+    streamAnswer(pickAnswer(card), null, card.suggest, null, card.question, layerLabelFor(card));
+  }
+
+  function choicesBox(list) {
+    const box = document.createElement('div');
+    box.className = 'next-choices';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Vuoi continuare?');
+    box.innerHTML = '<p>Vuoi continuare? <span>Scegli, oppure scrivi 1, 2 o 3.</span></p><ol></ol>';
+    list.forEach((c, i) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = '<span class="choice-n">' + (i + 1) + '</span><span>' + escapeHtml(c.label) + '</span>';
+      b.addEventListener('click', () => {
+        if (streaming && finishStream) finishStream();
+        if (!c.tool) addUserMessage(c.label);
+        takeChoice(c, box);
+      });
+      li.appendChild(b);
+      box.querySelector('ol').appendChild(li);
+    });
+    const none = document.createElement('button');
+    none.type = 'button';
+    none.className = 'choice-none';
+    none.textContent = 'Nessuna';
+    none.addEventListener('click', () => { box.remove(); openChoices = null; inputEl.focus(); });
+    box.appendChild(none);
+    openChoices = { list, box };
+    return box;
+  }
+
+  async function handleChoiceReply(text) {
+    const n = openChoices ? FabEngine.pickChoice(text) : null;
+    if (n === null) return false;
+    const { list, box } = openChoices;
+    if (n) { await takeChoice(list[n - 1], box); return true; }
+    box.remove();
+    streamAnswer('Va bene, ci fermiamo qui. Se ti serve altro, scrivimi.', null, [], null, text, 'Scelta');
+    return true;
+  }
+
   // After 3 answers in the same vertical, offer the matching guided path once
   // per session: a refined nudge from browsing to a structured journey.
   async function maybeOfferPath(wrap) {
@@ -908,14 +978,18 @@
       saveSession();
       acts = turnActions(questionText, text, sessionTurns.slice());
     }
+    // An answer with three choices of its own offers those, and keeps in the line only the tool it named, the other readings and the source.
     // Next steps, at most six: other readings of the question when it was in doubt, the lenses, related questions,
     // then the distant readings.
     const isMenu = !!(suggest && suggest.length) && suggest.every((x) => x && typeof x === 'object');
     const readings = isMenu ? [] : makeChips(alts, 4);
+    const choices = isMenu ? null : choicesFor(diagramId);
+    openChoices = null;
     const inDoubt = !!(disambig && disambig.near);
     const steps = inDoubt ? readings.slice() : [];
-    if (!isMenu) steps.push(...lenses.slice(0, Math.max(1, 5 - readings.length)));
-    steps.push(...makeChips((suggest || []).filter((x) => !alts.includes(x)), Math.min(3, Math.max(1, 6 - steps.length - (inDoubt ? 0 : readings.length)))));
+    if (!isMenu && !choices) steps.push(...lenses.slice(0, Math.max(1, 5 - readings.length)));
+    // With three choices the related questions go, the tool the question named stays.
+    steps.push(...makeChips((suggest || []).filter((x) => (choices ? x && typeof x === 'object' : !alts.includes(x))), Math.min(3, Math.max(1, 6 - steps.length - (inDoubt ? 0 : readings.length)))));
     if (!inDoubt) steps.push(...readings);
     if (isMenu) steps.push(...lenses);
     const refEntry = diagramId && DB && DB.entries ? DB.entries.find(x => x.id === diagramId) : null;
@@ -931,10 +1005,11 @@
         + '<span class="ref3p-lbl">' + escapeHtml(refEntry.ref3p.label) + '</span><span class="ref3p-ext" aria-hidden="true">↗</span>';
       steps.push(r3);
     }
+    if (choices) contentEl.appendChild(choicesBox(choices));
     const line = turnLine(acts, steps, isMenu);
     if (line) {
       contentEl.appendChild(line);
-      if (!activeRunbook && suggest && suggest.length) maybeOfferPath(line.querySelector('.turn-strip'));
+      if (!activeRunbook && !choices && suggest && suggest.length) maybeOfferPath(line.querySelector('.turn-strip'));
     }
     requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();
@@ -2024,6 +2099,7 @@
   }
 
   const REPLY_HANDLERS = [
+    handleChoiceReply,
     async function handleGuidedReply(text) { return !!(await tryGuidedFlow(text)); },
     handleIntentReply,
     handleFastPathReply,
@@ -2033,6 +2109,7 @@
   ];
 
   async function dispatchReply(text, readNote, mySeq) {
+    await ensureChoices();
     for (const handler of REPLY_HANDLERS) {
       if (await handler(text, readNote, mySeq)) return;
     }
@@ -2050,6 +2127,7 @@
     lastUserRow = null;
     lastEntryId = null;
     activeRunbook = null;
+    openChoices = null;
     askedSlugs.clear();
     offeredPaths.clear();
     vertStreak = { v: null, n: 0 };
@@ -3015,4 +3093,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:c5a925f7d17bb68a | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:af4fbde50286fa6f | https://chat.fabriziosalmi.com/ */

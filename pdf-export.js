@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:e09476ce480fe652 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:781baea067a5cca1 */
 /* FabGPT-FAQ: Lazy-loaded client-side Typst WASM PDF and .typ exporter (Enterprise v2).
  * Zero bytes of WASM or fonts are fetched on page load; assets load strictly on first PDF click.
  */
@@ -188,6 +188,7 @@
           child.classList.contains('chips') ||
           child.classList.contains('qa-actions') ||
           child.matches('.code-fold > summary') ||
+          child.classList.contains('next-choices') ||
           child.hidden
         ) {
           continue;
@@ -1271,4 +1272,4 @@ ${stepBlocks}
   };
 })();
 
-/* @fabgpt-provenance-end | file:pdf-export.js | fp:e09476ce480fe652 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:pdf-export.js | fp:781baea067a5cca1 | https://chat.fabriziosalmi.com/ */

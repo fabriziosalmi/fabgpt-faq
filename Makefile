@@ -35,6 +35,7 @@ check-fast:
 	python3 snippetcheck.py
 	python3 seocheck.py
 	python3 dedupcheck.py
+	python3 choicecheck.py
 	python3 releasecheck.py
 	python3 factcheck.py
 	python3 eolcheck.py --selftest

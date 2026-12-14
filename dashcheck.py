@@ -128,6 +128,7 @@ DATA_FILES = [
     "commands.json",
     "ports.json",
     "paths.json",
+    "choices.json",
     "dialog.json",
     "guard.json",
     "scenes.json",
