@@ -46,7 +46,7 @@ function turn(q) {
   return again ? once(again) : null;
 }
 
-const { sessions, proposals, readings } = JSON.parse(fs.readFileSync(path.join(HERE, 'sessions.json'), 'utf8'));
+const { sessions, offtopic, proposals, readings } = JSON.parse(fs.readFileSync(path.join(HERE, 'sessions.json'), 'utf8'));
 let n = 0, bad = 0;
 for (const s of sessions) {
   engine.resetCtx();
@@ -56,6 +56,14 @@ for (const s of sessions) {
     n++;
     if (got !== want) { bad++; console.log(`  ${JSON.stringify(q)}: want ${want}, got ${got}`); } else if (V) console.log('  ok', q, '->', got);
   }
+}
+// Everyday questions the site knows nothing about: no answer is the right answer.
+for (const q of offtopic) {
+  engine.resetCtx();
+  lastService = null;
+  const got = turn(q);
+  n++;
+  if (got) { bad++; console.log(`  ${JSON.stringify(q)}: want no answer, got ${got}`); } else if (V) console.log('  ok', q, '-> no answer');
 }
 for (const [q, never] of proposals) {
   engine.resetCtx();

@@ -88,10 +88,10 @@ def _load_lexicon():
     data = json.loads(p.read_text(encoding="utf-8"))
     if not isinstance(data.get("en_to_it"), dict):
         raise ValueError("lexicon.json must define an 'en_to_it' object")
-    return data["en_to_it"], data.get("synonyms", {})
+    return data["en_to_it"], data.get("synonyms", {}), frozenset(data.get("common", ()))
 
 
-_LEX_EN_TO_IT, _LEX_SYNONYMS = _load_lexicon()
+_LEX_EN_TO_IT, _LEX_SYNONYMS, _ORDINARY = _load_lexicon()
 
 
 def expand_en_tokens(toks):
@@ -151,6 +151,24 @@ def damerau1(a, b):
     return a[i:] == b[i + 1:]
 
 
+def _same_stem(a, b):
+    """Two forms of one word: the same stem, and only the ending moves.
+    Mirrors sameStem in engine.js."""
+    la, lb = len(a), len(b)
+    p = 0
+    while p < la and p < lb and a[p] == b[p]:
+        p += 1
+    if p >= 5 and p >= min(la, lb) - 3:
+        return True
+    return p >= 3 and la == lb and p == la - 1 and a[p] in "aeiou" and b[p] in "aeiou"
+
+
+def _is_ordinary(t, w):
+    """An everyday word (lexicon.json, "common") is never a typo of a different
+    word: sport is not snort. Mirrors isOrdinary in engine.js."""
+    return t in _ORDINARY and not _same_stem(t, w)
+
+
 def _is_other_word(t, w):
     """A token the corpus already uses in its questions is a word, not a typo of
     another word (server is not semver). Last-letter inflections still match.
@@ -160,6 +178,8 @@ def _is_other_word(t, w):
 
 @lru_cache(maxsize=131072)
 def _pair_score(w, t):
+    if _is_ordinary(t, w):
+        return 0.0
     sim = dice(t, w)
     best = sim * 0.95 if sim >= 0.7 else 0.0
     # short-word typos that bigram similarity misses (toen -> token);
@@ -476,7 +496,7 @@ def score_entry(entry, input_norm, input_tokens, explain=None, allow_spaceless=F
             # Multi-word keyword: exact substring wins (but only for phrases of
             # at least 5 chars: "up d" must not match inside "backup di");
             # spaceless match runs only in Pass 2 fallback (fused words like "come tichiami").
-            if len(kw) >= 5 and kw in input_norm:
+            if len(kw) >= 5 and (" " + kw) in (" " + input_norm):
                 score += 2
                 if explain is not None:
                     explain.append(f"  +2.00 phrase '{kw}'")

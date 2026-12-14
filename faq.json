@@ -9295,7 +9295,8 @@
         "kopia",
         "borgmatic",
         "backup incrementale cifrato",
-        "backup su s3"
+        "backup su s3",
+        "cifratura del backup"
       ],
       "answers": [
         "Per i file (non le [VM, che vogliono PBS](q/cos-e-proxmox-backup-server/)), lo standard moderno del backup self-hosted è **Restic** o **BorgBackup**: entrambi fanno backup **cifrati lato client, deduplicati e incrementali**: dopo il primo, ogni backup trasferisce solo i blocchi nuovi, e la cifratura avviene *prima* di partire, così la destinazione (anche cloud) vede solo dati illeggibili.\n\n- **Restic**: ama i backend remoti: S3, [storage europeo](q/trasferimento-dati-extra-ue-schrems/) (Hetzner, Scaleway), B2, SFTP: ottimo per la copia **offsite** della [regola 3-2-1](q/backup-3-2-1/)\n- **BorgBackup**: deduplicazione eccellente, storico solido; **Borgmatic** ne è il wrapper che rende dichiarativi job, retention e verifiche\n- **Kopia**: il più giovane, con interfaccia grafica\n\nLe tre cose che rendono un backup *reale* invece che teorico: la **passphrase custodita altrove** (persa la chiave, persi i dati; è cifratura vera, nessun recupero), la **retention** con pruning automatico, e soprattutto il **test di restore periodico**: possibilmente automatizzato ([cron](q/cron-la-sintassi-spiegata/) che ripristina un campione e verifica). Il complemento anti-[ransomware](q/cos-e-un-ransomware/): una destinazione **immutabile/append-only** (Backblaze B2 con object lock, rclone verso storage WORM), così nemmeno un attaccante con le tue chiavi può cancellare la storia."
@@ -29261,8 +29262,7 @@
         "risolvimi",
         "equazione",
         "derivata",
-        "integrale",
-        "quanto e"
+        "integrale"
       ],
       "answers": [
         "Per i calcoli numerici diretti uso la calcolatrice deterministica inline (es. `24 * 7`, `(1024 - 128) / 8`, `2**10` con precisione `BigInt`), mentre non risolvo equazioni simboliche o algebra. Sul perché gli LLM invece sbagliano spesso i conti, vedi [LLM e matematica](q/llm-e-matematica-benchmark/).",
