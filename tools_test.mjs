@@ -888,6 +888,7 @@ ok(wtHit && wtHit.kind === 'world_time' && /Asia\/Tokyo/.test(wtHit.answer) && w
     [`mytool --password ${P} --force`, [P]], [`mytool --api-key=${P}`, [P]], [`curl -u admin:${P} https://example.com`, [P]],
     [`sshpass -p ${P} ssh root@host`, [P]], [`mysql -u root -p${P} db`, [P]], [`<password>${P}</password>`, [P]],
     [`la password è ${P}.`, [P]], [`the password is ${P}`, [P]],
+    // l0git: ignore creds_in_url reason: invented address, the test proves that the redactor masks its password
     [`postgres://app:${P}@db.example.com/x`, [P, 'app']], [`postgres://app:p@ss@db.example.com/x`, ['p@ss', 'ss@']], [`https://${ghp}@github.com/a/b`, [ghp]],
     [`Authorization: Bearer abc.def-123`, ['abc.def-123']], [`-H "Authorization: Basic YWRtaW46eA=="`, ['YWRtaW46eA']], [`Cookie: sid=abc123; theme=dark`, ['abc123', 'dark']],
     [`push with ${ghp} and ${aws}`, [ghp, aws]], [`${ghp} ${ghp}`, [ghp]], [`id ${jwt} ok`, [jwt, 'c2lnbmF0dXJl']],
