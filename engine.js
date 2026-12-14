@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:2cd5218aac51e48b */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:engine.js | fp:5d5ec331da0cc784 */
 /* FabGPT-FAQ - pure zero-DOM matching, context & dialogue-act engine (engine.js).
  * UMD module: works identically in browsers (window.FabEngine), Node.js (require('./engine.js')),
  * Web Components, and embedded air-gapped assistants. Zero DOM, zero network, zero dependencies.
@@ -988,6 +988,14 @@
     return null;
   }
 
+  // What a reply to three numbered choices picks: 1, 2 or 3, 0 for none of them, null when it is something else.
+  const CHOICE_WORDS = { 1: 1, uno: 1, prima: 1, primo: 1, 2: 2, due: 2, seconda: 2, secondo: 2, 3: 3, tre: 3, terza: 3, terzo: 3,
+    nessuna: 0, nessuno: 0, niente: 0, basta: 0, no: 0 };
+  function pickChoice(text) {
+    const w = norm(text).replace(/^(?:(?:vai con|scelgo|voglio|numero|opzione|scelta|la|il|l) )+/, '').replace(/ grazie$/, '');
+    return Object.prototype.hasOwnProperty.call(CHOICE_WORDS, w) ? CHOICE_WORDS[w] : null;
+  }
+
   // The code of an answer starts closed when its page says what a thing is, unless the page or the
   // person asks how to do something with it. Every other question shows its code at once.
   const WHAT_IS = /^(?:che )?(?:cos e|cosa e|cosa sono)\b/;
@@ -1019,8 +1027,9 @@
     firstSentence: firstSentence,
     firstCode: firstCode,
     codeStartsClosed: codeStartsClosed,
+    pickChoice: pickChoice,
     create: create,
   };
 });
 
-/* @fabgpt-provenance-end | file:engine.js | fp:2cd5218aac51e48b | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:engine.js | fp:5d5ec331da0cc784 | https://chat.fabriziosalmi.com/ */

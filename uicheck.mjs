@@ -380,7 +380,8 @@ try {
     await ev(`sessionStorage.clear()`);
     await go('/', 'obsidian', width);
     await ev(`${TURN_LINE}('cos e un waf')`);
-    const t = await ev(`${TURN_LINE}('come metto in sicurezza ssh?')`);
+    const far = await ev(`${TURN_LINE}('come faccio il backup di un database?')`);
+    const t = await ev(`${TURN_LINE}('cos e dnssec')`);
     // A real Tab first: the name must show for the keyboard, and a focus set by script alone does not count as one.
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
@@ -398,13 +399,66 @@ try {
       `${label}: the three actions are icons, the name shows only on the one in focus`, JSON.stringify({ tips, iconsOnly: t.iconsOnly }));
     check(t.third >= 0 && t.third === t.items - 1, `${label}: the third-party source is the last step`, JSON.stringify(t));
     check(t.hidden > 4 && t.moreR && t.lastSeen && t.moreLAfter && !t.moreRAfter, `${label}: the row scrolls to its last step and marks the side with more`, JSON.stringify(t));
-    check(new Set(t.labels).size === t.labels.length && /UFW/.test(t.labels[0]) && /lws su SSH/.test(t.labels[t.labels.length - 2]),
-      `${label}: no step is repeated, and a distant reading of the question comes after the related ones`, JSON.stringify(t.labels));
+    check([t, far].every((x) => new Set(x.labels).size === x.labels.length) && !/Immich/.test(far.labels[0]) && /Immich/.test(far.labels[far.labels.length - 1]),
+      `${label}: no step is repeated, and a distant reading of the question comes after the related ones`, JSON.stringify([t.labels, far.labels]));
   }
   const rPdfLine = String(await ev(`(async () => (await window.FabPdf.buildChatSessionFromDom()).typ)()`));
   check(/Terze parti: #link\(/.test(rPdfLine) && !/[‹›]/.test(rPdfLine) && !/Copia Q&A/.test(rPdfLine),
     'Chat PDF: keeps the third-party source as a link, without the arrows and buttons of the line', rPdfLine.slice(0, 200));
   await go('/', 'obsidian', 1280);
+  // Three choices under an answer: by click, by number, by name, or none of them.
+  const CHOICES = `(() => { const all = [...document.querySelectorAll('.msg-bot')], last = all[all.length - 1], box = last.querySelector('.next-choices'), line = last.querySelector('.turn-line');
+    const rows = box ? [...box.querySelectorAll('li button')] : [];
+    return { boxes: document.querySelectorAll('.next-choices').length, labels: rows.map((b) => b.innerText.replace(/\\s+/g, ' ').trim()),
+      tall: Math.min(...rows.map((b) => b.getBoundingClientRect().height)), oneLine: rows.every((b) => b.getBoundingClientRect().height < 50),
+      order: !!box && !!(last.querySelector('.body').compareDocumentPosition(box) & 4) && !!line && !!(box.compareDocumentPosition(line) & 4),
+      others: last.querySelectorAll('.turn-strip .chip, .turn-strip .lens-pill').length, pill: last.querySelector('.layer-pill')?.innerText || '', said: last.querySelector('.body').innerText,
+      asked: [...document.querySelectorAll('.msg-user .bubble')].pop().innerText, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }; })()`;
+  const CLICK = (sel) => `(async () => { document.querySelector(${JSON.stringify(sel)})?.click(); await new Promise(r => setTimeout(r, 900)); })()`;
+  for (const width of [1280, 390]) {
+    const fresh = async () => { await go('/', 'obsidian', width); await ev(`sessionStorage.clear()`); await go('/', 'obsidian', width); await ev(`${TURN_LINE}("cos'è mfa")`); };
+    const label = `Home three choices at ${width}px`;
+    await fresh();
+    const shown = await ev(CHOICES);
+    const pdf = String(await ev(`(async () => (await window.FabPdf.buildChatSessionFromDom()).typ)()`));
+    check(shown.labels.length === 3 && shown.labels[0] === '1 Passa alle passkey' && shown.order && shown.oneLine && shown.others === 0 && shown.wide <= 0 && (width > 640 || shown.tall >= 44),
+      `${label}: between the answer and its line, one row each, in place of the other suggestions`, JSON.stringify(shown));
+    check(!/Vuoi continuare|Passa alle passkey/.test(pdf) && /MFA/.test(pdf), `${label}: they stay out of the PDF`, pdf.slice(0, 200));
+    await ev(`${TURN_LINE}('la seconda')`);
+    const second = await ev(CHOICES);
+    await ev(`${TURN_LINE}('cos e il backup 3-2-1')`);
+    const again = await ev(CHOICES);
+    await ev(`${TURN_LINE}('cos e dnssec')`);
+    await ev(`${TURN_LINE}('2')`);
+    const stray = await ev(CHOICES);
+    check(/PAM/.test(second.said) && second.boxes === 0 && again.labels.length === 3 && !/database/i.test(stray.said) && !/Scelta/.test(stray.pill),
+      `${label}: "la seconda" opens the second one, and a number after another answer is a question`, JSON.stringify({ second, again, stray }));
+    await fresh();
+    await ev(CLICK('.next-choices li button'));
+    const first = await ev(CHOICES);
+    check(/passkey/i.test(first.said) && first.asked === 'Passa alle passkey' && first.boxes === 0, `${label}: a click opens the first one`, JSON.stringify(first));
+    await fresh();
+    await ev(CLICK('.choice-none'));
+    const closed = await ev(CHOICES);
+    await fresh();
+    await ev(`${TURN_LINE}('nessuna')`);
+    const none = await ev(CHOICES);
+    check(closed.boxes === 0 && /MFA/.test(closed.said) && none.boxes === 0 && /ci fermiamo qui/.test(none.said), `${label}: "Nessuna" closes them, clicked or written`, JSON.stringify({ closed, none }));
+  }
+  await go('/', 'obsidian', 1280);
+  await ev(`sessionStorage.clear()`);
+  await go('/', 'obsidian', 1280);
+  await ev(`${TURN_LINE}('come metto in sicurezza ssh?')`);
+  await ev(`${TURN_LINE}('1')`);
+  const rCard = await ev(CHOICES);
+  check(/ufw allow OpenSSH/.test(rCard.said), 'Home three choices: one that leads to a verified command answers with it', JSON.stringify(rCard));
+  await ev(`${TURN_LINE}('come funziona una vlan')`);
+  const rVlan = await ev(CHOICES);
+  await ev(`(() => { const i = document.getElementById('input'); i.value = '1'; document.getElementById('composer-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); })()`);
+  await sleep(1500);
+  const where = await ev(`location.pathname`);
+  check(/sottoreti/.test(rVlan.labels[0]) && where === '/tools/calcolatore-subnet/', 'Home three choices: one that leads to a tool opens its page', JSON.stringify({ rVlan, where }));
+
   // The code of an answer: closed when the question is what a thing is, at sight when it is how to use it.
   const CODE_STATE = `(() => [...document.querySelectorAll('.msg-bot .content')].filter((c) => c.querySelector('pre')).map((c) => {
     const s = c.querySelector('.code-fold > summary');
@@ -880,7 +934,7 @@ try {
       left: Math.round(chat.scrollHeight - chat.clientHeight - chat.scrollTop) };
   })`;
   const rTall = await ev(`${FOLLOW_UP}('come metto in sicurezza ssh?')`);
-  const rFits = await ev(`${FOLLOW_UP}('proxmox ve')`);
+  const rFits = await ev(`${FOLLOW_UP}('cos e xcp-ng')`);
   check(rTall.tall && rTall.offset >= 0 && rTall.offset <= 40 && !rFits.tall && rFits.whole && rFits.left <= 1,
     'Multi-turn scroll: a tall turn anchors cleanly at top of #chat, one that fits is seen whole', JSON.stringify({ rTall, rFits }));
 
