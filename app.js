@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:af4fbde50286fa6f */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:app.js | fp:9136776d2ed15f6e */
 /* FabGPT – static FAQ engine disguised as an AI chat.
  * No dependencies. Content lives in faq.json.
  */
@@ -241,85 +241,221 @@
     return { entry: { id: 'act/' + act }, answer: ans, suggest: liveSuggest(ctx) };
   }
 
-  /* ---------- minimal markdown rendering (escape first, then decorate) ---------- */
+  /* ---------- DOM building: markup is made of nodes, text only ever becomes text nodes ---------- */
 
-  function escapeHtml(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function appendKids(node, kids) {
+    for (const k of kids) {
+      if (k === null || k === undefined || k === false) continue;
+      if (Array.isArray(k)) appendKids(node, k);
+      else node.append(k);
+    }
+    return node;
   }
 
-  function inlineMd(s) {
-    // Code spans first, as placeholders: bold/italic must never eat the
-    // asterisks inside a backtick span (cron expressions, globs, chmod).
-    const codes = [];
-    s = s.replace(/`([^`]+)`/g, (_, c) => {
-      codes.push(c);
-      return '@@@CODESPAN_' + (codes.length - 1) + '@@@';
+  // el('span', { class: 'x', 'aria-hidden': 'true' }, child, 'text', [more]): attributes in the order given,
+  // a string child is a text node. svgEl is the same in the SVG namespace.
+  function el(tag, attrs, ...kids) {
+    const node = document.createElement(tag);
+    for (const k in attrs) if (attrs[k] !== null && attrs[k] !== undefined) node.setAttribute(k, attrs[k]);
+    return appendKids(node, kids);
+  }
+
+  function svgEl(tag, attrs, ...kids) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    return appendKids(node, kids);
+  }
+
+  function frag(...kids) {
+    return appendKids(document.createDocumentFragment(), kids);
+  }
+
+  // A 24x24 stroke icon: attrs of the <svg>, then [tag, attrs] for each shape.
+  function strokeIcon(attrs, shapes) {
+    return svgEl('svg', attrs, shapes.map(([tag, a]) => svgEl(tag, a)));
+  }
+
+  /* ---------- minimal markdown rendering, straight to DOM nodes ---------- */
+
+  // Inline spans are found with the same expressions, in the same order, as when they were turned
+  // into HTML strings, and nothing is ever parsed as markup. A code span becomes an opaque marker (as
+  // its placeholder was); a link, bold or italic span keeps its text in place between an opening and a
+  // closing marker (as its tags did), so the later expressions see the same characters as before.
+  // buildInline turns the markers into elements; a span closed across another one is split the way
+  // the HTML parser splits it.
+  const MD_MARK = /\uE000(\d+)\uE001|\uE002(\d+)\uE003|\uE004(\d+)\uE005/g;
+
+  function textNodes(s, br) {
+    if (!br || s.indexOf('\n') === -1) return s ? [s] : [];
+    const parts = [];
+    s.split('\n').forEach((part, i) => {
+      if (i) parts.push(el('br'));
+      if (part) parts.push(part);
     });
-    s = s
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-      .replace(/\[([^\]]+)\]\((mailto:[^)\s]+)\)/g, '<a href="$2">$1</a>')
+    return parts;
+  }
+
+  function buildInline(s, toks, br) {
+    const root = document.createDocumentFragment();
+    const openSpans = [{ node: root }];
+    let pendingSpans = [];                     // closed by an outer span, opened again before what follows
+    const open = (i) => {
+      const t = toks[i];
+      const node = el(t.tag, t.attrs || null);
+      openSpans[openSpans.length - 1].node.append(node);
+      openSpans.push({ i, node });
+    };
+    const reopen = () => {
+      pendingSpans.forEach(open);
+      pendingSpans = [];
+    };
+    const put = (nodes) => {
+      if (!nodes.length) return;
+      reopen();
+      openSpans[openSpans.length - 1].node.append(...nodes);
+    };
+    let last = 0;
+    for (const match of s.matchAll(MD_MARK)) {
+      put(textNodes(s.slice(last, match.index), br));
+      if (match[1] !== undefined) {
+        put([el('code', null, textNodes(toks[+match[1]].code, br))]);
+      } else if (match[2] !== undefined) {
+        reopen();
+        open(+match[2]);
+      } else {
+        const n = +match[3];
+        const at = openSpans.findIndex((x) => x.i === n);
+        if (at > 0) pendingSpans = openSpans.splice(at).slice(1).map((x) => x.i).concat(pendingSpans);
+        else pendingSpans = pendingSpans.filter((i) => i !== n);
+      }
+      last = match.index + match[0].length;
+    }
+    put(textNodes(s.slice(last), br));
+    return root;
+  }
+
+  // Markdown inline text -> DocumentFragment. With br, a newline is a <br>.
+  function inlineNodes(s, br) {
+    const toks = [];
+    const code = (c) => '\uE000' + (toks.push({ code: c }) - 1) + '\uE001';
+    const wrap = (t, inner) => {
+      const n = toks.push(t) - 1;
+      return '\uE002' + n + '\uE003' + inner + '\uE004' + n + '\uE005';
+    };
+    // A code span inside a link target was written into the href as markup.
+    const href = (h) => h.replace(MD_MARK, (m, i) => (i !== undefined ? '<code>' + toks[+i].code + '</code>' : ''));
+    // Code spans first: bold/italic must never eat the asterisks inside a backtick span
+    // (cron expressions, globs, chmod).
+    s = s.replace(/`([^`]+)`/g, (_, c) => code(c))
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, inner, h) => wrap({ tag: 'a', attrs: { href: href(h), target: '_blank', rel: 'noopener' } }, inner))
+      .replace(/\[([^\]]+)\]\((mailto:[^)\s]+)\)/g, (_, inner, h) => wrap({ tag: 'a', attrs: { href: href(h) } }, inner))
       // internal links: scheme-less relative paths (convention: "q/<slug>/"), never protocol-relative //host
-      .replace(/\[([^\]]+)\]\(((?!\/\/)[^):\s]+)\)/g, '<a href="$2">$1</a>')
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-    return s.replace(/@@@CODESPAN_(\d+)@@@/g, (_, i) => '<code>' + codes[+i] + '</code>');
+      .replace(/\[([^\]]+)\]\(((?!\/\/)[^):\s]+)\)/g, (_, inner, h) => wrap({ tag: 'a', attrs: { href: href(h) } }, inner))
+      .replace(/\*\*([^*]+)\*\*/g, (_, inner) => wrap({ tag: 'strong' }, inner))
+      .replace(/\*([^*\n]+)\*/g, (_, inner) => wrap({ tag: 'em' }, inner));
+    return buildInline(s, toks, br);
   }
 
   const HL_LANGS = new Set(['bash', 'sh', 'shell', 'zsh', 'yaml', 'yml', 'json', 'nginx', 'conf', 'ini', 'sql', 'caddy', 'dockerfile', 'toml', '']);
   const HL_KW = /\b(sudo|apt|apt-get|systemctl|docker|compose|kubectl|helm|zfs|zpool|nft|iptables|ufw|dig|curl|openssl|ssh|git|SELECT|FROM|WHERE|CREATE|INDEX|ALTER|TABLE|server|location|proxy_pass|return|listen|ssl_certificate|upstream|services|volumes|ports|image|environment|restart|true|false|null)\b/g;
   const HL_FLAG = /(\s-{1,2}[a-zA-Z0-9][\w-]*)/g;
-  const HL_STR = /(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g;
+  // A quoted string with none of & < > " ' inside: what the expression matched on escaped text.
+  const HL_STR = /("[^&<>"']*"|'[^&<>"']*')/g;
 
-  function highlightCode(code, lang) {
-    const esc = escapeHtml(code).replace(/'/g, '&#39;');
-    const l = (lang || '').toLowerCase();
-    const lines = esc.split('\n');
-    const doHl = HL_LANGS.has(l);
-    const out = lines.map(line => {
-      if (!doHl) return line;
-      const st = line.trimStart();
-      if (st.startsWith('#') || st.startsWith('-' + '- ')) return '<span class="hl-cm">' + line + '</span>';
-      const stashed = [];
-      let s = line.replace(HL_STR, m => { stashed.push('<span class="hl-str">' + m + '</span>'); return '@@HL' + (stashed.length - 1) + '@@'; });
-      s = s.replace(HL_FLAG, m => { stashed.push('<span class="hl-flg">' + m + '</span>'); return '@@HL' + (stashed.length - 1) + '@@'; });
-      s = s.replace(HL_KW, '<span class="hl-kw">$1</span>');
-      return s.replace(/@@HL(\d+)@@/g, (_, idx) => stashed[+idx]);
-    });
-    if (out.length > 1) return out.map(l => '<span class="cl">' + l + '</span>').join('\n');
-    return out[0] || '';
+  // [text, match, text, match, ..., text] of s split by the global expression re.
+  function splitBy(s, re) {
+    const pieces = [];
+    let last = 0;
+    for (const match of s.matchAll(re)) {
+      pieces.push(s.slice(last, match.index), match[0]);
+      last = match.index + match[0].length;
+    }
+    pieces.push(s.slice(last));
+    return pieces;
   }
 
+  function highlightLine(line) {
+    const st = line.trimStart();
+    if (st.startsWith('#') || st.startsWith('-' + '- ')) return [el('span', { class: 'hl-cm' }, line)];
+    const nodes = [];
+    splitBy(line, HL_STR).forEach((a, i) => {
+      if (i % 2) {
+        nodes.push(el('span', { class: 'hl-str' }, a));
+        return;
+      }
+      splitBy(a, HL_FLAG).forEach((b, j) => {
+        if (j % 2) {
+          nodes.push(el('span', { class: 'hl-flg' }, b));
+          return;
+        }
+        splitBy(b, HL_KW).forEach((c, k) => {
+          if (k % 2) nodes.push(el('span', { class: 'hl-kw' }, c));
+          else if (c) nodes.push(c);
+        });
+      });
+    });
+    return nodes;
+  }
+
+  function highlightCode(code, lang) {
+    const lines = code.split('\n');
+    const doHl = HL_LANGS.has((lang || '').toLowerCase());
+    const plain = (line) => (line ? [line] : []);
+    const lineNodes = lines.map(doHl ? highlightLine : plain);
+    if (lineNodes.length > 1) return lineNodes.map((l, i) => [i ? '\n' : null, el('span', { class: 'cl' }, l)]);
+    return lineNodes[0];
+  }
+
+  function copyCodeBtn(tipCopy) {
+    return el('button', { type: 'button', class: 'copy-code-btn', 'data-tip': tipCopy, 'aria-label': tipCopy },
+      strokeIcon({ class: 'ic-copy', width: '14', height: '14', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [
+        ['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }],
+        ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }],
+      ]),
+      strokeIcon({ class: 'ic-ok', width: '14', height: '14', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [
+        ['polyline', { points: '20 6 9 17 4 12' }],
+      ]));
+  }
+
+  function codeBlockNode(lang, code, closed) {
+    const CODE_CAP = 16;
+    const lineCount = code.split('\n').length;
+    const clamped = lineCount > CODE_CAP;
+    const extra = lineCount - CODE_CAP;
+    const classes = [];
+    if (lang) classes.push('language-' + lang);
+    if (lineCount > 1) classes.push('has-lines');
+    const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang || '').startsWith('en');
+    const tipCopy = isEnUi ? 'Copy code to clipboard' : 'Copia codice';
+    const expandBar = clamped
+      ? el('div', { class: 'code-expand-wrap' },
+        el('button', { type: 'button', class: 'code-expand-btn', 'data-extra': String(extra), 'aria-expanded': 'false' }, 'Espandi (+' + extra + ' righe)'),
+        copyCodeBtn(tipCopy))
+      : (lineCount >= 12 ? el('div', { class: 'code-expand-wrap copy-only' }, copyCodeBtn(tipCopy)) : null);
+    const block = el('div', { class: 'code-block' + (clamped ? ' is-clamped' : '') },
+      el('div', { class: 'code-header' },
+        el('span', { class: 'code-meta' },
+          el('span', { class: 'code-status' }, el('span', { class: 'code-dot', 'aria-hidden': 'true' })),
+          el('span', { class: 'code-lang' }, (lang || 'CODE').toUpperCase())),
+        copyCodeBtn(tipCopy)),
+      el('pre', null, el('code', classes.length ? { class: classes.join(' ') } : null, highlightCode(code, lang))),
+      expandBar);
+    if (!closed) return block;
+    return el('details', { class: 'code-fold' },
+      el('summary', null,
+        el('span', { class: 'when-closed' }, isEnUi ? 'Show the code' : 'Mostra il codice'),
+        el('span', { class: 'when-open' }, isEnUi ? 'Hide the code' : 'Nascondi il codice')),
+      block);
+  }
+
+  // Markdown answer -> DocumentFragment (paragraphs, lists, code blocks, inline spans).
   function renderMd(text, closed) {
     const codeBlocks = [];
-    const CODE_CAP = 16;
     const createBlock = (lang, code) => {
-      const idx = codeBlocks.length;
-      const lineCount = code.split('\n').length;
-      const clamped = lineCount > CODE_CAP;
-      const extra = lineCount - CODE_CAP;
-      const classes = [];
-      if (lang) classes.push('language-' + escapeHtml(lang));
-      if (lineCount > 1) classes.push('has-lines');
-      const cleanLang = classes.length ? ` class="${classes.join(' ')}"` : '';
-      const headerLang = escapeHtml((lang || 'CODE').toUpperCase());
-      const isEnUi = (document.documentElement.dataset.lang || document.documentElement.lang || '').startsWith('en');
-      const tipCopy = isEnUi ? 'Copy code to clipboard' : 'Copia codice';
-      const copyBtnHtml =
-        `<button type="button" class="copy-code-btn" data-tip="${tipCopy}" aria-label="${tipCopy}">` +
-        `<svg class="ic-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>` +
-        `<svg class="ic-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>` +
-        `</button>`;
-      const expandBar = clamped
-        ? `<div class="code-expand-wrap"><button type="button" class="code-expand-btn" data-extra="${extra}" aria-expanded="false">Espandi (+${extra} righe)</button>${copyBtnHtml}</div>`
-        : (lineCount >= 12 ? `<div class="code-expand-wrap copy-only">${copyBtnHtml}</div>` : '');
-      codeBlocks.push(
-        (closed ? `<details class="code-fold"><summary><span class="when-closed">${isEnUi ? 'Show the code' : 'Mostra il codice'}</span><span class="when-open">${isEnUi ? 'Hide the code' : 'Nascondi il codice'}</span></summary>` : '') +
-        `<div class="code-block${clamped ? ' is-clamped' : ''}">` +
-        `<div class="code-header"><span class="code-meta"><span class="code-status"><span class="code-dot" aria-hidden="true"></span></span><span class="code-lang">${headerLang}</span></span>` +
-        copyBtnHtml + `</div>` +
-        `<pre><code${cleanLang}>${highlightCode(code, lang)}</code></pre>${expandBar}</div>` + (closed ? '</details>' : '')
-      );
-      return `\n\n@@@CODEBLOCK_${idx}@@@\n\n`;
+      codeBlocks.push(codeBlockNode(lang, code, closed));
+      return `\n\n@@@CODEBLOCK_${codeBlocks.length - 1}@@@\n\n`;
     };
 
     // Match closed code blocks
@@ -328,23 +464,51 @@
     // Handle unclosed code block during active streaming
     processed = processed.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*)$/g, (_, lang, code) => createBlock(lang, code));
 
-    const blocks = processed.split(/\n\n+/);
-    let html = '';
-    for (const block of blocks) {
+    const out = document.createDocumentFragment();
+    for (const block of processed.split(/\n\n+/)) {
       const trimmed = block.trim();
       if (!trimmed) continue;
       if (/^@@@CODEBLOCK_\d+@@@$/.test(trimmed)) {
-        const idx = parseInt(trimmed.replace(/\D/g, ''), 10);
-        html += codeBlocks[idx] || '';
+        const node = codeBlocks[parseInt(trimmed.replace(/\D/g, ''), 10)];
+        if (node) out.append(node);
       } else if (trimmed.split('\n').every(l => /^\s*-\s+/.test(l))) {
-        html += '<ul>' + trimmed.split('\n').map(l => '<li>' + inlineMd(escapeHtml(l.replace(/^\s*-\s+/, ''))) + '</li>').join('') + '</ul>';
+        out.append(el('ul', null, trimmed.split('\n').map(l => el('li', null, inlineNodes(l.replace(/^\s*-\s+/, ''), false)))));
       } else {
-        let pContent = inlineMd(escapeHtml(trimmed)).replace(/\n/g, '<br>');
-        pContent = pContent.replace(/@@@CODEBLOCK_(\d+)@@@/g, (_, i) => codeBlocks[parseInt(i, 10)] || '');
-        html += '<p>' + pContent + '</p>';
+        out.append(el('p', null, inlineNodes(trimmed, true)));
       }
     }
-    return html;
+    out.normalize();
+    return out;
+  }
+
+  // The live cards come from FabTools.cards as SVG markup: a pure string renderer, shared with the
+  // node tests and the tool pages, fed by connector responses. The markup is parsed in an inert
+  // document (no script runs, nothing loads) and copied node by node: only the elements and
+  // attributes that renderer writes survive, and a link only when it is https.
+  const CARD_TAGS = new Set(['div', 'svg', 'g', 'rect', 'circle', 'path', 'text', 'tspan', 'line', 'polyline', 'a']);
+  const CARD_ATTRS = new Set(['class', 'xmlns', 'viewBox', 'width', 'height', 'role', 'aria-label', 'x', 'y', 'rx',
+    'cx', 'cy', 'r', 'x1', 'y1', 'x2', 'y2', 'd', 'points', 'transform', 'fill', 'stroke', 'stroke-width',
+    'stroke-linecap', 'stroke-linejoin', 'font-family', 'font-size', 'font-weight', 'letter-spacing', 'text-anchor']);
+
+  function cardNodes(markup) {
+    const doc = new DOMParser().parseFromString('<!DOCTYPE html><body>' + markup, 'text/html');
+    const copy = (src) => {
+      if (src.nodeType === 3) return document.createTextNode(src.nodeValue);
+      if (src.nodeType !== 1 || !CARD_TAGS.has(src.localName)) return null;
+      const node = document.createElementNS(src.namespaceURI, src.localName);
+      for (const attr of src.attributes) {
+        if (attr.name === 'xmlns' && attr.namespaceURI !== 'http://www.w3.org/2000/xmlns/') continue;
+        const httpsHref = attr.name === 'href' && /^https:\/\//i.test(attr.value);
+        const link = src.localName === 'a' && (attr.name === 'target' || attr.name === 'rel' || httpsHref);
+        if (CARD_ATTRS.has(attr.name) || link) node.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+      }
+      for (const child of src.childNodes) {
+        const copied = copy(child);
+        if (copied) node.appendChild(copied);
+      }
+      return node;
+    };
+    return frag(Array.from(doc.body.childNodes, copy));
   }
 
   // Whether the code of this answer starts behind "Mostra il codice": the rule is in engine.js.
@@ -461,29 +625,28 @@
   // Geometric 3-bar hardware signal mark: gently pulses while streaming,
   // settles into a crisp balanced instrument mark at rest.
   function signalSvg() {
-    return '<svg class="sig-mark" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<rect class="sig-b1" x="6" y="8" width="2.2" height="8" rx="1.1"/>' +
-      '<rect class="sig-b2" x="10.9" y="5" width="2.2" height="14" rx="1.1"/>' +
-      '<rect class="sig-b3" x="15.8" y="8" width="2.2" height="8" rx="1.1"/>' +
-      '</svg>';
+    return strokeIcon({ class: 'sig-mark', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, [
+      ['rect', { class: 'sig-b1', x: '6', y: '8', width: '2.2', height: '8', rx: '1.1' }],
+      ['rect', { class: 'sig-b2', x: '10.9', y: '5', width: '2.2', height: '14', rx: '1.1' }],
+      ['rect', { class: 'sig-b3', x: '15.8', y: '8', width: '2.2', height: '8', rx: '1.1' }],
+    ]);
   }
 
   function addBotRow(layerLabel) {
     const row = document.createElement('div');
     row.className = 'msg msg-bot';
-    const pill = layerLabel
-      ? '<div class="layer-pill">' + escapeHtml(layerLabel) + '</div>'
-      : '';
-    row.innerHTML = '<div class="avatar">' + signalSvg() + '</div><div class="content">' + pill + '<div class="body"></div></div>';
+    const body = el('div', { class: 'body' });
+    const wrap = el('div', { class: 'content' }, layerLabel ? el('div', { class: 'layer-pill' }, layerLabel) : null, body);
+    row.append(el('div', { class: 'avatar' }, signalSvg()), wrap);
     chatEl.appendChild(row);
-    return { wrap: row.querySelector('.content'), body: row.querySelector('.body') };
+    return { wrap, body };
   }
 
   // Suggested questions as clickable chips: resolve `suggest` slugs to entries, drop the ones
   // already asked this session, cap at `max`. Ready-made items (menus, consent, a tool to open)
   // are always kept. A chip asks the entry's canonical question.
   function formatChipLabel(label) {
-    return escapeHtml(String(label || '')).replace(/`([^`]+)`/g, '<code>$1</code>');
+    return frag(splitBy(String(label || ''), /`([^`]+)`/g).map((part, i) => (i % 2 ? el('code', null, part.slice(1, -1)) : (part || null))));
   }
 
   function makeChips(suggest, max) {
@@ -505,7 +668,7 @@
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = item.accent ? 'chip chip-accent' : 'chip';
-      chip.innerHTML = formatChipLabel(item.label);
+      chip.append(formatChipLabel(item.label));
       chip.addEventListener('click', () => {
         if (streaming && finishStream) finishStream();
         // once used, the questions of this turn are spent: remove them
@@ -603,7 +766,7 @@
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button';
-      b.innerHTML = '<span class="choice-n">' + (i + 1) + '</span><span>' + escapeHtml(c.label) + '</span>';
+      b.append(el('span', { class: 'choice-n' }, String(i + 1)), el('span', null, c.label));
       b.addEventListener('click', () => {
         if (streaming && finishStream) finishStream();
         if (!c.tool) addUserMessage(c.label);
@@ -694,17 +857,18 @@
   // Copy this turn, copy the session so far, download it as Markdown: icons, with the name shown
   // on hover, on keyboard focus and, once pressed, as the confirmation.
   const ACT_ICONS = {
-    qa: "<rect x='9' y='9' width='13' height='13' rx='2' ry='2'></rect><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'></path>",
-    session: "<path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'></path><polyline points='14 2 14 8 20 8'></polyline><line x1='16' y1='13' x2='8' y2='13'></line><line x1='16' y1='17' x2='8' y2='17'></line><polyline points='10 9 9 9 8 9'></polyline>",
-    md: "<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'></path><polyline points='7 10 12 15 17 10'></polyline><line x1='12' y1='15' x2='12' y2='3'></line>",
+    qa: [['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }], ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }]],
+    session: [['path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' }], ['polyline', { points: '14 2 14 8 20 8' }], ['line', { x1: '16', y1: '13', x2: '8', y2: '13' }], ['line', { x1: '16', y1: '17', x2: '8', y2: '17' }], ['polyline', { points: '10 9 9 9 8 9' }]],
+    md: [['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }], ['polyline', { points: '7 10 12 15 17 10' }], ['line', { x1: '12', y1: '15', x2: '12', y2: '3' }]],
   };
   function actButton(cls, icon, name, done, run) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = cls;
     b.setAttribute('aria-label', name);
-    b.innerHTML = "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' "
-      + "stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>" + ACT_ICONS[icon] + '</svg><span class="act-tip" role="status"></span>';
+    b.append(
+      strokeIcon({ width: '15', height: '15', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, ACT_ICONS[icon]),
+      el('span', { class: 'act-tip', role: 'status' }));
     const tip = b.querySelector('.act-tip');
     tip.textContent = name;
     b.addEventListener('click', async () => {
@@ -794,7 +958,7 @@
         if (svgStr) {
           const fig = document.createElement('figure');
           fig.className = 'live-svg-card';
-          fig.innerHTML = svgStr;
+          fig.append(cardNodes(svgStr));
           stack.appendChild(fig);
           mountedCards++;
         }
@@ -805,14 +969,13 @@
       if (text && text.trim()) {
         const det = document.createElement('details');
         det.className = 'live-card-md';
-        det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(text) + '</div>';
-        target.innerHTML = '';
-        target.appendChild(det);
+        det.append(el('summary', null, 'Testo e sorgente'), el('div', { class: 'live-card-md-body' }, renderMd(text)));
+        target.replaceChildren(det);
       } else {
-        target.innerHTML = '';
+        target.replaceChildren();
       }
     } else {
-      target.innerHTML = renderMd(text, closed);
+      target.replaceChildren(renderMd(text, closed));
     }
     const makeLensIcon = (kind) => {
       const NS = 'http://www.w3.org/2000/svg';
@@ -855,7 +1018,7 @@
       el.appendChild(makeLensIcon(kind));
       const txt = document.createElement('span');
       txt.className = 'lens-txt';
-      if (isHtml) txt.innerHTML = labelText;
+      if (isHtml) txt.append(labelText);
       else txt.textContent = labelText;
       el.appendChild(txt);
       if (titleText) el.title = titleText;
@@ -956,14 +1119,13 @@
         const pe = DB && DB.entries && DB.entries.find(x => x.id === repo);
         const card = document.createElement('aside');
         card.className = 'sol-box';
-        card.innerHTML =
-          '<span class="sol-kicker">Soluzione open source</span>' +
-          '<strong>' + escapeHtml(repo) + '</strong>' +
-          '<p>' + escapeHtml(pe ? pe.question : 'Progetto open source di Fabrizio Salmi citato in questa risposta.') + '</p>' +
-          '<div class="sol-links">' +
-          (pe ? '<button type="button" class="sol-ask-btn">Approfondisci qui →</button>' : '') +
-          '<a href="https://github.com/fabriziosalmi/' + encodeURIComponent(repo) + '" target="_blank" rel="noopener">GitHub ↗</a>' +
-          '</div>';
+        card.append(
+          el('span', { class: 'sol-kicker' }, 'Soluzione open source'),
+          el('strong', null, repo),
+          el('p', null, pe ? pe.question : 'Progetto open source di Fabrizio Salmi citato in questa risposta.'),
+          el('div', { class: 'sol-links' },
+            pe ? el('button', { type: 'button', class: 'sol-ask-btn' }, 'Approfondisci qui →') : null,
+            el('a', { href: 'https://github.com/fabriziosalmi/' + encodeURIComponent(repo), target: '_blank', rel: 'noopener' }, 'GitHub ↗')));
         if (pe) {
           card.querySelector('.sol-ask-btn').addEventListener('click', () => ask(pe.question));
         }
@@ -1001,8 +1163,10 @@
       r3.target = '_blank';
       r3.rel = 'noopener noreferrer';
       r3.title = (en ? 'Third party, opens in a new tab: ' : 'Terze parti, si apre in una nuova scheda: ') + refEntry.ref3p.label;
-      r3.innerHTML = '<span class="ref3p-tag">' + (en ? 'Third party' : 'Terze parti') + '</span>'
-        + '<span class="ref3p-lbl">' + escapeHtml(refEntry.ref3p.label) + '</span><span class="ref3p-ext" aria-hidden="true">↗</span>';
+      r3.append(
+        el('span', { class: 'ref3p-tag' }, en ? 'Third party' : 'Terze parti'),
+        el('span', { class: 'ref3p-lbl' }, refEntry.ref3p.label),
+        el('span', { class: 'ref3p-ext', 'aria-hidden': 'true' }, '↗'));
       steps.push(r3);
     }
     if (choices) contentEl.appendChild(choicesBox(choices));
@@ -1108,7 +1272,10 @@
       items.push({ key: 'fp', label: workingMem.fpKind.toUpperCase() + ': ' + workingMem.fpVal });
     }
     if (!items.length) {
-      if (bar) { bar.innerHTML = ''; bar.hidden = true; }
+      if (bar) {
+        bar.replaceChildren();
+        bar.hidden = true;
+      }
       return;
     }
     if (!bar) {
@@ -1235,8 +1402,16 @@
   function hideOmnibar() {
     if (!omniEl) return;
     omniEl.hidden = true;
-    omniEl.innerHTML = '';
+    omniEl.replaceChildren();
     omniQuery = '';
+  }
+
+  // The omnibar line: a tag, what the query will do, and the key that does it.
+  function showOmnibar(tag, val, go) {
+    omniEl.replaceChildren(
+      el('span', { class: 'omnibar-left' }, el('span', { class: 'omnibar-tag' }, tag), el('span', { class: 'omnibar-val' }, val)),
+      el('span', { class: 'omnibar-go' }, go));
+    omniEl.hidden = false;
   }
 
   function stripMdInline(s) {
@@ -1257,11 +1432,7 @@
       hideSuggest();
       const pCnt = (typeof FabTools !== 'undefined' && FabTools.listPlugins) ? FabTools.listPlugins().length : 0;
       omniQuery = raw;
-      omniEl.innerHTML =
-        '<span class="omnibar-left"><span class="omnibar-tag">✦ live</span>' +
-        '<span class="omnibar-val">Tool offline (' + pCnt + ' plugin + 27 pagine tool) → esempi 1-click</span></span>' +
-        '<span class="omnibar-go">↵ Apri</span>';
-      omniEl.hidden = false;
+      showOmnibar('✦ live', 'Tool offline (' + pCnt + ' plugin + 27 pagine tool) → esempi 1-click', '↵ Apri');
       return;
     }
     // 1. Deterministic 0ms tools ONLY (CIDR, cron, port, chmod, JWT, epoch, calc).
@@ -1275,11 +1446,7 @@
         ? fp.label
         : (fp.label + ' → ' + summary);
       omniQuery = raw;
-      omniEl.innerHTML =
-        '<span class="omnibar-left"><span class="omnibar-tag">✦ live</span>' +
-        '<span class="omnibar-val">' + escapeHtml(displayVal) + '</span></span>' +
-        '<span class="omnibar-go">↵ Apri</span>';
-      omniEl.hidden = false;
+      showOmnibar('✦ live', displayVal, '↵ Apri');
       return;
     }
     // 2. Synchronous 0ms Live Connector & Entity-First preview (zero network egress)
@@ -1291,22 +1458,14 @@
         hideSuggest();
         const host = (cHit.origins[0] || '').replace(/^https:\/\//, '');
         omniQuery = raw;
-        omniEl.innerHTML =
-          '<span class="omnibar-left"><span class="omnibar-tag">' + (isConn ? '✦ online' : '✦ airgap') + '</span>' +
-          '<span class="omnibar-val">' + escapeHtml(cHit.label + ' → ' + host + (isConn ? '' : ' (consenso richiesto)')) + '</span></span>' +
-          '<span class="omnibar-go">↵ Esegui</span>';
-        omniEl.hidden = false;
+        showOmnibar(isConn ? '✦ online' : '✦ airgap', cHit.label + ' → ' + host + (isConn ? '' : ' (consenso richiesto)'), '↵ Esegui');
         return;
       }
       const ent = C.detectEntity ? C.detectEntity(raw) : null;
       if (ent) {
         hideSuggest();
         omniQuery = raw;
-        omniEl.innerHTML =
-          '<span class="omnibar-left"><span class="omnibar-tag">✦ entità</span>' +
-          '<span class="omnibar-val">' + escapeHtml(ent.label + ' → ' + ent.actions.map(a => a.label).slice(0, 3).join(' · ')) + '</span></span>' +
-          '<span class="omnibar-go">↵ Azioni</span>';
-        omniEl.hidden = false;
+        showOmnibar('✦ entità', ent.label + ' → ' + ent.actions.map(a => a.label).slice(0, 3).join(' · '), '↵ Azioni');
         return;
       }
     }
@@ -1863,7 +2022,9 @@
           activeLiveCtrl = ctrl;
           const pHost = (cHit.origins[0] || '').replace(/^https?:\/\//, '');
           const pr = addBotRow(isEnUi ? 'Live · fetching' : 'Live · interrogazione');
-          pr.body.innerHTML = '<div class="live-pending"><span class="live-pending-dot" aria-hidden="true"></span><span>' + escapeHtml((isEnUi ? 'Querying ' : 'Connessione a ') + (cHit.origins.length > 1 ? (cHit.origins.length + ' fonti') : pHost) + '...') + '</span></div>';
+          pr.body.replaceChildren(el('div', { class: 'live-pending' },
+            el('span', { class: 'live-pending-dot', 'aria-hidden': 'true' }),
+            el('span', null, (isEnUi ? 'Querying ' : 'Connessione a ') + (cHit.origins.length > 1 ? (cHit.origins.length + ' fonti') : pHost) + '...')));
           pendRow = pr.body.closest('.msg');
           requestAnimationFrame(() => scrollTurnToStart(lastUserRow));
         }
@@ -2159,7 +2320,7 @@
         if (s) {
           const fig = document.createElement('figure');
           fig.className = 'live-svg-card';
-          fig.innerHTML = s;
+          fig.append(cardNodes(s));
           stack.appendChild(fig);
           rMounted++;
         }
@@ -2169,11 +2330,10 @@
       wrap.insertBefore(stack, body);
       const det = document.createElement('details');
       det.className = 'live-card-md';
-      det.innerHTML = '<summary>Testo e sorgente</summary><div class="live-card-md-body">' + renderMd(turn.a) + '</div>';
-      body.innerHTML = '';
-      body.appendChild(det);
+      det.append(el('summary', null, 'Testo e sorgente'), el('div', { class: 'live-card-md-body' }, renderMd(turn.a)));
+      body.replaceChildren(det);
     } else {
-      body.innerHTML = renderMd(turn.a, turn.closed);
+      body.replaceChildren(renderMd(turn.a, turn.closed));
     }
     const q = questionToKeep(turn.q);
     sessionTurns.push({ q, a: turn.a, diagramId: turn.id || turn.diagramId || null, card: turn.card || null, closed: !!turn.closed, lang: turn.lang || null });
@@ -2226,26 +2386,27 @@
 
   /* ---------- composer ---------- */
 
-  const SEND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>';
-  const STOP_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
-  const AIRGAP_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
-  const ONLINE_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+  const sendSvg = () => strokeIcon({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [['path', { d: 'M12 19V5' }], ['path', { d: 'M5 12l7-7 7 7' }]]);
+  const stopSvg = () => strokeIcon({ viewBox: '0 0 24 24', width: '16', height: '16', fill: 'currentColor', 'aria-hidden': 'true' }, [['rect', { x: '6', y: '6', width: '12', height: '12', rx: '2.5' }]]);
+  const airgapIc = () => strokeIcon({ viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [['path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }], ['path', { d: 'm9 12 2 2 4-4' }]]);
+  const onlineIc = () => strokeIcon({ viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [['circle', { cx: '12', cy: '12', r: '10' }], ['line', { x1: '2', y1: '12', x2: '22', y2: '12' }], ['path', { d: 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' }]]);
 
   /* ---------- Starter pills: the day's set of 4, then one pill at a time while the home sits idle ---------- */
   // Every pill answers offline (uicheck asks each one). Labels are short enough for the fixed pill width
   // (style.css), so a swap never moves the other pills.
+  const starterIcon = (shapes) => strokeIcon({ width: '13', height: '13', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, shapes);
   const STARTER_ICONS = {
-    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
-    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-    server: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/><line x1="7" y1="6.5" x2="7.01" y2="6.5"/><line x1="7" y1="17.5" x2="7.01" y2="17.5"/>',
-    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-    terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
-    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
-    chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
-    db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
-    key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3"/>',
-    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+    grid: [['rect', { x: '3', y: '3', width: '7', height: '7', rx: '1' }], ['rect', { x: '14', y: '3', width: '7', height: '7', rx: '1' }], ['rect', { x: '14', y: '14', width: '7', height: '7', rx: '1' }], ['rect', { x: '3', y: '14', width: '7', height: '7', rx: '1' }]],
+    clock: [['circle', { cx: '12', cy: '12', r: '9' }], ['polyline', { points: '12 7 12 12 15 14' }]],
+    shield: [['path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }]],
+    server: [['rect', { x: '3', y: '4', width: '18', height: '5', rx: '1.5' }], ['rect', { x: '3', y: '15', width: '18', height: '5', rx: '1.5' }], ['line', { x1: '7', y1: '6.5', x2: '7.01', y2: '6.5' }], ['line', { x1: '7', y1: '17.5', x2: '7.01', y2: '17.5' }]],
+    lock: [['rect', { x: '4', y: '11', width: '16', height: '10', rx: '2' }], ['path', { d: 'M8 11V7a4 4 0 0 1 8 0v4' }]],
+    terminal: [['polyline', { points: '4 17 10 11 4 5' }], ['line', { x1: '12', y1: '19', x2: '20', y2: '19' }]],
+    globe: [['circle', { cx: '12', cy: '12', r: '10' }], ['line', { x1: '2', y1: '12', x2: '22', y2: '12' }], ['path', { d: 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' }]],
+    chip: [['rect', { x: '6', y: '6', width: '12', height: '12', rx: '2' }], ['path', { d: 'M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4' }]],
+    db: [['ellipse', { cx: '12', cy: '5', rx: '8', ry: '3' }], ['path', { d: 'M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5' }], ['path', { d: 'M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3' }]],
+    key: [['circle', { cx: '7.5', cy: '15.5', r: '4.5' }], ['path', { d: 'm10.7 12.3 9.8-9.8M17 6l3 3' }]],
+    card: [['rect', { x: '2', y: '5', width: '20', height: '14', rx: '2' }], ['line', { x1: '2', y1: '10', x2: '22', y2: '10' }]],
   };
   const STARTERS = [
     { id: 'cidr', q: '10.0.0.0/22', label: '10.0.0.0/22', code: true, icon: 'grid', title: { it: 'Calcolo subnet CIDR', en: 'CIDR subnet calculator' } },
@@ -2286,19 +2447,18 @@
   const starterLabel = (s, lang) => (typeof s.label === 'string' ? s.label : s.label[lang]);
 
   function paintStarter(btn, s, lang) {
-    const lbl = escapeHtml(starterLabel(s, lang));
+    const lbl = starterLabel(s, lang);
     btn.dataset.q = s.q;
     btn.dataset.starter = s.id;
     btn.title = s.title[lang];
-    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      STARTER_ICONS[s.icon] + '</svg>' + (s.code ? '<code>' + lbl + '</code>' : '<span>' + lbl + '</span>');
+    btn.replaceChildren(starterIcon(STARTER_ICONS[s.icon]), el(s.code ? 'code' : 'span', null, lbl));
   }
 
   function renderStarters() {
     const grid = document.getElementById('starter-grid');
     if (!grid) return;
     const lang = curLang();
-    grid.innerHTML = '';
+    grid.replaceChildren();
     for (let i = 0; i < 4; i++) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -2448,20 +2608,18 @@
   // They change only when the mode changes: a language change alone leaves them to palette.js and relabelStarters.
   let lastNetModeUi = null;
   const starterGridEl = document.getElementById('starter-grid');
-  const airgapStarterHtml = starterGridEl ? starterGridEl.innerHTML : '';
-  const ONLINE_STARTER_HTML =
-    '<button type="button" class="starter-pill" data-q="dns audit cloudflare.com" title="Audit live DNSSEC, SPF, DMARC, CAA">' +
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>' +
-      '<code>dns audit</code></button>' +
-    '<button type="button" class="starter-pill" data-q="status all" title="Stato live 6 provider infrastruttura core">' +
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>' +
-      '<span>Status infra</span></button>' +
-    '<button type="button" class="starter-pill" data-q="meteo Genova" title="Meteo live, UV e sparkline oraria (Open-Meteo)">' +
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>' +
-      '<span>Meteo Genova</span></button>' +
-    '<button type="button" class="starter-pill" data-q="osv npm next 14.2.0" title="Verifica vulnerabilita CVE su OSV.dev">' +
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' +
-      '<code>osv npm</code></button>';
+  // The airgap pills as the page drew them, kept to be put back when Online mode ends.
+  const airgapStarters = starterGridEl ? Array.from(starterGridEl.childNodes, (n) => n.cloneNode(true)) : [];
+  const onlineStarters = () => [
+    el('button', { type: 'button', class: 'starter-pill', 'data-q': 'dns audit cloudflare.com', title: 'Audit live DNSSEC, SPF, DMARC, CAA' },
+      starterIcon([['circle', { cx: '12', cy: '12', r: '10' }], ['line', { x1: '2', y1: '12', x2: '22', y2: '12' }], ['path', { d: 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' }]]), el('code', null, 'dns audit')),
+    el('button', { type: 'button', class: 'starter-pill', 'data-q': 'status all', title: 'Stato live 6 provider infrastruttura core' },
+      starterIcon([['polyline', { points: '22 12 18 12 15 21 9 3 6 12 2 12' }]]), el('span', null, 'Status infra')),
+    el('button', { type: 'button', class: 'starter-pill', 'data-q': 'meteo Genova', title: 'Meteo live, UV e sparkline oraria (Open-Meteo)' },
+      starterIcon([['circle', { cx: '12', cy: '12', r: '4' }], ['path', { d: 'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41' }]]), el('span', null, 'Meteo Genova')),
+    el('button', { type: 'button', class: 'starter-pill', 'data-q': 'osv npm next 14.2.0', title: 'Verifica vulnerabilita CVE su OSV.dev' },
+      starterIcon([['path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }]]), el('code', null, 'osv npm')),
+  ];
 
   function syncNetModeUi() {
     if (!netModeBtn || typeof FabTools === 'undefined' || !FabTools.connectors) return;
@@ -2469,12 +2627,12 @@
     const isEn = (document.documentElement.dataset.lang || document.documentElement.lang || 'it') === 'en';
     netModeBtn.classList.toggle('is-connected', isConn);
     netModeBtn.classList.toggle('is-airgap', !isConn);
-    if (netModeIc) netModeIc.innerHTML = isConn ? ONLINE_IC : AIRGAP_IC;
+    if (netModeIc) netModeIc.replaceChildren(isConn ? onlineIc() : airgapIc());
     const modeChanged = isConn !== lastNetModeUi;
     const backToAirgap = modeChanged && !isConn && lastNetModeUi === true;
-    if (starterGridEl && airgapStarterHtml) {
-      if (modeChanged && isConn) starterGridEl.innerHTML = ONLINE_STARTER_HTML;
-      else if (backToAirgap) starterGridEl.innerHTML = airgapStarterHtml;
+    if (starterGridEl && airgapStarters.length) {
+      if (modeChanged && isConn) starterGridEl.replaceChildren(...onlineStarters());
+      else if (backToAirgap) starterGridEl.replaceChildren(...airgapStarters.map((n) => n.cloneNode(true)));
     }
     if (inputEl) {
       if (isConn) {
@@ -2556,13 +2714,13 @@
       sendEl.classList.add('is-stop');
       sendEl.setAttribute('aria-label', 'Completa subito la risposta');
       sendEl.title = 'Completa risposta (Esc)';
-      sendEl.innerHTML = STOP_SVG;
+      sendEl.replaceChildren(stopSvg());
     } else {
       sendEl.classList.remove('is-stop');
       sendEl.disabled = empty;
       sendEl.setAttribute('aria-label', 'Invia');
       sendEl.title = 'Invia';
-      sendEl.innerHTML = SEND_SVG;
+      sendEl.replaceChildren(sendSvg());
     }
   }
 
@@ -2692,7 +2850,7 @@
   function hideSuggest() {
     if (!suggestEl) return;
     suggestEl.hidden = true;
-    suggestEl.innerHTML = '';
+    suggestEl.replaceChildren();
     suggestItems = [];
     suggestIdx = -1;
     inputEl.setAttribute('aria-expanded', 'false');
@@ -2722,11 +2880,10 @@
     if (!top.length) { hideSuggest(); return; }
     suggestItems = top.map(t => t[2]);
     suggestIdx = -1;
-    suggestEl.innerHTML = suggestItems.map((e, i) =>
-      '<button type="button" class="sg" role="option" id="sg-' + i + '" aria-selected="false">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>' +
-      '<span>' + escapeHtml(e.question) + '</span></button>'
-    ).join('');
+    suggestEl.replaceChildren(...suggestItems.map((e, i) =>
+      el('button', { type: 'button', class: 'sg', role: 'option', id: 'sg-' + i, 'aria-selected': 'false' },
+        strokeIcon({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [['path', { d: 'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z' }], ['path', { d: 'M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z' }]]),
+        el('span', null, e.question))));
     suggestEl.hidden = false;
     inputEl.setAttribute('aria-expanded', 'true');
   }
@@ -2781,11 +2938,11 @@
   // Live context breadcrumb in the header bar: every answered turn gets a
   // link to its shareable static page (KB entry, command card or tool).
   const CRUMB_SVG = {
-    kb: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
-    book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
-    cmd: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
-    tool: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
-    port: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+    kb: [['circle', { cx: '12', cy: '12', r: '10' }], ['polygon', { points: '16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76' }]],
+    book: [['path', { d: 'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z' }], ['path', { d: 'M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z' }]],
+    cmd: [['polyline', { points: '4 17 10 11 4 5' }], ['line', { x1: '12', y1: '19', x2: '20', y2: '19' }]],
+    tool: [['path', { d: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z' }]],
+    port: [['path', { d: 'M12 22v-5' }], ['path', { d: 'M9 8V2' }], ['path', { d: 'M15 8V2' }], ['path', { d: 'M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z' }]],
   };
 
   let _crumbReady = false;
@@ -2806,8 +2963,7 @@
     if (!el || !label || !href) return;
     const ic = document.getElementById('ctxcrumb-ic');
     if (ic) {
-      ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        (CRUMB_SVG[kind] || CRUMB_SVG.book) + '</svg>';
+      ic.replaceChildren(strokeIcon({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, CRUMB_SVG[kind] || CRUMB_SVG.book));
     }
     document.getElementById('ctxcrumb-tx').textContent = label;
     el.setAttribute('href', href);
@@ -2913,11 +3069,11 @@
     } catch (bootErr) {
       console.error('[fabgpt] boot failed:', bootErr);
       const bootRow = addBotRow('Errore avvio');
-      const detail = bootErr && bootErr.message ? escapeHtml(bootErr.message) : 'errore di rete o inizializzazione';
+      const detail = bootErr && bootErr.message ? bootErr.message : 'errore di rete o inizializzazione';
       const hint = location.protocol === 'file:'
-        ? ' In locale avvia un server HTTP (<code>python3 -m http.server</code>).'
+        ? [' In locale avvia un server HTTP (', el('code', null, 'python3 -m http.server'), ').']
         : ' Ricarica la pagina o verifica la connessione.';
-      bootRow.body.innerHTML = '<p>Impossibile inizializzare i dati della chat (<code>' + detail + '</code>).' + hint + '</p>';
+      bootRow.body.replaceChildren(el('p', null, 'Impossibile inizializzare i dati della chat (', el('code', null, detail), ').', hint));
       return;
     }
     document.title = DB.config.botName;
@@ -2933,7 +3089,7 @@
             ? phs[Math.floor(Date.now() / 86400000) % phs.length].replace('{n}', DB.entries.length)
             : (DB.config.placeholder || ''));
     }
-    noteEl.innerHTML = inlineMd(escapeHtml(DB.config.footerNote || ''));
+    noteEl.replaceChildren(inlineNodes(DB.config.footerNote || '', false));
     // Desktop-only autofocus: zero clicks to start typing on desktop, zero keyboard jitter on mobile
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) inputEl.focus();
     bySlug = Object.create(null);
@@ -3093,4 +3249,4 @@
   };
 })();
 
-/* @fabgpt-provenance-end | file:app.js | fp:af4fbde50286fa6f | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:app.js | fp:9136776d2ed15f6e | https://chat.fabriziosalmi.com/ */
