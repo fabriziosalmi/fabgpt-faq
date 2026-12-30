@@ -17,14 +17,14 @@
   const askedSlugs = new Set();
   const answerCursor = Object.create(null);
 
-  /* Helper functions */
-  function escapeHtml(s) {
-    return String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  /* Helper functions: they return DOM nodes, never HTML strings */
+  function textLines(text) {
+    const parts = [];
+    String(text).split('\n').forEach((part, i) => {
+      if (i) parts.push(document.createElement('br'));
+      if (part) parts.push(part);
+    });
+    return parts;
   }
 
   function renderMd(text) {
@@ -32,14 +32,22 @@
       return window.ZeroMatcher.renderMd(text);
     }
     // Fallback minimal markdown renderer
-    return escapeHtml(text).replace(/\n/g, '<br>');
+    const out = document.createDocumentFragment();
+    out.append(...textLines(text));
+    return out;
   }
 
   function inlineMd(text) {
     if (window.ZeroMatcher && window.ZeroMatcher.inlineMd) {
-      return window.ZeroMatcher.inlineMd(text);
+      return window.ZeroMatcher.inlineMd(text, false);
     }
-    return escapeHtml(text);
+    return String(text);
+  }
+
+  function typingCursor() {
+    const cursor = document.createElement('span');
+    cursor.className = 'typing-cursor';
+    return cursor;
   }
 
   function addBotRow() {
@@ -86,7 +94,7 @@
     const tick = () => {
       curIdx += step;
       if (curIdx >= words.length) {
-        body.innerHTML = renderMd(text);
+        body.replaceChildren(renderMd(text));
         streaming = false;
         inputEl.disabled = false;
         sendEl.disabled = false;
@@ -107,7 +115,7 @@
         chatEl.scrollTop = chatEl.scrollHeight;
       } else {
         const partial = words.slice(0, curIdx).join(' ');
-        body.innerHTML = renderMd(partial) + '<span class="typing-cursor"></span>';
+        body.replaceChildren(renderMd(partial), typingCursor());
         chatEl.scrollTop = chatEl.scrollHeight;
         setTimeout(tick, 20);
       }
@@ -185,7 +193,7 @@
     if (headerTitle) headerTitle.textContent = DB.config?.botName || 'ZeroGPT';
 
     if (noteEl && DB.config?.footerNote) {
-      noteEl.innerHTML = inlineMd(DB.config.footerNote);
+      noteEl.replaceChildren(inlineMd(DB.config.footerNote));
     }
     if (inputEl && DB.config?.placeholder) {
       inputEl.placeholder = DB.config.placeholder;

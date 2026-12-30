@@ -113,67 +113,131 @@
     return score;
   }
 
-  function escapeHtml(s) {
-    return String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  /* ---------- DOM building: markup is made of nodes, text only ever becomes text nodes ---------- */
+  // el('span', { class: 'x' }, [child, 'text'], ns): attributes in the order given.
+  function el(tag, attrs, kids, ns) {
+    const node = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    for (const kid of kids || []) if (kid !== null && kid !== '') node.append(kid);
+    return node;
   }
 
-  function inlineMd(s) {
-    if (!s) return '';
-    const codes = [];
-    s = s.replace(/`([^`]+)`/g, (_, code) => {
-      codes.push(code);
-      return `@@@CODESPAN_${codes.length - 1}@@@`;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  // A 24x24 stroke icon: attrs of the <svg>, then [tag, attrs] for each shape.
+  function icon(attrs, shapes) {
+    return el('svg', attrs, shapes.map(([tag, a]) => el(tag, a, null, SVG_NS)), SVG_NS);
+  }
+
+  function textNodes(s, br) {
+    if (!br) return [s];
+    const parts = [];
+    s.split('\n').forEach((part, i) => {
+      if (i) parts.push(el('br'));
+      parts.push(part);
     });
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-    s = s.replace(/@@@CODESPAN_(\d+)@@@/g, (_, idx) => `<code>${escapeHtml(codes[Number(idx)])}</code>`);
-    return s;
+    return parts;
   }
 
+  // Inline spans are found with the same expressions, in the same order, as when they were turned
+  // into HTML strings, and nothing is ever parsed as markup. A code span becomes an opaque marker (as
+  // its placeholder was); a link, bold or italic span keeps its text in place between an opening and a
+  // closing marker (as its tags did), so the later expressions see the same characters as before.
+  // A span closed across another one is split the way the HTML parser splits it.
+  const MARK = /\uE000(\d+)\uE001|\uE002(\d+)\uE003|\uE004(\d+)\uE005/g;
+  function buildInline(s, toks, br) {
+    const root = document.createDocumentFragment();
+    const openSpans = [{ node: root }];
+    let pendingSpans = [];
+    const open = (i) => {
+      const t = toks[i];
+      const node = el(t.tag, t.attrs || null);
+      openSpans[openSpans.length - 1].node.append(node);
+      openSpans.push({ i, node });
+    };
+    const reopen = () => {
+      pendingSpans.forEach(open);
+      pendingSpans = [];
+    };
+    const put = (nodes) => {
+      if (!nodes.length || (nodes.length === 1 && nodes[0] === '')) return;
+      reopen();
+      openSpans[openSpans.length - 1].node.append(...nodes);
+    };
+    let last = 0;
+    for (const match of s.matchAll(MARK)) {
+      put(textNodes(s.slice(last, match.index), br));
+      if (match[1] !== undefined) put([el('code', null, textNodes(toks[Number(match[1])].code, br))]);
+      else if (match[2] !== undefined) {
+        reopen();
+        open(Number(match[2]));
+      } else {
+        const n = Number(match[3]);
+        const at = openSpans.findIndex((x) => x.i === n);
+        if (at > 0) pendingSpans = openSpans.splice(at).slice(1).map((x) => x.i).concat(pendingSpans);
+        else pendingSpans = pendingSpans.filter((i) => i !== n);
+      }
+      last = match.index + match[0].length;
+    }
+    put(textNodes(s.slice(last), br));
+    return root;
+  }
+
+  // Markdown inline text -> DocumentFragment. With br, a newline is a <br>.
+  function inlineMd(s, br) {
+    const toks = [];
+    if (!s) return document.createDocumentFragment();
+    const code = (c) => '\uE000' + (toks.push({ code: c }) - 1) + '\uE001';
+    const wrap = (t, inner) => {
+      const n = toks.push(t) - 1;
+      return '\uE002' + n + '\uE003' + inner + '\uE004' + n + '\uE005';
+    };
+    // A code span inside a link target was written into the href as markup.
+    const href = (h) => h.replace(MARK, (m, i) => (i !== undefined ? '<code>' + toks[Number(i)].code + '</code>' : ''));
+    s = s.replace(/`([^`]+)`/g, (_, c) => code(c))
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\)\s]+)\)/g, (_, inner, h) => (
+        wrap({ tag: 'a', attrs: { href: href(h), target: '_blank', rel: 'noopener' } }, inner)
+      ))
+      .replace(/\*\*([^*]+)\*\*/g, (_, inner) => wrap({ tag: 'strong' }, inner))
+      .replace(/\*([^*\n]+)\*/g, (_, inner) => wrap({ tag: 'em' }, inner));
+    return buildInline(s, toks, br);
+  }
+
+  // Markdown answer -> DocumentFragment (paragraphs, lists, code blocks with a copy button).
   function renderMd(text) {
-    if (!text) return '';
+    const out = document.createDocumentFragment();
+    if (!text) return out;
     const codeBlocks = [];
     let processed = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
       const idx = codeBlocks.length;
-      const safeCode = escapeHtml(code.trim());
-      const headerLang = escapeHtml(lang ? lang.toUpperCase() : 'CODE');
-      const blockHtml = `
-        <div class="code-block">
-          <div class="code-header">
-            <span>${headerLang}</span>
-            <button type="button" class="copy-btn" data-code="${encodeURIComponent(code.trim())}">Copia</button>
-          </div>
-          <pre><code>${safeCode}</code></pre>
-        </div>
-      `;
-      codeBlocks.push(blockHtml);
+      codeBlocks.push(el('div', { class: 'code-block' }, [
+        el('div', { class: 'code-header' }, [
+          el('span', null, [lang ? lang.toUpperCase() : 'CODE']),
+          el('button', { type: 'button', class: 'copy-btn', 'data-code': encodeURIComponent(code.trim()) }, ['Copia']),
+        ]),
+        el('pre', null, [el('code', null, [code.trim()])]),
+      ]));
       return `\n\n@@@CODEBLOCK_${idx}@@@\n\n`;
     });
 
-    const blocks = processed.split(/\n\n+/);
-    const out = [];
-    for (const rawBlock of blocks) {
+    for (const rawBlock of processed.split(/\n\n+/)) {
       const b = rawBlock.trim();
       if (!b) continue;
       const cbMatch = b.match(/^@@@CODEBLOCK_(\d+)@@@$/);
       if (cbMatch) {
-        out.push(codeBlocks[Number(cbMatch[1])]);
+        if (codeBlocks[Number(cbMatch[1])]) out.append(codeBlocks[Number(cbMatch[1])]);
       } else if (b.split('\n').every(l => /^\s*-\s+/.test(l))) {
-        const items = b.split('\n').map(l => l.replace(/^\s*-\s+/, '')).map(l => `<li>${inlineMd(escapeHtml(l))}</li>`).join('');
-        out.push(`<ul>${items}</ul>`);
+        const items = b.split('\n').map(l => el('li', null, [inlineMd(l.replace(/^\s*-\s+/, ''), false)]));
+        out.append(el('ul', null, items));
       } else {
-        const pContent = inlineMd(escapeHtml(b)).replace(/\n/g, '<br>')
-          .replace(/@@@CODEBLOCK_(\d+)@@@/g, (_, idx) => codeBlocks[Number(idx)]);
-        out.push(`<p>${pContent}</p>`);
+        out.append(el('p', null, [inlineMd(b, true)]));
       }
     }
-    return out.join('');
+    out.normalize();
+    return out;
+  }
+
+  function typingCursor() {
+    return el('span', { class: 'typing-cursor' });
   }
 
   /* ---------- Widget Implementation ---------- */
@@ -581,35 +645,35 @@
       // Chat Window HTML
       this.winEl = document.createElement('div');
       this.winEl.className = 'widget-window';
-      this.winEl.innerHTML = `
-        <div class="widget-header">
-          <div class="header-title-box">
-            <div class="header-avatar">${this.config.title.slice(0, 2).toUpperCase()}</div>
-            <div class="header-text">
-              <h3>${escapeHtml(this.config.title)}</h3>
-              <p><span class="status-dot"></span> ${escapeHtml(this.config.subtitle)}</p>
-            </div>
-          </div>
-          <div class="header-actions">
-            <button class="icon-btn clear-btn" title="Ricomincia chat">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-            </button>
-            <button class="icon-btn close-btn" title="Chiudi">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-            </button>
-          </div>
-        </div>
-        <div class="widget-body" id="messages"></div>
-        <div class="widget-composer">
-          <div class="input-row">
-            <input type="text" class="widget-input" placeholder="${escapeHtml(this.config.placeholder)}" />
-            <button class="send-btn" aria-label="Invia">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-            </button>
-          </div>
-          <div class="composer-badge">Nessun testo generato · Risposte curate</div>
-        </div>
-      `;
+      const stroke = { fill: 'none', stroke: 'currentColor', 'stroke-width': '2' };
+      this.winEl.append(
+        el('div', { class: 'widget-header' }, [
+          el('div', { class: 'header-title-box' }, [
+            el('div', { class: 'header-avatar' }, [this.config.title.slice(0, 2).toUpperCase()]),
+            el('div', { class: 'header-text' }, [
+              el('h3', null, [this.config.title]),
+              el('p', null, [el('span', { class: 'status-dot' }), ' ' + this.config.subtitle]),
+            ]),
+          ]),
+          el('div', { class: 'header-actions' }, [
+            el('button', { class: 'icon-btn clear-btn', title: 'Ricomincia chat' }, [
+              icon(Object.assign({ width: '15', height: '15', viewBox: '0 0 24 24' }, stroke), [['path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }], ['path', { d: 'M3 3v5h5' }]]),
+            ]),
+            el('button', { class: 'icon-btn close-btn', title: 'Chiudi' }, [
+              icon(Object.assign({ width: '18', height: '18', viewBox: '0 0 24 24' }, stroke), [['path', { d: 'M18 6L6 18M6 6l12 12' }]]),
+            ]),
+          ]),
+        ]),
+        el('div', { class: 'widget-body', id: 'messages' }),
+        el('div', { class: 'widget-composer' }, [
+          el('div', { class: 'input-row' }, [
+            el('input', { type: 'text', class: 'widget-input', placeholder: this.config.placeholder }),
+            el('button', { class: 'send-btn', 'aria-label': 'Invia' }, [
+              icon(Object.assign({ width: '16', height: '16', viewBox: '0 0 24 24' }, stroke), [['path', { d: 'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z' }]]),
+            ]),
+          ]),
+          el('div', { class: 'composer-badge' }, ['Nessun testo generato · Risposte curate']),
+        ]));
       this.shadow.appendChild(this.winEl);
       document.body.appendChild(this.container);
 
@@ -692,7 +756,7 @@
     }
 
     reset() {
-      this.bodyEl.innerHTML = '';
+      this.bodyEl.replaceChildren();
       this.lastEntry = null;
       this.askedSlugs.clear();
       this.renderWelcome();
@@ -769,7 +833,7 @@
       row.className = `msg-row ${role}`;
       const bubble = document.createElement('div');
       bubble.className = 'bubble';
-      bubble.innerHTML = renderMd(text);
+      bubble.replaceChildren(renderMd(text));
       row.appendChild(bubble);
 
       if (chips && chips.length > 0) {
@@ -805,7 +869,7 @@
       const tick = () => {
         curIdx += step;
         if (curIdx >= words.length) {
-          bubble.innerHTML = renderMd(fullText);
+          bubble.replaceChildren(renderMd(fullText));
           this.isStreaming = false;
 
           if (chips && chips.length > 0) {
@@ -823,7 +887,7 @@
           this.bodyEl.scrollTop = this.bodyEl.scrollHeight;
         } else {
           const partial = words.slice(0, curIdx).join(' ');
-          bubble.innerHTML = renderMd(partial) + '<span class="typing-cursor"></span>';
+          bubble.replaceChildren(renderMd(partial), typingCursor());
           this.bodyEl.scrollTop = this.bodyEl.scrollHeight;
           setTimeout(tick, 22);
         }
