@@ -316,8 +316,18 @@
     const hintText = hasLines
       ? (touch ? 'Tocca un nodo per illuminare il codice' : 'Passa su un nodo per illuminare il codice · clicca per approfondire')
       : (hasAsk ? (touch ? 'Tocca' : 'Clicca') + ' un nodo per approfondire' : '');
-    const hint = hintText ? '<span class="scene-hint">' + hintText + '</span>' : '';
-    controls.innerHTML = hint + '<button type="button" class="scene-replay" aria-label="Rivedi animazione">↺ Replay</button>';
+    if (hintText) {
+      const hint = document.createElement('span');
+      hint.className = 'scene-hint';
+      hint.textContent = hintText;
+      controls.appendChild(hint);
+    }
+    const replay = document.createElement('button');
+    replay.type = 'button';
+    replay.className = 'scene-replay';
+    replay.setAttribute('aria-label', 'Rivedi animazione');
+    replay.textContent = '↺ Replay';
+    controls.appendChild(replay);
     fig.appendChild(controls);
 
     const maxStep = animEls.reduce((m, x) => Math.max(m, x.step), 1);

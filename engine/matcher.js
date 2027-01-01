@@ -226,63 +226,132 @@
       .replace(/'/g, '&#39;');
   }
 
-  function inlineMd(s) {
-    if (!s) return '';
-    const codes = [];
-    s = s.replace(/`([^`]+)`/g, (_, code) => {
-      codes.push(code);
-      return `@@@CODESPAN_${codes.length - 1}@@@`;
-    });
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    s = s.replace(/\[([^\]]+)\]\((mailto:[^\)\s]+)\)/g, '<a href="$2">$1</a>');
-    s = s.replace(/\[([^\]]+)\]\(([^):\s]+)\)/g, '<a href="$2">$1</a>');
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-    s = s.replace(/@@@CODESPAN_(\d+)@@@/g, (_, idx) => `<code>${escapeHtml(codes[Number(idx)])}</code>`);
-    return s;
+  /* Markdown rendered straight to DOM nodes (browser only): text only ever becomes text nodes. */
+  function el(tag, attrs, kids, ns) {
+    const node = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    for (const kid of kids || []) if (kid !== null && kid !== '') node.append(kid);
+    return node;
   }
 
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function textNodes(s, br) {
+    if (!br) return [s];
+    const parts = [];
+    s.split('\n').forEach((part, i) => {
+      if (i) parts.push(el('br'));
+      parts.push(part);
+    });
+    return parts;
+  }
+
+  // Inline spans are found with the same expressions, in the same order, as when they were turned
+  // into HTML strings, and nothing is ever parsed as markup. A code span becomes an opaque marker (as
+  // its placeholder was); a link, bold or italic span keeps its text in place between an opening and a
+  // closing marker (as its tags did), so the later expressions see the same characters as before.
+  // A span closed across another one is split the way the HTML parser splits it.
+  const MARK = /\uE000(\d+)\uE001|\uE002(\d+)\uE003|\uE004(\d+)\uE005/g;
+  function buildInline(s, toks, br) {
+    const root = document.createDocumentFragment();
+    const openSpans = [{ node: root }];
+    let pendingSpans = [];
+    const open = (i) => {
+      const t = toks[i];
+      const node = el(t.tag, t.attrs || null);
+      openSpans[openSpans.length - 1].node.append(node);
+      openSpans.push({ i, node });
+    };
+    const reopen = () => {
+      pendingSpans.forEach(open);
+      pendingSpans = [];
+    };
+    const put = (nodes) => {
+      if (!nodes.length || (nodes.length === 1 && nodes[0] === '')) return;
+      reopen();
+      openSpans[openSpans.length - 1].node.append(...nodes);
+    };
+    let last = 0;
+    for (const match of s.matchAll(MARK)) {
+      put(textNodes(s.slice(last, match.index), br));
+      if (match[1] !== undefined) put([el('code', null, textNodes(toks[Number(match[1])].code, br))]);
+      else if (match[2] !== undefined) {
+        reopen();
+        open(Number(match[2]));
+      } else {
+        const n = Number(match[3]);
+        const at = openSpans.findIndex((x) => x.i === n);
+        if (at > 0) pendingSpans = openSpans.splice(at).slice(1).map((x) => x.i).concat(pendingSpans);
+        else pendingSpans = pendingSpans.filter((i) => i !== n);
+      }
+      last = match.index + match[0].length;
+    }
+    put(textNodes(s.slice(last), br));
+    return root;
+  }
+
+  // Markdown inline text -> DocumentFragment. With br, a newline is a <br>.
+  function inlineMd(s, br) {
+    const toks = [];
+    if (!s) return document.createDocumentFragment();
+    const code = (c) => '\uE000' + (toks.push({ code: c }) - 1) + '\uE001';
+    const wrap = (t, inner) => {
+      const n = toks.push(t) - 1;
+      return '\uE002' + n + '\uE003' + inner + '\uE004' + n + '\uE005';
+    };
+    // A code span inside a link target was written into the href as markup.
+    const href = (h) => h.replace(MARK, (m, i) => (i !== undefined ? '<code>' + toks[Number(i)].code + '</code>' : ''));
+    s = s.replace(/`([^`]+)`/g, (_, c) => code(c))
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\)\s]+)\)/g, (_, inner, h) => (
+        wrap({ tag: 'a', attrs: { href: href(h), target: '_blank', rel: 'noopener' } }, inner)
+      ))
+      .replace(/\[([^\]]+)\]\((mailto:[^\)\s]+)\)/g, (_, inner, h) => (
+        wrap({ tag: 'a', attrs: { href: href(h) } }, inner)
+      ))
+      .replace(/\[([^\]]+)\]\(([^):\s]+)\)/g, (_, inner, h) => wrap({ tag: 'a', attrs: { href: href(h) } }, inner))
+      .replace(/\*\*([^*]+)\*\*/g, (_, inner) => wrap({ tag: 'strong' }, inner))
+      .replace(/\*([^*\n]+)\*/g, (_, inner) => wrap({ tag: 'em' }, inner));
+    return buildInline(s, toks, br);
+  }
+
+  // Markdown answer -> DocumentFragment (paragraphs, lists, code blocks with a copy button).
   function renderMd(text) {
-    if (!text) return '';
+    const out = document.createDocumentFragment();
+    if (!text) return out;
     const codeBlocks = [];
     let processed = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
       const idx = codeBlocks.length;
-      const safeCode = escapeHtml(code.trim());
-      const headerLang = escapeHtml(lang ? lang.toUpperCase() : 'CODE');
-      const blockHtml = `
-        <div class="code-block">
-          <div class="code-header">
-            <span class="code-lang">${headerLang}</span>
-            <button type="button" class="copy-code-btn" data-code="${encodeURIComponent(code.trim())}" aria-label="Copia codice">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-              <span>Copia</span>
-            </button>
-          </div>
-          <pre><code class="language-${escapeHtml(lang)}">${safeCode}</code></pre>
-        </div>
-      `;
-      codeBlocks.push(blockHtml);
+      codeBlocks.push(el('div', { class: 'code-block' }, [
+        el('div', { class: 'code-header' }, [
+          el('span', { class: 'code-lang' }, [lang ? lang.toUpperCase() : 'CODE']),
+          el('button', { type: 'button', class: 'copy-code-btn', 'data-code': encodeURIComponent(code.trim()), 'aria-label': 'Copia codice' }, [
+            el('svg', { width: '12', height: '12', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [
+              el('rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }, null, SVG_NS),
+              el('path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }, null, SVG_NS),
+            ], SVG_NS),
+            el('span', null, ['Copia']),
+          ]),
+        ]),
+        el('pre', null, [el('code', { class: 'language-' + lang }, [code.trim()])]),
+      ]));
       return `\n\n@@@CODEBLOCK_${idx}@@@\n\n`;
     });
 
-    const blocks = processed.split(/\n\n+/);
-    const out = [];
-    for (const rawBlock of blocks) {
+    for (const rawBlock of processed.split(/\n\n+/)) {
       const b = rawBlock.trim();
       if (!b) continue;
       const cbMatch = b.match(/^@@@CODEBLOCK_(\d+)@@@$/);
       if (cbMatch) {
-        out.push(codeBlocks[Number(cbMatch[1])]);
+        if (codeBlocks[Number(cbMatch[1])]) out.append(codeBlocks[Number(cbMatch[1])]);
       } else if (b.split('\n').every(l => /^\s*-\s+/.test(l))) {
-        const items = b.split('\n').map(l => l.replace(/^\s*-\s+/, '')).map(l => `<li>${inlineMd(escapeHtml(l))}</li>`).join('');
-        out.push(`<ul>${items}</ul>`);
+        const items = b.split('\n').map(l => el('li', null, [inlineMd(l.replace(/^\s*-\s+/, ''), false)]));
+        out.append(el('ul', null, items));
       } else {
-        const pContent = inlineMd(escapeHtml(b)).replace(/\n/g, '<br>')
-          .replace(/@@@CODEBLOCK_(\d+)@@@/g, (_, idx) => codeBlocks[Number(idx)]);
-        out.push(`<p>${pContent}</p>`);
+        out.append(el('p', null, [inlineMd(b, true)]));
       }
     }
-    return out.join('');
+    out.normalize();
+    return out;
   }
 
   return {

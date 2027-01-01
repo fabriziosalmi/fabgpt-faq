@@ -1,9 +1,33 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:0081d118a2eb3ea0 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:palette.js | fp:a4d920ccc1e0acdb */
 /* FabGPT-FAQ: global Cmd+K command palette (<dialog>) + two-state theme toggle. */
 (() => {
   'use strict';
 
   const BASE = document.documentElement.getAttribute('data-base') || '';
+
+  /* ---------- DOM building: markup is made of nodes, text only ever becomes text nodes ---------- */
+  function appendKids(node, kids) {
+    for (const k of kids) {
+      if (k === null || k === undefined || k === false) continue;
+      if (Array.isArray(k)) appendKids(node, k);
+      else node.append(k);
+    }
+    return node;
+  }
+  // el('span', { class: 'x' }, child, 'text'): attributes in the order given, a string child is a text node.
+  function el(tag, attrs, ...kids) {
+    const node = document.createElement(tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    return appendKids(node, kids);
+  }
+  function svgEl(tag, attrs, ...kids) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    return appendKids(node, kids);
+  }
+  function strokeIcon(attrs, shapes) {
+    return svgEl('svg', attrs, shapes.map(([tag, a]) => svgEl(tag, a)));
+  }
 
   /* ---------- 3-skin hardware switcher (Paper / Obsidian / E-Ink, 0ms CSS) ---------- */
   const META = document.querySelector('meta[name="color-scheme"]');
@@ -29,9 +53,9 @@
 
   const SKIN_THEME_COLOR = { paper: '#f8f7f4', obsidian: '#0b0c0e', eink: '#f4f3ee' };
   const SKIN_ICONS = {
-    paper: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
-    obsidian: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-    eink: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></svg>'
+    paper: () => strokeIcon({ width: '14', height: '14', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [['circle', { cx: '12', cy: '12', r: '4' }], ['path', { d: 'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41' }]]),
+    obsidian: () => strokeIcon({ width: '14', height: '14', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [['path', { d: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' }]]),
+    eink: () => strokeIcon({ width: '14', height: '14', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [['circle', { cx: '12', cy: '12', r: '9' }], ['path', { d: 'M12 3v18a9 9 0 0 0 0-18z', fill: 'currentColor', stroke: 'none' }]]),
   };
 
   function updateThemeColor(skin) {
@@ -45,7 +69,7 @@
     if (META) META.content = valid === 'obsidian' ? 'dark' : 'light';
     updateThemeColor(valid);
     const ic = document.getElementById('skin-icon');
-    if (ic) ic.innerHTML = SKIN_ICONS[valid] || SKIN_ICONS.paper;
+    if (ic) ic.replaceChildren((SKIN_ICONS[valid] || SKIN_ICONS.paper)());
     const lbl = document.getElementById('skin-label');
     if (lbl) lbl.textContent = SKIN_LABELS[valid];
     const toggleBtn = document.getElementById('theme-toggle');
@@ -100,14 +124,14 @@
   const I18N_HOME = {
     it: {
       h1: 'Chiedere è lecito, <em>rispondere è cortesia.</em>',
-      sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare e infrastruttura.',
+      sub: 'Cybersecurity, AI & LLM, Proxmox, Cloudflare e infrastruttura.',
       placeholder: 'Cerca tra le risposte curate o incolla CIDR, cron, PEM, JSON, curl -sI…',
       hint: 'Invio invia · Shift+Invio a capo · ↑ modifica ultimo · ⌘K cerca tutto',
       jump: '↓ Torna in basso'
     },
     en: {
       h1: 'Asking is fair, <em>answering is courtesy.</em>',
-      sub: 'Cybersecurity, AI &amp; LLM, Proxmox, Cloudflare, and infrastructure.',
+      sub: 'Cybersecurity, AI & LLM, Proxmox, Cloudflare, and infrastructure.',
       placeholder: 'Ask a technical question or paste CIDR, cron, PEM, JSON, curl -sI…',
       hint: 'Enter sends · Shift+Enter newline · ↑ edit last · ⌘K search all',
       jump: '↓ Jump to bottom'
@@ -175,8 +199,11 @@
       const copy = I18N_HOME[l];
       const h1 = hero.querySelector('h1');
       const sub = hero.querySelector('.hero-sub');
-      if (h1) h1.innerHTML = copy.h1;
-      if (sub) sub.innerHTML = copy.sub;
+      // The motto is written as index.html shows it: text, then one <em> span. Only that tag is read
+      // out of the string, as an element; every other character stays text.
+      const motto = copy.h1.split(/<em>|<\/em>/).map((part, i) => (i % 2 ? el('em', null, part) : part));
+      if (h1) h1.replaceChildren(...motto.filter(Boolean));
+      if (sub) sub.textContent = copy.sub;
       const inp = document.getElementById('input');
       if (inp) inp.setAttribute('placeholder', copy.placeholder);
       const hint = document.querySelector('.composer-hint');
@@ -242,10 +269,14 @@
     gatePop.className = 'gate-popover';
     gatePop.setAttribute('role', 'dialog');
     gatePop.setAttribute('aria-label', '13 quality gate verificati');
-    gatePop.innerHTML =
-      '<div class="gate-pop-head"><span>13/13 Quality Gate verificati</span><span class="gate-meter" aria-hidden="true">' + '<i></i>'.repeat(13) + '</span></div>' +
-      '<ul class="gate-pop-list">' + GATES_LIST.map(g => '<li>' + g + '</li>').join('') + '</ul>' +
-      '<div class="gate-pop-foot"><span>Nessun testo generato mentre leggi · CI attiva</span><a href="' + BASE + 'trasparenza/">Report completo →</a></div>';
+    gatePop.append(
+      el('div', { class: 'gate-pop-head' },
+        el('span', null, '13/13 Quality Gate verificati'),
+        el('span', { class: 'gate-meter', 'aria-hidden': 'true' }, GATES_LIST.map(() => el('i')))),
+      el('ul', { class: 'gate-pop-list' }, GATES_LIST.map(g => el('li', null, g))),
+      el('div', { class: 'gate-pop-foot' },
+        el('span', null, 'Nessun testo generato mentre leggi · CI attiva'),
+        el('a', { href: BASE + 'trasparenza/' }, 'Report completo →')));
     document.body.appendChild(gatePop);
     const pw = gatePop.offsetWidth;
     const left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left));
@@ -291,10 +322,6 @@
 
   function norm(s) {
     return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  }
-
-  function esc(s) {
-    return (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
   async function ensureIndex() {
@@ -417,12 +444,13 @@
     window.location.href = BASE + it.u;
   }
 
+  // The title as text, with every search term found in it inside a <mark>.
   function highlightTitle(title, terms) {
-    let html = esc(title);
-    if (!terms.length) return html;
+    title = title || '';
+    if (!terms.length) return [title];
     const pat = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).filter(t => t.length >= 2);
-    if (!pat.length) return html;
-    return html.replace(new RegExp('(' + pat.join('|') + ')', 'gi'), '<mark>$1</mark>');
+    if (!pat.length) return [title];
+    return title.split(new RegExp('(' + pat.join('|') + ')', 'gi')).map((part, i) => (i % 2 ? el('mark', null, part) : part)).filter(Boolean);
   }
 
   function liveConnectorItems() {
@@ -484,23 +512,22 @@
     items = matched;
     activeIdx = items.length ? 0 : -1;
     if (!items.length) {
-      listEl.innerHTML = '<div class="cmdk-empty">Nessun risultato per "' + esc(raw.trim()) + '"</div>';
+      listEl.replaceChildren(el('div', { class: 'cmdk-empty' }, 'Nessun risultato per "' + raw.trim() + '"'));
       return;
     }
     const kindLabel = { q: 'Q&A', cmd: 'Comando', tool: 'Tool', path: 'Percorso', port: 'Porta', act: 'Azione' };
-    listEl.innerHTML = items.map((it, i) =>
-      it.act
-        ? '<button type="button" class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" data-act="' + i + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '" title="' + esc(it.t) + '">' +
-            '<span class="cmdk-badge cmdk-k-tool">' + esc(kindLabel[it.k] || it.k) + '</span>' +
-            '<span class="cmdk-title">' + highlightTitle(it.t, terms) + '</span>' +
-            '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
-          '</button>'
-        : '<a class="cmdk-item' + (i === 0 ? ' on' : '') + '" role="option" aria-selected="' + (i === 0 ? 'true' : 'false') + '" title="' + esc(it.t) + '" href="' + BASE + esc(it.u) + '">' +
-            '<span class="cmdk-badge cmdk-k-' + esc(it.k) + '">' + esc(kindLabel[it.k] || it.k) + '</span>' +
-            '<span class="cmdk-title">' + highlightTitle(it.t, terms) + '</span>' +
-            '<span class="cmdk-meta">' + esc(it.g) + '</span>' +
-          '</a>'
-    ).join('');
+    listEl.replaceChildren(...items.map((it, i) => {
+      const cls = 'cmdk-item' + (i === 0 ? ' on' : '');
+      const sel = i === 0 ? 'true' : 'false';
+      const kids = [
+        el('span', { class: 'cmdk-badge cmdk-k-' + (it.act ? 'tool' : (it.k || '')) }, kindLabel[it.k] || it.k || ''),
+        el('span', { class: 'cmdk-title' }, highlightTitle(it.t, terms)),
+        el('span', { class: 'cmdk-meta' }, it.g || ''),
+      ];
+      return it.act
+        ? el('button', { type: 'button', class: cls, role: 'option', 'data-act': String(i), 'aria-selected': sel, title: it.t || '' }, kids)
+        : el('a', { class: cls, role: 'option', 'aria-selected': sel, title: it.t || '', href: BASE + (it.u || '') }, kids);
+    }));
   }
 
   async function openPalette() {
@@ -602,4 +629,4 @@
   });
 })();
 
-/* @fabgpt-provenance-end | file:palette.js | fp:0081d118a2eb3ea0 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:palette.js | fp:a4d920ccc1e0acdb | https://chat.fabriziosalmi.com/ */

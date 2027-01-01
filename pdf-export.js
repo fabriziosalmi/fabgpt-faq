@@ -1,4 +1,4 @@
-/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:781baea067a5cca1 */
+/* @fabgpt-provenance | Fabrizio Salmi | https://chat.fabriziosalmi.com/ | https://github.com/fabriziosalmi/fabgpt-faq | file:pdf-export.js | fp:3a727601860f7b92 */
 /* FabGPT-FAQ: Lazy-loaded client-side Typst WASM PDF and .typ exporter (Enterprise v2).
  * Zero bytes of WASM or fonts are fetched on page load; assets load strictly on first PDF click.
  */
@@ -1098,9 +1098,15 @@ ${stepBlocks}
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
+  // A copy of what a button shows, to put back once the export is done.
+  function keepContent(btn) {
+    const kept = Array.from(btn.childNodes, (n) => n.cloneNode(true));
+    return () => btn.replaceChildren(...kept);
+  }
+
   async function exportPdf(docSpecOrFn, btn) {
     const lang = getLang();
-    const origHtml = btn ? btn.innerHTML : '';
+    const restore = btn ? keepContent(btn) : null;
     if (btn) {
       btn.disabled = true;
       btn.classList.add('is-busy');
@@ -1115,7 +1121,7 @@ ${stepBlocks}
         const sp = btn.querySelector('span');
         if (sp) sp.textContent = '✓ PDF';
         setTimeout(() => {
-          btn.innerHTML = origHtml;
+          restore();
           btn.disabled = false;
           btn.classList.remove('is-busy');
         }, 1600);
@@ -1127,7 +1133,7 @@ ${stepBlocks}
         const sp = btn.querySelector('span');
         if (sp) sp.textContent = lang === 'en' ? 'PDF error' : 'Errore PDF';
         setTimeout(() => {
-          btn.innerHTML = origHtml;
+          restore();
           btn.disabled = false;
           btn.classList.remove('is-busy');
         }, 2200);
@@ -1140,10 +1146,10 @@ ${stepBlocks}
     const spec = typeof docSpecOrFn === 'function' ? await docSpecOrFn() : docSpecOrFn;
     triggerDownload(new Blob([spec.typ], { type: 'text/plain;charset=utf-8' }), `${spec.filename}.typ`);
     if (btn) {
-      const orig = btn.innerHTML;
+      const restore = keepContent(btn);
       const sp = btn.querySelector('span');
       if (sp) sp.textContent = '✓ .typ';
-      setTimeout(() => { btn.innerHTML = orig; }, 1400);
+      setTimeout(restore, 1400);
     }
     return spec;
   }
@@ -1240,12 +1246,12 @@ ${stepBlocks}
       const pdfBtn = document.createElement('button');
       pdfBtn.type = 'button';
       pdfBtn.className = 'tool-copy-btn tool-pdf-btn';
-      pdfBtn.innerHTML = '<span>' + (lang === 'en' ? 'Export PDF' : 'Esporta PDF') + '</span>';
+      pdfBtn.appendChild(document.createElement('span')).textContent = lang === 'en' ? 'Export PDF' : 'Esporta PDF';
       const typBtn = document.createElement('button');
       typBtn.type = 'button';
       typBtn.className = 'tool-copy-btn tool-typ-btn';
       typBtn.title = lang === 'en' ? 'Download Typst source (.typ)' : 'Scarica sorgente Typst (.typ)';
-      typBtn.innerHTML = '<span>.typ</span>';
+      typBtn.appendChild(document.createElement('span')).textContent = '.typ';
       bar.appendChild(pdfBtn);
       bar.appendChild(typBtn);
     });
@@ -1272,4 +1278,4 @@ ${stepBlocks}
   };
 })();
 
-/* @fabgpt-provenance-end | file:pdf-export.js | fp:781baea067a5cca1 | https://chat.fabriziosalmi.com/ */
+/* @fabgpt-provenance-end | file:pdf-export.js | fp:3a727601860f7b92 | https://chat.fabriziosalmi.com/ */
